@@ -924,6 +924,10 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
         <source>Could not convert referenced lines: {names}</source>
         <translation>Adagio conversion of referenced lines: {names}</translation>
     </message>
+    <message>
+        <source>Harmonics 3ph</source>
+        <translation>Αρμονικές 3φ</translation>
+    </message>
 </context>
 <context>
     <name>BlockEditorWindow</name>
@@ -2396,7 +2400,7 @@ Are you sure?</translation>
     </message>
     <message>
         <source>VSC devices need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation>Οι συσκευές VSC χρειάζονται έναν AC bus, έναν DC bus και έναν προαιρετικό DC bus.</translation>
+        <translation type="vanished">Οι συσκευές VSC χρειάζονται έναν AC bus, έναν DC bus και έναν προαιρετικό DC bus.</translation>
     </message>
     <message>
         <source>Nothing to paste</source>
@@ -2497,6 +2501,14 @@ Are you sure?</translation>
     <message>
         <source>There are no branches to monitor.</source>
         <translation>There are no branches to monitor.</translation>
+    </message>
+    <message>
+        <source>A circuit must retain at least one deterministic scenario.</source>
+        <translation>Ένα κύκλωμα πρέπει να διατηρεί τουλάχιστον ένα καθοριστικό σενάριο.</translation>
+    </message>
+    <message>
+        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
+        <translation>Οι μετατροπείς χρειάζονται μία AC γραμμή, μία DC γραμμή και μία προαιρετική DC γραμμή.</translation>
     </message>
 </context>
 <context>
@@ -2998,51 +3010,51 @@ Are you sure?</translation>
     </message>
     <message>
         <source> only has values for the snapshot</source>
-        <translation>έχει μόνο τιμές για τη στιγμιότυπη λήψη</translation>
+        <translation type="vanished">έχει μόνο τιμές για τη στιγμιότυπη λήψη</translation>
     </message>
     <message>
         <source>No NTC time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου NTC για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου NTC για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No OPF time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου OPF για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου OPF για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No contingencies to show :/</source>
-        <translation>Δεν υπάρχουν καταστάσεις έκτακτης ανάγκης για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν καταστάσεις έκτακτης ανάγκης για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No contingency time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου καταστάσεων έκτακτης ανάγκης για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου καταστάσεων έκτακτης ανάγκης για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No continuation power flow values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές ροής ισχύος συνέχισης για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές ροής ισχύος συνέχισης για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No linear analysis time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου γραμμικής ανάλυσης για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου γραμμικής ανάλυσης για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No nodal capacity time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου χωρητικότητας κόμβου για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου χωρητικότητας κόμβου για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No stochastic power flow values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές ροής ισχύος σταχάν ouvr για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές ροής ισχύος σταχάν ouvr για εμφάνιση :/</translation>
     </message>
     <message>
         <source>No time series values to show :/</source>
-        <translation>Δεν υπάρχουν τιμές σειράς χρόνου για εμφάνιση :/</translation>
+        <translation type="vanished">Δεν υπάρχουν τιμές σειράς χρόνου για εμφάνιση :/</translation>
     </message>
     <message>
         <source>does not have values for the snapshot</source>
-        <translation>δεν έχει τιμές για τη στιγμιότυπη λήψη</translation>
+        <translation type="vanished">δεν έχει τιμές για τη στιγμιότυπη λήψη</translation>
     </message>
     <message>
         <source>only has values for the snapshot</source>
-        <translation>έχει μόνο τιμές για τη στιγμιότυπη λήψη</translation>
+        <translation type="vanished">έχει μόνο τιμές για τη στιγμιότυπη λήψη</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
@@ -3074,19 +3086,19 @@ Are you sure?</translation>
     </message>
     <message>
         <source>Voltage-level colouring is available for schematic diagrams.</source>
-        <translation>Διατίθεται χρωματική κωδικοποίηση επιπέδου τάσης για διαγράμματα κύκλωμας.</translation>
+        <translation type="vanished">Διατίθεται χρωματική κωδικοποίηση επιπέδου τάσης για διαγράμματα κύκλωμας.</translation>
     </message>
     <message>
         <source>Final switch state: A {0}, B {1}, C {2}</source>
-        <translation>Final switch state: A {0}, B {1}, C {2}</translation>
+        <translation type="vanished">Final switch state: A {0}, B {1}, C {2}</translation>
     </message>
     <message>
         <source>closed</source>
-        <translation>closed</translation>
+        <translation type="vanished">closed</translation>
     </message>
     <message>
         <source>open</source>
-        <translation>open</translation>
+        <translation type="vanished">open</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -3805,6 +3817,10 @@ Reference: {status}</source>
         <source>VeraGrid user block archives (*.vgblock)</source>
         <translation>Αρχεία χρήστη μπλοκ VeraGrid (*.vgblock)</translation>
     </message>
+    <message>
+        <source>The selected measurement cannot be built from the available bus and power variables.</source>
+        <translation>Η επιλεγμένη μέτρηση δεν μπορεί να δημιουργηθεί από τις διαθέσιμες μεταβλητές γραμμής και ισχύος.</translation>
+    </message>
 </context>
 <context>
     <name>DynamicBlockPropertiesDialog</name>
@@ -4278,6 +4294,10 @@ Reference: {status}</source>
     <message>
         <source>Manufacturer model bindings are read-only in Block Properties.</source>
         <translation>Οι συνδέσεις μοντέλου κατασκευαστή είναι μόνο για ανάγνωση στις Ιδιότητες Μπλοκ.</translation>
+    </message>
+    <message>
+        <source>This block has predefined behavior. Its DAE equations can be inspected but not edited because changing them would alter the meaning of the block.</source>
+        <translation>Αυτό το μπλοκ έχει προκαθορισμένη συμπεριφορά. Οι εξισώσεις DAE του μπορούν να ελεγχθούν, αλλά όχι να επεξεργαστούν, διότι η αλλαγή τους θα άλλαζε τη σημασία του μπλοκ.</translation>
     </message>
 </context>
 <context>
@@ -6018,9 +6038,10 @@ IMPORTANT: This will take into account every movement of substation and line loc
     </message>
     <message>
         <source>Color substations by...</source>
-        <translation>Χρωματίστε τις υποσταθμούς βάσει...</translation>
+        <translation type="vanished">Χρωματίστε τις υποσταθμούς βάσει...</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="130"/>
         <source>Map settings</source>
         <translation>Ρυθμίσεις χάρτη</translation>
     </message>
@@ -6029,14 +6050,27 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>Νέο σχηματικό από την επιλογή</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="280"/>
         <source>Reset diagram coordinates to database values</source>
         <translation>Επαναφορά συντεταγμένων του διαγράμματος στις τιμές της βάσης δεδομένων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="237"/>
         <source>Center view</source>
         <translation>Κεντρική προβολή</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="250"/>
+        <source>Color map by association or voltage...</source>
+        <translation>Χρωματική απεικόνιση ανά σύνδεση ή τάση...</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="260"/>
+        <source>Color lines by voltage level</source>
+        <translation>Χρωματική απεικόνιση γραμμών ανά επίπεδο τάσης</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="270"/>
         <source>Consolidate coordinates</source>
         <translation>Ενοποίηση συντεταγμένων</translation>
     </message>
@@ -6045,20 +6079,49 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>Διαγραφή επιλεγμένων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="300"/>
         <source>Record video</source>
         <translation>Εγγραφή βίντεο</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="290"/>
         <source>Take picture</source>
         <translation>Τραβήξτε φωτογραφία</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="31"/>
+        <source>Library</source>
+        <translation>Βιβλιοθήκη</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="65"/>
+        <source>Properties</source>
+        <translation>Σκηνικά θέατρου</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="211"/>
         <source>Zoom in</source>
         <translation>Μεγέθυνση</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="224"/>
         <source>Zoom out</source>
         <translation>Σμίκρυνση</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="373"/>
+        <source>Available results</source>
+        <translation>Διαθέσιμα αποτελέσματα</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
+        <source>Color the grid with the selected study</source>
+        <translation>Χρωματίστε το πλέγμα με την επιλεγμένη μελέτη</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="401"/>
+        <source>Snapshot</source>
+        <translation>Στιγμιότυπο</translation>
     </message>
     <message>
         <source>Element in use</source>
@@ -6069,48 +6132,120 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>Το στοιχείο αναφέρεται ακόμα από: {names}</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="185"/>
         <source>Automatically scale grid elements</source>
         <translation>Αυτόματη κλιμάκωση στοιχείων πλέγματος</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="240"/>
         <source>Center view (Ctrl+E)</source>
         <translation>Κέντρο θέασης (Ctrl+E)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="145"/>
         <source>Country scale</source>
         <translation>Κλίμακα χώρας</translation>
     </message>
     <message>
         <source>Map actions</source>
-        <translation>Ενέργειες χάρτη</translation>
+        <translation type="vanished">Ενέργειες χάρτη</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="135"/>
         <source>Map tile provider</source>
         <translation>Παροχέας πλακιδίων χάρτη</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="165"/>
         <source>Municipality scale</source>
         <translation>Κλίμακα δήμου</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="155"/>
         <source>Region scale</source>
         <translation>Κλίμακα περιοχής</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="198"/>
         <source>Show substation names</source>
         <translation>Εμφάνιση ονομάτων υποσταθμών</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="175"/>
         <source>Street scale</source>
         <translation>Κλίμακα οδού</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="214"/>
         <source>Zoom in (Ctrl++)</source>
         <translation>Μεγέθυνση (Ctrl++)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="227"/>
         <source>Zoom out (Ctrl+-)</source>
         <translation>Μικρομεγέθυνση (Ctrl+-)</translation>
+    </message>
+    <message>
+        <source>An OSM power import is already running.</source>
+        <translation>Μια εισαγωγή ισχύος OSM τρέχει ήδη.</translation>
+    </message>
+    <message>
+        <source>Drag on the map to select an area; press Escape to cancel.</source>
+        <translation>Σύρετε πάνω στη χάρτη για να επιλέξετε μια περιοχή· πατήστε Escape για να ακυρώσετε.</translation>
+    </message>
+    <message>
+        <source>Import OSM power infrastructure</source>
+        <translation>Εισαγωγή υποδομής ισχύος OSM</translation>
+    </message>
+    <message>
+        <source>Importing OSM power infrastructure…</source>
+        <translation>Εισαγωγή υποδομής ισχύος OSM…</translation>
+    </message>
+    <message>
+        <source>Island connections and repairs</source>
+        <translation>Συνδέσεις και επισκευές νησιών</translation>
+    </message>
+    <message>
+        <source>No mapped devices have a known nominal voltage.</source>
+        <translation>Κανένα χαρτογραφημένο εξοπλισμό δεν έχει γνωστή ονομαστική τάση.</translation>
+    </message>
+    <message>
+        <source>No mapped lines have a known nominal voltage.</source>
+        <translation>Κανένας χαρτογραφημένος γραμμές δεν έχει γνωστή ονομαστική τάση.</translation>
+    </message>
+    <message>
+        <source>No power infrastructure was found in the visible area.</source>
+        <translation>Δεν βρέθηκε υποδομή ισχύος στην ορατή περιοχή.</translation>
+    </message>
+    <message>
+        <source>OSM import and repairs</source>
+        <translation>Εισαγωγή και επισκευές OSM</translation>
+    </message>
+    <message>
+        <source>OSM power import failed: </source>
+        <translation>Η εισαγωγή ισχύος OSM απέτυχε:</translation>
+    </message>
+    <message>
+        <source>OSM power import log</source>
+        <translation>Καταγραφή εισαγωγής ισχύος OSM</translation>
+    </message>
+    <message>
+        <source>OSM power imported. Equipment is inactive; see the map's OSM import log for details.</source>
+        <translation>Η ισχύς OSM εισήχθη. Ο εξοπλισμός είναι αδρανής· δείτε την καταγραφή εισαγωγής ισχύος OSM στη χάρτη για λεπτομέρειες.</translation>
+    </message>
+    <message>
+        <source>Show OSM import log</source>
+        <translation>Εμφάνιση καταγραφής εισαγωγής OSM</translation>
+    </message>
+    <message>
+        <source>The circuit changed while the OSM import was running.</source>
+        <translation>Το κύκλωμα άλλαξε κατά τη διάρκεια της εισαγωγής OSM.</translation>
+    </message>
+    <message>
+        <source>West: {0:.4f}  South: {1:.4f}
+East: {2:.4f}  North: {3:.4f}</source>
+        <translation>West: {0:.4f}  South: {1:.4f}
+East: {2:.4f}  North: {3:.4f}</translation>
     </message>
 </context>
 <context>
@@ -6167,6 +6302,44 @@ IMPORTANT: This will take into account every movement of substation and line loc
     <message>
         <source>Neighbour distance (schematic units):</source>
         <translation>Απόσταση γειτόνων (σχεδιαστικές μονάδες):</translation>
+    </message>
+</context>
+<context>
+    <name>HarmonicSpectrumEditorDialog</name>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="14"/>
+        <source>Harmonic spectrum</source>
+        <translation>Αρμονικό φάσμα</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="21"/>
+        <source>Order</source>
+        <translation>Τάξη</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="26"/>
+        <source>Magnitude (pu)</source>
+        <translation>Ποσοτική Τιμή (pu)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="31"/>
+        <source>Angle (degrees)</source>
+        <translation>Γωνία (βαθμοί)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="44"/>
+        <source>Add row</source>
+        <translation>Προσθήκη γραμμής</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="58"/>
+        <source>Remove selected rows</source>
+        <translation>Αφαίρεση επιλεγμένων γραμμών</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="85"/>
+        <source>OK</source>
+        <translation>ΕΝΤΑΞΕΙ</translation>
     </message>
 </context>
 <context>
@@ -6596,6 +6769,59 @@ Cancel and retry?</source>
     </message>
 </context>
 <context>
+    <name>IpfcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="8"/>
+        <source>IPFC Control</source>
+        <translation>Έλεγχος IPFC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="12"/>
+        <source>IPFC Parameters &amp; Limits</source>
+        <translation>Παράμετροι &amp; Όρια IPFC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="14"/>
+        <source>Converter role</source>
+        <translation>Ρόλος μετατροπέα</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="15"/>
+        <source>Master converter</source>
+        <translation>Κύριος μετατροπέας</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="16"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="18"/>
+        <source>Qfset (MVAr)</source>
+        <translation>Qfset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="20"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="22"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="24"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
+    </message>
+</context>
+<context>
     <name>JMartiLineEmtDialog</name>
     <message>
         <source>Configure EMT J_Marti Line</source>
@@ -6845,6 +7071,26 @@ Please correct the data and try again.</source>
     <message>
         <source>Unable to convert to VSC. One of the buses must be DC and the other AC.</source>
         <translation>Unable to convert to VSC. One of the buses must be DC and the other AC.</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into a TCSC device?</source>
+        <translation>Είστε βέβαιοι ότι θέλετε να μετατρέψετε αυτή τη γραμμή σε συσκευή TCSC;</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into an IPFC device?</source>
+        <translation>Είστε βέβαιοι ότι θέλετε να μετατρέψετε αυτή τη γραμμή σε συσκευή IPFC;</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into an SSSC device?</source>
+        <translation>Είστε βέβαιοι ότι θέλετε να μετατρέψετε αυτή τη γραμμή σε συσκευή SSSC;</translation>
+    </message>
+    <message>
+        <source>Convert this line to an LCC? The LCC will use default bridge parameters; line impedance is not transferred.</source>
+        <translation>Μετατρέψτε αυτή τη γραμμή σε LCC; Το LCC θα χρησιμοποιήσει τις προεπιλεγμένες παράμετρος γέφυρας· η αντίσταση γραμμής δεν μεταφέρεται.</translation>
+    </message>
+    <message>
+        <source>Unable to convert to LCC. One bus must be DC and the other AC.</source>
+        <translation>Δεν είναι δυνατό να μετατραπεί σε LCC. Ένα κόμβο πρέπει να είναι DC και το άλλο AC.</translation>
     </message>
 </context>
 <context>
@@ -8874,6 +9120,58 @@ EMT templates created: {emt}</source>
         <source>Substation</source>
         <translation>Μικρός σταθμός</translation>
     </message>
+    <message>
+        <source>Battery</source>
+        <translation>Μπαταρία</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>Branches</translation>
+    </message>
+    <message>
+        <source>DC line</source>
+        <translation>Γραμμή DC</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a substation</source>
+        <translation>Σύρετε και αφήστε το {name} πάνω σε έναν υποσταθμικό</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a substation, then click a second substation</source>
+        <translation>Σύρετε και αφήστε το {name} πάνω σε έναν υποσταθμικό, και στη συνέχεια κάντε κλικ σε έναν δεύτερο υποσταθμικό</translation>
+    </message>
+    <message>
+        <source>External grid</source>
+        <translation>Εξωτερικό δίκτυο</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Γεννήτρια</translation>
+    </message>
+    <message>
+        <source>HVDC line</source>
+        <translation>γραμμή HVDC</translation>
+    </message>
+    <message>
+        <source>Injections</source>
+        <translation>Εγχύσεις</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Γραμμή</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>Φορτίο</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <translation>Κόμβοι</translation>
+    </message>
+    <message>
+        <source>Static generator</source>
+        <translation>Στατική γεννήτρια</translation>
+    </message>
 </context>
 <context>
     <name>MapLineContainer</name>
@@ -8988,6 +9286,34 @@ EMT templates created: {emt}</source>
     <message>
         <source>Water</source>
         <translation>Νερά</translation>
+    </message>
+    <message>
+        <source>Oil and gas infrastructure</source>
+        <translation>Υποδομή πετρελαίου και φυσικού αガζιού</translation>
+    </message>
+    <message>
+        <source>Other pipelines</source>
+        <translation>Άλλες γραμμές μεταφοράς</translation>
+    </message>
+    <message>
+        <source>Power lines and towers</source>
+        <translation>Γραμμές και πύργοι ηλεκτρικής ενέργειας</translation>
+    </message>
+    <message>
+        <source>Railways</source>
+        <translation>Σιδηροδρομικές γραμμές</translation>
+    </message>
+    <message>
+        <source>Substations and power plants</source>
+        <translation>Υποσταθμοί και ηλεκτροσταθμοί</translation>
+    </message>
+    <message>
+        <source>Telecommunications infrastructure</source>
+        <translation>Υποδομή τηλεπικοινωνιών</translation>
+    </message>
+    <message>
+        <source>Water infrastructure</source>
+        <translation>Υποδομή ύδρευσης</translation>
     </message>
 </context>
 <context>
@@ -9520,6 +9846,182 @@ Cancel it and close the window?</translation>
     <message>
         <source>Resize</source>
         <translation>Μεγεθώνευση</translation>
+    </message>
+</context>
+<context>
+    <name>PowerImportDialog</name>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="26"/>
+        <source>Import OSM power infrastructure</source>
+        <translation>Εισαγωγή υποδομής ισχύος OSM</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="50"/>
+        <source>Import power infrastructure into the current circuit. The initial area is the visible map.</source>
+        <translation>Εισάγετε υποδομή ηλεκτρικής ενέργειας στο τρέχον κύκλωμα. Η αρχική περιοχή είναι ο ορατός χάρτης.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="69"/>
+        <source>Selected map area</source>
+        <translation>Επιλεγμένη περιοχή χάρτη</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="82"/>
+        <source>Edit area</source>
+        <translation>Περιοχή επεξεργασίας</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="85"/>
+        <source>Select the import area on the map.</source>
+        <translation>Επιλέξτε την περιοχή εισαγωγής στον χάρτη.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="98"/>
+        <source>Vector tile zoom:</source>
+        <translation>Ζޫμ κεραμίδας διανύσματος:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="114"/>
+        <source>Higher zoom levels include more detail and may require more tiles.</source>
+        <translation>Υψηλότερα επίπεδα ζουμ περιλαμβάνουν περισσότερες λεπτομέρειες και ενδέχεται να απαιτούν περισσότερες κεραμίδες.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="130"/>
+        <source>Skip intermediate waypoints:</source>
+        <translation>Παράλειψη ενδιάμεσων σημείων:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="146"/>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="162"/>
+        <source>Connection aggressiveness:</source>
+        <translation>Επιθετικότητα σύνδεσης:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="178"/>
+        <source>Matching OSM lines: connect fragments sharing an ID. Conservative: also connect to a unique compatible substation. Nearest: connect to the nearest compatible station or line endpoint. Exact mapped connections are always kept.</source>
+        <translation>Αντιστοίχιση γραμμών OSM: συνδέει θραύσματα που μοιράζονται έναν αναγνωριστικό. Συντηρητικό: συνδέεται επίσης σε έναν μοναδικό συμβατό υποσταθμικό. Κοντινότερο: συνδέεται στο πλησιέστερο συμβατό σταθμό ή άκρο γραμμής. Οι ακριβείς χαρτογραφημένες συνδέσεις διατηρούνται πάντα.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="185"/>
+        <source>Matching OSM lines only</source>
+        <translation>Μόνο αντιστοίχιση γραμμών OSM</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="190"/>
+        <source>Conservative</source>
+        <translation>Συντηρητικό</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="195"/>
+        <source>Nearest compatible endpoints</source>
+        <translation>Πλησιέστερα συμβατά άκρα</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="209"/>
+        <source>Maximum endpoint connection distance:</source>
+        <translation>Μέγιστη απόσταση σύνδεσης άκρων:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="225"/>
+        <source>Maximum distance for the selected connection policy. Set to zero to disable proximity matching.</source>
+        <translation>Μέγιστη απόσταση για την επιλεγμένη πολιτική σύνδεσης. Ρυθμίστε σε μηδέν για να απενεργοποιήσετε την αντιστοίχιση εγγύτητας.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="228"/>
+        <source> m</source>
+        <translation>m</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="263"/>
+        <source>Maximum connection distance:</source>
+        <translation>Μέγιστη απόσταση σύνδεσης:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="279"/>
+        <source> km</source>
+        <translation>χλμ</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="304"/>
+        <source>Line or cable template:</source>
+        <translation>Πρότυπο γραμμής ή καλωδίου:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="320"/>
+        <source>Only candidates compatible with the selected catalogue template can use it.</source>
+        <translation>Μόνο οι υποψήφιοι συμβατοί με το επιλεγμένο πρότυπο καταλόγου μπορούν να το χρησιμοποιήσουν.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="333"/>
+        <source>Include inactive equipment when identifying islands</source>
+        <translation>Συμπεριλάβετε μη ενεργοποιημένο εξοπλισμό κατά την ταυτοποίηση νησιών</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="339"/>
+        <source>Useful for OSM imports, whose equipment is initially inactive.</source>
+        <translation>Χρήσιμο για εισαγωγές OSM, ο εξοπλισμός των οποίων είναι αρχικά μη ενεργός.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="352"/>
+        <source>Treat HVDC and converter links as connections</source>
+        <translation>Θεωρήστε τις συνδέσεις HVDC και των μετατροπέων ως συνδέσεις</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="358"/>
+        <source>Clear this to keep separate AC synchronous islands distinct across HVDC and VSC links.</source>
+        <translation>Καθαρισμός αυτός για να διατηρηθούν ξεχωριστά τα συγχρονικά νησιά AC σε σχέση με τις συνδέσεις HVDC και VSC.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="371"/>
+        <source>Connect islands and repair data after import</source>
+        <translation>Σύνδεση νησιών και επισκευή δεδομένων μετά την εισαγωγή</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="374"/>
+        <source>Repairs apply to the current circuit; inferred equipment is inactive until reviewed.</source>
+        <translation>Οι επισκευές ισχύουν για το τρέχον κύκλωμα· ο εξοπλισμός που συμπεραίνεται είναι μη ενεργός μέχρι να εξεταστεί.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="387"/>
+        <source>Connect and repair current circuit</source>
+        <translation>Σύνδεση και επισκευή τρέχοντος κυκλώματος</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="400"/>
+        <source>New lines and transformers remain inactive until reviewed.</source>
+        <translation>Οι νέες γραμμές και μετασχηματιστές παραμένουν μη ενεργοί μέχρι να εξεταστούν.</translation>
+    </message>
+    <message>
+        <source>Also connect to a unique nearby compatible substation.</source>
+        <translation>Συνδέεται επίσης σε έναν μοναδικό κοντινό συμβατό υποσταθμικό.</translation>
+    </message>
+    <message>
+        <source>Connect nearby fragments only when they share an OSM line ID.</source>
+        <translation>Συνδέστε τα γειτονικά τμήματα μόνο όταν μοιράζονται έναν αναγνωριστικό γραμμής OSM.</translation>
+    </message>
+    <message>
+        <source>Connect to the nearest compatible substation or line endpoint, even for different OSM lines.</source>
+        <translation>Συνδέστε στον πλησιέστερο συμβατό υποσταθμό ή τέλος γραμμής, ακόμα και για διαφορετικές γραμμές OSM.</translation>
+    </message>
+    <message>
+        <source>No template (unparameterised line)</source>
+        <translation>Χωρίς πρότυπο (μη παραμετροποιημένη γραμμή)</translation>
+    </message>
+    <message>
+        <source>Overhead line</source>
+        <translation>Υποαέρας γραμμή</translation>
+    </message>
+    <message>
+        <source>Sequence line</source>
+        <translation>Γραμμή Σει퀀ς</translation>
+    </message>
+    <message>
+        <source>Underground cable</source>
+        <translation>Υπογείωμα καλώδιο</translation>
     </message>
 </context>
 <context>
@@ -11087,6 +11589,162 @@ This will remove the direct child scenarios after their changes are applied.</so
         <source>VSC</source>
         <translation>VSC</translation>
     </message>
+    <message>
+        <source>2W-Transformer</source>
+        <translation>2W-Μετασχηματιστής</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Μπαταρία</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>Branches</translation>
+    </message>
+    <message>
+        <source>Controllable shunt</source>
+        <translation>Ελεγχόμενο Shunt</translation>
+    </message>
+    <message>
+        <source>Current injection</source>
+        <translation>Έγχυση ρεύματος</translation>
+    </message>
+    <message>
+        <source>DC bus</source>
+        <translation>DC μπύλη</translation>
+    </message>
+    <message>
+        <source>DC line</source>
+        <translation>Γραμμή DC</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a bus</source>
+        <translation>Σύρετε &amp; αφήστε {name} σε μια μπύλη</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a bus, then click a second bus</source>
+        <translation>Σύρετε &amp; αφήστε {name} σε μια μπύλη, και μετά κάντε κλικ σε μια δεύτερη μπύλη</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a fluid node</source>
+        <translation>Σύρετε &amp; αφήστε {name} σε έναν κόμβο ροής</translation>
+    </message>
+    <message>
+        <source>External grid</source>
+        <translation>Εξωτερικό δίκτυο</translation>
+    </message>
+    <message>
+        <source>Fluid injections</source>
+        <translation>Εγχύσεις Υγρών</translation>
+    </message>
+    <message>
+        <source>Fluid path</source>
+        <translation>Υδροδρομική διαδρομή</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>Γεννήτρια</translation>
+    </message>
+    <message>
+        <source>HVDC line</source>
+        <translation>γραμμή HVDC</translation>
+    </message>
+    <message>
+        <source>IPFC</source>
+        <translation>IPFC</translation>
+    </message>
+    <message>
+        <source>Injections</source>
+        <translation>Εγχύσεις</translation>
+    </message>
+    <message>
+        <source>LCC</source>
+        <translation>LCC</translation>
+    </message>
+    <message>
+        <source>LCC (bipolar)</source>
+        <translation>LCC (διπολικό)</translation>
+    </message>
+    <message>
+        <source>LCC (monopole)</source>
+        <translation>LCC (μονοπολικό)</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Γραμμή</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>Φορτίο</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <translation>Κόμβοι</translation>
+    </message>
+    <message>
+        <source>P2X</source>
+        <translation>P2X</translation>
+    </message>
+    <message>
+        <source>Pump</source>
+        <translation>Αντλία</translation>
+    </message>
+    <message>
+        <source>SSSC</source>
+        <translation>SSSC</translation>
+    </message>
+    <message>
+        <source>STATCOM</source>
+        <translation>STATCOM</translation>
+    </message>
+    <message>
+        <source>SVC</source>
+        <translation>SVC</translation>
+    </message>
+    <message>
+        <source>Search components...</source>
+        <translation>Αναζήτηση εξαρτημάτων...</translation>
+    </message>
+    <message>
+        <source>Series reactance</source>
+        <translation>Αντίδραση σειράς</translation>
+    </message>
+    <message>
+        <source>Shunt</source>
+        <translation>Shunt</translation>
+    </message>
+    <message>
+        <source>Static generator</source>
+        <translation>Στατική γεννήτρια</translation>
+    </message>
+    <message>
+        <source>Switch</source>
+        <translation>Διακόπτης</translation>
+    </message>
+    <message>
+        <source>Synchronous compensator</source>
+        <translation>Συγχρονιστικός αποσυμπιεστής</translation>
+    </message>
+    <message>
+        <source>TCSC</source>
+        <translation>TCSC</translation>
+    </message>
+    <message>
+        <source>Turbine</source>
+        <translation>Τουρμπίνα</translation>
+    </message>
+    <message>
+        <source>UPFC</source>
+        <translation>UPFC</translation>
+    </message>
+    <message>
+        <source>VSC (bipolar)</source>
+        <translation>VSC (διπολικό)</translation>
+    </message>
+    <message>
+        <source>VSC (monopole)</source>
+        <translation>VSC (μονοπολικό)</translation>
+    </message>
 </context>
 <context>
     <name>SchematicWidget</name>
@@ -11253,18 +11911,22 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Το κύκλωμα δεν είναι έγκυρο για προσομοίωση.</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="216"/>
         <source>Automatic grid layout</source>
         <translation>Αυτόματη διάταξη δικτύου</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="333"/>
         <source>Clear highlights</source>
         <translation>Καθαρισμός επισήμανσης</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="306"/>
         <source>Color buses by...</source>
         <translation>Χρωματίστε τους κόμβους βάσει...</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="315"/>
         <source>Color lines by...</source>
         <translation>Χρωματίστε τις γραμμές βάσει...</translation>
     </message>
@@ -11273,14 +11935,17 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Διόρθωση θέσης των κόμβων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="297"/>
         <source>Disable all results tags</source>
         <translation>Απενεργοποίηση όλων των ετικετών αποτελεσμάτων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="288"/>
         <source>Enable all results tags</source>
         <translation>Ενεργοποίηση όλων των ετικετών αποτελεσμάτων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="198"/>
         <source>Expand</source>
         <translation>Επεκταστείτε</translation>
     </message>
@@ -11289,6 +11954,7 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Νέο σχηματικό από την επιλογή</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="243"/>
         <source>Repair diagram</source>
         <translation>Διόρθωση διαγράμματος</translation>
     </message>
@@ -11297,14 +11963,17 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation type="vanished">Δικτυωτή</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="225"/>
         <source>Rotate</source>
         <translation>Περιστροφή</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="129"/>
         <source>Schematic settings</source>
         <translation>Σχηματικές ρυθμίσεις</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="324"/>
         <source>Select buses by...</source>
         <translation>Επιλέξτε τους κόμβους βάσει...</translation>
     </message>
@@ -11313,6 +11982,7 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation type="vanished">Ορισμός σχεδιαγράμματος (x,y) από (lat,lon)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="207"/>
         <source>Shrink</source>
         <translation>Συστολή</translation>
     </message>
@@ -11329,10 +11999,12 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Χρειάζονται τουλάχιστον δύο μη ομαδοποιημένες κεραίες.</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="252"/>
         <source>Automatically group buses</source>
         <translation>Αυτόματη ομαδοποίηση κεραίων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="186"/>
         <source>Center view</source>
         <translation>Κεντρική προβολή</translation>
     </message>
@@ -11369,6 +12041,7 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Δεν υπάρχουν μη ομαδοποιημένες κεραίες αρκετά κοντά για να σχηματίσουν μια ομάδα.</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="351"/>
         <source>Record video</source>
         <translation>Εγγραφή βίντεο</translation>
     </message>
@@ -11381,20 +12054,49 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Επιλέξτε κεραίες που ανήκουν σε μία επεκταμένη ομάδα.</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="342"/>
         <source>Take picture</source>
         <translation>Τραβήξτε φωτογραφία</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="261"/>
         <source>Ungroup all groups</source>
         <translation>Ξεομαδοποίηση όλων των ομάδων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="31"/>
+        <source>Library</source>
+        <translation>Βιβλιοθήκη</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="65"/>
+        <source>Properties</source>
+        <translation>Σκηνικά θέατρου</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="162"/>
         <source>Zoom in</source>
         <translation>Μεγέθυνση</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="174"/>
         <source>Zoom out</source>
         <translation>Σμίκρυνση</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="433"/>
+        <source>Available results</source>
+        <translation>Διαθέσιμα αποτελέσματα</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
+        <source>Color the grid with the selected study</source>
+        <translation>Χρωματίστε το πλέγμα με την επιλεγμένη μελέτη</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="461"/>
+        <source>Snapshot</source>
+        <translation>Στιγμιότυπο</translation>
     </message>
     <message>
         <source>Cannot convert line</source>
@@ -11413,40 +12115,62 @@ Did you change the number of devices? If so, re-run the simulation.</translation
         <translation>Η γραμμή αναφέρεται ακόμα από: {names}</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="189"/>
         <source>Center view (Ctrl+E)</source>
         <translation>Κέντρο θέασης (Ctrl+E)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="141"/>
         <source>Orthogonal grid and snapping</source>
         <translation>Ορθογώνιο πλέγμα και «κλειδώματα»</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="270"/>
         <source>Reticular branches</source>
         <translation>Ρετιкулярικές κλάδες</translation>
     </message>
     <message>
         <source>Schematic actions</source>
-        <translation>Δράσεις διαγράμματος</translation>
+        <translation type="vanished">Δράσεις διαγράμματος</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="234"/>
         <source>Set schematic coordinates from geography</source>
         <translation>Καθορισμός συντεταγμένων διαγράμματος από γεωγραφία</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="279"/>
         <source>Straight branches</source>
         <translation>Ευθεία κλάδες</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="153"/>
         <source>Use object colors</source>
         <translation>Χρήση χρωμάτων αντικειμένων</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="165"/>
         <source>Zoom in (Ctrl++)</source>
         <translation>Μεγέθυνση (Ctrl++)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="177"/>
         <source>Zoom out (Ctrl+-)</source>
         <translation>Μικρομεγέθυνση (Ctrl+-)</translation>
+    </message>
+    <message>
+        <source>Cannot convert converter</source>
+        <translation>Δεν μπορεί να μετατραπεί ο μετατροπέας</translation>
+    </message>
+    <message>
+        <source>Converter results length differs from the number of converters. 
+Did you change the number of devices? If so, re-run the simulation.</source>
+        <translation>Το μήκος των αποτελεσμάτων του μετατροπέα διαφέρει από τον αριθμό των μετατροπέων. 
+Αλλάξατε τον αριθμό των συσκευών; Αν ναι, εκτελέστε ξανά τηจำλοποίηση.</translation>
+    </message>
+    <message>
+        <source>The converter is no longer in the circuit or is referenced by other objects.</source>
+        <translation>Ο μετατροπέας δεν βρίσκεται πλέον στο κύκλωμα ή αναφέρεται από άλλα αντικείμενα.</translation>
     </message>
 </context>
 <context>
@@ -11724,35 +12448,119 @@ Monte Carlo power flow results:</source>
     </message>
     <message>
         <source>Open script</source>
-        <translation>Ανοίξτε το σενάριο</translation>
+        <translation type="vanished">Ανοίξτε το σενάριο</translation>
     </message>
     <message>
         <source>Are you sure you want to clear source code?</source>
-        <translation>Είστε βέβαιοι ότι θέλετε να διαγράψετε τον πηγαίο κώδικα;</translation>
+        <translation type="vanished">Είστε βέβαιοι ότι θέλετε να διαγράψετε τον πηγαίο κώδικα;</translation>
     </message>
     <message>
         <source>Clear source code</source>
-        <translation>Διαγράψτε τον πηγαίο κώδικα</translation>
+        <translation type="vanished">Διαγράψτε τον πηγαίο κώδικα</translation>
     </message>
     <message>
         <source>Please enter a name for the script</source>
-        <translation>Εισαγάγετε ένα όνομα για το σενάριο</translation>
+        <translation type="vanished">Εισαγάγετε ένα όνομα για το σενάριο</translation>
     </message>
     <message>
         <source>Save script</source>
-        <translation>Αποθήκευση σεναρίου</translation>
+        <translation type="vanished">Αποθήκευση σεναρίου</translation>
     </message>
     <message>
         <source>Do you want to delete {path}?</source>
-        <translation>Θέλετε να διαγράψετε το {path};</translation>
+        <translation type="vanished">Θέλετε να διαγράψετε το {path};</translation>
     </message>
     <message>
         <source>Delete source code file</source>
-        <translation>Διαγραφή αρχείου πηγαίου κώδικα</translation>
+        <translation type="vanished">Διαγραφή αρχείου πηγαίου κώδικα</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="vanished">Διαγράφω</translation>
+    </message>
+    <message>
+        <source>{path} does not exist :/</source>
+        <translation type="vanished">Το {path} δεν υπάρχει :/</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptingWindow</name>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="6"/>
+        <source>Scripting</source>
+        <translation>Σενάριο</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="91"/>
+        <source>New script, will delete the existing code.</source>
+        <translation>Νέο σενάριο, θα διαγράψει τον υπάρχοντα κώδικα.</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="108"/>
+        <source>Save the current source code</source>
+        <translation>Αποθηκεύστε τον τρέχοντα πηγαίο κώδικα</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="132"/>
+        <source>Name of the source code file</source>
+        <translation>Όνομα του αρχείου πηγαίου κώδικα</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="146"/>
+        <source>Run the source code in the console</source>
+        <translation>Εκτελέστε τον πηγαίο κώδικα στην κονσόλα</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="215"/>
+        <source>Python console</source>
+        <translation>Κονσόλα Python</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="275"/>
+        <source>Reset console</source>
+        <translation>Επαναφορά κονσόλας</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="305"/>
+        <source>Clear the console</source>
+        <translation>Καθαρίστε την κονσόλα</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="336"/>
+        <source>Source code</source>
+        <translation>Πηγαίος κώδικας</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to clear source code?</source>
+        <translation>Βέβαιος που θέλετε να καθαρίσετε τον κώδικα πηγής?</translation>
+    </message>
+    <message>
+        <source>Clear source code</source>
+        <translation>Καθαρισμός κώδικα πηγής</translation>
     </message>
     <message>
         <source>Delete</source>
         <translation>Διαγράφω</translation>
+    </message>
+    <message>
+        <source>Delete source code file</source>
+        <translation>Διαγραφή αρχείου κώδικα πηγής</translation>
+    </message>
+    <message>
+        <source>Do you want to delete {path}?</source>
+        <translation>Do you want to delete {path}?</translation>
+    </message>
+    <message>
+        <source>Open script</source>
+        <translation>Άνοιγμα script</translation>
+    </message>
+    <message>
+        <source>Please enter a name for the script</source>
+        <translation>Παρακαλώ εισάγετε ένα όνομα για το script</translation>
+    </message>
+    <message>
+        <source>Save script</source>
+        <translation>Αποθήκευση script</translation>
     </message>
     <message>
         <source>{path} does not exist :/</source>
@@ -13066,6 +13874,26 @@ Modify the number of clusters in the ML settings.</source>
         <source>Some protection sequence cases failed. Check the case report and simulation log.</source>
         <translation>Υπέστησαν αποτυχία ορισμένες περιπτώσεις ακολουθίας προστασίας. Ελέγξτε την αναφορά της περίπτωσης και το αρχείο καταγραφής προσομοίωσης.</translation>
     </message>
+    <message>
+        <source>Another harmonics study is running.</source>
+        <translation>Τρέχει άλλη μελέτη αρμονικών.</translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph failed</source>
+        <translation>Αποτυχία αρμονικών 3 φάσεων</translation>
+    </message>
+    <message>
+        <source>No harmonic results are available.</source>
+        <translation>Δεν είναι διαθέσιμα αποτελέσματα αρμονικών.</translation>
+    </message>
+    <message>
+        <source>Select at least one harmonic order.</source>
+        <translation>Επιλέξτε τουλάχιστον μία αρμονική τάξη.</translation>
+    </message>
+    <message>
+        <source>The spectrum on a slack generator was ignored.</source>
+        <translation>Το φάσμα σε έναν γεννήτρια slack αγνοήθηκε.</translation>
+    </message>
 </context>
 <context>
     <name>SolarPvWizard</name>
@@ -13107,6 +13935,97 @@ Modify the number of clusters in the ML settings.</source>
     <message>
         <source>Waveform configuration</source>
         <translation>Ρύθμιση κυματομορφής</translation>
+    </message>
+</context>
+<context>
+    <name>SsscEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="8"/>
+        <source>SSSC Control</source>
+        <translation>Έλεγχος SSSC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="12"/>
+        <source>SSSC Parameters &amp; Limits</source>
+        <translation>Παράμετροι και Όρια SSSC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="14"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="16"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="18"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="20"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="29"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
+    </message>
+</context>
+<context>
+    <name>StatcomEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="8"/>
+        <source>STATCOM Control</source>
+        <translation>Έλεγχος STATCOM</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="12"/>
+        <source>STATCOM Control &amp; Ratings</source>
+        <translation>Έλεγχος και Βαθμολογήσεις STATCOM</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>Έλεγχος τάσης</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>Ρύθμιση Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="18"/>
+        <source>Qset (MVAr)</source>
+        <translation>Qset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="20"/>
+        <source>Qmin (MVAr)</source>
+        <translation>Qmin (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="22"/>
+        <source>Qmax (MVAr)</source>
+        <translation>Qmax (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="24"/>
+        <source>Snom (MVA)</source>
+        <translation>Snom (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>
@@ -13161,6 +14080,66 @@ Modify the number of clusters in the ML settings.</source>
     <message>
         <source>Remove substation {substation_name} from the schematic only? It will remain in the database.</source>
         <translation>Θέλετε να αφαιρέσετε το υποσταθμίο {substation_name} μόνο από το διάγραμμα; Θα παραμείνει στη βάση δεδομένων.</translation>
+    </message>
+    <message>
+        <source>Missing nominal voltage</source>
+        <translation>Απώλεια ονομαστικής τάσης</translation>
+    </message>
+    <message>
+        <source>Nominal voltage for bus {0}:</source>
+        <translation>Ονομαστική τάση για τον κόμβο {0}:</translation>
+    </message>
+    <message>
+        <source>Nominal voltage for voltage level {0} at {1} (also updates its buses):</source>
+        <translation>Ονομαστική τάση για το επίπεδο τάσης {0} στο {1} (ενημερώνει επίσης τους κόμβους του):</translation>
+    </message>
+</context>
+<context>
+    <name>SvcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="8"/>
+        <source>SVC Control</source>
+        <translation>Έλεγχος SVC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="12"/>
+        <source>SVC Control &amp; Susceptance Limits</source>
+        <translation>Έλεγχος και Όρια Συμπεριγραφής SVC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>Έλεγχος τάσης</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>Ρύθμιση Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="18"/>
+        <source>Bset (MVAr @ 1 p.u.)</source>
+        <translation>Bset (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="20"/>
+        <source>Bmin (MVAr @ 1 p.u.)</source>
+        <translation>Bmin (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="22"/>
+        <source>Bmax (MVAr @ 1 p.u.)</source>
+        <translation>Bmax (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="31"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>
@@ -13276,10 +14255,222 @@ Modify the number of clusters in the ML settings.</source>
     </message>
 </context>
 <context>
+    <name>SymbolicBlockTemplateEditorDialog</name>
+    <message>
+        <source>EMT</source>
+        <translation>EMT</translation>
+    </message>
+    <message>
+        <source>Every symbolic template requires a name.</source>
+        <translation>Κάθε συμβολικό πρότυπο απαιτεί όνομα.</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Εισαγωγή</translation>
+    </message>
+    <message>
+        <source>Import symbolic block templates</source>
+        <translation>Εισαγωγή συμβολικών προτύπων μπλοκ</translation>
+    </message>
+    <message>
+        <source>No file selected</source>
+        <translation>Καμία αρχείο επιλεγμένο</translation>
+    </message>
+    <message>
+        <source>No symbolic templates were imported.</source>
+        <translation>Δεν εισαχτήκαν συμβολικά πρότυπα.</translation>
+    </message>
+    <message>
+        <source>Non-device</source>
+        <translation>Μη-συσκευασμένο</translation>
+    </message>
+    <message>
+        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
+        <translation>Τα μη-συσκευασμένα πρότυπα παραμένουν διαθέσιμα από τη δυναμική βιβλιοθήκη. Ένας τύπος συσκευής καθιστά επίσης το πρότυπο διαθέσιμο σε συμβατικούς επιλεκτής προτύπων συσκευών.</translation>
+    </message>
+    <message>
+        <source>RMS</source>
+        <translation>RMS</translation>
+    </message>
+    <message>
+        <source>Select a .vgblock or .veragrid file.</source>
+        <translation>Επιλέξτε ένα αρχείο .vgblock ή .veragrid.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source before importing.</source>
+        <translation>Επιλέξτε μια συμβολική πηγή πριν την εισαγωγή.</translation>
+    </message>
+    <message>
+        <source>Select a valid domain and device type for every template.</source>
+        <translation>Επιλέξτε ένα έγκυρο πεδίο και τύπο συσκευής για κάθε πρότυπο.</translation>
+    </message>
+    <message>
+        <source>Symbolic block archive</source>
+        <translation>Αρχείο Συμβολικών Μπλοκ</translation>
+    </message>
+    <message>
+        <source>Symbolic template import</source>
+        <translation>Εισαγωγή Συμβολικού Πாட்டτυπου</translation>
+    </message>
+    <message>
+        <source>The VeraGrid project could not be loaded: {message}</source>
+        <translation>Το έργο VeraGrid δεν μπορούσε να φορτωθεί: {message}</translation>
+    </message>
+    <message>
+        <source>The graphical importer requires one packaged root block per .vgblock file.</source>
+        <translation>Ο γραφικός εισαγωγέας απαιτεί ένα συσκευασμένο ριζικό μπλοκ ανά αρχείο .vgblock.</translation>
+    </message>
+    <message>
+        <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
+        <translation>Το επιλεγμένο έργο VeraGrid δεν περιέχει πρότυπα RMS ή EMT.</translation>
+    </message>
+    <message>
+        <source>The symbolic template table contains an invalid row.</source>
+        <translation>Το τραπέζι συμβολικών προτύπων περιέχει μια μη έγκυρη γραμμή.</translation>
+    </message>
+    <message>
+        <source>The symbolic template table is inconsistent with its source.</source>
+        <translation>Το τραπέζι συμβολικών προτύπων είναι ασυμβίβατο με την πηγή του.</translation>
+    </message>
+    <message>
+        <source>Unsupported symbolic source</source>
+        <translation>Μη υποστηριζόμενη συμβολική πηγή</translation>
+    </message>
+    <message>
+        <source>VeraGrid project templates</source>
+        <translation>Πρότυπα έργου VeraGrid</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic sources (*.vgblock *.veragrid)</source>
+        <translation>Συμβολικές πηγές VeraGrid (*.vgblock *.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic template archive</source>
+        <translation>Αρχείο Συμβολικών Πρωτύπων VeraGrid</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic templates</source>
+        <translation>Συμβολικά Πρότυπα VeraGrid</translation>
+    </message>
+    <message>
+        <source>{rms_count} RMS templates and {emt_count} EMT templates will be imported.</source>
+        <translation>Θα εισαχθούν {rms_count} πρότυπα RMS και {emt_count} πρότυπα EMT.</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to change the Template domain?</source>
+        <translation>Βέβαιος ότι θέλετε να αλλάξετε το πεδίο εφαρμογής του Template?</translation>
+    </message>
+    <message>
+        <source>This action changes the template classification from {source_domain} to {target_domain} without adapting its mathematical model or network interface.
+
+RMS phasor connections are not equivalent to EMT instantaneous three-phase ABC connections. This conversion is intended only for domain-independent blocks, such as controllers.
+
+Continue with the conversion?</source>
+        <translation>Αυτή η ενέργεια αλλάζει την ταξινόμηση του template από {source_domain} σε {target_domain} χωρίς να προσαρμόζει το μαθηματικό μοντέλο ή τη διεπαφή δικτύου του.
+
+Οι συνδέσεις φάσεων RMS δεν είναι ισοδύναμες με τις στιγμιαίες τρεις φάσεις ABC των EMT. Αυτή η μετατροπή προορίζεται μόνο για μπλοκ ανεξάρτητα από το πεδίο εφαρμογής, όπως οι ελεγκτές.
+
+Συνεχίσετε με τη μετατροπή?</translation>
+    </message>
+</context>
+<context>
     <name>SyncDialogueWindow</name>
     <message>
         <source>Sync conflicts</source>
         <translation>Συγχρονιστικοί συγκρούσεις</translation>
+    </message>
+</context>
+<context>
+    <name>SynchronousCompensatorEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="8"/>
+        <source>Synchronous Compensator</source>
+        <translation>Συγχρονιστικός Αντισταθμιστής</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="12"/>
+        <source>Control &amp; Ratings</source>
+        <translation>Έλεγχος και Βαθμολογήσεις</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>Έλεγχος τάσης</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>Ρύθμιση Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="18"/>
+        <source>Qset (MVAr)</source>
+        <translation>Qset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="20"/>
+        <source>Qmin (MVAr)</source>
+        <translation>Qmin (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="22"/>
+        <source>Qmax (MVAr)</source>
+        <translation>Qmax (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="24"/>
+        <source>Snom (MVA)</source>
+        <translation>Snom (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="26"/>
+        <source>Inertia H (s)</source>
+        <translation>Ινέρτεια H (s)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="33"/>
+        <source>Sequence Impedances (p.u. on Snom)</source>
+        <translation>Αντιστάθμιση Σει퀀ς (p.u. σε Snom)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="35"/>
+        <source>R1</source>
+        <translation>R1</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="37"/>
+        <source>X1</source>
+        <translation>X1</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="39"/>
+        <source>R0</source>
+        <translation>R0</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="41"/>
+        <source>X0</source>
+        <translation>X0</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="43"/>
+        <source>R2</source>
+        <translation>R2</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="45"/>
+        <source>X2</source>
+        <translation>X2</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="54"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>
@@ -13353,6 +14544,54 @@ Are you sure?</source>
     <message>
         <source>Use the plot button to open a preview window.</source>
         <translation>Χρησιμοποιήστε το κουμπί σχεδίασης για να ανοίξετε ένα παράθυρο προεπισκόπησης.</translation>
+    </message>
+</context>
+<context>
+    <name>TcscEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="8"/>
+        <source>TCSC Control</source>
+        <translation>Έλεγχος TCSC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="12"/>
+        <source>TCSC Parameters &amp; Limits</source>
+        <translation>Παράμετροι και Όρια TCSC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="14"/>
+        <source>Control mode</source>
+        <translation>Λειτουργία ελέγχου</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="16"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="18"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="20"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="22"/>
+        <source>X_min (p.u.)</source>
+        <translation>X_min (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="24"/>
+        <source>X_max (p.u.)</source>
+        <translation>X_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>
@@ -14138,6 +15377,69 @@ You need to load or create a grid!</source>
     <message>
         <source>Underground cable position</source>
         <translation>Θέση υπογειώματου καλωδίου</translation>
+    </message>
+</context>
+<context>
+    <name>UpfcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="8"/>
+        <source>UPFC Control</source>
+        <translation>Έλεγχος UPFC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="12"/>
+        <source>UPFC Control &amp; Limits</source>
+        <translation>Έλεγχος και Όρια UPFC</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="14"/>
+        <source>Control mode</source>
+        <translation>Λειτουργία ελέγχου</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="16"/>
+        <source>Vsh (p.u.)</source>
+        <translation>Vsh (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="18"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="20"/>
+        <source>Qfset (MVAr)</source>
+        <translation>Qfset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="22"/>
+        <source>Qsh_min (MVAr)</source>
+        <translation>Qsh_min (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="24"/>
+        <source>Qsh_max (MVAr)</source>
+        <translation>Qsh_max (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="26"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="28"/>
+        <source>Vcr_mag (p.u.)</source>
+        <translation>Vcr_mag (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="30"/>
+        <source>Vcr_angle (deg)</source>
+        <translation>Vcr_angle (deg)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="39"/>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>
@@ -16711,6 +18013,342 @@ You need to load or create a grid!</source>
         <source>Voltage protection</source>
         <translation>Προστασία τάσης</translation>
     </message>
+    <message>
+        <source>Ancillary service</source>
+        <translation>Υποστηρικτική υπηρεσία</translation>
+    </message>
+    <message>
+        <source>Ancillary service allocation</source>
+        <translation>Κατανομή υποστηρικτικής υπηρεσίας</translation>
+    </message>
+    <message>
+        <source>Ancillary service offer</source>
+        <translation>Προσφορά υποστηρικτικής υπηρεσίας</translation>
+    </message>
+    <message>
+        <source>Ancillary service prices</source>
+        <translation>Τιμές υποστηρικτικών υπηρεσιών</translation>
+    </message>
+    <message>
+        <source>Ancillary service shortage</source>
+        <translation>Έλλειψη υποστηρικτικής υπηρεσίας</translation>
+    </message>
+    <message>
+        <source>Bidding zone</source>
+        <translation>Ζώνη προσφορών</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from</source>
+        <translation>THD ρεύματος κλάδου αρμονικών από</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (A)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών από (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (B)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών από (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (C)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών από (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (N)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών από (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to</source>
+        <translation>THD ρεύματος κλάδου αρμονικών προς</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (A)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών προς (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (B)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών προς (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (C)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών προς (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (N)</source>
+        <translation>THD ρεύματος κλάδου αρμονικών προς (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών από</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (A)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών από (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (B)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών από (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (C)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών από (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (N)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών από (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών προς</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (A)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών προς (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (B)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών προς (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (C)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών προς (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (N)</source>
+        <translation>Γωνία ρεύματος κλάδου αρμονικών προς (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from</source>
+        <translation>Ρεύμα κλάδου αρμονικών από</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (A)</source>
+        <translation>Ρεύμα κλάδου αρμονικών από (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (B)</source>
+        <translation>Ρεύμα κλάδου αρμονικών από (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (C)</source>
+        <translation>Ρεύμα κλάδου αρμονικών από (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (N)</source>
+        <translation>Ρεύμα κλάδου αρμονικών από (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to</source>
+        <translation>Ρεύμα κλάδου αρμονικών προς</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (A)</source>
+        <translation>Ρεύμα κλάδου αρμονικών προς (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (B)</source>
+        <translation>Ρεύμα κλάδου αρμονικών προς (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (C)</source>
+        <translation>Ρεύμα κλάδου αρμονικών προς (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (N)</source>
+        <translation>Ρεύμα κλάδου αρμονικών προς (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic spectrum</source>
+        <translation>Αρμονικό φάσμα</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD</source>
+        <translation>THD τάσης αρμονικών</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (A)</source>
+        <translation>THD τάσης αρμονικών (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (B)</source>
+        <translation>THD τάσης αρμονικών (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (C)</source>
+        <translation>THD τάσης αρμονικών (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle</source>
+        <translation>Γωνία τάσης αρμονικών</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (A)</source>
+        <translation>Γωνία τάσης αρμονικών (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (B)</source>
+        <translation>Γωνία τάσης αρμονικών (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (C)</source>
+        <translation>Γωνία τάσης αρμονικών (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (N)</source>
+        <translation>Γωνία τάσης αρμονικών (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude</source>
+        <translation>Μεγέθυνση τάσης αρμονικών</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (A)</source>
+        <translation>Μεγέθυνση τάσης αρμονικών (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (B)</source>
+        <translation>Μεγέθυνση τάσης αρμονικών (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (C)</source>
+        <translation>Μεγέθυνση τάσης αρμονικών (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (N)</source>
+        <translation>Μεγέθυνση τάσης αρμονικών (N)</translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph</source>
+        <translation>Αρμονικές 3φ</translation>
+    </message>
+    <message>
+        <source>Harmonics3phase</source>
+        <translation>Τ αρμονικές 3 φάσεων</translation>
+    </message>
+    <message>
+        <source>IPFC</source>
+        <translation>IPFC</translation>
+    </message>
+    <message>
+        <source>Inter-Spatial grouping exchange</source>
+        <translation>Ανταλλαγή εντός χωρικού nhóm</translation>
+    </message>
+    <message>
+        <source>LCC</source>
+        <translation>LCC</translation>
+    </message>
+    <message>
+        <source>LCC Pdc</source>
+        <translation>LCC Pdc</translation>
+    </message>
+    <message>
+        <source>LCC Vdc</source>
+        <translation>LCC Vdc</translation>
+    </message>
+    <message>
+        <source>LCC extinction angle</source>
+        <translation>Γωνία εξασθένησης LCC</translation>
+    </message>
+    <message>
+        <source>LCC firing angle</source>
+        <translation>Γωνία πυροδότησης LCC</translation>
+    </message>
+    <message>
+        <source>LCC loading</source>
+        <translation>Φορτίο LCC</translation>
+    </message>
+    <message>
+        <source>LCC losses</source>
+        <translation>Απώλειες LCC</translation>
+    </message>
+    <message>
+        <source>LCC overlap angle</source>
+        <translation>Γωνία επικάλυψης LCC</translation>
+    </message>
+    <message>
+        <source>LCC power "from" negative pole</source>
+        <translation>Ισχύς LCC «από» αρνητικό πόλο</translation>
+    </message>
+    <message>
+        <source>LCC power "from" positive pole</source>
+        <translation>Ισχύς LCC «από» θετικό πόλο</translation>
+    </message>
+    <message>
+        <source>LCC power "to"</source>
+        <translation>Ισχύς LCC «προς»</translation>
+    </message>
+    <message>
+        <source>LCC transformer tap</source>
+        <translation>Τάπα μετασχηματιστών LCC</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy Mean</source>
+        <translation>Μέση ενέργεια μπαταρίας σε σενάριο SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P10</source>
+        <translation>Ενέργεια μπαταρίας σε σενάριο SDDP P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P50</source>
+        <translation>Ενέργεια μπαταρίας σε σενάριο SDDP P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P90</source>
+        <translation>Ενέργεια μπαταρίας σε σενάριο SDDP P90</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level Mean</source>
+        <translation>Μέση επίπεδο υγρού σε σενάριο SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P10</source>
+        <translation>Επίπεδο υγρού σε σενάριο SDDP P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P50</source>
+        <translation>Επίπεδο υγρού σε σενάριο SDDP P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P90</source>
+        <translation>Επίπεδο υγρού σε σενάριο SDDP P90</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value Mean</source>
+        <translation>Μέση τιμή νερού σε σενάριο SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P10</source>
+        <translation>Τιμή νερού σε σενάριο SDDP P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P50</source>
+        <translation>Τιμή νερού σε σενάριο SDDP P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P90</source>
+        <translation>Τιμή νερού σε σενάριο SDDP P90</translation>
+    </message>
+    <message>
+        <source>SSSC</source>
+        <translation>SSSC</translation>
+    </message>
+    <message>
+        <source>STATCOM</source>
+        <translation>STATCOM</translation>
+    </message>
+    <message>
+        <source>SVC</source>
+        <translation>SVC</translation>
+    </message>
+    <message>
+        <source>Synchronous compensator</source>
+        <translation>Συγχρονιστικός αποσυμπιεστής</translation>
+    </message>
+    <message>
+        <source>TCSC</source>
+        <translation>TCSC</translation>
+    </message>
 </context>
 <context>
     <name>VerticalHeaderWidthResizer</name>
@@ -16730,6 +18368,29 @@ You need to load or create a grid!</source>
         <location filename="../Diagrams/VideoSettings/video_settings.ui" line="1"/>
         <source>Video FPS</source>
         <translation>FPS βίντεο</translation>
+    </message>
+</context>
+<context>
+    <name>VirtualNodeGraphic</name>
+    <message>
+        <source>Expand schematic</source>
+        <translation>Αναπτύξτε το σχηματικό</translation>
+    </message>
+    <message>
+        <source>New diagram from here</source>
+        <translation>Νέο διάγραμμα από εδώ</translation>
+    </message>
+    <message>
+        <source>Open source diagram</source>
+        <translation>Διάγραμμα πηγής</translation>
+    </message>
+    <message>
+        <source>The represented bus is no longer available.</source>
+        <translation>Ο αναπαριστούμενος κόμβος δεν είναι πλέον διαθέσιμος.</translation>
+    </message>
+    <message>
+        <source>The source diagram is no longer available.</source>
+        <translation>Το διάγραμμα πηγής δεν είναι πλέον διαθέσιμο.</translation>
     </message>
 </context>
 <context>
@@ -16942,24 +18603,23 @@ You need to load or create a grid!</source>
         <translation>VeraGrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="11459"/>
+        <location filename="../Main/MainWindow.ui" line="11277"/>
         <source>Model</source>
         <translation>Μοντέλο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="127"/>
-        <location filename="../Main/MainWindow.ui" line="271"/>
+        <location filename="../Main/MainWindow.ui" line="86"/>
+        <location filename="../Main/MainWindow.ui" line="230"/>
         <source>Diagrams</source>
         <translation>Διαγράμματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="264"/>
+        <location filename="../Main/MainWindow.ui" line="223"/>
         <source>Diagrams settings and control</source>
         <translation>Ρυθμίσεις και έλεγχος διαγραμμάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="319"/>
+        <location filename="../Main/MainWindow.ui" line="278"/>
         <source>Search diagram by name</source>
         <translation>Αναζήτηση διαγράμματος βάσει ονόματος</translation>
     </message>
@@ -17090,8 +18750,8 @@ You need to load or create a grid!</source>
         <translation type="vanished">Χρησιμοποιήστε το χρώμα των αντικειμένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3112"/>
-        <location filename="../Main/MainWindow.ui" line="5410"/>
+        <location filename="../Main/MainWindow.ui" line="2607"/>
+        <location filename="../Main/MainWindow.ui" line="5610"/>
         <source>General settings</source>
         <translation>Γενικές ρυθμίσεις</translation>
     </message>
@@ -17136,24 +18796,20 @@ You need to load or create a grid!</source>
         <translation type="vanished">MatPlotlib στυλ σχεδίασης για να διαλέξετε</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="546"/>
         <source>Available results</source>
-        <translation>Διαθέσιμα αποτελέσματα</translation>
+        <translation type="vanished">Διαθέσιμα αποτελέσματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Color the grid with the selected study</source>
-        <translation>Χρωματίστε το πλέγμα με την επιλεγμένη μελέτη</translation>
+        <translation type="vanished">Χρωματίστε το πλέγμα με την επιλεγμένη μελέτη</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="597"/>
-        <location filename="../Main/MainWindow.ui" line="939"/>
+        <location filename="../Main/MainWindow.ui" line="810"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ρυθμιστικό χρόνου&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Μετακινήστε αυτό το ρυθμιστικό χρόνου για να επιλέξετε το κατάλληλο χρονικό διάστημα για προβολή.&lt;/p&gt;&lt;p&gt;Η πρώτη θέση ορίζει τις τιμές στιγμιότυπου, ενώ οι υπόλοιπες παρακολουθούν τις τιμές χρονοσειρών.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="584"/>
-        <location filename="../Main/MainWindow.ui" line="955"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Snapshot</source>
         <translation>Στιγμιότυπο</translation>
     </message>
@@ -17162,19 +18818,19 @@ You need to load or create a grid!</source>
         <translation type="vanished">Σενάρια</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="398"/>
+        <location filename="../Main/MainWindow.ui" line="357"/>
         <source>Scenarios selection and control</source>
         <translation>Επιλογή και έλεγχος σεναρίων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="464"/>
-        <location filename="../Main/MainWindow.ui" line="1075"/>
-        <location filename="../Main/MainWindow.ui" line="1908"/>
-        <location filename="../Main/MainWindow.ui" line="10890"/>
-        <location filename="../Main/MainWindow.ui" line="10904"/>
-        <location filename="../Main/MainWindow.ui" line="10911"/>
-        <location filename="../Main/MainWindow.ui" line="10974"/>
-        <location filename="../Main/MainWindow.ui" line="11176"/>
+        <location filename="../Main/MainWindow.ui" line="423"/>
+        <location filename="../Main/MainWindow.ui" line="946"/>
+        <location filename="../Main/MainWindow.ui" line="1775"/>
+        <location filename="../Main/MainWindow.ui" line="10718"/>
+        <location filename="../Main/MainWindow.ui" line="10732"/>
+        <location filename="../Main/MainWindow.ui" line="10739"/>
+        <location filename="../Main/MainWindow.ui" line="10802"/>
+        <location filename="../Main/MainWindow.ui" line="11004"/>
         <source>...</source>
         <translation>...</translation>
     </message>
@@ -17183,172 +18839,257 @@ You need to load or create a grid!</source>
         <translation type="vanished">Παραλλαγές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="483"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>Results variations control</source>
         <translation>Έλεγχος παραλλαγών αποτελεσμάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="619"/>
+        <location filename="../Main/MainWindow.ui" line="490"/>
         <source>Database</source>
         <translation>Βάση δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="557"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Πληκτρολογήστε οτιδήποτε για να αναζητήσετε τη συσκευή. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="689"/>
+        <location filename="../Main/MainWindow.ui" line="560"/>
         <source>Search device type</source>
         <translation>Αναζήτηση τύπου συσκευής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="754"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>Objects</source>
         <translation>Αντικείμενα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="805"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Πληκτρολογήστε οτιδήποτε για αναζήτηση στην ιδιότητα ονόματος.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Για πιο σύνθετες αναζητήσεις, μπορείτε να συνθέσετε μια έκφραση φίλτρου:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Θέματα:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;Τα colobj και idxobj επιτρέπουν την πρόσβαση στα αντικείμενα που μπορεί να αναπαρασταθούν στο ευρετήριο ή στις στήλες. Με αυτά μπορείτε να έχετε πρόσβαση στις εσωτερικές τους ιδιότητες για φιλτράρισμα.&lt;/p&gt;&lt;p&gt;Εάν δεν έχει καθοριστεί κανένα, λαμβάνεται το idxobj&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Χειριστές:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, όπως, μη μου αρέσει, αρχίζει, τελειώνει&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Παραδείγματα:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Φιλτράρετε όλα τα ονόματα αντικειμένων που είναι παρόμοια με το &apos;alba&apos; και την ιδιότητά τους Vnom &gt; 200&lt;/p&gt;&lt;p&gt;-&gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name όπως alba και idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Ισοδύναμα:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; όνομα όπως alba και Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] για αναζήτηση&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="808"/>
+        <location filename="../Main/MainWindow.ui" line="679"/>
         <source>Device smart search</source>
         <translation>Έξυπνη αναζήτηση συσκευών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="686"/>
         <source>Smart filter</source>
         <translation>Έξυπνο φίλτρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="848"/>
+        <location filename="../Main/MainWindow.ui" line="719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ιστόγραμμα&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε την ανάλυση ιστογράμματος της επιλεγμένης δομής δεδομένων&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="898"/>
+        <location filename="../Main/MainWindow.ui" line="769"/>
         <source>Select the time series point to search</source>
         <translation>Επιλέξτε το σημείο χρονοσειράς για αναζήτηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="776"/>
         <source>Search and navigate to the selected time series point</source>
         <translation>Αναζήτηση και πλοήγηση στο επιλεγμένο σημείο χρονοσειράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="922"/>
+        <location filename="../Main/MainWindow.ui" line="793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Στιγμιότυπο&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αντιστοιχίστε τις τιμές του επιλεγμένου χρονικού βήματος στο στιγμιότυπο&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="978"/>
+        <location filename="../Main/MainWindow.ui" line="849"/>
         <source>Add new object</source>
         <translation>Προσθήκη νέου αντικειμένου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="995"/>
+        <location filename="../Main/MainWindow.ui" line="866"/>
         <source>Delete selection</source>
         <translation>Διαγραφή επιλογής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1020"/>
+        <location filename="../Main/MainWindow.ui" line="891"/>
         <source>Associations</source>
         <translation>Σωματεία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1130"/>
+        <location filename="../Main/MainWindow.ui" line="1001"/>
         <source>Time series</source>
         <translation>Χρονικές σειρές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1188"/>
+        <location filename="../Main/MainWindow.ui" line="1059"/>
         <source>Magnitude with profile</source>
         <translation>Μέγεθος με προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1195"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Δημιουργία προφίλ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό θα δημιουργήσει όλα τα προφίλ του αντικειμένου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1212"/>
+        <location filename="../Main/MainWindow.ui" line="1083"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Διαγραφή προφίλ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό θα διαγράψει όλα τα προφίλ και θα αφήσει το στιγμιότυπο.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Εισαγωγή προφίλ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εισαγωγή από δεδομένα σε αρχεία CSV ή Excel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1246"/>
+        <location filename="../Main/MainWindow.ui" line="1117"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Εισαγωγή προφίλ από μοντέλα πλέγματος.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό σημαίνει, φορτώστε πολλά μεμονωμένα πλέγματα σε οποιαδήποτε από τις υποστηριζόμενες μορφές VeraGrid και λάβετε τα λειτουργικά δεδομένα από αυτά, εφαρμόζοντάς τα σε όλα τα προφίλ.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1263"/>
+        <location filename="../Main/MainWindow.ui" line="1134"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Περικοπή χρονοσειρών στο επιλεγμένο χρονικό διάστημα&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1151"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Οι χρονολογικές σειρές περικόπτονται στους δείκτες χρόνου των συστάδων.&lt;/p&gt;&lt;p&gt;Για αυτό χρειάζεστε προσομοίωση συμπλέγματος στη μνήμη&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1310"/>
+        <location filename="../Main/MainWindow.ui" line="1181"/>
         <source>Plot the selected object&apos;s profile</source>
         <translation>Σχεδιάστε το προφίλ του επιλεγμένου αντικειμένου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Αντιγραφή δεδομένων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αντιγράψτε το εμφανιζόμενο προφίλ&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1384"/>
+        <location filename="../Main/MainWindow.ui" line="1255"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Επικόλληση δεδομένων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Επικολλήστε το πρόχειρο στο εμφανιζόμενο προφίλ&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1401"/>
+        <location filename="../Main/MainWindow.ui" line="1272"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Αντιγραφή προφίλ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αντιγράψτε το τρέχον προφίλ στο προφίλ που έχει επιλεγεί από τον αναπτυσσόμενο επιλογέα&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1295"/>
         <source>Profile where to copy the current profile</source>
         <translation>Προφίλ όπου μπορείτε να αντιγράψετε το τρέχον προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1444"/>
+        <location filename="../Main/MainWindow.ui" line="1315"/>
         <source>Add value to the profile</source>
         <translation>Προσθέστε αξία στο προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1461"/>
+        <location filename="../Main/MainWindow.ui" line="1332"/>
         <source>Subtract value from the profile</source>
         <translation>Αφαιρέστε τιμή από το προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1478"/>
+        <location filename="../Main/MainWindow.ui" line="1349"/>
         <source>Multiply the profile by a value</source>
         <translation>Πολλαπλασιάστε το προφίλ με μια τιμή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1495"/>
+        <location filename="../Main/MainWindow.ui" line="1366"/>
         <source>Divide the profile by a value</source>
         <translation>Διαιρέστε το προφίλ με μια τιμή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1512"/>
+        <location filename="../Main/MainWindow.ui" line="1383"/>
         <source>Set the value to all or to the selection</source>
         <translation>Ορίστε την τιμή σε όλα ή στην επιλογή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11848"/>
+        <location filename="../Main/MainWindow.ui" line="3297"/>
+        <source>Use orders from device spectra</source>
+        <translation>Χρήση διατάξεων από τα طیφα των συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3325"/>
+        <source>Harmonic orders to simulate</source>
+        <translation>Τ αρμονικές για προσομοίωση</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3363"/>
+        <source>Add</source>
+        <translation>Προσθέτω</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3377"/>
+        <source>Remove selected</source>
+        <translation>Αφαίρεση επιλεγμένων</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3539"/>
+        <source>Harmonics</source>
+        <translation>Τ αρμονικές</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5343"/>
+        <source>When checked, enforce branch phase angle difference limits (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</source>
+        <translation>Όταν επιλεγμένο, επιβάλλει όρια διαφοράς φάσης κλαδιού (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5346"/>
+        <source>Consider branch angle limits</source>
+        <translation>Σκεφτείτε τα όρια γωνίας κλαδιού</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5359"/>
+        <source>When checked, co-optimize AncillaryService reserve products in Linear OPF</source>
+        <translation>Όταν επιλεγμένο, συν- βελτιστοποιεί τα προϊόντα احتياطيσης Υπηρεσιών Συμπληρωματικής Ενέργειας (AncillaryService) στο Γραμμικό OPF</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5362"/>
+        <source>Consider ancillary services</source>
+        <translation>Σκεφτείτε τις συμπληρωματικές υπηρεσίες</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5375"/>
+        <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
+        <translation>Συμπεριλαμβάνει σταθερές μεγέθυνσεις τάπ μετασχηματιστών στις ροές ισχύος του γραμμικού OPF. Αυτό δεν βελτιστοποιεί τις θέσεις των τάπ.</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5378"/>
+        <source>Consider tap magnitude</source>
+        <translation>Σκεφτείτε τη μεγέθυνση τάπ</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6719"/>
+        <source>Consider contingencies</source>
+        <translation>Σκεφτείτε τις απρόβλεπτες καταστάσεις</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6734"/>
+        <source>Allow corrective post-contingency re-dispatch of VSC/HVDC converters in N-1. Unchecked enforces preventive N-1 security (validated default).</source>
+        <translation>Επιτρέπει διορθωτική επαναδιάταξη μετατροπείς VSC/HVDC μετά από απρόβλεπτη κατάσταση σε N-1. Αν μη επιλεγμένο, επιβάλλει προληπτική ασφάλεια N-1 (επαληβεμένο προεπιλεγμένο).</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6737"/>
+        <source>Corrective contingencies (post-contingency HVDC/VSC redispatch)</source>
+        <translation>Διορθωτικές απρόβλεπτες καταστάσεις (επαναδιάταξη HVDC/VSC μετά από απρόβλεπτη κατάσταση)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6770"/>
+        <source>Include HVDC/VSC converter flows in the exchange sensitivity (α) calculation (union with AC-only α). Unchecked uses converters as fixed setpoints (validated default).</source>
+        <translation>Συμπεριλαμβάνει τις ροές μετατροπέων HVDC/VSC στον υπολογισμό ευαισθησίας ανταλλαγής (α) (ενιαίκευση με το α μόνο AC). Αν μη επιλεγμένο, χρησιμοποιεί τους μετατροπείς ως σταθερές τιμές σημείου (επαληβεμένο προεπιλεγμένο).</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6773"/>
+        <source>Include HVDC/VSC in exchange sensitivity (α)</source>
+        <translation>Συμπεριλαμβάνει HVDC/VSC στην ευαισθησία ανταλλαγής (α)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11410"/>
+        <source>Open scripting window</source>
+        <translation>Άνοιγμα παραθύρου scripting</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11680"/>
         <source>Compiled arrays</source>
         <translation>Μεταγλωττισμένοι πίνακες</translation>
     </message>
@@ -17373,101 +19114,101 @@ You need to load or create a grid!</source>
         <translation type="vanished">Αντιγραφή πίνακα στο πρόχειρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1558"/>
+        <location filename="../Main/MainWindow.ui" line="1421"/>
         <source>Comments</source>
         <translation>Σχόλια</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1564"/>
+        <location filename="../Main/MainWindow.ui" line="1427"/>
         <source>Write here some comments about the grid</source>
         <translation>Γράψτε εδώ μερικά σχόλια για το πλέγμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1430"/>
         <source>Type here your comments about the model</source>
         <translation>Πληκτρολογήστε εδώ τα σχόλιά σας σχετικά με το μοντέλο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1583"/>
-        <location filename="../Main/MainWindow.ui" line="1648"/>
-        <location filename="../Main/MainWindow.ui" line="12907"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
+        <location filename="../Main/MainWindow.ui" line="1515"/>
+        <location filename="../Main/MainWindow.ui" line="12739"/>
         <source>Results</source>
         <translation>Αποτελέσματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
+        <location filename="../Main/MainWindow.ui" line="1571"/>
         <source>Saved results in this file</source>
         <translation>Αποθηκευμένα αποτελέσματα σε αυτό το αρχείο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1760"/>
+        <location filename="../Main/MainWindow.ui" line="1627"/>
         <source>Tables</source>
         <translation>Πίνακες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1723"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Θέματα:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;Τα colobj και idxobj επιτρέπουν την πρόσβαση στα αντικείμενα που μπορεί να αναπαρασταθούν στο ευρετήριο ή στις στήλες. Με αυτά μπορείτε να έχετε πρόσβαση στις εσωτερικές τους ιδιότητες για φιλτράρισμα.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Χειριστές:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, όπως, μη μου αρέσει, αρχίζει, τελειώνει&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Παραδείγματα:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Οι στήλες δεν πρέπει να είναι στήλη 1 ή στήλη 2, οι τιμές πρέπει να είναι &gt; 5 και ο δείκτης να είναι σαν ab του mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;col != [στήλη1, στήλη2] και val &gt; 5 ή idx όπως [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Φιλτράρετε τις τιμές του πίνακα που είναι μεταξύ 0,5 και 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;val &gt; 0,5 και val &lt; 20,0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1859"/>
+        <location filename="../Main/MainWindow.ui" line="1726"/>
         <source>Results smart query</source>
         <translation>Αποτελέσματα έξυπνης αναζήτησης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1878"/>
-        <location filename="../Main/MainWindow.ui" line="2307"/>
+        <location filename="../Main/MainWindow.ui" line="1745"/>
+        <location filename="../Main/MainWindow.ui" line="2174"/>
         <source>Smart search</source>
         <translation>Έξυπνη αναζήτηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1915"/>
+        <location filename="../Main/MainWindow.ui" line="1782"/>
         <source>Transpose the results</source>
         <translation>Μεταφέρετε τα αποτελέσματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1929"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Results as cummulative density functions</source>
         <translation>Αποτελέσματα ως συναρτήσεις αθροιστικής πυκνότητας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1946"/>
+        <location filename="../Main/MainWindow.ui" line="1813"/>
         <source>Results as absolute values</source>
         <translation>Τα αποτελέσματα ως απόλυτες τιμές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1963"/>
+        <location filename="../Main/MainWindow.ui" line="1830"/>
         <source>Stacked plot</source>
         <translation>Στοιβαγμένο οικόπεδο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1980"/>
+        <location filename="../Main/MainWindow.ui" line="1847"/>
         <source>Copy to data frame to clipboard</source>
         <translation>Αντιγραφή στο πλαίσιο δεδομένων στο πρόχειρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1997"/>
+        <location filename="../Main/MainWindow.ui" line="1864"/>
         <source>Copy data in numpy format to clipboard</source>
         <translation>Αντιγράψτε δεδομένα σε μορφή numpy στο πρόχειρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2014"/>
-        <location filename="../Main/MainWindow.ui" line="11350"/>
+        <location filename="../Main/MainWindow.ui" line="1881"/>
+        <location filename="../Main/MainWindow.ui" line="11168"/>
         <source>Export data</source>
         <translation>Εξαγωγή δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2031"/>
+        <location filename="../Main/MainWindow.ui" line="1898"/>
         <source>Plot the data in a separated window</source>
         <translation>Σχεδιάστε τα δεδομένα σε ένα ξεχωριστό παράθυρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2234"/>
+        <location filename="../Main/MainWindow.ui" line="2101"/>
         <source>Dynamics</source>
         <translation>Δυναμική</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2288"/>
+        <location filename="../Main/MainWindow.ui" line="2155"/>
         <source>Type the search term</source>
         <translation>Πληκτρολογήστε τον όρο αναζήτησης</translation>
     </message>
@@ -17476,7 +19217,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ανοίξτε το πρόγραμμα επεξεργασίας δυναμικής γραφικής παράστασης πριν από την προσομοίωση RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3298"/>
+        <location filename="../Main/MainWindow.ui" line="2793"/>
         <source>Name of the grid</source>
         <translation>Όνομα του δικτύου</translation>
     </message>
@@ -17485,47 +19226,47 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ξεκλείδωμα της Εμφίδρασης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12745"/>
+        <location filename="../Main/MainWindow.ui" line="12577"/>
         <source>Add RMS event</source>
         <translation>Προσθήκη συμβάντος RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12580"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσθήκη συμβάντος RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ανοίξτε τον επεξεργαστή δυναμικών συμβάντων προτιμώντας τα συμβάντα RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12958"/>
+        <location filename="../Main/MainWindow.ui" line="12790"/>
         <source>Candidate investment generator</source>
         <translation>Γεννήτρια υποψήφιων επενδύσεων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12961"/>
+        <location filename="../Main/MainWindow.ui" line="12793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Γεννήτρια υποψήφιων επενδύσεων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Δημιουργία υποψήφιων ενισχύσεων (νέες γραμμές και αναβαθμίσεις) για παραβιάσεις N-1 μέσω غربαλίσματος LODF/PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13021"/>
+        <location filename="../Main/MainWindow.ui" line="12853"/>
         <source>AI Chat</source>
         <translation>AI Chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13054"/>
+        <location filename="../Main/MainWindow.ui" line="12886"/>
         <source>Add EMT event</source>
         <translation>Προσθήκη συμβάντος EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13057"/>
+        <location filename="../Main/MainWindow.ui" line="12889"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσθήκη συμβάντος EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ανοίξτε τον επεξεργαστή δυναμικών συμβάντων προτιμώντας τα συμβάντα EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13096"/>
+        <location filename="../Main/MainWindow.ui" line="12928"/>
         <source>Dynamic models editor</source>
         <translation>Επεξεργαστής δυναμικών μοντέλων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13117"/>
+        <location filename="../Main/MainWindow.ui" line="12949"/>
         <source>Community chat</source>
         <translation>Συобщеστριακό chat</translation>
     </message>
@@ -17542,229 +19283,223 @@ You need to load or create a grid!</source>
         <translation type="vanished">Οικόπεδα EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2337"/>
+        <location filename="../Main/MainWindow.ui" line="2204"/>
         <source>Add new plot</source>
         <translation>Προσθήκη νέας πλοκής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2354"/>
+        <location filename="../Main/MainWindow.ui" line="2221"/>
         <source>Remove selected plot</source>
         <translation>Αφαίρεση επιλεγμένου σχεδίου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2371"/>
+        <location filename="../Main/MainWindow.ui" line="2238"/>
         <source>Display selected plot</source>
         <translation>Εμφάνιση επιλεγμένης πλοκής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2419"/>
+        <location filename="../Main/MainWindow.ui" line="2286"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
         <translation>Σύρετε και αποθέστε το Var στην επιθυμητή γραφική παράσταση. Κάντε διπλό κλικ για να σχεδιάσετε απευθείας.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2501"/>
+        <location filename="../Main/MainWindow.ui" line="2368"/>
         <source>Logs</source>
         <translation>κούτσουρα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2544"/>
+        <location filename="../Main/MainWindow.ui" line="2411"/>
         <source>Save the logs to a file</source>
         <translation>Αποθηκεύστε τα αρχεία καταγραφής σε ένα αρχείο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2576"/>
+        <location filename="../Main/MainWindow.ui" line="2443"/>
         <source>Report</source>
         <translation>Εκθεση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2601"/>
+        <location filename="../Main/MainWindow.ui" line="11407"/>
         <source>Scripting</source>
         <translation>Σενάριο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2686"/>
         <source>New script, will delete the existing code.</source>
-        <translation>Νέο σενάριο, θα διαγράψει τον υπάρχοντα κώδικα.</translation>
+        <translation type="vanished">Νέο σενάριο, θα διαγράψει τον υπάρχοντα κώδικα.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2703"/>
         <source>Save the current source code</source>
-        <translation>Αποθηκεύστε τον τρέχοντα πηγαίο κώδικα</translation>
+        <translation type="vanished">Αποθηκεύστε τον τρέχοντα πηγαίο κώδικα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2727"/>
         <source>Name of the source code file</source>
-        <translation>Όνομα του αρχείου πηγαίου κώδικα</translation>
+        <translation type="vanished">Όνομα του αρχείου πηγαίου κώδικα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2741"/>
         <source>Run the source code in the console</source>
-        <translation>Εκτελέστε τον πηγαίο κώδικα στην κονσόλα</translation>
+        <translation type="vanished">Εκτελέστε τον πηγαίο κώδικα στην κονσόλα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2810"/>
         <source>Python console</source>
-        <translation>Κονσόλα Python</translation>
+        <translation type="vanished">Κονσόλα Python</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2900"/>
         <source>Clear the console</source>
-        <translation>Καθαρίστε την κονσόλα</translation>
+        <translation type="vanished">Καθαρίστε την κονσόλα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2931"/>
         <source>Source code</source>
-        <translation>Πηγαίος κώδικας</translation>
+        <translation type="vanished">Πηγαίος κώδικας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2973"/>
+        <location filename="../Main/MainWindow.ui" line="2468"/>
         <source>Settings</source>
         <translation>Ρυθμίσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3312"/>
+        <location filename="../Main/MainWindow.ui" line="2807"/>
         <source>Frequency</source>
         <translation>Συχνότητα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3202"/>
+        <location filename="../Main/MainWindow.ui" line="2697"/>
         <source>Snapshot time</source>
         <translation>Ώρα στιγμιότυπου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3259"/>
+        <location filename="../Main/MainWindow.ui" line="2754"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Συχνότητα συστήματος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό έχει επίδραση στο πρόγραμμα μόνο κατά τον υπολογισμό της σύνθετης αντίστασης ανά μονάδα γραμμών από τιμές ωμ.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3262"/>
+        <location filename="../Main/MainWindow.ui" line="2757"/>
         <source> Hz</source>
         <translation>Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3230"/>
+        <location filename="../Main/MainWindow.ui" line="2725"/>
         <source>Base power</source>
         <translation>Ισχύς βάσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3295"/>
+        <location filename="../Main/MainWindow.ui" line="2790"/>
         <source>Name of the grid model</source>
         <translation>Όνομα του μοντέλου πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3216"/>
+        <location filename="../Main/MainWindow.ui" line="2711"/>
         <source>Grid name</source>
         <translation>Όνομα πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3237"/>
+        <location filename="../Main/MainWindow.ui" line="2732"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ισχύς βάσης&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Παρά όλη τη βιβλιογραφία, η αλλαγή αυτού του αριθμού σε οτιδήποτε άλλο εκτός από 100 MVA, μπορεί να αλλάξει την έννοια του τι είναι λογική τάση ανά μονάδα.&lt;/p&gt;&lt;p&gt;Επομένως, μην το αγγίζετε. Για να έχετε ισχύ στο kW, χρησιμοποιήστε την επιλογή στα φορτία, γεννήτριες κ.λπ.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3240"/>
+        <location filename="../Main/MainWindow.ui" line="2735"/>
         <source> MVA</source>
         <translation>MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3346"/>
+        <location filename="../Main/MainWindow.ui" line="2841"/>
         <source>Engine to be used when available</source>
         <translation>Κινητήρας για χρήση όταν είναι διαθέσιμος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3281"/>
+        <location filename="../Main/MainWindow.ui" line="2776"/>
         <source>Engine</source>
         <translation>Μηχανή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3305"/>
+        <location filename="../Main/MainWindow.ui" line="2800"/>
         <source>Language</source>
         <translation>Γλώσσα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3288"/>
+        <location filename="../Main/MainWindow.ui" line="2783"/>
         <source>Dark mode</source>
         <translation>Σκοτεινή λειτουργία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3375"/>
+        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ρυθμίσεις για την εκτίμηση κατάστασης.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3412"/>
-        <location filename="../Main/MainWindow.ui" line="3422"/>
+        <location filename="../Main/MainWindow.ui" line="2907"/>
+        <location filename="../Main/MainWindow.ui" line="2917"/>
         <source>Power flow settings</source>
         <translation>Ρυθμίσεις ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3419"/>
+        <location filename="../Main/MainWindow.ui" line="2914"/>
         <source>Pf</source>
         <translation>Pf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3495"/>
+        <location filename="../Main/MainWindow.ui" line="2990"/>
         <source>Power flow</source>
         <translation>Ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3635"/>
+        <location filename="../Main/MainWindow.ui" line="3130"/>
         <source>PTDF / LODF</source>
         <translation>PTDF / LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3707"/>
+        <location filename="../Main/MainWindow.ui" line="3209"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Θεωρητικά οι τιμές PTDF και LODF θα πρέπει να είναι στην περιοχή (-1, 1)&lt;br/&gt;Αυτό όμως δεν ισχύει γενικά για κανένα πλέγμα λόγω της ύπαρξης κεραιών.&lt;br/&gt;Με αυτήν την επιλογή οι τιμές περικόπτονται στο εύρος (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3710"/>
+        <location filename="../Main/MainWindow.ui" line="3212"/>
         <source>Correct nonsense values</source>
         <translation>Διορθώστε τις ανοησίες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3720"/>
+        <location filename="../Main/MainWindow.ui" line="3265"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Με αυτήν την επιλογή, το PTDF υπολογίζεται έτσι ώστε τα εφέ χαλαρότητας να κατανέμονται&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3723"/>
-        <location filename="../Main/MainWindow.ui" line="3968"/>
+        <location filename="../Main/MainWindow.ui" line="3268"/>
+        <location filename="../Main/MainWindow.ui" line="3689"/>
+        <location filename="../Main/MainWindow.ui" line="4261"/>
         <source>Distributed slack</source>
         <translation>Κατανεμημένη χαλαρότητα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3733"/>
+        <location filename="../Main/MainWindow.ui" line="3222"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
         <translation>Όριο κάτω από το οποίο οι ευαισθησίες αγνοούνται όταν το PTDF μετατρέπεται σε αραιό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3752"/>
+        <location filename="../Main/MainWindow.ui" line="3556"/>
         <source>LODF threshold</source>
         <translation>κατώφλι LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3796"/>
+        <location filename="../Main/MainWindow.ui" line="3278"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
         <translation>Όριο κάτω από το οποίο οι ευαισθησίες αγνοούνται όταν το LODF μετατρέπεται σε αραιό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3815"/>
+        <location filename="../Main/MainWindow.ui" line="3549"/>
         <source>PTDF threshold</source>
         <translation>όριο PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3854"/>
+        <location filename="../Main/MainWindow.ui" line="3575"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Μέγιστος αριθμός επαναλήψεων προς χρήση.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Τυπικές τιμές:&lt;/p&gt;&lt;p&gt;Νιούτον Ράφσον: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Γρήγορη αποσύνδεση: 10&lt;/p&gt;&lt;p&gt;Άλλα: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3857"/>
+        <location filename="../Main/MainWindow.ui" line="3578"/>
         <source> iterations</source>
         <translation>επαναλήψεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3879"/>
+        <location filename="../Main/MainWindow.ui" line="3600"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>Βρείτε την ανοχή που αντιπροσωπεύει καλύτερα τις τιμές φορτίου για τη ροή ισχύος</translation>
     </message>
@@ -17773,651 +19508,666 @@ You need to load or create a grid!</source>
         <translation type="vanished">Εύρημα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3909"/>
+        <location filename="../Main/MainWindow.ui" line="3630"/>
         <source>Max. iterations</source>
         <translation>Μέγ. επαναλήψεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3925"/>
+        <location filename="../Main/MainWindow.ui" line="3646"/>
         <source>General switch for generators remote voltage control</source>
         <translation>Γενικός διακόπτης για τηλεχειριστήριο τάσης γεννητριών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3928"/>
+        <location filename="../Main/MainWindow.ui" line="3649"/>
         <source>Control remote voltage</source>
         <translation>Ελέγξτε την τάση του τηλεχειριστηρίου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3935"/>
+        <location filename="../Main/MainWindow.ui" line="3656"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν η επιλεγμένη μέθοδος δεν συγκλίνει, δοκιμάστε μια λίστα μεθόδων που μπορεί να σας βοηθήσουν&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3938"/>
+        <location filename="../Main/MainWindow.ui" line="3659"/>
         <source>Retry with other methods</source>
         <translation>Δοκιμάστε ξανά με άλλες μεθόδους</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3948"/>
+        <location filename="../Main/MainWindow.ui" line="3669"/>
         <source>General switch for branches tap module control</source>
         <translation>Γενικός διακόπτης για κλαδιά χειρισμός μονάδας βρύσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3951"/>
+        <location filename="../Main/MainWindow.ui" line="3672"/>
         <source>Control tap module</source>
         <translation>Έλεγχος της μονάδας βρύσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3958"/>
+        <location filename="../Main/MainWindow.ui" line="3679"/>
         <source>Apply impedance tolerances</source>
         <translation>Εφαρμόστε ανοχές σύνθετης αντίστασης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3965"/>
+        <location filename="../Main/MainWindow.ui" line="3686"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν είναι ενεργή, η χαλαρή ισχύς κατανέμεται μεταξύ των γεννητριών σύμφωνα με την εγκατεστημένη ισχύ τους &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3975"/>
+        <location filename="../Main/MainWindow.ui" line="3696"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>Εάν είναι επιλεγμένο, η λύση ροής ισχύος αρχικοποιείται με μια γραμμική (ονομαζόμενη DC) ροή ισχύος πρώτα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3978"/>
+        <location filename="../Main/MainWindow.ui" line="3699"/>
         <source>Initialize angles</source>
         <translation>Αρχικοποίηση γωνιών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3985"/>
+        <location filename="../Main/MainWindow.ui" line="3706"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>Εάν είναι ενεργά, τα νησιά ενός μεμονωμένου κόμβου αγνοούνται.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3988"/>
+        <location filename="../Main/MainWindow.ui" line="3709"/>
         <source>Ignore single node islands</source>
         <translation>Αγνοήστε τα μονοκομματικά νησιά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3998"/>
+        <location filename="../Main/MainWindow.ui" line="3719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν είναι ενεργές, οι ιδιότητες Vm0 και Va0 των αντικειμένων διαύλου χρησιμοποιούνται για την προετοιμασία της προσομοίωσης ροής ισχύος.&lt;/p&gt;&lt;p&gt;Εάν το χρειάζεστε, είναι σημάδι κακής προετοιμασίας του δικτύου από κάτι άλλο, όπως λανθασμένες σύνθετες αντιστάσεις υπερβολικής φόρτισης, ειδικά άεργου ισχύος που δεν μπορεί να μεταφερθεί.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4001"/>
+        <location filename="../Main/MainWindow.ui" line="3722"/>
         <source>Use voltage guess</source>
         <translation>Χρησιμοποιήστε εικασία τάσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4008"/>
-        <location filename="../Main/MainWindow.ui" line="5494"/>
+        <location filename="../Main/MainWindow.ui" line="3729"/>
+        <location filename="../Main/MainWindow.ui" line="5694"/>
         <source>Add a results report in the logs</source>
         <translation>Προσθέστε μια αναφορά αποτελεσμάτων στα αρχεία καταγραφής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4011"/>
-        <location filename="../Main/MainWindow.ui" line="5497"/>
+        <location filename="../Main/MainWindow.ui" line="3732"/>
+        <location filename="../Main/MainWindow.ui" line="5697"/>
         <source>Add report</source>
         <translation>Προσθήκη αναφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4018"/>
+        <location filename="../Main/MainWindow.ui" line="3739"/>
         <source>General switch for reactive power limits control</source>
         <translation>Γενικός διακόπτης για έλεγχο ορίων άεργου ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4021"/>
-        <location filename="../Main/MainWindow.ui" line="5394"/>
+        <location filename="../Main/MainWindow.ui" line="3742"/>
+        <location filename="../Main/MainWindow.ui" line="5594"/>
         <source>Control Q limits</source>
         <translation>Έλεγχος ορίων Q</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4028"/>
+        <location filename="../Main/MainWindow.ui" line="3749"/>
         <source>General switch for branches tap phase control</source>
         <translation>Γενικός διακόπτης για διακλαδώσεις έλεγχος φάσης βρύσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4031"/>
+        <location filename="../Main/MainWindow.ui" line="3752"/>
         <source>Control tap phase</source>
         <translation>Έλεγχος φάσης βρύσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4038"/>
+        <location filename="../Main/MainWindow.ui" line="3759"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>Εάν είναι επιλεγμένο, τα χειριστήρια προσαρμόζονται στο πλησιέστερο πάτημά τους</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4041"/>
+        <location filename="../Main/MainWindow.ui" line="3762"/>
         <source>Orthogonalize controls</source>
         <translation>Ορθογώνια στοιχεία ελέγχου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4048"/>
+        <location filename="../Main/MainWindow.ui" line="3769"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>Διορθώστε την αντίσταση των κλαδιών χρησιμοποιώντας τη θερμοκρασία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4051"/>
+        <location filename="../Main/MainWindow.ui" line="3772"/>
         <source>Apply temperature correction</source>
         <translation>Εφαρμόστε διόρθωση θερμοκρασίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4061"/>
-        <location filename="../Main/MainWindow.ui" line="5353"/>
+        <location filename="../Main/MainWindow.ui" line="3782"/>
+        <location filename="../Main/MainWindow.ui" line="5553"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Συντελεστής που πολλαπλασιάζει κάθε αύξουσα λύση.&lt;/p&gt;&lt;p&gt;Στην πράξη αυτό χρησιμοποιείται για να επιβραδύνει ενοχλητικές λύσεις.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4064"/>
-        <location filename="../Main/MainWindow.ui" line="4113"/>
-        <location filename="../Main/MainWindow.ui" line="4166"/>
+        <location filename="../Main/MainWindow.ui" line="3785"/>
+        <location filename="../Main/MainWindow.ui" line="3834"/>
+        <location filename="../Main/MainWindow.ui" line="3887"/>
         <source> p.u.</source>
         <translation>p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4086"/>
+        <location filename="../Main/MainWindow.ui" line="3807"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>Επίπεδο πληροφοριών κονσόλας. 0: Κανένα, 1: μερικές πληροφορίες, 2: όλες οι πληροφορίες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4096"/>
-        <location filename="../Main/MainWindow.ui" line="4638"/>
-        <location filename="../Main/MainWindow.ui" line="8873"/>
+        <location filename="../Main/MainWindow.ui" line="3817"/>
+        <location filename="../Main/MainWindow.ui" line="4787"/>
+        <location filename="../Main/MainWindow.ui" line="8701"/>
         <source>Solver</source>
         <translation>Διαλύτης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4103"/>
-        <location filename="../Main/MainWindow.ui" line="5378"/>
+        <location filename="../Main/MainWindow.ui" line="3824"/>
+        <location filename="../Main/MainWindow.ui" line="5578"/>
         <source>Trust radius</source>
         <translation>Ακτίνα εμπιστοσύνης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4110"/>
-        <location filename="../Main/MainWindow.ui" line="4766"/>
-        <location filename="../Main/MainWindow.ui" line="5312"/>
-        <location filename="../Main/MainWindow.ui" line="8352"/>
-        <location filename="../Main/MainWindow.ui" line="8776"/>
+        <location filename="../Main/MainWindow.ui" line="3831"/>
+        <location filename="../Main/MainWindow.ui" line="4915"/>
+        <location filename="../Main/MainWindow.ui" line="5512"/>
+        <location filename="../Main/MainWindow.ui" line="8180"/>
+        <location filename="../Main/MainWindow.ui" line="8604"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ανοχή σφάλματος της μεθόδου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4116"/>
-        <location filename="../Main/MainWindow.ui" line="4169"/>
-        <location filename="../Main/MainWindow.ui" line="4769"/>
-        <location filename="../Main/MainWindow.ui" line="5315"/>
-        <location filename="../Main/MainWindow.ui" line="6116"/>
-        <location filename="../Main/MainWindow.ui" line="8355"/>
-        <location filename="../Main/MainWindow.ui" line="8779"/>
-        <location filename="../Main/MainWindow.ui" line="10311"/>
-        <location filename="../Main/MainWindow.ui" line="10573"/>
+        <location filename="../Main/MainWindow.ui" line="3837"/>
+        <location filename="../Main/MainWindow.ui" line="3890"/>
+        <location filename="../Main/MainWindow.ui" line="4918"/>
+        <location filename="../Main/MainWindow.ui" line="5515"/>
+        <location filename="../Main/MainWindow.ui" line="6316"/>
+        <location filename="../Main/MainWindow.ui" line="8183"/>
+        <location filename="../Main/MainWindow.ui" line="8607"/>
+        <location filename="../Main/MainWindow.ui" line="10139"/>
+        <location filename="../Main/MainWindow.ui" line="10401"/>
         <source>1e-</source>
         <translation>1ε-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4142"/>
+        <location filename="../Main/MainWindow.ui" line="3863"/>
         <source>Verbosity</source>
         <translation>Πολυλογία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4149"/>
-        <location filename="../Main/MainWindow.ui" line="4746"/>
-        <location filename="../Main/MainWindow.ui" line="5299"/>
-        <location filename="../Main/MainWindow.ui" line="8432"/>
-        <location filename="../Main/MainWindow.ui" line="8815"/>
+        <location filename="../Main/MainWindow.ui" line="3870"/>
+        <location filename="../Main/MainWindow.ui" line="4895"/>
+        <location filename="../Main/MainWindow.ui" line="5499"/>
+        <location filename="../Main/MainWindow.ui" line="8260"/>
+        <location filename="../Main/MainWindow.ui" line="8643"/>
         <source>Tolerance</source>
         <translation>Ανοχή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4156"/>
+        <location filename="../Main/MainWindow.ui" line="3877"/>
         <source>Controls apply after</source>
         <translation>Οι έλεγχοι ισχύουν μετά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4163"/>
+        <location filename="../Main/MainWindow.ui" line="3884"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Το VeraGrid δεν έχει &quot;εξωτερικό βρόχο&quot;&lt;br/&gt;Αντίθετα, σε επαναληπτικές αριθμητικές μεθόδους (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) οι έλεγχοι εφαρμόζονται αφού επιτευχθεί ένα συγκεκριμένο όριο σφάλματος.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4189"/>
+        <location filename="../Main/MainWindow.ui" line="3950"/>
+        <source>Filter contingencies by</source>
+        <translation>Φιλτράρισμα απρόβλεπτων καταστάσεων βάσει</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4208"/>
+        <source>Contingency power flow</source>
+        <translation>Ροή ισχύος απρόβλεπτης κατάστασης</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4215"/>
+        <source>Base power flow</source>
+        <translation>Βασική ροή ισχύος</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4338"/>
         <source>Continuation power flow settings</source>
         <translation>Ρυθμίσεις συνεχούς ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4196"/>
+        <location filename="../Main/MainWindow.ui" line="4345"/>
         <source>Cpf</source>
         <translation>Cpf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4199"/>
+        <location filename="../Main/MainWindow.ui" line="4348"/>
         <source>Continuation power flow related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με τη συνεχή ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4230"/>
+        <location filename="../Main/MainWindow.ui" line="4379"/>
         <source>Stop at</source>
         <translation>Σταματήστε στο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4237"/>
+        <location filename="../Main/MainWindow.ui" line="4386"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>Ανατρέξτε στις περιοχές NTC (Καρτέλα Γραμμική)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4317"/>
+        <location filename="../Main/MainWindow.ui" line="4466"/>
         <source>Now</source>
         <translation>Τώρα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4324"/>
+        <location filename="../Main/MainWindow.ui" line="4473"/>
         <source>Use departure and target points from time series</source>
         <translation>Χρησιμοποιήστε τα σημεία αναχώρησης και στόχου από χρονοσειρές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4334"/>
+        <location filename="../Main/MainWindow.ui" line="4483"/>
         <source>Available transfer capacity</source>
         <translation>Διαθέσιμη χωρητικότητα μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4348"/>
+        <location filename="../Main/MainWindow.ui" line="4497"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Παράγοντας λάμδα&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4355"/>
-        <location filename="../Main/MainWindow.ui" line="4551"/>
+        <location filename="../Main/MainWindow.ui" line="4504"/>
+        <location filename="../Main/MainWindow.ui" line="4700"/>
         <source>Max. Iterations</source>
         <translation>Μέγ. Επαναλήψεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4362"/>
+        <location filename="../Main/MainWindow.ui" line="4511"/>
         <source>Target</source>
         <translation>Στόχος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4464"/>
-        <location filename="../Main/MainWindow.ui" line="11686"/>
+        <location filename="../Main/MainWindow.ui" line="4613"/>
+        <location filename="../Main/MainWindow.ui" line="11518"/>
         <source>Continuation power flow</source>
         <translation>Συνεχής ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4482"/>
+        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Simulation mode</source>
         <translation>Λειτουργία προσομοίωσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4489"/>
+        <location filename="../Main/MainWindow.ui" line="4638"/>
         <source>Increase system loading</source>
         <translation>Αυξήστε τη φόρτωση του συστήματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4533"/>
+        <location filename="../Main/MainWindow.ui" line="4682"/>
         <source>SE</source>
         <translation>SE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4561"/>
+        <location filename="../Main/MainWindow.ui" line="4710"/>
         <source>Observability analysis</source>
         <translation>Ανάλυση παρατηρησιμότητας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4631"/>
+        <location filename="../Main/MainWindow.ui" line="4780"/>
         <source>Fixed slack</source>
         <translation>Διορθώθηκε η χαλάρωση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4733"/>
-        <location filename="../Main/MainWindow.ui" line="12763"/>
+        <location filename="../Main/MainWindow.ui" line="4882"/>
+        <location filename="../Main/MainWindow.ui" line="12595"/>
         <source>State estimation</source>
         <translation>Εκτίμηση του κράτους</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4785"/>
+        <location filename="../Main/MainWindow.ui" line="4934"/>
         <source>Prefer correct</source>
         <translation>Προτιμήστε το σωστό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4792"/>
+        <location filename="../Main/MainWindow.ui" line="4941"/>
         <source>Add pseudo measurements</source>
         <translation>Προσθέστε ψευδομετρήσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4799"/>
+        <location filename="../Main/MainWindow.ui" line="4948"/>
         <source>Measurements profiling</source>
         <translation>Μετρήσεις προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4823"/>
-        <location filename="../Main/MainWindow.ui" line="4833"/>
+        <location filename="../Main/MainWindow.ui" line="4972"/>
+        <location filename="../Main/MainWindow.ui" line="4982"/>
         <source>Optimal power flow settings</source>
         <translation>Βέλτιστες ρυθμίσεις ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4830"/>
+        <location filename="../Main/MainWindow.ui" line="4979"/>
         <source>Opf</source>
         <translation>Opf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4845"/>
+        <location filename="../Main/MainWindow.ui" line="4994"/>
         <source>Linear settings</source>
         <translation>Γραμμικές ρυθμίσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4981"/>
+        <location filename="../Main/MainWindow.ui" line="5130"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Επιλέξτε την ομαδοποίηση χρόνου για να συντομεύσετε πιθανώς τον χρόνο λύσης.&lt;/p&gt;&lt;p&gt;Αυτό χωρίζει τις χρονοσειρές ανά εβδομάδα, μήνα κ.λπ. και τα υποπροβλήματα επιλύονται διαδοχικά.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5015"/>
+        <location filename="../Main/MainWindow.ui" line="5164"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>Εξετάστε το περιστρεφόμενο απόθεμα παραγωγής ανά περιοχή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5018"/>
+        <location filename="../Main/MainWindow.ui" line="5167"/>
         <source>Spinning reserve</source>
         <translation>Περιστρεφόμενη ρεζέρβα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5130"/>
+        <location filename="../Main/MainWindow.ui" line="5279"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>Αντί να χρησιμοποιείτε την παραγωγή, φορτώνει το κόστος αποστολής, χρησιμοποιήστε το GLSK (Generation, Load Shift Keys)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5133"/>
+        <location filename="../Main/MainWindow.ui" line="5282"/>
         <source>Use GSLK as costs</source>
         <translation>Χρησιμοποιήστε το GSLK ως κόστος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4896"/>
+        <location filename="../Main/MainWindow.ui" line="5045"/>
         <source>MIP framework</source>
         <translation>πλαίσιο MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5114"/>
+        <location filename="../Main/MainWindow.ui" line="5263"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Όταν είναι επιλεγμένο, τα κόστη παραγωγής θα χρησιμοποιούν το κόστος με τετραγωνικούς συντελεστές, ενεργοποιώντας μια πιο σύνθετη διατύπωση για την προσέγγιση της τετραγωνικής θερμικής καμπύλης παραγωγής. Διαφορετικά χρησιμοποιείται γραμμικό μοντέλο.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5117"/>
+        <location filename="../Main/MainWindow.ui" line="5266"/>
         <source>Use quadratic costs</source>
         <translation>Χρήση τετραγωνικών κοστών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4942"/>
+        <location filename="../Main/MainWindow.ui" line="5091"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Επιλέξτε τη χωρική ομαδοποίηση.&lt;br/&gt;Όταν είναι επιλεγμένο το All (Copper plate), οι περιορισμοί διακλάδωσης αγνοούνται&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4955"/>
+        <location filename="../Main/MainWindow.ui" line="5104"/>
         <source>Choose the external mixed integer framework</source>
         <translation>Επιλέξτε το εξωτερικό μικτό ακέραιο πλαίσιο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4922"/>
-        <location filename="../Main/MainWindow.ui" line="6186"/>
+        <location filename="../Main/MainWindow.ui" line="5071"/>
+        <location filename="../Main/MainWindow.ui" line="6386"/>
         <source>Time grouping</source>
         <translation>Ομαδοποίηση χρόνου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5031"/>
+        <location filename="../Main/MainWindow.ui" line="5180"/>
         <source>Consider generation minimum up/down time</source>
         <translation>Εξετάστε τον ελάχιστο χρόνο παραγωγής πάνω/κάτω</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5034"/>
+        <location filename="../Main/MainWindow.ui" line="5183"/>
         <source>Consider min up/down time</source>
         <translation>Λάβετε υπόψη τον ελάχιστο χρόνο ανόδου/καθόδου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5146"/>
+        <location filename="../Main/MainWindow.ui" line="5295"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>Όταν επιλεγεί, οι απώλειες υποκαταστημάτων θα προσεγγιστούν κατά συντελεστή r * ποσοστό / (V^2)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5149"/>
+        <location filename="../Main/MainWindow.ui" line="5298"/>
         <source>Approximate losses</source>
         <translation>Απώλειες κατά προσέγγιση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4870"/>
+        <location filename="../Main/MainWindow.ui" line="5019"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Επιλέξτε πώς πρέπει να συμπεριφέρεται η αποστολή παραγωγής&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5101"/>
+        <location filename="../Main/MainWindow.ui" line="5250"/>
         <source>Contingency tolerance</source>
         <translation>Ανοχή έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5063"/>
+        <location filename="../Main/MainWindow.ui" line="5212"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>Ανοχή μήτρας LODF επιλογή απρόβλεπτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5047"/>
+        <location filename="../Main/MainWindow.ui" line="5196"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>Λάβετε υπόψη τα απρόβλεπτα κατά την αποστολή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5050"/>
+        <location filename="../Main/MainWindow.ui" line="5199"/>
         <source>Compute contingencies</source>
         <translation>Υπολογίστε απρόβλεπτα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5178"/>
+        <location filename="../Main/MainWindow.ui" line="5327"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Το πρόγραμμα θα αποθηκεύσει τη διατύπωση MIP και θα εμφανιστεί στην καρτέλα κειμένου των αποτελεσμάτων&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5181"/>
+        <location filename="../Main/MainWindow.ui" line="5330"/>
         <source>Report MIP formulation</source>
         <translation>Αναφορά σύνθεσης MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5162"/>
+        <location filename="../Main/MainWindow.ui" line="5311"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>Διορθώστε ανέφικτα προβλήματα και αντιμετωπίστε το χαλαρό πρόβλημα. Ισχύει για OPF και NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5165"/>
+        <location filename="../Main/MainWindow.ui" line="5314"/>
         <source>Fix infeasibilities and retry</source>
         <translation>Διορθώστε τις αδυναμίες και δοκιμάστε ξανά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5085"/>
+        <location filename="../Main/MainWindow.ui" line="5234"/>
         <source>Consider generation ramps</source>
         <translation>Εξετάστε τις ράμπες παραγωγής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5088"/>
+        <location filename="../Main/MainWindow.ui" line="5237"/>
         <source>Consider ramps</source>
         <translation>Εξετάστε τις ράμπες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4883"/>
-        <location filename="../Main/MainWindow.ui" line="6311"/>
+        <location filename="../Main/MainWindow.ui" line="5032"/>
+        <location filename="../Main/MainWindow.ui" line="6511"/>
         <source>Dispatch mode</source>
         <translation>Λειτουργία αποστολής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4909"/>
+        <location filename="../Main/MainWindow.ui" line="5058"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>Επιλέξτε τον εξωτερικό λύτη προγραμματισμού μεικτού ακέραιου αριθμού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4857"/>
-        <location filename="../Main/MainWindow.ui" line="6298"/>
+        <location filename="../Main/MainWindow.ui" line="5006"/>
+        <location filename="../Main/MainWindow.ui" line="6498"/>
         <source>Zone grouping</source>
         <translation>Ομαδοποίηση ζωνών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="343"/>
+        <location filename="../Main/MainWindow.ui" line="302"/>
         <source>Tree of available diagrams and categories</source>
         <translation>Δέντρο διαθέσιμων διαγραμμάτων και κατηγοριών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1175"/>
+        <location filename="../Main/MainWindow.ui" line="1046"/>
         <source>Scenario selection</source>
         <translation>Επιλογή σεναρίου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3829"/>
+        <location filename="../Main/MainWindow.ui" line="3409"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν επιλεγεί, το PTDF θα υπολογιστεί χρησιμοποιώντας τη μήτρα Jacobian αντί για τις μήτρες Susceptance, λαμβάνοντας υπόψη την αρχική τάση&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3832"/>
+        <location filename="../Main/MainWindow.ui" line="3412"/>
         <source>Use Jacobian based PTDF</source>
         <translation>Χρήση PTDF βασισμένου σε Jacobian</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5200"/>
+        <location filename="../Main/MainWindow.ui" line="5400"/>
         <source>Nonlinear settings</source>
         <translation>Μη γραμμικές ρυθμίσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5225"/>
+        <location filename="../Main/MainWindow.ui" line="5425"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>Μέγιστος αριθμός επαναλήψεων επίλυσης εσωτερικών σημείων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5228"/>
+        <location filename="../Main/MainWindow.ui" line="5428"/>
         <source>Iterations</source>
         <translation>Επαναλήψεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5241"/>
+        <location filename="../Main/MainWindow.ui" line="5441"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>Αρχικοποιήστε το εσωτερικό σημείο OPF με τη λύση ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5244"/>
+        <location filename="../Main/MainWindow.ui" line="5444"/>
         <source>Initialize with power flow</source>
         <translation>Εκκίνηση με τη ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5267"/>
+        <location filename="../Main/MainWindow.ui" line="5467"/>
         <source>Number of iterations of the method</source>
         <translation>Αριθμός επαναλήψεων της μεθόδου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5296"/>
+        <location filename="../Main/MainWindow.ui" line="5496"/>
         <source>Interior point solver tolerance</source>
         <translation>Ανοχή επίλυσης εσωτερικών σημείων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5337"/>
+        <location filename="../Main/MainWindow.ui" line="5537"/>
         <source>Interior point solver method</source>
         <translation>Μέθοδος επίλυσης εσωτερικών σημείων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5340"/>
+        <location filename="../Main/MainWindow.ui" line="5540"/>
         <source>IPS method</source>
         <translation>Μέθοδος IPS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5375"/>
+        <location filename="../Main/MainWindow.ui" line="5575"/>
         <source>Interior point trust radius</source>
         <translation>Εσωτερική ακτίνα εμπιστοσύνης σημείου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5391"/>
+        <location filename="../Main/MainWindow.ui" line="5591"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>Γενικός διακόπτης για έλεγχο ορίων άεργου ισχύος στη μη γραμμική βέλτιστη ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5422"/>
+        <location filename="../Main/MainWindow.ui" line="5622"/>
         <source>Verbosity level</source>
         <translation>Επίπεδο πολυλογίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5435"/>
-        <location filename="../Main/MainWindow.ui" line="6477"/>
+        <location filename="../Main/MainWindow.ui" line="5635"/>
+        <location filename="../Main/MainWindow.ui" line="6677"/>
         <source>Skip generation limits</source>
         <translation>Παράβλεψη ορίων παραγωγής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5448"/>
+        <location filename="../Main/MainWindow.ui" line="5648"/>
         <source>Verbose</source>
         <translation>Πολύλογος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5468"/>
+        <location filename="../Main/MainWindow.ui" line="5668"/>
         <source>Choose the optimal power flow method</source>
         <translation>Επιλέξτε τη βέλτιστη μέθοδο ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5481"/>
-        <location filename="../Main/MainWindow.ui" line="7134"/>
-        <location filename="../Main/MainWindow.ui" line="9364"/>
-        <location filename="../Main/MainWindow.ui" line="10269"/>
-        <location filename="../Main/MainWindow.ui" line="10334"/>
+        <location filename="../Main/MainWindow.ui" line="5681"/>
+        <location filename="../Main/MainWindow.ui" line="7376"/>
+        <location filename="../Main/MainWindow.ui" line="9192"/>
+        <location filename="../Main/MainWindow.ui" line="10097"/>
+        <location filename="../Main/MainWindow.ui" line="10162"/>
         <source>Method</source>
         <translation>Μέθοδος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5650"/>
+        <location filename="../Main/MainWindow.ui" line="5850"/>
         <source>Optimal Power Flow</source>
         <translation>Βέλτιστη ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5661"/>
-        <location filename="../Main/MainWindow.ui" line="5671"/>
+        <location filename="../Main/MainWindow.ui" line="5861"/>
+        <location filename="../Main/MainWindow.ui" line="5871"/>
         <source>Stochastic Dual Dynamic Programming settings</source>
         <translation>Ρυθμίσεις Στοχαστικού Διπλκού Δυναμικού Προγραμματισμού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5668"/>
+        <location filename="../Main/MainWindow.ui" line="5868"/>
         <source>Sddp</source>
         <translation>Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6072"/>
-        <location filename="../Main/MainWindow.ui" line="13144"/>
+        <location filename="../Main/MainWindow.ui" line="6272"/>
+        <location filename="../Main/MainWindow.ui" line="12976"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>Στοχαστικός Διπλός Δυναμικός Προγραμματισμός (SDDP)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6088"/>
+        <location filename="../Main/MainWindow.ui" line="6288"/>
         <source>Stage and solver settings</source>
         <translation>Ρυθμίσεις Σταδίου και Επαλυτή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6285"/>
+        <location filename="../Main/MainWindow.ui" line="6485"/>
         <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
         <translation>Ομαδοποίηση σταδίων βάσει ημερολογίου (Ημερήσια, Εβδομαδιαία, Μηνιαία, Ωριαία ή Χωρίς Ομαδοποίηση)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6138"/>
+        <location filename="../Main/MainWindow.ui" line="6338"/>
         <source>Stage length (0=Auto)</source>
         <translation>Μήκος Σταδίου (0=Αυτόματο)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6212"/>
+        <location filename="../Main/MainWindow.ui" line="6412"/>
         <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
         <translation>Σταθερός αριθμός βημάτων χρόνου ανά στάδιο (0 χρησιμοποιεί την ομαδοποίηση χρόνου παραπάνω)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6215"/>
+        <location filename="../Main/MainWindow.ui" line="6415"/>
         <source> steps</source>
         <translation>βήματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6337"/>
+        <location filename="../Main/MainWindow.ui" line="6537"/>
         <source>Network nodal/zonal representation for stage subproblems</source>
         <translation>Διαπαράσταση κόμβων/ζώνης δικτύου για υποπροβλήματα σταδίου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6199"/>
+        <location filename="../Main/MainWindow.ui" line="6399"/>
         <source>Select how the generation dispatch should behave inside each SDDP stage</source>
         <translation>Επιλέξτε πώς πρέπει να συμπεριφέρεται η κατανομή παραγωγής μέσα σε κάθε στάδιο SDDP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6350"/>
+        <location filename="../Main/MainWindow.ui" line="6550"/>
         <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
         <translation>Ενσωμάτωση εκμάθησης κομματιών Benders SDDP στο τελικό βήμα των εκτελέσεων OPF Χρονοσειρών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6353"/>
+        <location filename="../Main/MainWindow.ui" line="6553"/>
         <source>Use SDDP cuts in OPF TS</source>
         <translation>Χρήση κομματιών SDDP σε OPF Χρονοσειρές</translation>
     </message>
@@ -18466,734 +20216,731 @@ You need to load or create a grid!</source>
         <translation type="vanished">Γλώσσα και συγκλίσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6237"/>
+        <location filename="../Main/MainWindow.ui" line="6437"/>
         <source>Max iterations</source>
         <translation>Μέγιστες επαναλήξεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6164"/>
+        <location filename="../Main/MainWindow.ui" line="6364"/>
         <source>Maximum number of forward-backward SDDP iterations</source>
         <translation>Μέγιστος αριθμός επαναλήξεων SDDP εμπρός-πίσω</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6324"/>
+        <location filename="../Main/MainWindow.ui" line="6524"/>
         <source>Forward samples</source>
         <translation>Εμπρός δείγματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6263"/>
+        <location filename="../Main/MainWindow.ui" line="6463"/>
         <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
         <translation>Αριθμός διαδρομών σεναρίου Monte Carlo που δειγνώνονται ανά εμπρόσδειο πέρασμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6100"/>
+        <location filename="../Main/MainWindow.ui" line="6300"/>
         <source>Convergence tol.</source>
         <translation>Ανυποληψία συγκλίνσεων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6113"/>
+        <location filename="../Main/MainWindow.ui" line="6313"/>
         <source>Relative convergence tolerance on lower bound stabilization</source>
         <translation>Σχετική ανυποληψία συγκλίνσεων στη σταθεροποίηση του κάτω ορίου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6250"/>
+        <location filename="../Main/MainWindow.ui" line="6450"/>
         <source>Discount factor (γ)</source>
         <translation>Παράγοντα εκπτωτικής αξίας (γ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6366"/>
+        <location filename="../Main/MainWindow.ui" line="6566"/>
         <source>Per-stage discount factor γ in (0, 1]</source>
         <translation>Παράγοντας εκπτωτικής αξίας γ ανά στάδιο σε (0, 1]</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6394"/>
+        <location filename="../Main/MainWindow.ui" line="6594"/>
         <source>Random seed</source>
         <translation>Τυχαίο σπόρο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6407"/>
+        <location filename="../Main/MainWindow.ui" line="6607"/>
         <source>Random number generator seed for reproducible Monte Carlo sampling</source>
         <translation>Σπόρος γεννήτριας τυχαίων αριθμών για επαναληπτική δειγματοληψία Monte Carlo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5683"/>
+        <location filename="../Main/MainWindow.ui" line="5883"/>
         <source>Risk, boundary and cut pruning</source>
         <translation>Κắtωμα κινδύνου, ορίων και κομματιών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="405"/>
+        <location filename="../Main/MainWindow.ui" line="364"/>
         <source>Multiverse</source>
         <translation>Multiverse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="490"/>
+        <location filename="../Main/MainWindow.ui" line="449"/>
         <source>Results variations</source>
         <translation>Διαφορές αποτελεσμάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2072"/>
+        <location filename="../Main/MainWindow.ui" line="1939"/>
         <source>Protections</source>
         <translation>Προστασίες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2082"/>
+        <location filename="../Main/MainWindow.ui" line="1949"/>
         <source>Select a case or report to inspect its results</source>
         <translation>Επιλέξτε μια περίπτωση ή μια έκθεση για να εξετάσετε τα αποτελέσματά της</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2114"/>
+        <location filename="../Main/MainWindow.ui" line="1981"/>
         <source>Save plot as PNG or SVG</source>
         <translation>Αποθήκευση γραφήματος ως PNG ή SVG</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2147"/>
+        <location filename="../Main/MainWindow.ui" line="2014"/>
         <source>Reset zoom and show the full plot</source>
         <translation>Επαναφορά μεγέθυνσης και εμφάνιση του πλήρους γραφήματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2214"/>
+        <location filename="../Main/MainWindow.ui" line="2081"/>
         <source>Details of the selected protection result</source>
         <translation>Λεπτομέρειες του επιλεγμένου αποτελέσματος προστασίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5695"/>
+        <location filename="../Main/MainWindow.ui" line="5895"/>
         <source>Risk aversion (λ)</source>
         <translation>Αποφυγή κινδύνου (λ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5708"/>
+        <location filename="../Main/MainWindow.ui" line="5908"/>
         <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
         <translation>Βάρος λ στο [0, 1] που συνδυάζει την αναμενόμενη τιμή χωρίς κίνδυνο (0) και το CVaR_α (1)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5736"/>
+        <location filename="../Main/MainWindow.ui" line="5936"/>
         <source>CVaR quantile (α)</source>
         <translation>Κβανtyle CVaR (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5749"/>
+        <location filename="../Main/MainWindow.ui" line="5949"/>
         <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
         <translation>Κβανtyle πιθανότητας ουράς α στο (0, 1] για Συνθηκόποση Τιμή σε Κίνδυνο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5777"/>
+        <location filename="../Main/MainWindow.ui" line="5977"/>
         <source>Terminal water value</source>
         <translation>Τελική αξία νερού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5790"/>
+        <location filename="../Main/MainWindow.ui" line="5990"/>
         <source>Marginal terminal water value slope appended after the final stage</source>
         <translation>Κλίση της περιμετρικής τελικής αξίας νερού που προστίθεται μετά το τελικό στάδιο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5793"/>
+        <location filename="../Main/MainWindow.ui" line="5993"/>
         <source> LP/m3</source>
         <translation>€/m³</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5821"/>
+        <location filename="../Main/MainWindow.ui" line="6021"/>
         <source>Terminal battery value</source>
         <translation>Τελική τιμή μπαταρίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5834"/>
+        <location filename="../Main/MainWindow.ui" line="6034"/>
         <source>Marginal terminal battery energy value slope appended after the final stage</source>
         <translation>Η κλίση της περιขρονολογικής τιμής ενέργειας της τελικής μπαταρίας που προστίθεται μετά τη φάση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5837"/>
+        <location filename="../Main/MainWindow.ui" line="6037"/>
         <source> curr/MWh</source>
         <translation>curr/MWh</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5865"/>
+        <location filename="../Main/MainWindow.ui" line="6065"/>
         <source>Max cuts/stage (0=All)</source>
         <translation>Μέγιστοι διαχωρισμοί/φάση (0=Όλα)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5878"/>
+        <location filename="../Main/MainWindow.ui" line="6078"/>
         <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
         <translation>Μέγιστος αριθμός διαχωρισμών Benders που διατηρούνται ανά φάση μετά την απομάκρυνση (0 διατηρεί όλους τους μη κυριαρχικούς διαχωρισμούς)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5900"/>
+        <location filename="../Main/MainWindow.ui" line="6100"/>
         <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
         <translation>Επαναπακέταρισμα των υπο-διαφορών αποθήκευσης της Φάσης-0 στην τελική φάση για την αποτροπή εξάντλησης αποθήκευσης στο τέλος του ορίζοντα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5903"/>
+        <location filename="../Main/MainWindow.ui" line="6103"/>
         <source>Cyclic horizon</source>
         <translation>Κύκλλος ορίζοντα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5916"/>
+        <location filename="../Main/MainWindow.ui" line="6116"/>
         <source>Periodically prune dominated Benders cuts across visited trial states</source>
         <translation>Περιοδική απομάκρυνση κυριαρχημένων διαχωρισμών Benders σε επισκεπτισμένες δοκιμαστικές καταστάσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5919"/>
+        <location filename="../Main/MainWindow.ui" line="6119"/>
         <source>Prune dominated cuts</source>
         <translation>Απομάκρυνση κυριαρχημένων διαχωρισμών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6427"/>
+        <location filename="../Main/MainWindow.ui" line="6627"/>
         <source>Net transfer capacity settings</source>
         <translation>Ρυθμίσεις καθαρής χωρητικότητας μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6434"/>
+        <location filename="../Main/MainWindow.ui" line="6634"/>
         <source>Ntc</source>
         <translation>Ntc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6437"/>
+        <location filename="../Main/MainWindow.ui" line="6637"/>
         <source>Network transfer capacity related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με τη χωρητικότητα μεταφοράς δικτύου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6448"/>
+        <location filename="../Main/MainWindow.ui" line="6648"/>
         <source>Optimization</source>
         <translation>Βελτιστοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6459"/>
+        <location filename="../Main/MainWindow.ui" line="6659"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Αυτό το κριτήριο προέρχεται από τον ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;Καθορίζει ότι ένας κλάδος είναι σχετικός να ληφθεί υπόψη σε έναν υπολογισμό NTC μόνο εάν η ροή λόγω της ανταλλαγής είναι πάνω από ένα ποσοστό (70%)&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Ένα υποκατάστημα παρακολουθείται μόνο εάν:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= συνολική αξιολόγηση ανταλλαγής&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6462"/>
+        <location filename="../Main/MainWindow.ui" line="6662"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>Συνεισφορά αξιολόγησης υποκαταστήματος (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6474"/>
+        <location filename="../Main/MainWindow.ui" line="6674"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>Εάν ενεργοποιηθεί, τα όρια παραγωγής δεν λαμβάνονται υπόψη</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6492"/>
-        <location filename="../Main/MainWindow.ui" line="7832"/>
+        <location filename="../Main/MainWindow.ui" line="4149"/>
+        <location filename="../Main/MainWindow.ui" line="6692"/>
         <source> MW</source>
         <translation>MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6516"/>
+        <location filename="../Main/MainWindow.ui" line="6716"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>Εάν επιλεγεί, η βελτιστοποίηση NTC θα χρησιμοποιήσει τα απρόβλεπτα που δηλώθηκαν από το σύστημα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6519"/>
         <source>Consider constingencies</source>
-        <translation>Σκεφτείτε έκτακτα γεγονότα</translation>
+        <translation type="vanished">Σκεφτείτε έκτακτα γεγονότα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6531"/>
+        <location filename="../Main/MainWindow.ui" line="6752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ένα υποκατάστημα παρακολουθείται αποκλειστικά με βάση τη συμβολή του στην ευαισθησία εξαγωγής μεταξύ των περιοχών. Επομένως επιλέγεται ένας κλάδος εάν η τιμή του άλφα είναι μεγαλύτερη από το σύνολο άλφα %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6534"/>
+        <location filename="../Main/MainWindow.ui" line="6755"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>Ευαισθησία ανταλλαγής κλάδων (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6549"/>
-        <location filename="../Main/MainWindow.ui" line="6699"/>
-        <location filename="../Main/MainWindow.ui" line="6798"/>
+        <location filename="../Main/MainWindow.ui" line="6788"/>
+        <location filename="../Main/MainWindow.ui" line="6938"/>
+        <location filename="../Main/MainWindow.ui" line="7040"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6632"/>
+        <location filename="../Main/MainWindow.ui" line="6871"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>Προσδιορίστε τους κλάδους που εισέρχονται στη βελτιστοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6635"/>
+        <location filename="../Main/MainWindow.ui" line="6874"/>
         <source>Branch monitoring selection criteria</source>
         <translation>Κριτήρια επιλογής παρακολούθησης υποκαταστημάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6684"/>
-        <location filename="../Main/MainWindow.ui" line="7753"/>
-        <location filename="../Main/MainWindow.ui" line="12898"/>
-        <location filename="../Main/MainWindow.ui" line="12925"/>
+        <location filename="../Main/MainWindow.ui" line="4124"/>
+        <location filename="../Main/MainWindow.ui" line="6923"/>
+        <location filename="../Main/MainWindow.ui" line="12730"/>
+        <location filename="../Main/MainWindow.ui" line="12757"/>
         <source>Contingencies</source>
         <translation>Απρόβλεπτα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6696"/>
+        <location filename="../Main/MainWindow.ui" line="6935"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>Ελάχιστη συνεισφορά ανταλλαγής (Alpha)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6717"/>
-        <location filename="../Main/MainWindow.ui" line="6720"/>
+        <location filename="../Main/MainWindow.ui" line="6956"/>
+        <location filename="../Main/MainWindow.ui" line="6959"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>Περιθώριο αξιοπιστίας μετάδοσης (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6732"/>
+        <location filename="../Main/MainWindow.ui" line="6971"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>Πιο αυστηρό σκεύασμα NTC: Δεν υπάρχουν λάστιχα οποιουδήποτε τύπου και συγκεκριμένα κριτήρια παρακολούθησης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6735"/>
+        <location filename="../Main/MainWindow.ui" line="6974"/>
         <source>Strict formulation</source>
         <translation>Αυστηρή σύνθεση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6750"/>
-        <location filename="../Main/MainWindow.ui" line="7084"/>
+        <location filename="../Main/MainWindow.ui" line="6992"/>
+        <location filename="../Main/MainWindow.ui" line="7326"/>
         <source>General</source>
         <translation>Γενικός</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6774"/>
+        <location filename="../Main/MainWindow.ui" line="7016"/>
         <source>Loading threshold to report</source>
         <translation>Όριο φόρτωσης για αναφορά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6786"/>
+        <location filename="../Main/MainWindow.ui" line="7028"/>
         <source>Transfer method</source>
         <translation>Μέθοδος μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6916"/>
+        <location filename="../Main/MainWindow.ui" line="7158"/>
         <source>Linear</source>
         <translation>Γραμμικός</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6933"/>
+        <location filename="../Main/MainWindow.ui" line="7175"/>
         <source>Transfer sensitivity threshold</source>
         <translation>Όριο ευαισθησίας μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6945"/>
+        <location filename="../Main/MainWindow.ui" line="7187"/>
         <source>n-1 sensibility consideration</source>
         <translation>n-1 θεώρηση ευαισθησίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6973"/>
+        <location filename="../Main/MainWindow.ui" line="7215"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>Κατώφλι που χρησιμοποιείται για την απόρριψη μη ευαίσθητων κλαδιών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6997"/>
+        <location filename="../Main/MainWindow.ui" line="7239"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>Χρησιμοποιήστε τις υπάρχουσες τιμές ροής ισχύος για την εκκίνηση έκτακτης ανάγκης στην καθαρή χωρητικότητα μεταφοράς και στις προσομοιώσεις έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7000"/>
+        <location filename="../Main/MainWindow.ui" line="7242"/>
         <source>Use power flow values for initialization</source>
         <translation>Χρησιμοποιήστε τιμές ροής ισχύος για αρχικοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7052"/>
-        <location filename="../Main/MainWindow.ui" line="7296"/>
+        <location filename="../Main/MainWindow.ui" line="7294"/>
+        <location filename="../Main/MainWindow.ui" line="7538"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>Επιλέξτε τον λύτη στην καρτέλα OPF και τις περιοχές στην καρτέλα περιοχές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7055"/>
+        <location filename="../Main/MainWindow.ui" line="7297"/>
         <source>Net transfer capacity</source>
         <translation>Καθαρή ικανότητα μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7063"/>
+        <location filename="../Main/MainWindow.ui" line="7305"/>
         <source>Nodal capacity hosting options</source>
         <translation>Επιλογές φιλοξενίας κομβικής χωρητικότητας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7070"/>
+        <location filename="../Main/MainWindow.ui" line="7312"/>
         <source>Nhc</source>
         <translation>Nhc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7073"/>
+        <location filename="../Main/MainWindow.ui" line="7315"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με τη χωρητικότητα φιλοξενίας κόμβων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7095"/>
-        <location filename="../Main/MainWindow.ui" line="7113"/>
+        <location filename="../Main/MainWindow.ui" line="7337"/>
+        <location filename="../Main/MainWindow.ui" line="7355"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>Εάν η αίσθηση είναι θετική, ο αλγόριθμος θα αξιολογήσει τη μέγιστη ικανότητα παραγωγής στους επιλεγμένους κόμβους. Εάν είναι αρνητικό, θα υπολογίσει τη μέγιστη χωρητικότητα φόρτωσης στους επιλεγμένους κόμβους.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7101"/>
+        <location filename="../Main/MainWindow.ui" line="7343"/>
         <source>Sense</source>
         <translation>Εννοια</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7146"/>
+        <location filename="../Main/MainWindow.ui" line="7388"/>
         <source>Optimization method to use</source>
         <translation>Μέθοδος βελτιστοποίησης προς χρήση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7299"/>
+        <location filename="../Main/MainWindow.ui" line="7541"/>
         <source>Nodal hosting capacity</source>
         <translation>Κομβική ικανότητα φιλοξενίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7320"/>
+        <location filename="../Main/MainWindow.ui" line="7562"/>
         <source>Area transfer settings</source>
         <translation>Ρυθμίσεις μεταφοράς περιοχής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7327"/>
+        <location filename="../Main/MainWindow.ui" line="7569"/>
         <source>Txfr</source>
         <translation>Txfr</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7330"/>
+        <location filename="../Main/MainWindow.ui" line="7572"/>
         <source>Area, Zone, etc related settings</source>
         <translation>Σχετικές ρυθμίσεις περιοχής, ζώνης κ.λπ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7437"/>
+        <location filename="../Main/MainWindow.ui" line="7679"/>
         <source>Transfer configuration</source>
         <translation>Διαμόρφωση μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7482"/>
+        <location filename="../Main/MainWindow.ui" line="7724"/>
         <source>From</source>
         <translation>Από</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7505"/>
+        <location filename="../Main/MainWindow.ui" line="7747"/>
         <source>To</source>
         <translation>Να</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7526"/>
+        <location filename="../Main/MainWindow.ui" line="3910"/>
         <source>Contingencies settings</source>
         <translation>Ρυθμίσεις απρόβλεπτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7533"/>
+        <location filename="../Main/MainWindow.ui" line="3917"/>
         <source>Con</source>
         <translation>Απατώ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7536"/>
+        <location filename="../Main/MainWindow.ui" line="3920"/>
         <source>Contingencies related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με απρόβλεπτα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7563"/>
         <source>Contingency filter</source>
-        <translation>Φίλτρο έκτακτης ανάγκης</translation>
+        <translation type="vanished">Φίλτρο έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7576"/>
         <source>Filter by</source>
-        <translation>Φιλτράρισμα κατά</translation>
+        <translation type="vanished">Φιλτράρισμα κατά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7592"/>
+        <location filename="../Main/MainWindow.ui" line="3963"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Φιλτράρετε απρόβλεπτα&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτή η επιλογή σάς επιτρέπει να λαμβάνετε υπόψη μόνο τα απρόοπτα που εμπίπτουν σε ορισμένες ομάδες όπως Περιοχή, Ζώνη ή Χώρα. Το φιλτράρισμα πραγματοποιείται με βάση τις πληροφορίες που είναι αποθηκευμένες στα Λεωφορεία.&lt;/p&gt;&lt;p&gt;Αυτό αποθαρρύνεται ιδιαίτερα. Σας συμβουλεύουμε ειλικρινά να μην φιλτράρετε τα απρόβλεπτα και να επιλέξετε Όλα τα απρόβλεπτα. Χρησιμοποιήστε αυτή τη δυνατότητα με δική σας ευθύνη.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7775"/>
+        <location filename="../Main/MainWindow.ui" line="4235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Νεκρή μπάντα πάνω από τη βαθμολογία SRAP.&lt;/p&gt;&lt;p&gt;Εάν είναι μεγαλύτερο από μηδέν, το SRAP διερευνάται για τιμές πάνω από την βαθμολογία προστασίας διακλάδωσης μέχρι την καθορισμένη τιμή.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7778"/>
+        <location filename="../Main/MainWindow.ui" line="4238"/>
         <source>SRAP dead band</source>
         <translation>SRAP νεκρή μπάντα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7792"/>
+        <location filename="../Main/MainWindow.ui" line="4181"/>
         <source>SRAP limit</source>
         <translation>Όριο SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7799"/>
+        <location filename="../Main/MainWindow.ui" line="4311"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν επιλεγεί η αντικειμενική λύση SRAP είναι ο ονομαστικός συντελεστής κλάδου. Διαφορετικά, η αντικειμενική βαθμολογία είναι η βαθμολογία έκτακτης ανάγκης.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7802"/>
+        <location filename="../Main/MainWindow.ui" line="4314"/>
         <source>Revert to nominal rating</source>
         <translation>Επιστροφή στην ονομαστική βαθμολογία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7809"/>
+        <location filename="../Main/MainWindow.ui" line="4301"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ενεργοποίηση SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;Είναι ένας μηχανισμός που βοηθά στην αποφυγή της εξέτασης ενός απρόβλεπτου εάν τελικά θα επιλυόταν με μια κοντινή αλλαγή γενιάς.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7812"/>
+        <location filename="../Main/MainWindow.ui" line="4304"/>
         <source>Use SRAP</source>
         <translation>Χρησιμοποιήστε το SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7819"/>
+        <location filename="../Main/MainWindow.ui" line="4321"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εάν επιλεγεί, δημιουργείται μια τεράστια, πιθανώς δυσεπίλυτη αναφορά.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7822"/>
+        <location filename="../Main/MainWindow.ui" line="4324"/>
         <source>Detailed report</source>
         <translation>Αναλυτική αναφορά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7829"/>
+        <location filename="../Main/MainWindow.ui" line="4146"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>Μέγιστη ισχύς υπερφόρτωσης που επιλύεται χρησιμοποιώντας την τεχνική SRAP.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7861"/>
-        <location filename="../Main/MainWindow.ui" line="7901"/>
-        <location filename="../Main/MainWindow.ui" line="9426"/>
+        <location filename="../Main/MainWindow.ui" line="4165"/>
+        <location filename="../Main/MainWindow.ui" line="4245"/>
+        <location filename="../Main/MainWindow.ui" line="9254"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7874"/>
+        <location filename="../Main/MainWindow.ui" line="4284"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ποσότητα φόρτωσης έκτακτης ανάγκης σε σχέση με τη φόρτωση της βασικής κατάστασης που ενεργοποιεί την αναφορά του απρόβλεπτου. Αυτό είναι ιδιαίτερα χρήσιμο όταν θέλουμε να αποφύγουμε απρόβλεπτα στοιχεία αναφοράς που δεν είναι σημαντικά σε σχέση με τη βασική κατάσταση.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7877"/>
+        <location filename="../Main/MainWindow.ui" line="4287"/>
         <source>Contingency dead band</source>
         <translation>Νεκρή ζώνη έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7884"/>
+        <location filename="../Main/MainWindow.ui" line="4225"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>Μέγιστος αριθμός κόμβων παραγωγής για συμμετοχή στο SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7887"/>
+        <location filename="../Main/MainWindow.ui" line="4228"/>
         <source>SRAP top N</source>
         <translation>SRAP top N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7894"/>
+        <location filename="../Main/MainWindow.ui" line="4188"/>
         <source>Contingency engine</source>
         <translation>Κινητήρας έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7944"/>
+        <location filename="../Main/MainWindow.ui" line="7772"/>
         <source>Dyn</source>
         <translation>Dyn</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7947"/>
+        <location filename="../Main/MainWindow.ui" line="7775"/>
         <source>Rms simulation settings</source>
         <translation>Ρυθμίσεις προσομοίωσης Rms</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8075"/>
+        <location filename="../Main/MainWindow.ui" line="7903"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8173"/>
-        <location filename="../Main/MainWindow.ui" line="8845"/>
+        <location filename="../Main/MainWindow.ui" line="8001"/>
+        <location filename="../Main/MainWindow.ui" line="8673"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8178"/>
+        <location filename="../Main/MainWindow.ui" line="8006"/>
         <source>euler</source>
         <translation>euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8183"/>
+        <location filename="../Main/MainWindow.ui" line="8011"/>
         <source>adaptive bdf1-5</source>
         <translation>adaptive bdf1-5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8198"/>
-        <location filename="../Main/MainWindow.ui" line="8244"/>
-        <location filename="../Main/MainWindow.ui" line="8371"/>
-        <location filename="../Main/MainWindow.ui" line="8719"/>
-        <location filename="../Main/MainWindow.ui" line="8744"/>
-        <location filename="../Main/MainWindow.ui" line="9097"/>
+        <location filename="../Main/MainWindow.ui" line="8026"/>
+        <location filename="../Main/MainWindow.ui" line="8072"/>
+        <location filename="../Main/MainWindow.ui" line="8199"/>
+        <location filename="../Main/MainWindow.ui" line="8547"/>
+        <location filename="../Main/MainWindow.ui" line="8572"/>
+        <location filename="../Main/MainWindow.ui" line="8925"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Αρχικός χρόνος για την προσομοίωση.&lt;/p&gt;&lt;p&gt;Στην πράξη αυτό χρησιμοποιείται για να επιβραδύνει ενοχλητικές λύσεις.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8247"/>
-        <location filename="../Main/MainWindow.ui" line="8374"/>
-        <location filename="../Main/MainWindow.ui" line="8722"/>
-        <location filename="../Main/MainWindow.ui" line="8747"/>
-        <location filename="../Main/MainWindow.ui" line="9084"/>
-        <location filename="../Main/MainWindow.ui" line="9100"/>
+        <location filename="../Main/MainWindow.ui" line="8075"/>
+        <location filename="../Main/MainWindow.ui" line="8202"/>
+        <location filename="../Main/MainWindow.ui" line="8550"/>
+        <location filename="../Main/MainWindow.ui" line="8575"/>
+        <location filename="../Main/MainWindow.ui" line="8912"/>
+        <location filename="../Main/MainWindow.ui" line="8928"/>
         <source> s</source>
         <translation>μικρό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8345"/>
-        <location filename="../Main/MainWindow.ui" line="8944"/>
+        <location filename="../Main/MainWindow.ui" line="8173"/>
+        <location filename="../Main/MainWindow.ui" line="8772"/>
         <source>Assessment time</source>
         <translation>Χρόνος αξιολόγησης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11851"/>
+        <location filename="../Main/MainWindow.ui" line="11683"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>Εξέταση συμπιεσμένων πινάκων κυκλώματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11956"/>
+        <location filename="../Main/MainWindow.ui" line="11788"/>
         <source>Add circuit</source>
         <translation>Προσθήκη κυκλώματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="11818"/>
         <source>Symbolic blocks...</source>
         <translation>Συμβολικά μπλοκ...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11989"/>
+        <location filename="../Main/MainWindow.ui" line="11821"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>Εισαγωγή συμβολικών προτύπων μπλοκ από αρχείο .vgblock ή .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12094"/>
+        <location filename="../Main/MainWindow.ui" line="11926"/>
         <source>Grid generator</source>
         <translation>Γεννήτρια δικτύου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12568"/>
+        <location filename="../Main/MainWindow.ui" line="12400"/>
         <source>Scale wizard</source>
         <translation>Εύකεργο για κλιμάκωση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13129"/>
+        <location filename="../Main/MainWindow.ui" line="12961"/>
         <source>Operator View</source>
         <translation>Προβολή Τεχνικού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13132"/>
+        <location filename="../Main/MainWindow.ui" line="12964"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Παράθυρο για προβολή πληροφοριών με τρόπο quen familiar για τους Τεχνικούς Δικτύου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13147"/>
+        <location filename="../Main/MainWindow.ui" line="12979"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Στοχαστική Διπλή Δυναμική Προγραμματισμός (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτέλεση multi-stage SDDP για υπολογισμό τιμών νερού, τιμών ηλεκτρικής ενέργειας μπαταρίας και βέλτιστης κατανομής υδροθερμικής-αποθήκευσης&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8191"/>
-        <location filename="../Main/MainWindow.ui" line="9122"/>
+        <location filename="../Main/MainWindow.ui" line="8019"/>
+        <location filename="../Main/MainWindow.ui" line="8950"/>
         <source>Initialization</source>
         <translation>Αρχικοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8452"/>
-        <location filename="../Main/MainWindow.ui" line="8951"/>
+        <location filename="../Main/MainWindow.ui" line="8280"/>
+        <location filename="../Main/MainWindow.ui" line="8779"/>
         <source>Time step</source>
         <translation>Χρονικό βήμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8223"/>
-        <location filename="../Main/MainWindow.ui" line="8880"/>
+        <location filename="../Main/MainWindow.ui" line="8051"/>
+        <location filename="../Main/MainWindow.ui" line="8708"/>
         <source>Integration</source>
         <translation>Ολοκλήρωση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8201"/>
+        <location filename="../Main/MainWindow.ui" line="8029"/>
         <source>s</source>
         <translation>μικρό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8406"/>
-        <location filename="../Main/MainWindow.ui" line="8887"/>
+        <location filename="../Main/MainWindow.ui" line="8234"/>
+        <location filename="../Main/MainWindow.ui" line="8715"/>
         <source>Simulation time</source>
         <translation>Χρόνος προσομοίωσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8508"/>
+        <location filename="../Main/MainWindow.ui" line="8336"/>
         <source>RMS Small-Signal</source>
         <translation>RMS Small-Signal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8168"/>
-        <location filename="../Main/MainWindow.ui" line="8831"/>
-        <location filename="../Main/MainWindow.ui" line="8835"/>
+        <location filename="../Main/MainWindow.ui" line="7996"/>
+        <location filename="../Main/MainWindow.ui" line="8659"/>
+        <location filename="../Main/MainWindow.ui" line="8663"/>
         <source>trapezoid</source>
         <translation>τραπεζοειδές</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8163"/>
-        <location filename="../Main/MainWindow.ui" line="8840"/>
+        <location filename="../Main/MainWindow.ui" line="7991"/>
+        <location filename="../Main/MainWindow.ui" line="8668"/>
         <source>implicit euler</source>
         <translation>σιωπηρός euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8399"/>
-        <location filename="../Main/MainWindow.ui" line="8856"/>
+        <location filename="../Main/MainWindow.ui" line="8227"/>
+        <location filename="../Main/MainWindow.ui" line="8684"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Αριθμός τρόπων λειτουργίας.&lt;br/&gt;Εάν είναι μηδέν, περιλαμβάνονται όλοι οι τρόποι λειτουργίας και ο υπολογισμός γίνεται χρησιμοποιώντας πυκνούς πίνακες.&lt;br/&gt;Εάν δοθεί ένας αριθμός τρόπων λειτουργίας μεγαλύτερος από το μηδέν, ο υπολογισμός είναι αραιός.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8269"/>
-        <location filename="../Main/MainWindow.ui" line="8977"/>
+        <location filename="../Main/MainWindow.ui" line="8097"/>
+        <location filename="../Main/MainWindow.ui" line="8805"/>
         <source>Modes</source>
         <translation>Λειτουργίες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8231"/>
-        <location filename="../Main/MainWindow.ui" line="9068"/>
+        <location filename="../Main/MainWindow.ui" line="8059"/>
+        <location filename="../Main/MainWindow.ui" line="8896"/>
         <source>standard</source>
         <translation>τυπικό</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8236"/>
-        <location filename="../Main/MainWindow.ui" line="9073"/>
+        <location filename="../Main/MainWindow.ui" line="8064"/>
+        <location filename="../Main/MainWindow.ui" line="8901"/>
         <source>vectorized</source>
         <translation>βεκτοποιημένο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8459"/>
-        <location filename="../Main/MainWindow.ui" line="8808"/>
+        <location filename="../Main/MainWindow.ui" line="8287"/>
+        <location filename="../Main/MainWindow.ui" line="8636"/>
         <source>Problem</source>
         <translation>Πρόβλημα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8646"/>
+        <location filename="../Main/MainWindow.ui" line="8474"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8699"/>
+        <location filename="../Main/MainWindow.ui" line="8527"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Τύπος κατασκευής υποχώρου. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8702"/>
-        <location filename="../Main/MainWindow.ui" line="8706"/>
+        <location filename="../Main/MainWindow.ui" line="8530"/>
+        <location filename="../Main/MainWindow.ui" line="8534"/>
         <source>Arnoldi</source>
         <translation>Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8711"/>
+        <location filename="../Main/MainWindow.ui" line="8539"/>
         <source>Hybrid Arnoldi</source>
         <translation>Υβριδικός Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8769"/>
+        <location filename="../Main/MainWindow.ui" line="8597"/>
         <source>Build type</source>
         <translation>Τύπος κατασκευής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8866"/>
+        <location filename="../Main/MainWindow.ui" line="8694"/>
         <source>Target period</source>
         <translation>Στόχος περιόδου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9026"/>
+        <location filename="../Main/MainWindow.ui" line="8854"/>
         <source>EMT Small-Signal</source>
         <translation>EMT Small-Signal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9081"/>
+        <location filename="../Main/MainWindow.ui" line="8909"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Περίοδος της περιοδικής τροχιάς. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19202,342 +20949,342 @@ You need to load or create a grid!</source>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9165"/>
+        <location filename="../Main/MainWindow.ui" line="8993"/>
         <source>Machine-learning related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με τη μηχανική μάθηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9172"/>
+        <location filename="../Main/MainWindow.ui" line="9000"/>
         <source>ML</source>
         <translation>ML</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9175"/>
+        <location filename="../Main/MainWindow.ui" line="9003"/>
         <source>Machine learning related settings</source>
         <translation>Ρυθμίσεις που σχετίζονται με τη μηχανική εκμάθηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9193"/>
+        <location filename="../Main/MainWindow.ui" line="9021"/>
         <source>Objective function</source>
         <translation>Αντικειμενική λειτουργία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9357"/>
+        <location filename="../Main/MainWindow.ui" line="9185"/>
         <source>Minimum form capacity</source>
         <translation>Ελάχιστη χωρητικότητα φόρμας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9413"/>
+        <location filename="../Main/MainWindow.ui" line="9241"/>
         <source>Node grouping</source>
         <translation>Ομαδοποίηση κόμβων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9423"/>
+        <location filename="../Main/MainWindow.ui" line="9251"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>Σε επάρκεια και απλή αποστολή υποδεικνύεται ότι το ελάχιστο μερίδιο της συνολικής σταθερής ικανότητας του συστήματος είναι επιθυμητό, ​​λιγότερο τιμωρείται</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9442"/>
+        <location filename="../Main/MainWindow.ui" line="9270"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>Αριθμός μέγιστων αξιολογήσεων για τις μεθόδους βελτιστοποίησης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9445"/>
+        <location filename="../Main/MainWindow.ui" line="9273"/>
         <source> x number of investments</source>
         <translation>x αριθμός επενδύσεων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9524"/>
-        <location filename="../Main/MainWindow.ui" line="12418"/>
+        <location filename="../Main/MainWindow.ui" line="9352"/>
+        <location filename="../Main/MainWindow.ui" line="12250"/>
         <source>Clustering</source>
         <translation>Ομαδοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9537"/>
+        <location filename="../Main/MainWindow.ui" line="9365"/>
         <source>Nodal distances</source>
         <translation>Κομβικές αποστάσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9544"/>
+        <location filename="../Main/MainWindow.ui" line="9372"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Αριθμός συμπλεγμάτων, αυτό επηρεάζει όλες τις προσομοιώσεις που ασχολούνται με την ομαδοποίηση&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9547"/>
+        <location filename="../Main/MainWindow.ui" line="9375"/>
         <source> Clusters</source>
         <translation>Συστάδες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9563"/>
+        <location filename="../Main/MainWindow.ui" line="9391"/>
         <source>Maximum evaluations</source>
         <translation>Μέγιστες αξιολογήσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9597"/>
+        <location filename="../Main/MainWindow.ui" line="9425"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>Μέγιστη τυπική απόκλιση για τον προσδιορισμό των ομάδων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9600"/>
+        <location filename="../Main/MainWindow.ui" line="9428"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9616"/>
+        <location filename="../Main/MainWindow.ui" line="9444"/>
         <source>Min. group size</source>
         <translation>Ελάχ. μέγεθος ομάδας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9623"/>
+        <location filename="../Main/MainWindow.ui" line="9451"/>
         <source>Select the investment evaluation method</source>
         <translation>Επιλέξτε τη μέθοδο αξιολόγησης της επένδυσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9630"/>
+        <location filename="../Main/MainWindow.ui" line="9458"/>
         <source>Minimum size of the group</source>
         <translation>Ελάχιστο μέγεθος ομάδας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9636"/>
+        <location filename="../Main/MainWindow.ui" line="9464"/>
         <source> elements</source>
         <translation>στοιχεία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9694"/>
+        <location filename="../Main/MainWindow.ui" line="9522"/>
         <source>Investment evaluation</source>
         <translation>Αξιολόγηση επένδυσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9704"/>
+        <location filename="../Main/MainWindow.ui" line="9532"/>
         <source>Number of clusters</source>
         <translation>Αριθμός συστάδων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9810"/>
+        <location filename="../Main/MainWindow.ui" line="9638"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>Αριθμός νησιών που παράγονται μέχρι να σταματήσει η ανάλυση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9851"/>
+        <location filename="../Main/MainWindow.ui" line="9679"/>
         <source>Reliability evaluation method</source>
         <translation>Μέθοδος αξιολόγησης αξιοπιστίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9858"/>
+        <location filename="../Main/MainWindow.ui" line="9686"/>
         <source>Maximum number of samples</source>
         <translation>Μέγιστος αριθμός δειγμάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9916"/>
+        <location filename="../Main/MainWindow.ui" line="9744"/>
         <source>Reliability</source>
         <translation>Αξιοπιστία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9926"/>
-        <location filename="../Main/MainWindow.ui" line="10262"/>
+        <location filename="../Main/MainWindow.ui" line="9754"/>
+        <location filename="../Main/MainWindow.ui" line="10090"/>
         <source>Samples</source>
         <translation>Δείγματα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9975"/>
+        <location filename="../Main/MainWindow.ui" line="9803"/>
         <source>Cascading</source>
         <translation>Καταρράκτη</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10172"/>
-        <location filename="../Main/MainWindow.ui" line="11671"/>
+        <location filename="../Main/MainWindow.ui" line="10000"/>
+        <location filename="../Main/MainWindow.ui" line="11503"/>
         <source>Stochastic power flow</source>
         <translation>Στοχαστική ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10182"/>
+        <location filename="../Main/MainWindow.ui" line="10010"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>Μέγιστος αριθμός δειγμάτων Monte Carlo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10198"/>
+        <location filename="../Main/MainWindow.ui" line="10026"/>
         <source>Aditional islands until stop</source>
         <translation>Επιπλέον νησιά μέχρι στάση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10205"/>
+        <location filename="../Main/MainWindow.ui" line="10033"/>
         <source>Voltage variance</source>
         <translation>Διακύμανση τάσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10276"/>
+        <location filename="../Main/MainWindow.ui" line="10104"/>
         <source>Stochastic power flow method</source>
         <translation>Μέθοδος στοχαστικής ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10308"/>
+        <location filename="../Main/MainWindow.ui" line="10136"/>
         <source>Monte Carlo variance until stop</source>
         <translation>Διακύμανση του Μόντε Κάρλο μέχρι τη διακοπή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10358"/>
+        <location filename="../Main/MainWindow.ui" line="10186"/>
         <source>Topology settings</source>
         <translation>Ρυθμίσεις τοπολογίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10365"/>
+        <location filename="../Main/MainWindow.ui" line="10193"/>
         <source>Tplgy</source>
         <translation>Τπλγύ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10368"/>
+        <location filename="../Main/MainWindow.ui" line="10196"/>
         <source>Topology related settings</source>
         <translation>Ρυθμίσεις σχετικές με την τοπολογία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10487"/>
-        <location filename="../Main/MainWindow.ui" line="12682"/>
+        <location filename="../Main/MainWindow.ui" line="10315"/>
+        <location filename="../Main/MainWindow.ui" line="12514"/>
         <source>Grid reduction</source>
         <translation>Μείωση πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10550"/>
+        <location filename="../Main/MainWindow.ui" line="10378"/>
         <source>Select branch types to reduce</source>
         <translation>Επιλέξτε τύπους υποκαταστημάτων για μείωση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10560"/>
+        <location filename="../Main/MainWindow.ui" line="10388"/>
         <source>Filter by r+x under threshold</source>
         <translation>Φιλτράρισμα κατά r+x κάτω από το όριο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10570"/>
+        <location filename="../Main/MainWindow.ui" line="10398"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Εκθέτης του ορίου προς χρήση.&lt;/p&gt;&lt;p&gt;κατώφλι = 1x10^-συντελεστής&lt;/p&gt;&lt;p&gt;δηλ.&lt;/p&gt;&lt;p&gt;παράγοντας=3&lt;/p&gt;&lt;p&gt;κατώφλι = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10699"/>
+        <location filename="../Main/MainWindow.ui" line="10527"/>
         <source>Branch rating</source>
         <translation>Βαθμολογία κλάδου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10771"/>
+        <location filename="../Main/MainWindow.ui" line="10599"/>
         <source>Branch rating factor</source>
         <translation>Συντελεστής βαθμολογίας κλάδου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10778"/>
+        <location filename="../Main/MainWindow.ui" line="10606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Συντελεστής για εφαρμογή στον κλάδο υπολογιζόμενης ισχύος για χρήση ως βαθμολογία&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10797"/>
+        <location filename="../Main/MainWindow.ui" line="10625"/>
         <source>override values</source>
         <translation>υπερισχύουν των τιμών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10824"/>
+        <location filename="../Main/MainWindow.ui" line="10652"/>
         <source>File settings</source>
         <translation>Ρυθμίσεις αρχείου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10831"/>
-        <location filename="../Main/MainWindow.ui" line="11325"/>
+        <location filename="../Main/MainWindow.ui" line="10659"/>
+        <location filename="../Main/MainWindow.ui" line="11143"/>
         <source>File</source>
         <translation>Αρχείο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10834"/>
+        <location filename="../Main/MainWindow.ui" line="10662"/>
         <source>File related settings</source>
         <translation>Ρυθμίσεις σχετικές με το αρχείο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10855"/>
+        <location filename="../Main/MainWindow.ui" line="10683"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>Εάν επιλεγεί, τα αποτελέσματα αποθηκεύονται μέσα στο αρχείο VeraGrid σε συμπιεσμένη μορφή.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10858"/>
+        <location filename="../Main/MainWindow.ui" line="10686"/>
         <source>Save results in .veragrid files</source>
         <translation>Αποθήκευση αποτελεσμάτων σε αρχεία .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10897"/>
+        <location filename="../Main/MainWindow.ui" line="10725"/>
         <source>File path</source>
         <translation>Διαδρομή αρχείου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11023"/>
+        <location filename="../Main/MainWindow.ui" line="10851"/>
         <source>File Information</source>
         <translation>Πληροφορίες αρχείου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11071"/>
+        <location filename="../Main/MainWindow.ui" line="10899"/>
         <source>Server</source>
         <translation>Υπηρέτης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11077"/>
+        <location filename="../Main/MainWindow.ui" line="10905"/>
         <source>Server jobs currently on cue</source>
         <translation>Εργασίες διακομιστή επί του παρόντος βρίσκονται σε εξέλιξη</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11105"/>
+        <location filename="../Main/MainWindow.ui" line="10933"/>
         <source>Url</source>
         <translation>Url</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11112"/>
+        <location filename="../Main/MainWindow.ui" line="10940"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>Πληκτρολογήστε εδώ τη διεύθυνση URL διακομιστή VeraGrid (ρωτήστε την ομάδα IT σας)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11119"/>
+        <location filename="../Main/MainWindow.ui" line="10947"/>
         <source>Port</source>
         <translation>Λιμάνι</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11126"/>
+        <location filename="../Main/MainWindow.ui" line="10954"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>Πληκτρολογήστε εδώ τη Θύρα διακομιστή VeraGrid (ρωτήστε την ομάδα IT σας)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11139"/>
+        <location filename="../Main/MainWindow.ui" line="10967"/>
         <source>Password</source>
         <translation>Σύνθημα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11146"/>
+        <location filename="../Main/MainWindow.ui" line="10974"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>Πληκτρολογήστε εδώ τον κωδικό πρόσβασης διακομιστή VeraGrid (ρωτήστε την ομάδα IT σας)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11156"/>
+        <location filename="../Main/MainWindow.ui" line="10984"/>
         <source>Secure</source>
         <translation>Ασφαλής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11290"/>
+        <location filename="../Main/MainWindow.ui" line="11071"/>
         <source>Cancel process</source>
         <translation>Ακύρωση διαδικασίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11329"/>
+        <location filename="../Main/MainWindow.ui" line="11147"/>
         <source>Export grid</source>
         <translation>Πλέγμα εξαγωγής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11363"/>
+        <location filename="../Main/MainWindow.ui" line="11181"/>
         <source>Import data</source>
         <translation>Εισαγωγή δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11390"/>
+        <location filename="../Main/MainWindow.ui" line="11208"/>
         <source>Help</source>
         <translation>Βοήθεια</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11399"/>
+        <location filename="../Main/MainWindow.ui" line="11217"/>
         <source>Actions</source>
         <translation>Δράσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11411"/>
+        <location filename="../Main/MainWindow.ui" line="11229"/>
         <source>Simulations</source>
         <translation>Προσομοιώσεις</translation>
     </message>
@@ -19550,42 +21297,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">Στυλ σχεδίασης κλάδων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11482"/>
+        <location filename="../Main/MainWindow.ui" line="11300"/>
         <source>plugins</source>
         <translation>πρόσθετα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11487"/>
+        <location filename="../Main/MainWindow.ui" line="11305"/>
         <source>Events</source>
         <translation>Εκδηλώσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11499"/>
+        <location filename="../Main/MainWindow.ui" line="11317"/>
         <source>Utils</source>
         <translation>Υποεργαλεία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11525"/>
+        <location filename="../Main/MainWindow.ui" line="11344"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="11419"/>
         <source>Open file</source>
         <translation>Άνοιγμα αρχείου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11593"/>
+        <location filename="../Main/MainWindow.ui" line="11425"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11602"/>
+        <location filename="../Main/MainWindow.ui" line="11434"/>
         <source>Save</source>
         <translation>Εκτός</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11608"/>
+        <location filename="../Main/MainWindow.ui" line="11440"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -19594,42 +21341,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">Τραβήξτε φωτογραφία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11617"/>
+        <location filename="../Main/MainWindow.ui" line="11449"/>
         <source>New project</source>
         <translation>Νέο έργο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11623"/>
+        <location filename="../Main/MainWindow.ui" line="11455"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11632"/>
+        <location filename="../Main/MainWindow.ui" line="11464"/>
         <source>Power Flow</source>
         <translation>Ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11635"/>
+        <location filename="../Main/MainWindow.ui" line="11467"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια ανάλυση ροής ισχύος&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11641"/>
+        <location filename="../Main/MainWindow.ui" line="11473"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11653"/>
+        <location filename="../Main/MainWindow.ui" line="11485"/>
         <source>Power flow time series</source>
         <translation>Χρονική σειρά ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11656"/>
+        <location filename="../Main/MainWindow.ui" line="11488"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε τη μελέτη ροής ισχύος με δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11662"/>
+        <location filename="../Main/MainWindow.ui" line="11494"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -19666,17 +21413,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11674"/>
+        <location filename="../Main/MainWindow.ui" line="11506"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Στοχαστική ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια στοχαστική ροή ισχύος στα δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="11521"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Συνεχής ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια συνεχή ροή ισχύος πάνω από τα δεδομένα στιγμιότυπου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11701"/>
+        <location filename="../Main/MainWindow.ui" line="11533"/>
         <source>About</source>
         <translation>Για</translation>
     </message>
@@ -19693,12 +21440,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11713"/>
+        <location filename="../Main/MainWindow.ui" line="11545"/>
         <source>Short Circuit</source>
         <translation>Βραχυκύκλωμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11716"/>
+        <location filename="../Main/MainWindow.ui" line="11548"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Βραχυκύκλωμα&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια μελέτη βραχυκυκλώματος στα δεδομένα στιγμιότυπου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19711,102 +21458,102 @@ You need to load or create a grid!</source>
         <translation type="vanished">Αυτόματη διάταξη του πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11731"/>
+        <location filename="../Main/MainWindow.ui" line="11563"/>
         <source>Blackout cascade</source>
         <translation>Καταρράκτης συσκότισης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11734"/>
+        <location filename="../Main/MainWindow.ui" line="11566"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Εκτελέστε μια προσομοίωση ή έναν καταρράκτη συσκότισης βήμα προς βήμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11746"/>
+        <location filename="../Main/MainWindow.ui" line="11578"/>
         <source>Optimal power flow</source>
         <translation>Βέλτιστη ροή ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11749"/>
+        <location filename="../Main/MainWindow.ui" line="11581"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Βέλτιστη ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό εκτελεί μια βέλτιστη ροή ισχύος&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11755"/>
+        <location filename="../Main/MainWindow.ui" line="11587"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11764"/>
+        <location filename="../Main/MainWindow.ui" line="11596"/>
         <source>Optimal power flow time series</source>
         <translation>Βέλτιστη χρονική σειρά ροής ισχύος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11767"/>
+        <location filename="../Main/MainWindow.ui" line="11599"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Βέλτιστη ροή ισχύος&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Αυτό εκτελεί μια βέλτιστη ροή ισχύος για τα δεδομένα χρονοσειράς&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11773"/>
+        <location filename="../Main/MainWindow.ui" line="11605"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11782"/>
+        <location filename="../Main/MainWindow.ui" line="11614"/>
         <source>Detect transformers</source>
         <translation>Ανίχνευση μετασχηματιστών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11785"/>
+        <location filename="../Main/MainWindow.ui" line="11617"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ανίχνευση μετασχηματιστών.&lt;/p&gt;&lt;p&gt;Χρησιμοποιήστε την ονομαστική τάση των κόμβων για να προσδιορίσετε ποιοι κλάδοι πρέπει να είναι μετασχηματιστής.&lt;/p&gt;&lt;p&gt;Εάν ένας κλάδος ενώνει δύο κόμβους με διαφορετικά επίπεδα τάσης, ο κλάδος πρέπει να είναι μετασχηματιστής.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11797"/>
+        <location filename="../Main/MainWindow.ui" line="11629"/>
         <source>Auto rate branches</source>
         <translation>Αυτόματη βαθμολογία υποκαταστημάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11800"/>
+        <location filename="../Main/MainWindow.ui" line="11632"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Αυτόματη βαθμολόγηση των υποκαταστημάτων.&lt;/p&gt;&lt;p&gt;Χρησιμοποιήστε την υπολογιζόμενη ισχύ των κλάδων για να καθορίσετε μια τιμή, εάν η τιμή διακλάδωσης είναι άγνωστη. Ένας παράγοντας είναι διαθέσιμος στις ρυθμίσεις.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11815"/>
+        <location filename="../Main/MainWindow.ui" line="11647"/>
         <source>Storage location suggestion</source>
         <translation>Πρόταση τοποθεσίας αποθήκευσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
+        <location filename="../Main/MainWindow.ui" line="11650"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Προτείνετε μέρη όπου οι συσκευές αποθήκευσης είναι χρήσιμες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11830"/>
+        <location filename="../Main/MainWindow.ui" line="11662"/>
         <source>Launch data analysis tool</source>
         <translation>Εκκινήστε το εργαλείο ανάλυσης δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
+        <location filename="../Main/MainWindow.ui" line="11665"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ανάλυση δεδομένων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκκινήστε το εργαλείο ανάλυσης δεδομένων που βρίσκει και προσπαθεί να επιδιορθώσει κοινά προβλήματα μοντελοποίησης πλέγματος&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11839"/>
+        <location filename="../Main/MainWindow.ui" line="11671"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11860"/>
+        <location filename="../Main/MainWindow.ui" line="11692"/>
         <source>Online documentation</source>
         <translation>Ηλεκτρονική τεκμηρίωση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11866"/>
+        <location filename="../Main/MainWindow.ui" line="11698"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11875"/>
+        <location filename="../Main/MainWindow.ui" line="11707"/>
         <source>Save as</source>
         <translation>Αποθήκευση ως</translation>
     </message>
@@ -19823,32 +21570,31 @@ You need to load or create a grid!</source>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11887"/>
+        <location filename="../Main/MainWindow.ui" line="11719"/>
         <source>Linear analysis</source>
         <translation>Γραμμική ανάλυση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11890"/>
+        <location filename="../Main/MainWindow.ui" line="11722"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Γραμμική ανάλυση&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε γραμμική ανάλυση με συντελεστές κατανομής (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="11728"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>Reset console</source>
-        <translation>Επαναφορά κονσόλας</translation>
+        <translation type="vanished">Επαναφορά κονσόλας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11908"/>
+        <location filename="../Main/MainWindow.ui" line="11740"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>Ρυθμίστε τα αποτελέσματα OPF σε ροή ισχύος (μη καταστροφική)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11911"/>
+        <location filename="../Main/MainWindow.ui" line="11743"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Αντιγράψτε τα δεδομένα OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ρυθμίστε τα αποτελέσματα OPF στις προσομοιώσεις ροής ισχύος ή χρονοσειρών (μη καταστροφικές)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19861,27 +21607,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ορίστε την επιλεγμένη θέση των λεωφορείων πιο κοντά στους γείτονές τους</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11923"/>
+        <location filename="../Main/MainWindow.ui" line="11755"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Αντιγραφή παραγωγής OPF στη βάση δεδομένων (καταστροφικό)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11926"/>
+        <location filename="../Main/MainWindow.ui" line="11758"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Αντιγράψτε τα δεδομένα OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Καταστροφικό αντίγραφο της γενιάς OPF καταλήγει στα προφίλ εισόδου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11938"/>
+        <location filename="../Main/MainWindow.ui" line="11770"/>
         <source>Linear analysis time series power flow</source>
         <translation>Ροή ισχύος χρονοσειράς γραμμικής ανάλυσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11941"/>
+        <location filename="../Main/MainWindow.ui" line="11773"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Γραμμική ανάλυση&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ροή ισχύος χρονοσειράς βάσει PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11947"/>
+        <location filename="../Main/MainWindow.ui" line="11779"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -19890,57 +21636,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">Κύκλωμα εισαγωγής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="11791"/>
         <source>Add circuit to the current circuit</source>
         <translation>Προσθέστε κύκλωμα στο τρέχον κύκλωμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11965"/>
+        <location filename="../Main/MainWindow.ui" line="11797"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11974"/>
+        <location filename="../Main/MainWindow.ui" line="11806"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11977"/>
+        <location filename="../Main/MainWindow.ui" line="11809"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Εισαγωγή FMU κατασκευαστή ως επαναχρησιμοποιούμενο δυναμικό μοντέλο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11998"/>
+        <location filename="../Main/MainWindow.ui" line="11830"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Εγγενής βιβλιοθήκη (IEEE/CIGRE ή IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12001"/>
+        <location filename="../Main/MainWindow.ui" line="11833"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Εισαγωγή εγγενούς βιβλιοθήκης μοντέλου που παρέχεται από τον κατασκευαστή</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12013"/>
+        <location filename="../Main/MainWindow.ui" line="11845"/>
         <source>Sync</source>
         <translation>Συγχρονισμός</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12016"/>
+        <location filename="../Main/MainWindow.ui" line="11848"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Συγχρονισμός με το αρχείο για συνεργατική επεξεργασία του πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12025"/>
+        <location filename="../Main/MainWindow.ui" line="11857"/>
         <source>Draw schematic</source>
         <translation>Σχεδιάστε σχηματικά</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12034"/>
+        <location filename="../Main/MainWindow.ui" line="11866"/>
         <source>Sigma analysis</source>
         <translation>Ανάλυση Sigma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12037"/>
+        <location filename="../Main/MainWindow.ui" line="11869"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ανάλυση Sigma&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε ανάλυση HELM-Sigma πάνω από τα δεδομένα στιγμιότυπου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19949,17 +21695,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">Διαγραφή &quot;πράγματα που τρέχουν αυτήν τη στιγμή&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12064"/>
+        <location filename="../Main/MainWindow.ui" line="11896"/>
         <source>Add default catalogue</source>
         <translation>Προσθήκη προεπιλεγμένου καταλόγου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12079"/>
+        <location filename="../Main/MainWindow.ui" line="11911"/>
         <source>Find node groups</source>
         <translation>Βρείτε ομάδες κόμβων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12082"/>
+        <location filename="../Main/MainWindow.ui" line="11914"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Βρίσκει τους ηλεκτρικά σχετικούς κόμβους χρησιμοποιώντας την ηλεκτρική τους απόσταση και τη μέθοδο ομαδοποίησης DBSCAN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19968,52 +21714,52 @@ You need to load or create a grid!</source>
         <translation type="vanished">Γεννήτρια Πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12100"/>
+        <location filename="../Main/MainWindow.ui" line="11932"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12109"/>
+        <location filename="../Main/MainWindow.ui" line="11941"/>
         <source>Node load</source>
         <translation>Φορτίο κόμβου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12118"/>
+        <location filename="../Main/MainWindow.ui" line="11950"/>
         <source>Generator generation</source>
         <translation>Γεννήτρια γεννήτριας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12127"/>
+        <location filename="../Main/MainWindow.ui" line="11959"/>
         <source>Contingency analysis time series</source>
         <translation>Χρονοσειρές ανάλυσης έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="11962"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ανάλυση έκτακτης ανάγκης&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια ανάλυση έκτακτης ανάγκης με την επιλεγμένη μέθοδο για τα δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12136"/>
+        <location filename="../Main/MainWindow.ui" line="11968"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12145"/>
+        <location filename="../Main/MainWindow.ui" line="11977"/>
         <source>Branch rates</source>
         <translation>Τιμές υποκαταστημάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12154"/>
+        <location filename="../Main/MainWindow.ui" line="11986"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Ορίστε την περιοχή επιλεγμένων λεωφορείων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12166"/>
+        <location filename="../Main/MainWindow.ui" line="11998"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Ορίστε τη ζώνη επιλεγμένων λεωφορείων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12178"/>
+        <location filename="../Main/MainWindow.ui" line="12010"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Ορίστε τη χώρα επιλεγμένων λεωφορείων</translation>
     </message>
@@ -20022,58 +21768,58 @@ You need to load or create a grid!</source>
         <translation type="vanished">Εισαγωγή συντεταγμένων διαύλου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12049"/>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="11881"/>
+        <location filename="../Main/MainWindow.ui" line="11884"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Σταμάτησε τα &quot;δυναμικά που τρέχουν τώρα&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12190"/>
+        <location filename="../Main/MainWindow.ui" line="12022"/>
         <source>Coordinates</source>
         <translation>Συντεταγμένες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12034"/>
         <source>Available Transfer Capacity</source>
         <translation>Διαθέσιμη χωρητικότητα μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12205"/>
+        <location filename="../Main/MainWindow.ui" line="12037"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Καθαρή ικανότητα μεταφοράς&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια γραμμική εκτίμηση καθαρής ικανότητας μεταφοράς για τα δεδομένα στιγμιότυπου&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12217"/>
+        <location filename="../Main/MainWindow.ui" line="12049"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Διαθέσιμη χρονική σειρά χωρητικότητας μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12220"/>
+        <location filename="../Main/MainWindow.ui" line="12052"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Καθαρή ικανότητα μεταφοράς&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια γραμμική εκτίμηση καθαρής ικανότητας μεταφοράς για τα δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12232"/>
+        <location filename="../Main/MainWindow.ui" line="12064"/>
         <source>Contingency analysis</source>
         <translation>Ανάλυση έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12235"/>
+        <location filename="../Main/MainWindow.ui" line="12067"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ανάλυση έκτακτης ανάγκης&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια ανάλυση έκτακτης ανάγκης με την επιλεγμένη μέθοδο&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12241"/>
+        <location filename="../Main/MainWindow.ui" line="12073"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12250"/>
+        <location filename="../Main/MainWindow.ui" line="12082"/>
         <source>Optimal net transfer capacity</source>
         <translation>Βέλτιστη καθαρή ικανότητα μεταφοράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12253"/>
+        <location filename="../Main/MainWindow.ui" line="12085"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Βέλτιστη καθαρή ικανότητα μεταφοράς&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια βέλτιστη βελτιστοποίηση καθαρής ικανότητας μεταφοράς&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20082,104 +21828,104 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ορισμός σχηματικού (x,y) από (lat,lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12265"/>
+        <location filename="../Main/MainWindow.ui" line="12097"/>
         <source>Inputs analysis</source>
         <translation>Ανάλυση εισροών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12268"/>
+        <location filename="../Main/MainWindow.ui" line="12100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ανάλυση εισροών&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια ανάλυση των εισόδων τόσο για τα δεδομένα στιγμιότυπου όσο και για τα δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12274"/>
+        <location filename="../Main/MainWindow.ui" line="12106"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12283"/>
+        <location filename="../Main/MainWindow.ui" line="12115"/>
         <source>Fuse devices</source>
         <translation>Συσκευές ασφαλειών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12286"/>
+        <location filename="../Main/MainWindow.ui" line="12118"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Συνδέστε τις συσκευές σε μια ενιαία συσκευή κάθε κατηγορίας ανά κόμβο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12298"/>
-        <location filename="../Main/MainWindow.ui" line="12301"/>
+        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="12133"/>
         <source>Delete inconsistencies</source>
         <translation>Διαγράψτε τις ασυνέπειες</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12313"/>
+        <location filename="../Main/MainWindow.ui" line="12145"/>
         <source>Optimal NTC time series</source>
         <translation>Βέλτιστη χρονοσειρά NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12316"/>
+        <location filename="../Main/MainWindow.ui" line="12148"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Καθαρή ικανότητα μεταφοράς&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια βελτιστοποίηση καθαρής ικανότητας μεταφοράς με βάση τα δεδομένα χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12328"/>
+        <location filename="../Main/MainWindow.ui" line="12160"/>
         <source>re-index time</source>
         <translation>αναπροσαρμογή του χρόνου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12340"/>
+        <location filename="../Main/MainWindow.ui" line="12172"/>
         <source>Fix generators active based on the power</source>
         <translation>Διορθώστε τις ενεργές γεννήτριες με βάση την ισχύ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12352"/>
-        <location filename="../Main/MainWindow.ui" line="12355"/>
+        <location filename="../Main/MainWindow.ui" line="12184"/>
+        <location filename="../Main/MainWindow.ui" line="12187"/>
         <source>Fix loads active based on the power</source>
         <translation>Διορθώστε τα ενεργά φορτία με βάση την ισχύ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12367"/>
+        <location filename="../Main/MainWindow.ui" line="12199"/>
         <source>Initialize contingencies</source>
         <translation>Αρχικοποιήστε απρόβλεπτα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12370"/>
+        <location filename="../Main/MainWindow.ui" line="12202"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Οδηγός απρόβλεπτων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκκινήστε τον οδηγό απρόβλεπτων για να ρυθμίσετε αυτόματα τα αντικείμενα έκτακτης ανάγκης&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12382"/>
+        <location filename="../Main/MainWindow.ui" line="12214"/>
         <source>Add selected as new contingency</source>
         <translation>Προσθήκη επιλεγμένης ως νέας έκτακτης ανάγκης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12385"/>
+        <location filename="../Main/MainWindow.ui" line="12217"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσθήκη έκτακτης ανάγκης&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Δημιουργήστε ένα νέο ενδεχόμενο από τη σχηματική επιλογή&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12391"/>
+        <location filename="../Main/MainWindow.ui" line="12223"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12400"/>
+        <location filename="../Main/MainWindow.ui" line="12232"/>
         <source>Add selected as new investment</source>
         <translation>Προσθήκη επιλεγμένης ως νέας επένδυσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12403"/>
+        <location filename="../Main/MainWindow.ui" line="12235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Επενδύσεις&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Δημιουργήστε νέα επένδυση με τη σχηματική επιλογή&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12409"/>
+        <location filename="../Main/MainWindow.ui" line="12241"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2125"/>
+        <location filename="../Main/MainWindow.ui" line="1992"/>
         <source>Zoom in</source>
         <translation>Μεγέθυνση</translation>
     </message>
@@ -20188,7 +21934,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2136"/>
+        <location filename="../Main/MainWindow.ui" line="2003"/>
         <source>Zoom out</source>
         <translation>Σμίκρυνση</translation>
     </message>
@@ -20197,32 +21943,32 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12421"/>
+        <location filename="../Main/MainWindow.ui" line="12253"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ομαδοποίηση&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια μελέτη ομαδοποίησης των δεδομένων χρονοσειρών&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12439"/>
+        <location filename="../Main/MainWindow.ui" line="12271"/>
         <source>Use clustering</source>
         <translation>Χρησιμοποιήστε ομαδοποίηση</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12442"/>
+        <location filename="../Main/MainWindow.ui" line="12274"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ομαδοποίηση&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εάν είναι ενεργά, τα διαθέσιμα αποτελέσματα ομαδοποίησης χρησιμοποιούνται σε όλες τις προσομοιώσεις που χειρίζονται δεδομένα χρονοσειρών μη καταστροφικά&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12454"/>
+        <location filename="../Main/MainWindow.ui" line="12286"/>
         <source>Investments evaluation</source>
         <translation>Αξιολόγηση επενδύσεων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12457"/>
+        <location filename="../Main/MainWindow.ui" line="12289"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Επενδύσεις&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε την αξιολόγηση των επενδύσεων&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12463"/>
+        <location filename="../Main/MainWindow.ui" line="12295"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -20239,57 +21985,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">Νέος χάρτης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12472"/>
+        <location filename="../Main/MainWindow.ui" line="12304"/>
         <source>Remove selected diagram</source>
         <translation>Αφαιρέστε το επιλεγμένο διάγραμμα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12481"/>
+        <location filename="../Main/MainWindow.ui" line="12313"/>
         <source>Report a bug or feature</source>
         <translation>Αναφορά σφάλματος ή λειτουργίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12493"/>
+        <location filename="../Main/MainWindow.ui" line="12325"/>
         <source>Search</source>
         <translation>Ερευνα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12505"/>
+        <location filename="../Main/MainWindow.ui" line="12337"/>
         <source>Process topology</source>
         <translation>Τοπολογία διαδικασίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12517"/>
+        <location filename="../Main/MainWindow.ui" line="12349"/>
         <source>Edit simulation time limits</source>
         <translation>Επεξεργασία χρονικών ορίων προσομοίωσης</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12520"/>
+        <location filename="../Main/MainWindow.ui" line="12352"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Χρονικές σειρές&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Επεξεργασία χρονικών ορίων προσομοίωσης&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12535"/>
+        <location filename="../Main/MainWindow.ui" line="12367"/>
         <source>activate time series</source>
         <translation>ενεργοποίηση χρονοσειρών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12538"/>
+        <location filename="../Main/MainWindow.ui" line="12370"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Λειτουργία χρονοσειράς&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Όταν ενεργοποιηθούν, οι προσομοιώσεις εκτελούν την έκδοση χρονολογικής σειράς τους&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12544"/>
+        <location filename="../Main/MainWindow.ui" line="12376"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12553"/>
+        <location filename="../Main/MainWindow.ui" line="12385"/>
         <source>Clean database</source>
         <translation>Καθαρή βάση δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12559"/>
+        <location filename="../Main/MainWindow.ui" line="12391"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -20298,7 +22044,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Κλίμακα</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12571"/>
+        <location filename="../Main/MainWindow.ui" line="12403"/>
         <source>Scale the system load and or generation</source>
         <translation>Κλιμακώστε το φορτίο του συστήματος και/ή την παραγωγή</translation>
     </message>
@@ -20311,22 +22057,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ενεργοποίηση όλων των ετικετών αποτελεσμάτων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12583"/>
+        <location filename="../Main/MainWindow.ui" line="12415"/>
         <source>Detect substations</source>
         <translation>Ανίχνευση υποσταθμών</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12595"/>
+        <location filename="../Main/MainWindow.ui" line="12427"/>
         <source>Optimal hosting capacity</source>
         <translation>Βέλτιστη χωρητικότητα φιλοξενίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12598"/>
+        <location filename="../Main/MainWindow.ui" line="12430"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Κομβική ικανότητα φιλοξενίας&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε τον υπολογισμό της χωρητικότητας κομβικής φιλοξενίας χρησιμοποιώντας την επιλεγμένη μέθοδο βελτιστοποίησης&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12613"/>
+        <location filename="../Main/MainWindow.ui" line="12445"/>
         <source>Enable server mode</source>
         <translation>Ενεργοποίηση λειτουργίας διακομιστή</translation>
     </message>
@@ -20339,7 +22085,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Καταγράψτε το σχηματικό βίντεο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12625"/>
+        <location filename="../Main/MainWindow.ui" line="12457"/>
         <source>Save  differential</source>
         <translation>Αποθήκευση διαφορικού</translation>
     </message>
@@ -20348,22 +22094,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ενοποίηση συντεταγμένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12637"/>
+        <location filename="../Main/MainWindow.ui" line="12469"/>
         <source>Add selected as new remedial action</source>
         <translation>Προσθήκη επιλεγμένη ως νέα διορθωτική ενέργεια</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12640"/>
+        <location filename="../Main/MainWindow.ui" line="12472"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσθήκη διορθωτικής δράσης&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Δημιουργήστε μια νέα διορθωτική ενέργεια από τη σχηματική επιλογή&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12646"/>
+        <location filename="../Main/MainWindow.ui" line="12478"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12655"/>
+        <location filename="../Main/MainWindow.ui" line="12487"/>
         <source>Detect facilities</source>
         <translation>Ανίχνευση εγκαταστάσεων</translation>
     </message>
@@ -20376,12 +22122,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">Επαναφέρετε τις συντεταγμένες του διαγράμματος σε τιμές βάσης δεδομένων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12664"/>
+        <location filename="../Main/MainWindow.ui" line="12496"/>
         <source>Reliability analysis</source>
         <translation>Ανάλυση αξιοπιστίας</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12667"/>
+        <location filename="../Main/MainWindow.ui" line="12499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Μελέτη αξιοπιστίας&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε τον υπολογισμό αξιοπιστίας&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20398,27 +22144,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">Επιλέξτε λεωφορεία με...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12694"/>
+        <location filename="../Main/MainWindow.ui" line="12526"/>
         <source>Substation wizard</source>
         <translation>Οδηγός υποσταθμού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12697"/>
+        <location filename="../Main/MainWindow.ui" line="12529"/>
         <source>Add substation with a wizard form</source>
         <translation>Προσθήκη υποσταθμού με φόρμα οδηγού</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12700"/>
+        <location filename="../Main/MainWindow.ui" line="12532"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12712"/>
+        <location filename="../Main/MainWindow.ui" line="12544"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Δυναμική προσομοίωση RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12715"/>
+        <location filename="../Main/MainWindow.ui" line="12547"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσομοίωση RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια δυναμική προσομοίωση RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20431,13 +22177,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προετοιμάστε δυναμικά σχέδια RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ανοίξτε το πρόγραμμα επεξεργασίας δυναμικής γραφικής παράστασης RMS πριν εκτελέσετε την προσομοίωση&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12727"/>
-        <location filename="../Main/MainWindow.ui" line="12730"/>
+        <location filename="../Main/MainWindow.ui" line="12559"/>
+        <location filename="../Main/MainWindow.ui" line="12562"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Small-Signal RMS Simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12733"/>
+        <location filename="../Main/MainWindow.ui" line="12565"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσομοίωση μικρού σήματος (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια προσομοίωση ανάλυσης σταθερότητας μικρού σήματος RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20454,108 +22200,108 @@ You need to load or create a grid!</source>
         <translation type="vanished">Καθαρά σημεία</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12766"/>
+        <location filename="../Main/MainWindow.ui" line="12598"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Εκτίμηση του κράτους&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια ανάλυση εκτίμησης κατάστασης&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12778"/>
+        <location filename="../Main/MainWindow.ui" line="12610"/>
         <source>Add short circuit events</source>
         <translation>Προσθήκη συμβάντων βραχυκυκλώματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12790"/>
+        <location filename="../Main/MainWindow.ui" line="12622"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e Raw / Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12799"/>
+        <location filename="../Main/MainWindow.ui" line="12631"/>
         <source>Power Factory DGS</source>
         <translation>Power Factory DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12808"/>
+        <location filename="../Main/MainWindow.ui" line="12640"/>
         <source>Matpower</source>
         <translation>Matpower</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12817"/>
+        <location filename="../Main/MainWindow.ui" line="12649"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12826"/>
+        <location filename="../Main/MainWindow.ui" line="12658"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12835"/>
+        <location filename="../Main/MainWindow.ui" line="12667"/>
         <source>Power Grid Models</source>
         <translation>Μοντέλα ηλεκτρικού δικτύου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12844"/>
+        <location filename="../Main/MainWindow.ui" line="12676"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12853"/>
+        <location filename="../Main/MainWindow.ui" line="12685"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12862"/>
+        <location filename="../Main/MainWindow.ui" line="12694"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12871"/>
+        <location filename="../Main/MainWindow.ui" line="12703"/>
         <source>Microsoft Excel</source>
         <translation>Microsoft Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12880"/>
+        <location filename="../Main/MainWindow.ui" line="12712"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12889"/>
+        <location filename="../Main/MainWindow.ui" line="12721"/>
         <source>Profiles</source>
         <translation>Προφίλ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12916"/>
-        <location filename="../Main/MainWindow.ui" line="12934"/>
+        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12766"/>
         <source>Catalogue</source>
         <translation>Κατάλογος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12943"/>
+        <location filename="../Main/MainWindow.ui" line="12775"/>
         <source>Clean Room</source>
         <translation>Καθαρό δωμάτιο</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12946"/>
+        <location filename="../Main/MainWindow.ui" line="12778"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Βοηθητικό πρόγραμμα Cleam room για την παραγωγή στατιστικής αναπαράστασης μηχανικής μάθησης της στατικής χρονοσειράς</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12970"/>
+        <location filename="../Main/MainWindow.ui" line="12802"/>
         <source>Procedural grid expansion</source>
         <translation>Διαδικαστική επέκταση πλέγματος</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12979"/>
+        <location filename="../Main/MainWindow.ui" line="12811"/>
         <source>Catalogue element optimization</source>
         <translation>Βελτιστοποίηση στοιχείων καταλόγου</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12988"/>
+        <location filename="../Main/MainWindow.ui" line="12820"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Δυναμική προσομοίωση EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12991"/>
+        <location filename="../Main/MainWindow.ui" line="12823"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσομοίωση EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια δυναμική προσομοίωση EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20568,13 +22314,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προετοιμάστε δυναμικά σχέδια EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ανοίξτε το πρόγραμμα επεξεργασίας δυναμικής γραφικής παράστασης EMT πριν εκτελέσετε την προσομοίωση&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13003"/>
-        <location filename="../Main/MainWindow.ui" line="13006"/>
+        <location filename="../Main/MainWindow.ui" line="12835"/>
+        <location filename="../Main/MainWindow.ui" line="12838"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Small-Signal EMT Simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13009"/>
+        <location filename="../Main/MainWindow.ui" line="12841"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσομοίωση μικρού σήματος (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια προσομοίωση ανάλυσης σταθερότητας μικρού σήματος EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20591,17 +22337,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13024"/>
+        <location filename="../Main/MainWindow.ui" line="12856"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εμφάνιση της συνομιλίας VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13036"/>
+        <location filename="../Main/MainWindow.ui" line="12868"/>
         <source>Power Flow 3-phase</source>
         <translation>Ροή ισχύος 3 φάσεων</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13039"/>
+        <location filename="../Main/MainWindow.ui" line="12871"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ροή ισχύος 3 φάσεων&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Εκτελέστε μια μη ισορροπημένη τριφασική ανάλυση ροής ισχύος&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20614,17 +22360,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Προσθήκη συμβάντος EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Δημιουργήστε ένα νέο συμβάν EMT στη σχηματική επιλογή&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13066"/>
+        <location filename="../Main/MainWindow.ui" line="12898"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Σύνολο μοντέλου (x,y) με βάση (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13075"/>
+        <location filename="../Main/MainWindow.ui" line="12907"/>
         <source>Restore investments</source>
         <translation>Αποκαταστήστε τις επενδύσεις</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13087"/>
+        <location filename="../Main/MainWindow.ui" line="12919"/>
         <source>Veragrid Scenario</source>
         <translation>Σενάριο Veragrid</translation>
     </message>
@@ -20637,7 +22383,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Διάγραμμα επισκευής</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13108"/>
+        <location filename="../Main/MainWindow.ui" line="12940"/>
         <source>Clear cache</source>
         <translation>Καθαρισμός cache</translation>
     </message>
@@ -20662,129 +22408,153 @@ You need to load or create a grid!</source>
     </message>
 </context>
 <context>
-    <name>SymbolicBlockTemplateEditorDialog</name>
+    <name>DiagramColouring</name>
     <message>
-        <source>EMT</source>
-        <translation>EMT</translation>
+        <source> only has values for the snapshot</source>
+        <translation>έχει τιμές μόνο για τη στιγμιότυπη λήψη</translation>
     </message>
     <message>
-        <source>Every symbolic template requires a name.</source>
-        <translation>Κάθε συμβολικό πρότυπο απαιτεί όνομα.</translation>
+        <source>Final switch state: A {0}, B {1}, C {2}</source>
+        <translation>Τελική κατάσταση διακόπτη: A {0}, B {1}, C {2}</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>Εισαγωγή</translation>
+        <source>No NTC time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς NTC :/</translation>
     </message>
     <message>
-        <source>Import symbolic block templates</source>
-        <translation>Εισαγωγή συμβολικών προτύπων μπλοκ</translation>
+        <source>No OPF time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς OPF :/</translation>
     </message>
     <message>
-        <source>No file selected</source>
-        <translation>Καμία αρχείο επιλεγμένο</translation>
+        <source>No contingencies to show :/</source>
+        <translation>Δεν εμφανίζονται αποκλίσεις :/</translation>
     </message>
     <message>
-        <source>No symbolic templates were imported.</source>
-        <translation>Δεν εισαχτήκαν συμβολικά πρότυπα.</translation>
+        <source>No contingency time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς αποκλίσεων :/</translation>
     </message>
     <message>
-        <source>Non-device</source>
-        <translation>Μη-συσκευασμένο</translation>
+        <source>No continuation power flow values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές ροής ισχύος συνέχισης :/</translation>
     </message>
     <message>
-        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
-        <translation>Τα μη-συσκευασμένα πρότυπα παραμένουν διαθέσιμα από τη δυναμική βιβλιοθήκη. Ένας τύπος συσκευής καθιστά επίσης το πρότυπο διαθέσιμο σε συμβατικούς επιλεκτής προτύπων συσκευών.</translation>
+        <source>No linear analysis time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς γραμμικής ανάλυσης :/</translation>
     </message>
     <message>
-        <source>RMS</source>
-        <translation>RMS</translation>
+        <source>No nodal capacity time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς ικανότητας κόμβου :/</translation>
     </message>
     <message>
-        <source>Select a .vgblock or .veragrid file.</source>
-        <translation>Επιλέξτε ένα αρχείο .vgblock ή .veragrid.</translation>
+        <source>No stochastic power flow values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές ροής ισχύος στοχαστικής :/</translation>
     </message>
     <message>
-        <source>Select a symbolic source before importing.</source>
-        <translation>Επιλέξτε μια συμβολική πηγή πριν την εισαγωγή.</translation>
+        <source>No time series values to show :/</source>
+        <translation>Δεν εμφανίζονται τιμές χρονοσειράς :/</translation>
     </message>
     <message>
-        <source>Select a valid domain and device type for every template.</source>
-        <translation>Επιλέξτε ένα έγκυρο πεδίο και τύπο συσκευής για κάθε πρότυπο.</translation>
+        <source>closed</source>
+        <translation>Κλειστό</translation>
     </message>
     <message>
-        <source>Symbolic block archive</source>
-        <translation>Αρχείο Συμβολικών Μπλοκ</translation>
+        <source>does not have values for the snapshot</source>
+        <translation>Δεν έχει τιμές για το στιγμιότυπο</translation>
     </message>
     <message>
-        <source>Symbolic template import</source>
-        <translation>Εισαγωγή Συμβολικού Πாட்டτυπου</translation>
+        <source>only has values for the snapshot</source>
+        <translation>Έχει τιμές μόνο για το στιγμιότυπο</translation>
     </message>
     <message>
-        <source>The VeraGrid project could not be loaded: {message}</source>
-        <translation>Το έργο VeraGrid δεν μπορούσε να φορτωθεί: {message}</translation>
-    </message>
-    <message>
-        <source>The graphical importer requires one packaged root block per .vgblock file.</source>
-        <translation>Ο γραφικός εισαγωγέας απαιτεί ένα συσκευασμένο ριζικό μπλοκ ανά αρχείο .vgblock.</translation>
-    </message>
-    <message>
-        <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
-        <translation>Το επιλεγμένο έργο VeraGrid δεν περιέχει πρότυπα RMS ή EMT.</translation>
-    </message>
-    <message>
-        <source>The symbolic template table contains an invalid row.</source>
-        <translation>Το τραπέζι συμβολικών προτύπων περιέχει μια μη έγκυρη γραμμή.</translation>
-    </message>
-    <message>
-        <source>The symbolic template table is inconsistent with its source.</source>
-        <translation>Το τραπέζι συμβολικών προτύπων είναι ασυμβίβατο με την πηγή του.</translation>
-    </message>
-    <message>
-        <source>Unsupported symbolic source</source>
-        <translation>Μη υποστηριζόμενη συμβολική πηγή</translation>
-    </message>
-    <message>
-        <source>VeraGrid project templates</source>
-        <translation>Πρότυπα έργου VeraGrid</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic sources (*.vgblock *.veragrid)</source>
-        <translation>Συμβολικές πηγές VeraGrid (*.vgblock *.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic template archive</source>
-        <translation>Αρχείο Συμβολικών Πρωτύπων VeraGrid</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic templates</source>
-        <translation>Συμβολικά Πρότυπα VeraGrid</translation>
-    </message>
-    <message>
-        <source>{rms_count} RMS templates and {emt_count} EMT templates will be imported.</source>
-        <translation>Θα εισαχθούν {rms_count} πρότυπα RMS και {emt_count} πρότυπα EMT.</translation>
+        <source>open</source>
+        <translation>Ανοιχτό</translation>
     </message>
 </context>
 <context>
-    <name>VirtualNodeGraphic</name>
+    <name>DynamicEditorTab</name>
     <message>
-        <source>Expand schematic</source>
-        <translation>Αναπτύξτε το σχηματικό</translation>
+        <source>Generate internal block diagram?</source>
+        <translation>Δημιουργία εσωτερικού διαγράμματος μπλοκ;?</translation>
     </message>
     <message>
-        <source>New diagram from here</source>
-        <translation>Νέο διάγραμμα από εδώ</translation>
+        <source>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
+
+Do you want to continue?</source>
+        <translation>Δεν υπάρχει εσωτερική δομή μπλοκ για αυτό το μπλοκ. Το VeraGrid πρέπει να διασπάσει τις εξισώσεις DAE του σε ένα αυτόματα δημιουργημένο δίκτυο μπλοκ λειτουργίας πριν το ανοίξει. Η συμπεριφορά του μοντέλου θα παραμείνει αμελημένη, αλλά η αρχική οργάνωση και μορφοποίηση των εξισώσεων θα χαθούν. Αυτή η ενέργεια δεν μπορεί να αντιστραφεί εντός της τρέχουσας συνεδρίας επεξεργασίας.
+
+Θέλετε να συνεχίσετε;?</translation>
+    </message>
+</context>
+<context>
+    <name>HarmonicSpectrumEditor</name>
+    <message>
+        <source>Harmonic order</source>
+        <translation>Τάξη αρμονικής</translation>
     </message>
     <message>
-        <source>Open source diagram</source>
-        <translation>Διάγραμμα πηγής</translation>
+        <source>Harmonic spectrum: </source>
+        <translation>Ταίρι αρμονικής:</translation>
     </message>
     <message>
-        <source>The represented bus is no longer available.</source>
-        <translation>Ο αναπαριστούμενος κόμβος δεν είναι πλέον διαθέσιμος.</translation>
+        <source>Invalid spectrum</source>
+        <translation>Ακύριο φάσμα</translation>
     </message>
     <message>
-        <source>The source diagram is no longer available.</source>
-        <translation>Το διάγραμμα πηγής δεν είναι πλέον διαθέσιμο.</translation>
+        <source>Magnitude (pu)</source>
+        <translation>Ποσοτική Τιμή (pu)</translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation>Φάσμα</translation>
+    </message>
+</context>
+<context>
+    <name>IpfcDeviceEditor</name>
+    <message>
+        <source>IPFC editor</source>
+        <translation>IPFC editor</translation>
+    </message>
+</context>
+<context>
+    <name>SsscDeviceEditor</name>
+    <message>
+        <source>SSSC editor</source>
+        <translation>SSSC editor</translation>
+    </message>
+</context>
+<context>
+    <name>StatcomDeviceEditor</name>
+    <message>
+        <source>STATCOM editor</source>
+        <translation>STATCOM editor</translation>
+    </message>
+</context>
+<context>
+    <name>SvcDeviceEditor</name>
+    <message>
+        <source>SVC editor</source>
+        <translation>SVC editor</translation>
+    </message>
+</context>
+<context>
+    <name>SynchronousCompensatorDeviceEditor</name>
+    <message>
+        <source>Synchronous compensator editor</source>
+        <translation>Επεξεργαστής συγχρονιστή αντισταθμιστή</translation>
+    </message>
+</context>
+<context>
+    <name>TcscDeviceEditor</name>
+    <message>
+        <source>TCSC editor</source>
+        <translation>TCSC editor</translation>
+    </message>
+</context>
+<context>
+    <name>UpfcDeviceEditor</name>
+    <message>
+        <source>UPFC editor</source>
+        <translation>UPFC editor</translation>
     </message>
 </context>
 </TS>
