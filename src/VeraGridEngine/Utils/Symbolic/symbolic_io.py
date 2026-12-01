@@ -4494,6 +4494,21 @@ def duplicate_block_across_factories(
         else:
             pass
 
+    # Publish the same source declarations against their copied runtime Vars.
+    # This keeps initialization provenance available after the parser-owned
+    # factory and template have been discarded.
+    source_identity: tuple[str, ...]
+    source_var: Var
+    source_vars: List[Var]
+    duplicated_source_var: Var | None
+    for source_identity, source_vars in source_var_factory.get_source_var_dict().items():
+        for source_var in source_vars:
+            duplicated_source_var = source_non_mutable_uid_to_new_var.get(source_var.non_mutable_uid, None)
+            if duplicated_source_var is not None:
+                target_var_factory.register_source_variable(source_identity, duplicated_source_var)
+            else:
+                pass
+
     # Validate remapped contracts on every duplicated owner before publication.
 
     return duplicated_block

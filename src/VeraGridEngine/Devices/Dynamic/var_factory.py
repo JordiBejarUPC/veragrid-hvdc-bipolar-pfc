@@ -146,6 +146,7 @@ class VarFactory(EditableDevice):
         '_references_dict',
         '_vars_references_dict',
         '_vars_connected_dict',
+        '_source_var_dict',
         '_connection_sources_dict',
         '_connection_key_rank_dict',
         '_connection_key_counter',
@@ -179,6 +180,10 @@ class VarFactory(EditableDevice):
         self._references_dict: Dict[str, SharedVarReferenceType] = dict()
         self._vars_references_dict: Dict[int, List[Var]] = dict()
         self._vars_connected_dict = dict()
+        # Keep imported source declarations attached to the live variable objects.
+        # A declaration may have more than one runtime copy when a template is
+        # assigned to multiple devices, so each source key owns a variable list.
+        self._source_var_dict: Dict[Tuple[str, ...], List[Var]] = dict()
 
         # Reverse view of the connection registry: substituted stable uid ->
         # incoming stable uids that may own a record for it. Removals may leave
@@ -1261,6 +1266,29 @@ class VarFactory(EditableDevice):
         :return:
         """
         return self._var_dict
+
+    def register_source_variable(self, source_identity: Tuple[str, ...], var: Var) -> None:
+        """Register one imported source declaration against its live variable.
+
+        :param source_identity: Stable source-format identity for one declaration.
+        :param var: Runtime variable created for that declaration.
+        :return: None.
+        """
+        registered_vars: List[Var] | None = self._source_var_dict.get(source_identity, None)
+        if registered_vars is None:
+            self._source_var_dict[source_identity] = list((var,))
+        else:
+            if all(existing.non_mutable_uid != var.non_mutable_uid for existing in registered_vars):
+                registered_vars.append(var)
+            else:
+                pass
+
+    def get_source_var_dict(self) -> Dict[Tuple[str, ...], List[Var]]:
+        """Expose source declarations and their live runtime variables.
+
+        :return: Source identity to runtime-variable associations.
+        """
+        return self._source_var_dict
 
     def get_diff_var_dict(self) -> Dict[int, Var]:
         """
