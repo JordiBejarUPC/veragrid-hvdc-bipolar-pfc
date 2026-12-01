@@ -13,6 +13,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProb
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
 
 
 class BackEulerImplicitTensygrid:
@@ -103,6 +104,12 @@ class BackEulerImplicitTensygrid:
         # we assume steady state
         dx0: Vec = np.zeros(self.problem.get_diff_var_number(), dtype=float)
 
+        # Match the initialized equations without an inferred noise threshold.
+        self.problem.update_variable_params(t=self.t0, x_snapshot=x0)
+        state_count: int = self.problem.get_states_number()
+        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
+        initial_condition_unchanged: bool = bool(np.all(np.abs(initial_equations) < 1e-7))
+
         # timing accumulators
         timings = {
             "jacobian_time": 0.0,
@@ -146,30 +153,16 @@ class BackEulerImplicitTensygrid:
 
                 residual = np.linalg.norm(rhs, np.inf)
                 converged = residual < tol
-                Jf = self._jacobian_implicit(x_new, dx, self.h)
-
-                ### print info ###
-                if step_idx == 0:
-                    Jf = self._jacobian_implicit(x_new, dx, self.h)
-                    delta: Vec = solve_sparse_system_once(Jf, -rhs, self._sparse_solver_backend_provider, self._sparse_linear_solver)
-                    if converged:
-                        # print("System well initialized.")
-                        # print(f"x is {x_new}")
-                        pass
-                    else:
-                        well_initialized = False
-                        print(f"System bad initialized. DAE resiudal is {residual}.")
-                        print(f'rhs is {rhs}')
-                        non_zero_indexes = np.where(np.abs(rhs) > 1e-7)[0]
-                        all_eq = self.problem._state_eqs + self.problem._algebraic_eqs
-                        print("eqs are")
-                        for i in non_zero_indexes:
-                            eq = all_eq[i]
-                            print(f"eq {eq} with error {rhs[i]}")
-                            print("")
-
+                if initial_condition_unchanged:
+                    initial_condition_unchanged = matches_initial_residual(
+                        rhs, initial_equations, self.h, state_count)
+                else:
+                    pass
+                converged = bool(
+                    converged and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
 
                 if not converged:
+                    Jf: sp.csc_matrix = self._jacobian_implicit(x_new, dx, self.h)
 
                     solved = False
                     linear_start = time.time()

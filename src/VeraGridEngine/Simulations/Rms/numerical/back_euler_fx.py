@@ -27,6 +27,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
@@ -330,6 +331,12 @@ class BackEulerImplicitIntegration:
             self.y[0, :] = x0
             return self.t[:1].copy(), self.y[:1, :].copy(), False, False
 
+        # Save the projected initial equations once. The existing tolerance
+        # must also accept the unscaled rates before assuming equilibrium.
+        state_count: int = self.problem.get_states_number()
+        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
+        initial_condition_unchanged: bool = bool(np.all(np.abs(initial_equations) < self.tol))
+
         # timing accumulators
         self._timings = {
             "jacobian_time": 0.0,
@@ -376,6 +383,8 @@ class BackEulerImplicitIntegration:
             constant_count = self.problem._constant_params.shape[0]
         full_parameters: Vec = np.empty(runtime_count + constant_count, dtype=np.float64)
         factorization_parameters: Vec = np.empty_like(full_parameters)
+        # External adapters carry state beyond the numerical snapshot.
+        initial_condition_unchanged = initial_condition_unchanged and reuse_enabled
         attempt_seed: Vec = np.empty_like(x0)
         confirming_state: Vec = np.empty_like(x0)
         confirming_derivatives: Vec = np.empty_like(dx0)
@@ -573,6 +582,16 @@ class BackEulerImplicitIntegration:
                                 pass
                             residual = np.linalg.norm(rhs, np.inf)
                             substep_converged = residual < tol
+                            if initial_condition_unchanged:
+                                # Reuse the defect already evaluated for convergence;
+                                # no state/derivative scans or extra RHS call are needed.
+                                initial_condition_unchanged = matches_initial_residual(
+                                    rhs, initial_equations, h_eff, state_count)
+                            else:
+                                pass
+                            substep_converged = bool(
+                                substep_converged
+                                and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
                             if substep_converged and allow_reuse and attempt == 0 and needs_confirming_correction(
                                     False, confirming_done, n_iter, self.max_iter_0):
                                 # Chord acceptance on weakly scaled rows: take one confirming correction.

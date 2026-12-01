@@ -13,6 +13,7 @@ from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver,
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
@@ -192,6 +193,16 @@ class TrapezoidalImplicitIntegration:
         else:
             dx0 = np.array(self.dx0_init, dtype=float, copy=True)
 
+        # Initialize the equation snapshot at the same time and parameters as x0.
+        self.problem.update_variable_params(t=self.t0, x_snapshot=x0, scheduled_t=self.t0)
+        self.problem.update(self.t0, x0, self.problem._variable_parameters_values)
+        state_count: int = self.problem.get_states_number()
+        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
+        initial_condition_unchanged: bool = bool(
+            np.all(np.abs(initial_equations) < self.tol)
+            and len(self.problem._fmu_me_adapters) == 0
+            and len(self.problem._fmu_cs_adapters) == 0)
+
         self.t[0] = self.t0
         self.y[0, :] = x0.copy()
         dx = dx0.copy()
@@ -240,15 +251,18 @@ class TrapezoidalImplicitIntegration:
                     if h_eff <= 0.0:
                         raise RuntimeError(f"Invalid local step size h_eff={h_eff} while integrating RMS macro step {step_idx}.")
 
-                    try:
-                        self.problem.update_variable_params(t=t_local_prev, x_snapshot=x_new)
-                    except TypeError:
-                        self.problem.update_variable_params(t_local_prev)
-
+                    # Evaluate the accepted endpoint with its accepted inputs;
+                    # only the new endpoint uses target-time event parameters.
                     dx_prev = dx_last.copy()
                     f_state_prev = None
                     if self.problem.get_states_number() > 0:
                         f_state_prev = self.problem.rhs_state(x_prev, dx_prev).copy()
+                    else:
+                        pass
+                    try:
+                        self.problem.update_variable_params(t=t_curr, x_snapshot=x_new, scheduled_t=t_local_prev)
+                    except TypeError:
+                        self.problem.update_variable_params(t_local_prev)
 
                     self.problem.update(t_curr, x_new, self.problem._variable_parameters_values)
 
@@ -273,8 +287,18 @@ class TrapezoidalImplicitIntegration:
                         rhs, x_eval = self._rhs_implicit(x_new, dx, x_prev, h_eff, f_state_prev)
                         residual = np.linalg.norm(rhs, np.inf)
                         substep_converged = residual < self.tol
+                        if initial_condition_unchanged:
+                            # At an unchanged point both second-order schemes have
+                            # the same initial defect -h*f0 as Backward Euler.
+                            initial_condition_unchanged = matches_initial_residual(
+                                rhs, initial_equations, h_eff, state_count)
+                        else:
+                            pass
+                        substep_converged = bool(
+                            substep_converged
+                            and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
 
-                        if step_idx == 0 and is_first_local_step and (not substep_converged):
+                        if step_idx == 0 and is_first_local_step and residual >= self.tol:
                             well_initialized = False
 
                         if not substep_converged:
