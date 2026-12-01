@@ -10,9 +10,7 @@ Fresh five-second tests in the **upstream VeraGrid checkout**, with the line tri
 
 The earlier suggestion that ordinary integration error was the principal cause is not supported by this study. The result indicates a systematic difference that requires a model, parameter-mapping, event-handling or solver-implementation audit; this study does not identify the exact cause. It does not establish identical nonlinear models or physical instability.
 
-![Runtime and cross-engine accuracy](accuracy_cost.png)
-
-[Trajectory and difference plot](convergence_trajectories.png) · [Within-engine convergence](within_engine_convergence.png) · [Exact comparison CSV](comparison.csv) · [Summary JSON](summary.json)
+The plotting command below regenerates the historical figures from the saved data. [Comparison CSV](comparison.csv) · [Summary JSON](summary.json)
 
 ## VeraGrid cost and agreement
 
