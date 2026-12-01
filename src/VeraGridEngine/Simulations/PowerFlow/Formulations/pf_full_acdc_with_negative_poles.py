@@ -241,7 +241,11 @@ def adv_jacobian(nbus: int,
                  upfc_control_mode: IntVec,
                  upfc_vcr: CxVec,
                  upfc_ys: CxVec,
-                 loss_current_voltage: Vec) -> CscTuple:
+                 loss_current_voltage: Vec,
+                 exp_bus_idx: IntVec,
+                 exp_S_pu: CxVec,
+                 exp_alpha: Vec,
+                 exp_beta: Vec) -> CscTuple:
     """
     Analytic Jacobian of the AC/DC formulation
     Rows as in compute_f:
@@ -314,6 +318,10 @@ def adv_jacobian(nbus: int,
     :param Yp: Ybus CscTuple column pointers
     :param Yx: Ybus CscTuple values
     :param dQinj_dVm: nbus x nbus derivative of the voltage-dependent injected Q (droops) w.r.t. Vm
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return: Jacobian in CscTuple format
     """
     tap = polar_to_rect(tap_modules, tap_angles)
@@ -333,7 +341,9 @@ def adv_jacobian(nbus: int,
     hvdc_range = np.arange(nhvdc)
 
     # -------- ROW 1 + ROW 2 (Sbus): bus-bus derivatives (ZIP I0 on AC, Norton I0 on DC) --------
-    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_zip_numba_sparse_csc(Yx, Yp, Yi, V, Vm, I0, is_dc)
+    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_zip_numba_sparse_csc(
+        Yx, Yp, Yi, V, Vm, I0, is_dc, exp_bus_idx, exp_S_pu, exp_alpha, exp_beta
+    )
 
     dS_dVm = (nbus, nbus, Yi, Yp, dSy_dVm_x)
     dS_dVa = (nbus, nbus, Yi, Yp, dSy_dVa_x)
@@ -3677,7 +3687,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # AC buses use bus-frame ZIP current Vm * conj(I0), while DC buses use signed V * conj(I0)
         # so negative-pole current sources keep their physical direction (matching fx()).
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm_) + 1j * Qag / self.nc.Sbase
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm_) + self.nc.get_exponential_load_injections_pu(Vm_) + 1j * Qag / self.nc.Sbase
         dc_buses: BoolVec = self.nc.bus_data.is_dc.astype(bool)
         Sbus[dc_buses] = (self.S0[dc_buses]
                           + 1j * Qag[dc_buses] / self.nc.Sbase
@@ -4257,7 +4267,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                 if len(self.upfc_shunt_ctrl_idx) > 0:
                     Sbus_nodal_upfc: CxVec = (
-                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
                         + 1.0j * self.static_droop.delta_q_bus(self.V)
                         + 1.0j * self.shunt_droop.delta_q_bus(self.V)
                     )
@@ -4295,7 +4305,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 statcom_ctrl_rows: IntVec = np.where(self.statcom_controlled)[0]
                 if len(statcom_ctrl_rows) > 0:
                     Sbus_nodal_st: CxVec = (
-                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
                         + 1.0j * self.static_droop.delta_q_bus(self.V)
                         + 1.0j * self.shunt_droop.delta_q_bus(self.V)
                     )
@@ -4333,7 +4343,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 svc_ctrl_rows: IntVec = np.where(self.svc_controlled)[0]
                 if len(svc_ctrl_rows) > 0:
                     Sbus_nodal_svc: CxVec = (
-                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
                         + 1.0j * self.static_droop.delta_q_bus(self.V)
                         + 1.0j * self.shunt_droop.delta_q_bus(self.V)
                     )
@@ -4369,7 +4379,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 sync_comp_ctrl_rows: IntVec = np.where(self.sync_comp_controlled)[0]
                 if len(sync_comp_ctrl_rows) > 0:
                     Sbus_nodal_sc: CxVec = (
-                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
                         + 1.0j * self.static_droop.delta_q_bus(self.V)
                         + 1.0j * self.shunt_droop.delta_q_bus(self.V)
                     )
@@ -4770,7 +4780,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         """
 
         V = polar_to_rect(self.Vm, self.Va)
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
         # DC current sources act on a fixed signed axis. Using |V| on the
         # negative pole reverses its physical current and disagrees with compute_f.
         dc_buses: np.ndarray = self.nc.bus_data.is_dc.astype(bool)
@@ -5208,6 +5218,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 sharing_source_positions=self.sharing_source_positions,
                 sharing_reference_positions=self.sharing_reference_positions,
                 sharing_ratios=self.sharing_ratios,
+                exp_bus_idx=self.nc.load_data.bus_idx[self.nc.load_data.exp_load_idx],
+                exp_S_pu=self.nc.load_data.S[self.nc.load_data.exp_load_idx] / self.nc.Sbase,
+                exp_alpha=self.nc.load_data.alpha[self.nc.load_data.exp_load_idx],
+                exp_beta=self.nc.load_data.beta[self.nc.load_data.exp_load_idx],
                 Ifp_vsc=self.Ifp_vsc,
                 Udc_vsc=Udc_vsc,
                 k_vsc_pfp_droop=self.k_vsc_pfp_droop,
@@ -5517,7 +5531,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     P=self.nc.generator_data.p,
                     Snom=self.nc.generator_data.snom,
                 )
-                Sbus_nodal: CxVec = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + 1j * Qag / self.nc.Sbase
+                Sbus_nodal: CxVec = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm) + 1j * Qag / self.nc.Sbase
                 Sbus_nodal += 1j * self.static_droop.delta_q_bus(self.V)
                 Sbus_nodal += 1j * self.shunt_droop.delta_q_bus(self.V)
                 f_ctrl: IntVec = self.upfc_f[self.upfc_shunt_ctrl_idx]

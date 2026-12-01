@@ -36,7 +36,12 @@ def test_bus_derivatives():
     Ybus_i = Ybus.indices
     nbus = 6
 
-    dS_dVm_x, dS_dVa_x = cscdiff.dSbus_dV_numba_sparse_csc(Ybus_x, Ybus_p, Ybus_i, V, Vm)
+    empty_idx = np.zeros(0, dtype=np.int64)
+    empty_cx = np.zeros(0, dtype=np.complex128)
+    empty_fl = np.zeros(0, dtype=np.float64)
+    dS_dVm_x, dS_dVa_x = cscdiff.dSbus_dV_numba_sparse_csc(
+        Ybus_x, Ybus_p, Ybus_i, V, Vm, empty_idx, empty_cx, empty_fl, empty_fl
+    )
     dS_dVm1 = cx_csc_todense((nbus, nbus, Ybus_i, Ybus_p, dS_dVm_x))
     dS_dVa1 = cx_csc_todense((nbus, nbus, Ybus_i, Ybus_p, dS_dVa_x))
 
@@ -549,7 +554,13 @@ def test_jacobian():
 
     J3 = cscjac.AC_jacobian(adm.Ybus, nc.bus_data.Vbus, idx_dtheta, idx_dVm)
 
-    J2 = cscjac.AC_jacobianVc(adm.Ybus, nc.bus_data.Vbus, idx_dtheta, idx_dVm, idx_dQ)
+    empty_idx = np.zeros(0, dtype=np.int64)
+    empty_cx = np.zeros(0, dtype=np.complex128)
+    empty_fl = np.zeros(0, dtype=np.float64)
+    J2 = cscjac.AC_jacobianVc(
+        adm.Ybus, nc.bus_data.Vbus, idx_dtheta, idx_dVm, idx_dQ,
+        empty_idx, empty_cx, empty_fl, empty_fl
+    )
 
     ok1 = np.allclose(J1.toarray(), csc_todense(J2))
     ok2 = np.allclose(J1.toarray(), csc_todense(J3))

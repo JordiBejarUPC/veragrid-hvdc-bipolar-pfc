@@ -106,7 +106,11 @@ def adv_jacobian(nbus: int,
 
                  Yi: IntVec,
                  Yp: IntVec,
-                 Yx: CxVec) -> CscTuple:
+                 Yx: CxVec,
+                 exp_bus_idx: IntVec,
+                 exp_S_pu: CxVec,
+                 exp_alpha: Vec,
+                 exp_beta: Vec) -> CscTuple:
     """
 
     :param nbus:
@@ -159,6 +163,10 @@ def adv_jacobian(nbus: int,
     :param Yi:
     :param Yp:
     :param Yx:
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return:
     """
 
@@ -166,7 +174,9 @@ def adv_jacobian(nbus: int,
 
     # -------- ROW 1 + ROW 2 (Sbus) ---------
     # bus-bus derivatives (including I0 Norton current contribution)
-    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_numba_sparse_csc(Yx, Yp, Yi, V, Vm, I0)
+    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_numba_sparse_csc(
+        Yx, Yp, Yi, V, Vm, I0, exp_bus_idx, exp_S_pu, exp_alpha, exp_beta
+    )
     dS_dVm = (nbus, nbus, Yi, Yp, dSy_dVm_x)
     dS_dVa = (nbus, nbus, Yi, Yp, dSy_dVa_x)
 
@@ -2126,7 +2136,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         # Use V instead of Vm (not a device-centered axis). Thus avoid compute_zip_power()
         # We add self.Y0 despite it being zero.
         Qag = self._compute_sc_asynchronous_generator_q_per_bus(V=V)
-        Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0)
+        Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0) + self.nc.get_exponential_load_injections_pu(Vm_)
         Scalc_passive = compute_power(adm_.Ybus, V)
 
         Pf_cbr = calcSf(k=self.k_cbr_pf,
@@ -2796,7 +2806,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         V = polar_to_rect(self.Vm, self.Va)
         Qag = self._compute_sc_asynchronous_generator_q_per_bus(V=V)
-        Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0)
+        Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0) + self.nc.get_exponential_load_injections_pu(self.Vm)
         Imax_vsc = self.nc.converter_data.rates / self.nc.Sbase
 
         # Update Ybus with the new taps
@@ -3378,7 +3388,11 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
             Yi=self.adm.Ybus.indices,
             Yp=self.adm.Ybus.indptr,
-            Yx=self.adm.Ybus.data
+            Yx=self.adm.Ybus.data,
+            exp_bus_idx=self.nc.load_data.bus_idx[self.nc.load_data.exp_load_idx],
+            exp_S_pu=self.nc.load_data.S[self.nc.load_data.exp_load_idx] / self.nc.Sbase,
+            exp_alpha=self.nc.load_data.alpha[self.nc.load_data.exp_load_idx],
+            exp_beta=self.nc.load_data.beta[self.nc.load_data.exp_load_idx],
         )
 
         return J_sym
@@ -3472,7 +3486,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         Sbus_load = (self.S0
                      + 1j * Qag / self.nc.Sbase
                      + self.V * np.conj(self.I0)
-                     + self.V * np.conj(self.V) * np.conj(self.Y0))
+                     + self.V * np.conj(self.V) * np.conj(self.Y0)
+                     + self.nc.get_exponential_load_injections_pu(self.Vm))
         St_vsc_pu = make_complex(self.Pt_vsc, self.Qt_vsc)
         Sf_hvdc_pu = make_complex(self.Pf_hvdc, self.Qf_hvdc)
         St_hvdc_pu = make_complex(self.Pt_hvdc, self.Qt_hvdc)

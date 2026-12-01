@@ -3354,6 +3354,7 @@ class SimulationsMain(TimeEventsMain):
         use_glsk_as_cost = self.ui.useGslkAsCostsOpfCheckBox.isChecked()
         quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
+        consider_tap_module: bool = self.ui.considerTapModuleOpfCheckBox.isChecked()
         consider_branch_angle_limits: bool = self.ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
         consider_ancillary_services: bool = self.ui.considerAncillaryServicesOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
@@ -3431,6 +3432,7 @@ class SimulationsMain(TimeEventsMain):
             use_glsk_as_cost=use_glsk_as_cost,
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
+            consider_tap_module=consider_tap_module,
             consider_branch_angle_limits=consider_branch_angle_limits,
             consider_ancillary_services=consider_ancillary_services,
             ips_method=ips_method,

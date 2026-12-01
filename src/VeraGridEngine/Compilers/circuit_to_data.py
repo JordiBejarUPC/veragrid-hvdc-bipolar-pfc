@@ -16,7 +16,7 @@ from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalGridMode, DeviceType, LccControlType,
                                          TapModuleControl, TapPhaseControl, HvdcControlType, ConverterControlType,
                                          ShuntConnectionType, ShuntControlMode, GeneratorControlMode, WindingType,
-                                         StaticGeneratorControlMode)
+                                         StaticGeneratorControlMode, LoadModelType)
 from VeraGridEngine.basic_structures import BoolVec, IntVec
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.DataStructures.battery_data import BatteryData
@@ -430,6 +430,132 @@ def accumulate_load_like_reactive_injections(
         pass
 
 
+def _solve_boundary_terminal_power(
+    vm_pu: float,
+    v_nom: float,
+    s_base: float,
+    p_load: float,
+    q_load: float,
+    r_ohm: float,
+    x_ohm: float,
+    g_siemens: float,
+    b_siemens: float,
+) -> complex:
+    """
+    Evaluate the exact 1-port complex power absorbed at the terminal bus of a
+    pi-section boundary branch terminated by a constant-power boundary injection.
+
+    :param vm_pu: Terminal bus voltage magnitude in p.u.
+    :param v_nom: Nominal voltage in kV.
+    :param s_base: System base power in MVA.
+    :param p_load: Boundary net active load in MW.
+    :param q_load: Boundary net reactive load in MVAr.
+    :param r_ohm: Series resistance in Ohm.
+    :param x_ohm: Series reactance in Ohm.
+    :param g_siemens: Total shunt conductance in S.
+    :param b_siemens: Total shunt susceptance in S.
+    :return: Complex power absorbed at the terminal bus in MVA.
+    """
+    z_base: float = (v_nom * v_nom) / s_base
+    z_pu: complex = complex(r_ohm, x_ohm) / z_base
+    y_sh_pu: complex = complex(g_siemens, b_siemens) * z_base
+    v_i: complex = complex(vm_pu, 0.0)
+
+    if abs(z_pu) <= 1e-12:
+        return complex(p_load, q_load) + (vm_pu * vm_pu) * complex(g_siemens, -b_siemens) * (v_nom * v_nom)
+    else:
+        y_s: complex = 1.0 / z_pu
+        y_kk: complex = y_s + 0.5 * y_sh_pu
+        s_k_pu: complex = complex(p_load, q_load) / s_base
+        v_k: complex = v_i
+        it: int = 0
+        converged: bool = False
+        while it < 30 and not converged:
+            if abs(v_k) <= 1e-9:
+                converged = True
+            else:
+                v_k_next: complex = (y_s * v_i - np.conj(s_k_pu / v_k)) / y_kk
+                if abs(v_k_next - v_k) <= 1e-13:
+                    v_k = v_k_next
+                    converged = True
+                else:
+                    v_k = v_k_next
+            it += 1
+        i_ik: complex = y_s * (v_i - v_k) + 0.5 * y_sh_pu * v_i
+        return v_i * np.conj(i_ik) * s_base
+
+
+def _compute_boundary_equivalent_zip(
+    elm: dev.BoundaryEquivalent,
+    s_base: float,
+    t_idx: int | None,
+    scn_idx: int,
+) -> Tuple[complex, complex, complex]:
+    """
+    Compute the ZIP representation ``(S, I, Y)`` for a ``BoundaryEquivalent``
+    so that its terminal-bus power injection matches the full boundary pi-line
+    plus boundary load across normal operating voltages without adding a bus.
+
+    :param elm: BoundaryEquivalent device.
+    :param s_base: System base power in MVA.
+    :param t_idx: Time index or None for snapshot.
+    :param scn_idx: Scenario index.
+    :return: Tuple ``(S, I, Y)`` matching ``LoadData`` sign conventions.
+    """
+    s_base_val: complex = elm.get_S_at(t_idx, scn_idx=scn_idx)
+    if elm.bus is None or elm.bus.Vnom <= 0.0 or (abs(elm.r) <= 1e-12 and abs(elm.x) <= 1e-12):
+        return s_base_val, 0.0 + 0.0j, complex(elm.G, -elm.B)
+    else:
+        v_nom: float = float(elm.bus.Vnom)
+        v2: float = v_nom * v_nom
+        g_s: float = elm.g if abs(elm.g) > 0.0 else (elm.G / v2)
+        b_s: float = elm.b if abs(elm.b) > 0.0 else (elm.B / v2)
+        s_095: complex = _solve_boundary_terminal_power(
+            vm_pu=0.95,
+            v_nom=v_nom,
+            s_base=s_base,
+            p_load=float(s_base_val.real),
+            q_load=float(s_base_val.imag),
+            r_ohm=elm.r,
+            x_ohm=elm.x,
+            g_siemens=g_s,
+            b_siemens=b_s,
+        )
+        s_100: complex = _solve_boundary_terminal_power(
+            vm_pu=1.00,
+            v_nom=v_nom,
+            s_base=s_base,
+            p_load=float(s_base_val.real),
+            q_load=float(s_base_val.imag),
+            r_ohm=elm.r,
+            x_ohm=elm.x,
+            g_siemens=g_s,
+            b_siemens=b_s,
+        )
+        s_105: complex = _solve_boundary_terminal_power(
+            vm_pu=1.05,
+            v_nom=v_nom,
+            s_base=s_base,
+            p_load=float(s_base_val.real),
+            q_load=float(s_base_val.imag),
+            r_ohm=elm.r,
+            x_ohm=elm.x,
+            g_siemens=g_s,
+            b_siemens=b_s,
+        )
+        v_mat: np.ndarray = np.array(
+            [
+                [1.0, 0.95, 0.95 * 0.95],
+                [1.0, 1.00, 1.00 * 1.00],
+                [1.0, 1.05, 1.05 * 1.05],
+            ],
+            dtype=float,
+        )
+        cp: np.ndarray = np.linalg.solve(v_mat, np.array([s_095.real, s_100.real, s_105.real], dtype=float))
+        cq: np.ndarray = np.linalg.solve(v_mat, np.array([s_095.imag, s_100.imag, s_105.imag], dtype=float))
+        return complex(cp[0], cq[0]), complex(cp[1], -cq[1]), complex(cp[2], -cq[2])
+
+
 def get_load_data(data: LoadData,
                   circuit: MultiCircuit,
                   bus_dict: Dict[Bus, int],
@@ -474,6 +600,9 @@ def get_load_data(data: LoadData,
             data.mttr[ii] = elm.mttr
             data.scalable[ii] = elm.scalable
             data.grounds_neutral[ii] = elm.phN and elm.conn == ShuntConnectionType.GroundedStar
+            data.is_exponential[ii] = elm.load_model == LoadModelType.EXPONENTIAL
+            data.alpha[ii] = elm.alpha
+            data.beta[ii] = elm.beta
 
             data.S[ii] = elm.get_S_at(t_idx, scn_idx=scn_idx)
             # Use phase totals only when both P and Q are zero.
@@ -909,6 +1038,36 @@ def get_load_data(data: LoadData,
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    for elm in circuit.get_boundary_equivalents():
+
+        if elm.bus is None:
+            data.bus_idx[ii] = -1
+            data.active[ii] = False
+        else:
+            i = bus_dict[elm.bus]
+            data.bus_idx[ii] = i
+            data.names[ii] = elm.name
+            data.idtag[ii] = elm.idtag
+            data.scalable[ii] = elm.scalable
+            data.original_idx[ii] = ii
+            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
+                elm=elm,
+                s_base=circuit.Sbase,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+            data.S[ii] = s_eq
+            data.I[ii] = i_eq
+            data.Y[ii] = y_eq
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
+            accumulate_load_like_reactive_injections(
+                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
+
+        ii += 1
+
+    data.rebuild_model_indices()
     return data
 
 

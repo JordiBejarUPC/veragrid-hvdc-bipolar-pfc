@@ -43,6 +43,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         "quadratic_costs",
         "use_glsk_as_cost",
         "add_losses_approximation",
+        "consider_tap_module",
         "consider_branch_angle_limits",
         "consider_ancillary_services",
         "max_va",
@@ -79,6 +80,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         GCProp(key="contingency_groups_used", tpe=SubObjectType.Array),
         GCProp(key="lodf_tolerance", tpe=float),
         GCProp(key="add_losses_approximation", tpe=bool),
+        GCProp(key="consider_tap_module", tpe=bool),
         GCProp(key="consider_branch_angle_limits", tpe=bool),
         GCProp(key="consider_ancillary_services", tpe=bool),
         GCProp(key="use_glsk_as_cost", tpe=bool),
@@ -139,7 +141,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
                  mip_framework: MIPFramework = MIPFramework.PuLP,
                  sddp_cuts: List[SddpCut] | None = None,
                  sddp_discount_factor: float = 1.0,
-                 use_numerical_circuit_update: bool = True):
+                 use_numerical_circuit_update: bool = True,
+                 consider_tap_module: bool = True):
         """
         Optimal power flow options
         :param verbose:
@@ -159,6 +162,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         :param area_spinning_reserve:
         :param quadratic_costs:
         :param use_glsk_as_cost: if true, the GLSK values are used instead of the traditional costs
+        :param consider_tap_module: Include fixed transformer tap magnitudes in linear OPF branch coefficients.
         :param add_losses_approximation: if true, add linear branch loss approximation
         :param consider_branch_angle_limits: if true, enforce branch angle difference limits (min <= theta_i - theta_j + phi_k <= max)
         :param consider_ancillary_services: if true, co-optimize AncillaryService reserve products
@@ -216,6 +220,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         self.use_glsk_as_cost = use_glsk_as_cost
 
         self.add_losses_approximation = add_losses_approximation
+        self.consider_tap_module: bool = consider_tap_module
 
         self.consider_branch_angle_limits: bool = consider_branch_angle_limits
 

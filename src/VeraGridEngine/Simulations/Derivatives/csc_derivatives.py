@@ -16,7 +16,44 @@ from VeraGridEngine.Utils.Sparse.csc_numba import ialloc
 
 
 @njit(cache=True)
-def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: Vec) -> Tuple[CxVec, CxVec]:
+def _accumulate_exp_load_dS_dVm(n: int,
+                                Vm: Vec,
+                                exp_bus_idx: IntVec,
+                                exp_S_pu: CxVec,
+                                exp_alpha: Vec,
+                                exp_beta: Vec) -> CxVec:
+    """
+    Compute per-bus dS/dVm contribution of active exponential loads in p.u.
+
+    :param n: Number of buses.
+    :param Vm: Bus voltage magnitudes in p.u.
+    :param exp_bus_idx: Bus index of each active exponential load.
+    :param exp_S_pu: Nominal complex load power in p.u.
+    :param exp_alpha: Active power voltage exponent.
+    :param exp_beta: Reactive power voltage exponent.
+    :return: Per-bus complex dS/dVm contribution in p.u.
+    """
+    dS_exp_dVm = np.zeros(n, dtype=complex128)
+    for m in range(len(exp_bus_idx)):
+        b = exp_bus_idx[m]
+        vm_b = Vm[b]
+        if vm_b < 1e-6:
+            vm_b = 1e-6
+        else:
+            pass
+        s_m = exp_S_pu[m]
+        a_m = exp_alpha[m]
+        b_m = exp_beta[m]
+        dp = s_m.real * a_m * (vm_b ** (a_m - 1.0))
+        dq = s_m.imag * b_m * (vm_b ** (b_m - 1.0))
+        dS_exp_dVm[b] -= dp + 1j * dq
+    return dS_exp_dVm
+
+
+@njit(cache=True)
+def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: Vec,
+                              exp_bus_idx: IntVec, exp_S_pu: CxVec,
+                              exp_alpha: Vec, exp_beta: Vec) -> Tuple[CxVec, CxVec]:
     """
     Compute the power injection derivatives w.r.t the voltage module and angle
     :param Yx: data of Ybus in CscTuple format
@@ -24,6 +61,10 @@ def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: V
     :param Yi: indices of Ybus in CscTuple format
     :param V: Voltages vector
     :param Vm: voltage modules vector
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
 
@@ -41,6 +82,7 @@ def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: V
 
     # init buffer vector
     n = len(Yp) - 1
+    dS_exp_dVm = _accumulate_exp_load_dS_dVm(n, Vm, exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
     Ibus = np.zeros(n, dtype=complex128)
     dS_dVm_x = Yx.copy()
     dS_dVa_x = Yx.copy()
@@ -88,7 +130,7 @@ def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: V
             if j == i:
                 # diagonal elements
                 dS_dVa_x[k] += Ibus[j]  # diagIbus, after this it contains: diagIbus - Ybus * diagV
-                dS_dVm_x[k] += buffer  # conj(I(j)) * E(j), after this it contains; diag(V) * conj(Ybus * diagE) + conj(diagIbus) * diagE
+                dS_dVm_x[k] += buffer - dS_exp_dVm[j]  # conj(I(j)) * E(j) - dS_exp_dVm[j]
 
             # 1j * diagV * conj(diagIbus - Ybus * diagV)
             dS_dVa_x[k] = (1j * V[i]) * np.conj(dS_dVa_x[k])
@@ -98,7 +140,9 @@ def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: V
 
 @njit(cache=True)
 def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
-                                       V: CxVec, Vm: Vec, I0: CxVec) -> Tuple[CxVec, CxVec]:
+                                       V: CxVec, Vm: Vec, I0: CxVec,
+                                       exp_bus_idx: IntVec, exp_S_pu: CxVec,
+                                       exp_alpha: Vec, exp_beta: Vec) -> Tuple[CxVec, CxVec]:
     """
     Compute the power injection derivatives w.r.t the voltage module and angle,
     including the contribution from Norton current injections I0.
@@ -116,10 +160,15 @@ def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
     :param V: Voltages vector
     :param Vm: voltage modules vector
     :param I0: Norton current injections vector
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
     # init buffer vector
     n = len(Yp) - 1
+    dS_exp_dVm = _accumulate_exp_load_dS_dVm(n, Vm, exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
     Ibus = np.zeros(n, dtype=complex128)
     dS_dVm_x = Yx.copy()
     dS_dVa_x = Yx.copy()
@@ -156,11 +205,11 @@ def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
             dS_dVa_x[k] = (1j * V[i]) * np.conj(dS_dVa_x[k])
 
             if j == i:
-                # Add I0 contribution to diagonal elements
+                # Add I0 and exponential load contributions to diagonal elements
                 # d/dVa[-V * conj(I0)] = -j * V * conj(I0)
                 # d/dVm[-V * conj(I0)] = -E * conj(I0)
                 dS_dVa_x[k] += -1j * V[j] * np.conj(I0[j])
-                dS_dVm_x[k] += -E[j] * np.conj(I0[j])
+                dS_dVm_x[k] += -E[j] * np.conj(I0[j]) - dS_exp_dVm[j]
 
     return dS_dVm_x, dS_dVa_x
 
@@ -168,7 +217,9 @@ def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
 @njit(cache=True)
 def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
                                            V: CxVec, Vm: Vec, I0: CxVec,
-                                           is_dc: BoolVec) -> Tuple[CxVec, CxVec]:
+                                           is_dc: BoolVec,
+                                           exp_bus_idx: IntVec, exp_S_pu: CxVec,
+                                           exp_alpha: Vec, exp_beta: Vec) -> Tuple[CxVec, CxVec]:
     """
     Compute the power injection derivatives w.r.t the voltage module and angle,
     including ZIP current injections on AC buses and Norton current injections on DC buses.
@@ -183,9 +234,14 @@ def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
     :param Vm: voltage modules vector
     :param I0: Current injections vector
     :param is_dc: Boolean mask indicating DC buses
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
     n: int = len(Yp) - 1
+    dS_exp_dVm: CxVec = _accumulate_exp_load_dS_dVm(n, Vm, exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
     Ibus: CxVec = np.zeros(n, dtype=complex128)
     dS_dVm_x: CxVec = Yx.copy()
     dS_dVa_x: CxVec = Yx.copy()
@@ -229,6 +285,7 @@ def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
                 else:
                     # AC buses use bus-frame ZIP current Vm * conj(I0)
                     dS_dVm_x[k] += -np.conj(I0[j])
+                dS_dVm_x[k] -= dS_exp_dVm[j]
             else:
                 pass
 
@@ -244,7 +301,12 @@ def dSbus_dV_csc(Ybus: csc_matrix, V: CxVec, Vm) -> Tuple[CxCscTuple, CxCscTuple
     :return: dS_dVm, dS_dVa in CscTuple format
     """
     # compute the derivatives' data fast
-    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(Ybus.data, Ybus.indptr, Ybus.indices, V, Vm)
+    empty_idx: IntVec = np.zeros(0, dtype=int)
+    empty_cx: CxVec = np.zeros(0, dtype=complex128)
+    empty_fl: Vec = np.zeros(0, dtype=float)
+    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(
+        Ybus.data, Ybus.indptr, Ybus.indices, V, Vm, empty_idx, empty_cx, empty_fl, empty_fl
+    )
 
     dS_dVm: CxCscTuple = (int(Ybus.shape[0]), int(Ybus.shape[1]), Ybus.indices, Ybus.indptr, dS_dVm_x)
     dS_dVa: CxCscTuple = (int(Ybus.shape[0]), int(Ybus.shape[1]), Ybus.indices, Ybus.indptr, dS_dVa_x)

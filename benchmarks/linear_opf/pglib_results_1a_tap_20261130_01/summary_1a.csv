@@ -1,0 +1,1050 @@
+case,study,engine,buses,generators,branches,status,seconds,message,iterations,termination_code,total_cost,generation_mw,shedding_mw,losses_mw,nodal_balance_max_mw,dc_branch_equation_max_mw,generation_bound_max_mw,loading_max_percent,overloaded_branches,branch_angle_limit_max_degrees,generation_cost,raw_objective_times_base,constant_cost_scaling_correction
+pglib_opf_case118_ieee,1a,veragrid,118,54,186,optimal,0.08108560000255238,"10:39:06 Information: Elapsed total (s)
+10:39:06 Information: MIP Framework  PuLP
+10:39:06 Information: MIP Solver  HIGHS
+10:39:06 Information: PuLP solver  HiGHS
+10:39:06 Information: Status  Optimal
+10:39:06 Information: Objective function  931.3267928780662
+10:39:06 Information: Elapsed total (s)  0.0779",,,93132.67928780662,4242.0,0.0,0.0,2.9416469260468148e-12,8.668621376273222e-13,0.0,100.0,0.0,0.0,93132.67928780662,93132.67928780662,0.0
+pglib_opf_case118_ieee,1a,pypsa,118,54,186,optimal,2.735323500004597,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,93132.6792878067,4242.000000000002,0.0,0.0,1.9895196601282805e-12,4.604316927725449e-12,-0.0,100.0,0.0,0.0,93132.6792878067,,
+pglib_opf_case118_ieee,1a,matpower,118,54,186,optimal,0.156256,[],22.0,1.0,93132.67928791097,4242.000000000001,0.0,0.0,1.7337242752546445e-12,7.679412661332208e-13,0.0,99.99999999937138,0.0,0.0,93132.67928791097,,
+pglib_opf_case118_ieee__api,1a,veragrid,118,54,186,optimal,0.0755016000039177,"10:39:08 Information: Elapsed total (s)
+10:39:08 Information: MIP Framework  PuLP
+10:39:08 Information: MIP Solver  HIGHS
+10:39:08 Information: PuLP solver  HiGHS
+10:39:08 Information: Status  Optimal
+10:39:08 Information: Objective function  2341.686344006775
+10:39:08 Information: Elapsed total (s)  0.0700",,,234168.6344006775,6874.82,0.0,0.0,6.110667527536862e-13,4.689582056016661e-13,0.0,100.0,0.0,0.0,234168.63440067752,234168.6344006775,0.0
+pglib_opf_case118_ieee__api,1a,pypsa,118,54,186,optimal,2.2754049000068335,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,234168.63440067798,6874.82,0.0,0.0,2.2737367544323206e-13,7.418066161335446e-12,-0.0,100.0,0.0,0.0,234168.63440067798,,
+pglib_opf_case118_ieee__api,1a,matpower,118,54,186,optimal,0.4305511,[],75.0,1.0,234168.63440077062,6874.820000000002,0.0,0.0,7.958078640513122e-13,1.0942358130705543e-12,0.0,99.99999999999729,0.0,0.0,234168.63440077062,,
+pglib_opf_case1354_pegase,1a,veragrid,1354,260,1991,optimal,0.8755950999911875,"10:39:43 Information: Elapsed total (s)
+10:39:43 Information: MIP Framework  PuLP
+10:39:43 Information: MIP Solver  HIGHS
+10:39:43 Information: PuLP solver  HiGHS
+10:39:44 Information: Status  Optimal
+10:39:44 Information: Objective function  12180.96855759097
+10:39:44 Information: Elapsed total (s)  0.8642",,,1218096.855759097,73059.67000000004,0.0,0.0,2.2293988877208903e-10,3.75877107217093e-11,1.1368683772161603e-13,100.00000000000045,0.0,0.0,1218096.855759097,1218096.855759097,0.0
+pglib_opf_case1354_pegase,1a,pypsa,1354,260,1991,optimal,5.650051799995708,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1218096.8557590907,73059.66999999966,0.0,0.0,1.154148776549846e-09,22.362014973374286,1.4210854715202004e-14,100.0,0.0,0.0,1218096.8557590907,,
+pglib_opf_case1354_pegase,1a,matpower,1354,260,1991,optimal,2.4105748,[],76.0,1.0,1218096.855759292,73059.67000000061,0.0,0.0,2.1600499167107046e-10,4.445865897650947e-11,0.0,99.99999999999888,0.0,0.0,1218096.855759292,,
+pglib_opf_case1354_pegase__api,1a,veragrid,1354,260,1991,optimal,0.9413539999950444,"11:01:58 Information: Elapsed total (s)
+11:01:58 Information: MIP Framework  PuLP
+11:01:58 Information: MIP Solver  HIGHS
+11:01:58 Information: PuLP solver  HiGHS
+11:01:59 Information: Status  Optimal
+11:01:59 Information: Objective function  15587.86718775688
+11:01:59 Information: Elapsed total (s)  0.9309",,,1558786.718775688,80176.62999999982,0.0,0.0,8.125766726152506e-11,2.2303936475509545e-11,1.1368683772161603e-13,100.00000000000013,0.0,0.0,1558786.7187756877,1558786.718775688,0.0
+pglib_opf_case1354_pegase__api,1a,pypsa,1354,260,1991,optimal,4.462257399994996,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1558786.7187756933,80176.62999999999,0.0,0.0,9.532641342957504e-11,22.362014973325742,5.684341886080802e-14,100.0,0.0,0.0,1558786.7187756933,,
+pglib_opf_case1354_pegase__api,1a,matpower,1354,260,1991,optimal,2.9722072,[],130.0,1.0,1558786.7187767487,80176.63000000027,0.0,0.0,1.4495071809506044e-10,2.530953224777477e-11,0.0,99.99999999997588,0.0,0.0,1558786.7187767487,,
+pglib_opf_case14_ieee,1a,veragrid,14,5,20,optimal,0.013657699993927963,"10:38:56 Information: Elapsed total (s)
+10:38:56 Information: MIP Framework  PuLP
+10:38:56 Information: MIP Solver  HIGHS
+10:38:56 Information: PuLP solver  HiGHS
+10:38:56 Information: Status  Optimal
+10:38:56 Information: Objective function  20.51526308999999
+10:38:56 Information: Elapsed total (s)  0.0122",,,2051.526308999999,258.9999999999999,0.0,0.0,1.2523315717771766e-13,7.105427357601002e-14,0.0,60.6567644190572,0.0,0.0,2051.526308999999,2051.526308999999,0.0
+pglib_opf_case14_ieee,1a,pypsa,14,5,20,optimal,1.2230861999996705,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2051.526309,259.0,0.0,0.0,2.842170943040401e-14,2.3447910280083306e-13,-0.0,60.65676441905722,0.0,0.0,2051.526309,,
+pglib_opf_case14_ieee,1a,matpower,14,5,20,optimal,0.1342992,[],10.0,1.0,2051.526309008973,259.0000000000001,0.0,0.0,1.0658141036401503e-13,5.684341886080802e-14,0.0,60.656764418983265,0.0,0.0,2051.526309008973,,
+pglib_opf_case14_ieee__api,1a,veragrid,14,5,20,optimal,0.012464400002500042,"10:38:56 Information: Elapsed total (s)
+10:38:56 Information: MIP Framework  PuLP
+10:38:56 Information: MIP Solver  HIGHS
+10:38:56 Information: PuLP solver  HiGHS
+10:38:56 Information: Status  Optimal
+10:38:56 Information: Objective function  46.64357523179995
+10:38:56 Information: Elapsed total (s)  0.0107",,,4664.357523179995,462.9699999999998,0.0,0.0,2.984279490192421e-13,1.7053025658242404e-13,0.0,99.02201452874262,0.0,0.0,4664.357523179995,4664.357523179995,0.0
+pglib_opf_case14_ieee__api,1a,pypsa,14,5,20,optimal,2.4006493000051705,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,4664.357523179999,462.9699999999999,0.0,0.0,2.842170943040401e-14,4.121147867408581e-13,-0.0,99.02201452874264,0.0,0.0,4664.357523179999,,
+pglib_opf_case14_ieee__api,1a,matpower,14,5,20,optimal,1.2044979,[],11.0,1.0,4664.357523195631,462.9700000000005,0.0,0.0,1.5631940186722204e-13,4.263256414560601e-14,0.0,99.02201452861394,0.0,0.0,4664.357523195631,,
+pglib_opf_case162_ieee_dtc,1a,veragrid,162,12,284,optimal,0.10766789999615867,"10:39:12 Information: Elapsed total (s)
+10:39:12 Information: MIP Framework  PuLP
+10:39:12 Information: MIP Solver  HIGHS
+10:39:12 Information: PuLP solver  HiGHS
+10:39:12 Information: Status  Optimal
+10:39:12 Information: Objective function  1012.6829404374142
+10:39:12 Information: Elapsed total (s)  0.1038",,,101268.29404374142,7239.059999999802,0.0,0.0,1.795115167624317e-10,9.094947017729282e-13,0.0,100.0,0.0,0.0,101268.29404374142,101268.29404374142,0.0
+pglib_opf_case162_ieee_dtc,1a,pypsa,162,12,284,optimal,3.54413399999612,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,101268.29404374603,7239.060000000005,0.0,0.0,3.254285729781259e-12,1.5518253349000588e-11,0.0,100.0,0.0,0.0,101268.29404374603,,
+pglib_opf_case162_ieee_dtc,1a,matpower,162,12,284,optimal,0.4787315,[],44.0,1.0,101268.29404388671,7239.06,0.0,0.0,6.110667527536862e-13,4.902744876744691e-13,0.0,99.99999999995656,0.0,0.0,101268.29404388671,,
+pglib_opf_case162_ieee_dtc__api,1a,veragrid,162,12,284,optimal,0.13386570000147913,"10:39:10 Information: Elapsed total (s)
+10:39:10 Information: MIP Framework  PuLP
+10:39:10 Information: MIP Solver  HIGHS
+10:39:10 Information: PuLP solver  HiGHS
+10:39:10 Information: Status  Optimal
+10:39:10 Information: Objective function  1117.465125285405
+10:39:10 Information: Elapsed total (s)  0.1275",,,111746.51252854051,7647.760000000003,0.0,0.0,8.86757334228605e-12,6.146194664324867e-13,0.0,100.00000000000003,0.0,0.0,111746.5125285405,111746.51252854051,0.0
+pglib_opf_case162_ieee_dtc__api,1a,pypsa,162,12,284,optimal,2.5112995999952545,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,111746.5125285413,7647.759999999997,0.0,0.0,4.206412995699793e-12,1.5091927707544528e-11,0.0,100.0,0.0,0.0,111746.5125285413,,
+pglib_opf_case162_ieee_dtc__api,1a,matpower,162,12,284,optimal,0.5641859,[],45.0,1.0,111746.5125285716,7647.760000000002,0.0,0.0,9.094947017729282e-13,8.135714324453147e-13,0.0,99.99999999999582,0.0,0.0,111746.5125285716,,
+pglib_opf_case179_goc,1a,veragrid,179,29,263,optimal,0.12690780000411905,"10:39:17 Information: Elapsed total (s)
+10:39:17 Information: MIP Framework  PuLP
+10:39:17 Information: MIP Solver  HIGHS
+10:39:17 Information: PuLP solver  HiGHS
+10:39:17 Information: Status  Optimal
+10:39:17 Information: Objective function  7518.884540836318
+10:39:17 Information: Elapsed total (s)  0.1099",,,751888.4540836317,30326.610000000073,0.0,0.0,1.311946107307449e-10,9.322320693172514e-12,1.1368683772161603e-13,100.0,0.0,0.0,751888.4540836319,751888.4540836317,0.0
+pglib_opf_case179_goc,1a,pypsa,179,29,263,optimal,1.550138299993705,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,751888.4540836313,30326.609999999982,0.0,0.0,1.5006662579253316e-11,6.55234089208534e-10,4.547473508864641e-13,100.0,0.0,0.0,751888.4540836313,,
+pglib_opf_case179_goc,1a,matpower,179,29,263,optimal,0.4228074,[],60.0,1.0,751888.4540845504,30326.609999999808,0.0,0.0,6.104983185650781e-11,1.4381384971784428e-11,0.0,99.99999999983578,0.0,0.0,751888.4540845504,,
+pglib_opf_case179_goc__api,1a,veragrid,179,29,263,optimal,0.11203370000293944,"10:39:13 Information: Elapsed total (s)
+10:39:13 Information: MIP Framework  PuLP
+10:39:13 Information: MIP Solver  HIGHS
+10:39:13 Information: PuLP solver  HiGHS
+10:39:13 Information: Status  Optimal
+10:39:13 Information: Objective function  18134.426036454428
+10:39:13 Information: Elapsed total (s)  0.1057",,,1813442.6036454428,71840.90999999999,0.0,0.0,6.252776074688882e-11,9.777068044058979e-12,2.2737367544323206e-13,100.00000000000001,0.0,0.0,1813442.6036454425,1813442.6036454428,0.0
+pglib_opf_case179_goc__api,1a,pypsa,179,29,263,optimal,2.5408905999938725,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1813442.603645442,71840.90999999999,0.0,0.0,1.3642420526593924e-12,4.597495717462152e-10,0.0,100.0,0.0,0.0,1813442.603645442,,
+pglib_opf_case179_goc__api,1a,matpower,179,29,263,optimal,0.3921922,[],60.0,1.0,1813442.6036475233,71840.90999999996,0.0,0.0,3.247890845159418e-11,1.8189894035458565e-11,0.0,99.99999999999166,0.0,0.0,1813442.6036475233,,
+pglib_opf_case1803_snem,1a,veragrid,1803,230,2795,optimal,0.7860134999937145,"10:42:35 Information: Elapsed total (s)
+10:42:35 Information: MIP Framework  PuLP
+10:42:35 Information: MIP Solver  HIGHS
+10:42:35 Information: PuLP solver  HiGHS
+10:42:36 Information: Status  Optimal
+10:42:36 Information: Objective function  880.0526657514004
+10:42:36 Information: Elapsed total (s)  0.7718",,,88005.26657514003,29226.905040840324,0.0,0.0,4.37995595348184e-09,5.502265310042276e-11,1.1368683772161603e-13,100.00000000000004,0.0,0.0,88005.2665751401,88005.26657514003,0.0
+pglib_opf_case1803_snem,1a,pypsa,1803,230,2795,optimal,5.441563700005645,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,88005.26657517765,29226.90504084806,0.0,0.0,2.674482857401017e-11,1.4949748106118932e-09,0.0,100.0,0.0,0.0,88005.26657517765,,
+pglib_opf_case1803_snem,1a,matpower,1803,230,2795,optimal,2.624483,[],69.0,1.0,88005.26657521704,29226.905040847992,0.0,0.0,4.4941828036826337e-11,3.90141252637477e-11,0.0,99.99999999999925,0.0,0.0,88005.26657521704,,
+pglib_opf_case1803_snem__api,1a,veragrid,1803,230,2795,optimal,0.5839080000005197,"10:42:13 Information: Elapsed total (s)
+10:42:13 Information: MIP Framework  PuLP
+10:42:13 Information: MIP Solver  HIGHS
+10:42:13 Information: PuLP solver  HiGHS
+10:42:14 Information: Status  Optimal
+10:42:14 Information: Objective function  630.0205911006733
+10:42:14 Information: Elapsed total (s)  0.5757",,,63002.059110067334,38412.1099999986,0.0,0.0,1.1098677532572765e-09,7.560174708487466e-12,2.2737367544323206e-13,100.00000000000009,0.0,15.092700237472279,63002.05911006735,63002.059110067334,0.0
+pglib_opf_case1803_snem__api,1a,pypsa,1803,230,2795,error,5.003024099991308,"Traceback (most recent call last):
+  File ""C:\Users\nuagb\Documents\eRoots\VeraGrid_Private\VeraGrid\benchmarks\linear_opf\run_pglib_benchmark.py"", line 605, in run
+    status, message, arrays = solve_pypsa(data, network, study)
+                              ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\nuagb\Documents\eRoots\VeraGrid_Private\VeraGrid\benchmarks\linear_opf\run_pglib_benchmark.py"", line 525, in solve_pypsa
+    status = network.optimize.solve_model(solver_name=""highs"", io_api=""direct"", log_to_console=False)
+  File ""C:\Users\nuagb\Documents\eRoots\VeraGrid_Private\VeraGrid\benchmarks\linear_opf\.venv\Lib\site-packages\pypsa\optimization\optimize.py"", line 1022, in solve_model
+    self._n.optimize.post_processing()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File ""C:\Users\nuagb\Documents\eRoots\VeraGrid_Private\VeraGrid\benchmarks\linear_opf\.venv\Lib\site-packages\pypsa\optimization\optimize.py"", line 1340, in post_processing
+    [v_ang_for_(sub) for sub in n.c.sub_networks.static.obj], axis=1
+     ~~~~~~~~~~^^^^^
+  File ""C:\Users\nuagb\Documents\eRoots\VeraGrid_Private\VeraGrid\benchmarks\linear_opf\.venv\Lib\site-packages\pypsa\optimization\optimize.py"", line 1326, in v_ang_for_
+    Z = pd.DataFrame(np.linalg.pinv((sub.B).todense()), buses_i, buses_i)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\nuagb\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\linalg\_linalg.py"", line 2280, in pinv
+    u, s, vt = svd(a, full_matrices=False, hermitian=hermitian)
+               ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\nuagb\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\linalg\_linalg.py"", line 1862, in svd
+    u, s, vh = gufunc(a, signature=signature)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\nuagb\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\linalg\_linalg.py"", line 172, in _raise_linalgerror_svd_nonconvergence
+    raise LinAlgError(""SVD did not converge"")
+numpy.linalg.LinAlgError: SVD did not converge",,,,,,,,,,,,,,,
+pglib_opf_case1803_snem__api,1a,matpower,1803,230,2795,invalid_results,2.1838438,"Native solver reported optimal, but result arrays contain NaN or infinity; numeric comparisons excluded. []",92.0,1.0,,,,,,,,,,,,,
+pglib_opf_case1888_rte,1a,veragrid,1888,290,2531,optimal,0.9985844000038924,"10:40:24 Information: Elapsed total (s)
+10:40:24 Information: MIP Framework  PuLP
+10:40:24 Information: MIP Solver  HIGHS
+10:40:24 Information: PuLP solver  HiGHS
+10:40:24 Information: Status  Optimal
+10:40:24 Information: Objective function  13528.717500595541
+10:40:25 Information: Elapsed total (s)  0.9844",,,1352871.7500595541,59110.49999999882,0.0,0.0,6.464091484303935e-10,8.310507837450132e-11,1.1368683772161603e-13,100.00000000000007,0.0,0.0,1352871.7500595544,1352871.7500595541,0.0
+pglib_opf_case1888_rte,1a,pypsa,1888,290,2531,optimal,6.581918700001552,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1352871.7500596447,59110.500000001804,0.0,0.0,1.8849277694243938e-09,51227.215508388064,2.842170943040401e-14,100.0,0.0,0.0,1352871.7500596447,,
+pglib_opf_case1888_rte,1a,matpower,1888,290,2531,optimal,1.0873781,[],61.0,1.0,1352871.7500598645,59110.49999999878,0.0,0.0,5.243094847173779e-10,1.368585245131726e-10,0.0,99.9999999999971,0.0,0.0,1352871.7500598645,,
+pglib_opf_case1888_rte__api,1a,veragrid,1888,290,2531,optimal,0.6171585999982199,"10:40:29 Information: Elapsed total (s)
+10:40:29 Information: MIP Framework  PuLP
+10:40:29 Information: MIP Solver  HIGHS
+10:40:29 Information: PuLP solver  HiGHS
+10:40:30 Information: Status  Optimal
+10:40:30 Information: Objective function  19614.659638824716
+10:40:30 Information: Elapsed total (s)  0.6091",,,1961465.9638824717,79956.64999999966,0.0,0.0,4.134278697165428e-09,1.2573764252010733e-10,2.842170943040401e-14,100.00000000000254,0.0,0.0,1961465.9638824707,1961465.9638824717,0.0
+pglib_opf_case1888_rte__api,1a,pypsa,1888,290,2531,optimal,6.9709100000036415,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1961465.9638824891,79956.65000000008,0.0,0.0,1.8769696907838807e-10,51227.215508387846,8.881784197001252e-16,100.0,0.0,0.0,1961465.9638824891,,
+pglib_opf_case1888_rte__api,1a,matpower,1888,290,2531,optimal,6.0478529,[],163.0,1.0,1961465.9638829282,79956.64999999851,0.0,0.0,5.040874384576455e-10,3.382183422218077e-10,0.0,99.99999999999417,0.0,0.0,1961465.9638829282,,
+pglib_opf_case1951_rte,1a,veragrid,1951,366,2596,optimal,0.7475641000055475,"10:40:33 Information: Elapsed total (s)
+10:40:33 Information: MIP Framework  PuLP
+10:40:33 Information: MIP Solver  HIGHS
+10:40:33 Information: PuLP solver  HiGHS
+10:40:34 Information: Status  Optimal
+10:40:34 Information: Objective function  20316.279150497623
+10:40:34 Information: Elapsed total (s)  0.7346",,,2031627.9150497622,80656.49999999983,0.0,0.0,1.179131459139171e-09,1.4693313232783112e-10,1.1368683772161603e-13,100.0,0.0,0.0,2031627.9150497634,2031627.9150497622,0.0
+pglib_opf_case1951_rte,1a,pypsa,1951,366,2596,optimal,7.7212409999920055,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2031627.9150497704,80656.5,0.0,0.0,2.6361135496699717e-11,51227.21550838811,2.842170943040401e-14,100.0,0.0,0.0,2031627.9150497704,,
+pglib_opf_case1951_rte,1a,matpower,1951,366,2596,optimal,2.0775905,[],104.0,1.0,2031627.9150499715,80656.49999999933,0.0,0.0,3.879563337250147e-10,1.3454126701617497e-10,0.0,99.99999999999508,0.0,0.0,2031627.9150499715,,
+pglib_opf_case1951_rte__api,1a,veragrid,1951,366,2596,optimal,0.9802820999902906,"10:40:38 Information: Elapsed total (s)
+10:40:38 Information: MIP Framework  PuLP
+10:40:38 Information: MIP Solver  HIGHS
+10:40:38 Information: PuLP solver  HiGHS
+10:40:39 Information: Status  Optimal
+10:40:39 Information: Objective function  24485.50241990013
+10:40:39 Information: Elapsed total (s)  0.9683",,,2448550.241990013,95550.90542937965,3.524570620220402,0.0,1.0290932550560683e-09,1.1295853141746193e-10,5.684341886080802e-14,100.0000000000428,0.0,0.0,2413304.535787807,2448550.241990013,0.0
+pglib_opf_case1951_rte__api,1a,pypsa,1951,366,2596,not_solved,3.3004534000065178,"('warning', 'infeasible')",,,,,,,,,,,,,,,
+pglib_opf_case1951_rte__api,1a,matpower,1951,366,2596,not_solved,7.5765387,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,189.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case197_snem,1a,veragrid,197,35,286,optimal,0.07777550000173505,"10:39:20 Information: Elapsed total (s)
+10:39:20 Information: MIP Framework  PuLP
+10:39:20 Information: MIP Solver  HIGHS
+10:39:20 Information: PuLP solver  HiGHS
+10:39:20 Information: Status  Optimal
+10:39:20 Information: Objective function  0.01474103494638075
+10:39:20 Information: Elapsed total (s)  0.0751",,,1.4741034946380749,1474.1034946380755,0.0,0.0,5.115907697472721e-12,7.958078640513122e-13,0.0,76.14784972120741,0.0,0.0,1.4741034946380756,1.4741034946380749,0.0
+pglib_opf_case197_snem,1a,pypsa,197,35,286,optimal,1.9917854999948759,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1.474103494638076,1474.103494638076,0.0,0.0,1.1368683772161603e-13,7.560174708487466e-12,0.0,76.14784972120724,0.0,0.0,1.474103494638076,,
+pglib_opf_case197_snem,1a,matpower,197,35,286,optimal,0.12472,[],13.0,1.0,1.474103501528438,1474.103494638083,0.0,0.0,2.0250467969162855e-12,7.709388682997087e-13,0.0,70.07094402604939,0.0,0.0,1.474103501528438,,
+pglib_opf_case197_snem__api,1a,veragrid,197,35,286,optimal,0.11110709999047685,"10:39:19 Information: Elapsed total (s)
+10:39:19 Information: MIP Framework  PuLP
+10:39:19 Information: MIP Solver  HIGHS
+10:39:19 Information: PuLP solver  HiGHS
+10:39:19 Information: Status  Optimal
+10:39:19 Information: Objective function  157.06859323650002
+10:39:19 Information: Elapsed total (s)  0.1075",,,15706.859323650002,2620.7799999999997,0.0,0.0,5.968558980384842e-13,1.723066134218243e-13,0.0,100.00000000000004,0.0,0.0,15706.859323650004,15706.859323650002,0.0
+pglib_opf_case197_snem__api,1a,pypsa,197,35,286,optimal,2.179204400003073,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,15706.859323650002,2620.7799999999997,0.0,0.0,2.5579538487363607e-13,9.634959496906959e-12,0.0,100.0,0.0,0.0,15706.859323650002,,
+pglib_opf_case197_snem__api,1a,matpower,197,35,286,optimal,0.2451944,[],28.0,1.0,15706.859323704553,2620.78,0.0,0.0,2.8421709430404007e-13,1.7053025658242404e-13,0.0,99.99999999996388,0.0,0.0,15706.859323704553,,
+pglib_opf_case2000_goc,1a,veragrid,2000,238,3633,optimal,1.0143612999963807,"10:44:26 Information: Elapsed total (s)
+10:44:26 Information: MIP Framework  PuLP
+10:44:26 Information: MIP Solver  HIGHS
+10:44:26 Information: PuLP solver  HiGHS
+10:44:27 Information: Status  Optimal
+10:44:27 Information: Objective function  7158.13077367704
+10:44:27 Information: Elapsed total (s)  1.0049",,,844990.158367704,32972.9120006038,0.0,0.0,5.0814463747883565e-09,1.77280412572145e-11,5.684341886080802e-14,100.0,0.0,0.0,844990.1583677041,715813.077367704,-129177.08099999999
+pglib_opf_case2000_goc,1a,pypsa,2000,238,3633,optimal,7.516929800010985,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,844990.1583675619,32972.912000599055,0.0,0.0,5.734293040404737e-10,2.0884272089460865e-09,7.105427357601002e-15,100.0,0.0,0.0,844990.1583675619,,
+pglib_opf_case2000_goc,1a,matpower,2000,238,3633,optimal,1.3505061,[],44.0,1.0,844990.158367625,32972.91200059996,0.0,0.0,5.2580162446247414e-11,3.2173375075217336e-11,0.0,99.99999999997016,0.0,0.0,844990.158367625,,
+pglib_opf_case2000_goc__api,1a,veragrid,2000,238,3633,optimal,1.6031112000055145,"10:43:04 Information: Elapsed total (s)
+10:43:04 Information: MIP Framework  PuLP
+10:43:04 Information: MIP Solver  HIGHS
+10:43:05 Information: PuLP solver  HiGHS
+10:43:06 Information: Status  Optimal
+10:43:06 Information: Objective function  11443.86226547395
+10:43:06 Information: Elapsed total (s)  1.5852",,,1273563.3075473951,50948.00000000038,0.0,0.0,3.5768721318163443e-09,2.503774965134653e-11,5.684341886080802e-14,100.00000000000043,0.0,0.0,1273563.3075473951,1144386.226547395,-129177.08099999999
+pglib_opf_case2000_goc__api,1a,pypsa,2000,238,3633,optimal,6.619798699990497,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1273563.307547369,50947.99999999949,0.0,0.0,6.223928039617022e-10,9.013945145852631e-10,3.552713678800501e-15,100.0,0.0,0.0,1273563.307547369,,
+pglib_opf_case2000_goc__api,1a,matpower,2000,238,3633,optimal,3.7714587,[],75.0,1.0,1273563.307547499,50948.00000000005,0.0,0.0,6.8098415795248e-11,7.938716350963659e-11,0.0,99.999999999998,0.0,0.0,1273563.307547499,,
+pglib_opf_case200_activ,1a,veragrid,200,38,245,optimal,0.11713379999855533,"10:39:14 Information: Elapsed total (s)
+10:39:14 Information: MIP Framework  PuLP
+10:39:14 Information: MIP Solver  HIGHS
+10:39:14 Information: PuLP solver  HiGHS
+10:39:15 Information: Status  Optimal
+10:39:15 Information: Objective function  14203.668704999993
+10:39:15 Information: Elapsed total (s)  0.1122",,,27393.31049999944,1475.6899999999996,0.0,0.0,2.3305801732931286e-12,1.8680612612342884e-12,0.0,70.75038284839204,0.0,0.0,27393.310499999996,1420366.8704999993,1392973.5599999998
+pglib_opf_case200_activ,1a,pypsa,200,38,245,optimal,2.2743514999892795,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,27393.310499999996,1475.6899999999996,0.0,0.0,6.430411758628907e-13,4.632738637155853e-12,4.440892098500626e-16,70.75038284839204,0.0,0.0,27393.310499999996,,
+pglib_opf_case200_activ,1a,matpower,200,38,245,optimal,0.1809358,[],23.0,1.0,27393.310500113294,1475.6900000000032,0.0,0.0,4.376943252282217e-12,1.3362644324388384e-12,0.0,70.75038284839204,0.0,0.0,27393.310500113294,,
+pglib_opf_case200_activ__api,1a,veragrid,200,38,245,optimal,0.083136100001866,"10:39:16 Information: Elapsed total (s)
+10:39:16 Information: MIP Framework  PuLP
+10:39:16 Information: MIP Solver  HIGHS
+10:39:16 Information: PuLP solver  HiGHS
+10:39:16 Information: Status  Optimal
+10:39:16 Information: Objective function  14329.633198000001
+10:39:16 Information: Elapsed total (s)  0.0799",,,39989.75980000035,2456.4099999999926,0.0,0.0,1.7337242752546445e-12,1.091793322416379e-12,8.881784197001252e-16,100.00000000000003,0.0,0.0,39989.75979999985,1432963.3198000002,1392973.5599999998
+pglib_opf_case200_activ__api,1a,pypsa,200,38,245,optimal,1.8640821000008145,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,39989.75979999998,2456.4099999999994,0.0,0.0,7.176481631177012e-13,1.3159251466277055e-11,0.0,100.0,0.0,0.0,39989.75979999998,,
+pglib_opf_case200_activ__api,1a,matpower,200,38,245,not_solved,0.2003949,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,23.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case2312_goc,1a,veragrid,2312,226,3013,optimal,1.1911164000048302,"10:41:16 Information: Elapsed total (s)
+10:41:16 Information: MIP Framework  PuLP
+10:41:16 Information: MIP Solver  HIGHS
+10:41:16 Information: PuLP solver  HiGHS
+10:41:17 Information: Status  Optimal
+10:41:17 Information: Objective function  360489.35591998015
+10:41:17 Information: Elapsed total (s)  1.1785",,,434225.14199801534,39218.8550000058,0.0,0.0,1.4010659299401595e-08,5.551115123125783e-11,1.1368683772161603e-13,100.00000000000071,0.0,0.0,434225.1419980194,36048935.59199802,35614710.45
+pglib_opf_case2312_goc,1a,pypsa,2312,226,3013,optimal,9.509680500006652,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,434225.14199798845,39218.854999999225,0.0,0.0,1.5692407373535389e-09,1.0486758128536167e-09,1.7763568394002505e-15,100.0,0.0,0.0,434225.14199798845,,
+pglib_opf_case2312_goc,1a,matpower,2312,226,3013,optimal,3.5727082,[],117.0,1.0,434225.14199807646,39218.85500000052,0.0,0.0,9.396927680427325e-11,6.723155365762068e-11,0.0,99.99999999999248,0.0,0.0,434225.14199807646,,
+pglib_opf_case2312_goc__api,1a,veragrid,2312,226,3013,optimal,1.3916090999991866,"10:40:51 Information: Elapsed total (s)
+10:40:51 Information: MIP Framework  PuLP
+10:40:51 Information: MIP Solver  HIGHS
+10:40:51 Information: PuLP solver  HiGHS
+10:40:52 Information: Status  Optimal
+10:40:52 Information: Objective function  361865.7050828103
+10:40:52 Information: Elapsed total (s)  1.3749",,,571860.0582810268,51047.07000000279,0.0,0.0,1.3502017282007728e-09,1.8829382497642655e-11,5.684341886080802e-14,100.00000000000036,0.0,0.0,571860.0582810093,36186570.50828103,35614710.45
+pglib_opf_case2312_goc__api,1a,pypsa,2312,226,3013,optimal,8.327994200008106,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,571860.0582809212,51047.07000000005,0.0,0.0,7.000267032708507e-11,6.235154614842031e-10,2.220446049250313e-16,100.00000000000001,0.0,0.0,571860.0582809212,,
+pglib_opf_case2312_goc__api,1a,matpower,2312,226,3013,optimal,10.814094,[],351.0,1.0,571860.0582810625,51047.07000000011,0.0,0.0,4.773959005888173e-11,3.1661784305470064e-11,0.0,99.99999999999828,0.0,0.0,571860.0582810625,,
+pglib_opf_case2383wp_k,1a,veragrid,2383,327,2896,optimal,0.957314299987047,"10:40:14 Information: Elapsed total (s)
+10:40:14 Information: MIP Framework  PuLP
+10:40:14 Information: MIP Solver  HIGHS
+10:40:14 Information: PuLP solver  HiGHS
+10:40:15 Information: Status  Optimal
+10:40:15 Information: Objective function  17963.401010865487
+10:40:15 Information: Elapsed total (s)  0.9490",,,1796340.1010865488,24558.38000000227,0.0,0.0,1.1266365618212149e-09,1.0133760497410549e-10,1.4210854715202004e-14,100.00000000000004,0.0,0.0,1796340.1010865483,1796340.1010865488,0.0
+pglib_opf_case2383wp_k,1a,pypsa,2383,327,2896,optimal,10.63943909999216,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1796340.1010863166,24558.380000000325,0.0,0.0,2.546300947869895e-10,114.30990886017231,0.0,100.0,0.0,0.0,1796340.1010863166,,
+pglib_opf_case2383wp_k,1a,matpower,2383,327,2896,optimal,8.674142,[],178.0,1.0,1796340.101086577,24558.38000000012,0.0,0.0,1.4482992582998122e-10,2.5366375666635577e-10,0.0,99.99999999999966,0.0,0.0,1796340.101086577,,
+pglib_opf_case2383wp_k__api,1a,veragrid,2383,327,2896,optimal,1.356706699996721,"10:40:18 Information: Elapsed total (s)
+10:40:18 Information: MIP Framework  PuLP
+10:40:18 Information: MIP Solver  HIGHS
+10:40:18 Information: PuLP solver  HiGHS
+10:40:19 Information: Status  Optimal
+10:40:19 Information: Objective function  2791.25825
+10:40:19 Information: Elapsed total (s)  1.3434",,,279125.825,25567.00000000084,0.0,0.0,1.421483375452226e-09,1.305622276959184e-10,2.842170943040401e-14,100.00000000000136,0.0,0.0,279125.82499999995,279125.825,0.0
+pglib_opf_case2383wp_k__api,1a,pypsa,2383,327,2896,optimal,10.885805099998834,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,279125.82499999995,25567.000000000022,0.0,0.0,5.582023732131347e-11,114.30990886010575,0.0,100.0,0.0,0.0,279125.82499999995,,
+pglib_opf_case2383wp_k__api,1a,matpower,2383,327,2896,optimal,0.765919,[],28.0,1.0,279125.82500000636,25566.999999999847,0.0,0.0,1.06403774680075e-10,8.775202786637237e-11,0.0,99.33333333333324,0.0,0.0,279125.82500000636,,
+pglib_opf_case240_pserc,1a,veragrid,240,143,448,optimal,0.1085019000020111,"10:39:25 Information: Elapsed total (s)
+10:39:25 Information: MIP Framework  PuLP
+10:39:25 Information: MIP Solver  HIGHS
+10:39:25 Information: PuLP solver  HiGHS
+10:39:25 Information: Status  Optimal
+10:39:25 Information: Objective function  32708.573368969894
+10:39:25 Information: Elapsed total (s)  0.1059",,,3270857.3368969895,144179.7282,0.0,0.0,1.3238832252682187e-10,2.637534635141492e-11,2.2737367544323206e-13,100.0,0.0,0.0,3270857.336896989,3270857.3368969895,0.0
+pglib_opf_case240_pserc,1a,pypsa,240,143,448,optimal,2.473164299997734,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,3270857.3368969886,144179.72819999995,0.0,0.0,2.6830093702301383e-11,1.0440999176353216e-09,0.0,100.0,0.0,0.0,3270857.3368969886,,
+pglib_opf_case240_pserc,1a,matpower,240,143,448,optimal,1.1610993,[],151.0,1.0,3270857.3368978132,144179.7281999998,0.0,0.0,7.145217750803567e-11,2.1373125491663814e-11,0.0,99.99999999999741,0.0,0.0,3270857.3368978132,,
+pglib_opf_case240_pserc__api,1a,veragrid,240,143,448,optimal,0.15007370000239462,"10:39:23 Information: Elapsed total (s)
+10:39:23 Information: MIP Framework  PuLP
+10:39:23 Information: MIP Solver  HIGHS
+10:39:23 Information: PuLP solver  HiGHS
+10:39:23 Information: Status  Optimal
+10:39:23 Information: Objective function  46245.93984819306
+10:39:23 Information: Elapsed total (s)  0.1465",,,4624593.984819306,180688.52999999977,0.0,0.0,1.33383082356886e-10,1.9099388737231493e-11,2.2737367544323206e-13,100.0,0.0,0.0,4624593.984819306,4624593.984819306,0.0
+pglib_opf_case240_pserc__api,1a,pypsa,240,143,448,optimal,2.0485248000040883,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,4624593.984819315,180688.52999999997,0.0,0.0,5.7980287238024175e-12,5.384208634495735e-10,0.0,100.0,0.0,0.0,4624593.984819315,,
+pglib_opf_case240_pserc__api,1a,matpower,240,143,448,optimal,1.2662441,[],139.0,1.0,4624593.984819936,180688.52999999985,0.0,0.0,4.978595313787082e-11,2.3646862246096134e-11,0.0,99.99999999998948,0.0,0.0,4624593.984819936,,
+pglib_opf_case24_ieee_rts,1a,veragrid,24,33,38,optimal,0.018993500008946285,"10:38:58 Information: Elapsed total (s)
+10:38:58 Information: MIP Framework  PuLP
+10:38:58 Information: MIP Solver  HIGHS
+10:38:58 Information: PuLP solver  HiGHS
+10:38:58 Information: Status  Optimal
+10:38:58 Information: Objective function  11188.923956999992
+10:38:58 Information: Elapsed total (s)  0.0173",,,58448.638799999375,2850.000000000001,0.0,0.0,1.1937117960769683e-12,1.1368683772161603e-13,0.0,73.15614731777401,0.0,0.0,58448.638800000044,1118892.3956999993,1060443.7569
+pglib_opf_case24_ieee_rts,1a,pypsa,24,33,38,optimal,1.7565382000029786,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,58448.6388,2850.0,0.0,0.0,1.0800249583553523e-12,7.673861546209082e-13,0.0,73.15614731777406,0.0,0.0,58448.6388,,
+pglib_opf_case24_ieee_rts,1a,matpower,24,33,38,optimal,0.1584903,[],23.0,1.0,58448.63880011082,2850.0,0.0,0.0,5.684341886080801e-13,1.2079226507921703e-13,0.0,73.15614731780227,0.0,0.0,58448.63880011082,,
+pglib_opf_case24_ieee_rts__api,1a,veragrid,24,33,38,optimal,0.028986499994061887,"10:39:00 Information: Elapsed total (s)
+10:39:00 Information: MIP Framework  PuLP
+10:39:00 Information: MIP Solver  HIGHS
+10:39:00 Information: PuLP solver  HiGHS
+10:39:00 Information: Status  Optimal
+10:39:00 Information: Objective function  11843.63681455472
+10:39:00 Information: Elapsed total (s)  0.0265",,,123919.9245554721,5470.449999999998,0.0,0.0,8.810729923425242e-13,1.1368683772161603e-13,0.0,100.0,0.0,0.0,123919.92455547179,1184363.681455472,1060443.7569
+pglib_opf_case24_ieee_rts__api,1a,pypsa,24,33,38,optimal,2.499060799993458,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,123919.92455547185,5470.449999999999,0.0,0.0,2.2737367544323206e-13,1.4210854715202004e-12,0.0,100.0,0.0,0.0,123919.92455547185,,
+pglib_opf_case24_ieee_rts__api,1a,matpower,24,33,38,optimal,0.1419686,[],24.0,1.0,123919.92455567695,5470.450000000001,0.0,0.0,6.821210263296962e-13,2.2737367544323206e-13,0.0,99.99999999998295,0.0,0.0,123919.92455567695,,
+pglib_opf_case2736sp_k,1a,veragrid,2736,270,3269,optimal,1.9139433999953326,"10:41:22 Information: Elapsed total (s)
+10:41:22 Information: MIP Framework  PuLP
+10:41:22 Information: MIP Solver  HIGHS
+10:41:22 Information: PuLP solver  HiGHS
+10:41:24 Information: Status  Optimal
+10:41:24 Information: Objective function  12760.33672080217
+10:41:24 Information: Elapsed total (s)  1.8995",,,1276033.672080217,18074.510000002192,0.0,0.0,2.268635057589563e-09,8.811293846231401e-11,2.842170943040401e-14,97.1356283876852,0.0,0.0,1276033.6720802165,1276033.672080217,0.0
+pglib_opf_case2736sp_k,1a,pypsa,2736,270,3269,optimal,15.58010259999719,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1276033.6720799832,18074.509999999827,0.0,0.0,8.643752380521619e-11,109.19997481978905,0.0,97.37419446201612,0.0,0.0,1276033.6720799832,,
+pglib_opf_case2736sp_k,1a,matpower,2736,270,3269,optimal,1.828677,[],45.0,1.0,1276033.6720799971,18074.509999999937,0.0,0.0,1.4068746168049984e-10,1.6495960153406486e-10,7.105427357601002e-15,97.36378290391387,0.0,0.0,1276033.6720799971,,
+pglib_opf_case2736sp_k__api,1a,veragrid,2736,270,3269,optimal,2.307284399998025,"10:40:59 Information: Elapsed total (s)
+10:40:59 Information: MIP Framework  PuLP
+10:40:59 Information: MIP Solver  HIGHS
+10:41:00 Information: PuLP solver  HiGHS
+10:41:01 Information: Status  Optimal
+10:41:01 Information: Objective function  9819.69507026687
+10:41:01 Information: Elapsed total (s)  2.2920",,,981969.5070266869,26219.099999995036,0.0,0.0,6.392724571924191e-09,7.873922160462103e-11,2.2737367544323206e-13,100.00000000000014,0.0,0.0,981969.5070266868,981969.5070266869,0.0
+pglib_opf_case2736sp_k__api,1a,pypsa,2736,270,3269,optimal,15.053319699989515,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,981969.5070270997,26219.099999999955,0.0,0.0,5.7916338391805766e-11,109.19997481967849,1.4210854715202004e-14,100.0,0.0,0.0,981969.5070270997,,
+pglib_opf_case2736sp_k__api,1a,matpower,2736,270,3269,optimal,12.7274085,[],202.0,1.0,981969.507027149,26219.09999999916,0.0,0.0,1.5489831639570184e-10,1.311208919219098e-10,0.0,99.99999999999929,0.0,0.0,981969.507027149,,
+pglib_opf_case2737sop_k,1a,veragrid,2737,219,3269,optimal,2.269461700008833,"10:41:08 Information: Elapsed total (s)
+10:41:08 Information: MIP Framework  PuLP
+10:41:08 Information: MIP Solver  HIGHS
+10:41:09 Information: PuLP solver  HiGHS
+10:41:11 Information: Status  Optimal
+10:41:11 Information: Objective function  7640.174194099482
+10:41:11 Information: Elapsed total (s)  2.2500",,,764017.4194099482,11267.24600000043,0.0,0.0,0.012999999999903977,1.390123571809454e-10,2.842170943040401e-14,100.00000000000003,0.0,0.0,764017.4194099483,764017.4194099482,0.0
+pglib_opf_case2737sop_k,1a,pypsa,2737,219,3269,optimal,14.238166800001636,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,764016.2490556396,11267.233000000952,0.0,0.0,5.976446004751779e-10,105.81341030883992,1.4210854715202004e-14,100.0,0.0,0.0,764016.2490556396,,
+pglib_opf_case2737sop_k,1a,matpower,2737,219,3269,optimal,1.4090882,[],40.0,1.0,764016.249055576,11267.233000000193,0.0,0.0,1.0955858442684985e-10,1.4230749911803287e-10,7.105427357601002e-15,99.99999999992544,0.0,0.0,764016.249055576,,
+pglib_opf_case2737sop_k__api,1a,veragrid,2737,219,3269,optimal,1.3526596000010613,"10:40:45 Information: Elapsed total (s)
+10:40:45 Information: MIP Framework  PuLP
+10:40:45 Information: MIP Solver  HIGHS
+10:40:45 Information: PuLP solver  HiGHS
+10:40:46 Information: Status  Optimal
+10:40:46 Information: Objective function  7549.020181964147
+10:40:46 Information: Elapsed total (s)  1.3379",,,754902.0181964147,20729.67000000151,0.0,0.0,0.013000000000237932,1.4520651347993407e-10,1.1368683772161603e-13,100.00000000000033,0.0,0.0,754902.0181964148,754902.0181964147,0.0
+pglib_opf_case2737sop_k__api,1a,pypsa,2737,219,3269,optimal,14.086941999994451,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,754900.9886865489,20729.656999999846,0.0,0.0,2.1258683702285452e-10,105.81341030898093,0.0,100.0,0.0,0.0,754900.9886865489,,
+pglib_opf_case2737sop_k__api,1a,matpower,2737,219,3269,optimal,2.2573139,[],57.0,1.0,754900.9886866503,20729.657000000323,0.0,0.0,1.7104895277952892e-10,1.3810108612233307e-10,0.0,99.9999999999995,0.0,0.0,754900.9886866503,,
+pglib_opf_case2742_goc,1a,veragrid,2742,182,4673,optimal,3.0093303000030573,"10:43:44 Information: Elapsed total (s)
+10:43:44 Information: MIP Framework  PuLP
+10:43:44 Information: MIP Solver  HIGHS
+10:43:44 Information: PuLP solver  HiGHS
+10:43:47 Information: Status  Optimal
+10:43:47 Information: Objective function  -6891.266521392083
+10:43:47 Information: Elapsed total (s)  2.9925",,,226620.87286079174,23405.810000130165,0.0,0.0,3.070196470389419e-07,1.375610736431554e-11,2.842170943040401e-14,100.00000000000009,0.0,0.0,226620.87286079116,-689126.6521392083,-915747.525
+pglib_opf_case2742_goc,1a,pypsa,2742,182,4673,optimal,14.559064800007036,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,226620.87285899656,23405.809999999612,0.0,0.0,4.027867817057995e-09,2981.174542892588,1.4210854715202004e-14,100.0,0.0,0.0,226620.87285899656,,
+pglib_opf_case2742_goc,1a,matpower,2742,182,4673,optimal,2.2623876,[],57.0,1.0,226620.87285904895,23405.80999999981,0.0,0.0,6.909317562531214e-11,3.444711182964966e-11,0.0,99.9999999999257,0.0,0.0,226620.87285904895,,
+pglib_opf_case2742_goc__api,1a,veragrid,2742,182,4673,optimal,2.0399888999963878,"11:02:06 Information: Elapsed total (s)
+11:02:06 Information: MIP Framework  PuLP
+11:02:06 Information: MIP Solver  HIGHS
+11:02:06 Information: PuLP solver  HiGHS
+11:02:08 Information: Status  Optimal
+11:02:08 Information: Objective function  -4990.6638181025755
+11:02:08 Information: Elapsed total (s)  2.0265",,,416681.14318974246,42061.53999993101,0.0,0.0,4.1597928657211014e-08,1.4217604871191725e-10,2.2737367544323206e-13,100.00000000000067,0.0,0.0,416681.1431897402,-499066.38181025756,-915747.525
+pglib_opf_case2742_goc__api,1a,pypsa,2742,182,4673,optimal,15.222126199994818,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,416681.14319127664,42061.5400000002,0.0,0.0,4.014069077129534e-10,2981.1745428927193,3.552713678800501e-15,100.0,0.0,0.0,416681.14319127664,,
+pglib_opf_case2742_goc__api,1a,matpower,2742,182,4673,optimal,22.7113711,[],324.0,1.0,416681.1431912507,42061.53999999968,0.0,0.0,3.0233593406592263e-10,1.3668000065081287e-10,0.0,100.00000000000057,0.0,0.0,416681.1431912507,,
+pglib_opf_case2746wop_k,1a,veragrid,2746,431,3307,optimal,1.6988648999977158,"10:42:19 Information: Elapsed total (s)
+10:42:19 Information: MIP Framework  PuLP
+10:42:19 Information: MIP Solver  HIGHS
+10:42:19 Information: PuLP solver  HiGHS
+10:42:21 Information: Status  Optimal
+10:42:21 Information: Objective function  11783.637127200273
+10:42:21 Information: Elapsed total (s)  1.6876",,,1178363.7127200272,18962.149000000303,0.0,0.0,1.0890000000027973,1.944044925039634e-10,1.4210854715202004e-14,98.08040676015464,0.0,0.0,1178363.7127200277,1178363.7127200272,0.0
+pglib_opf_case2746wop_k,1a,pypsa,2746,431,3307,optimal,15.588826399995014,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1178163.98116002,18959.958000000224,0.0,0.0,1.0980016895700828e-10,18.798545565471045,1.4210854715202004e-14,98.16188428164602,0.0,0.0,1178163.98116002,,
+pglib_opf_case2746wop_k,1a,matpower,2746,431,3307,optimal,2.0708149,[],40.0,1.0,1178163.981159998,18959.95799999994,0.0,0.0,2.4993340730361524e-10,2.9741187290710513e-10,1.4210854715202004e-14,97.67721509156695,0.0,0.0,1178163.981159998,,
+pglib_opf_case2746wop_k__api,1a,veragrid,2746,431,3307,optimal,1.931943500007037,"10:41:38 Information: Elapsed total (s)
+10:41:38 Information: MIP Framework  PuLP
+10:41:38 Information: MIP Solver  HIGHS
+10:41:38 Information: PuLP solver  HiGHS
+10:41:40 Information: Status  Optimal
+10:41:40 Information: Objective function  5343.101398919441
+10:41:40 Information: Elapsed total (s)  1.9086",,,534310.1398919441,19849.560000000038,0.0,0.0,1.0889999999999898,7.152795022946634e-11,1.4210854715202004e-14,100.00000000000028,0.0,0.0,534310.1398919442,534310.1398919441,0.0
+pglib_opf_case2746wop_k__api,1a,pypsa,2746,431,3307,optimal,13.671542700001737,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,534134.5859828144,19847.369,0.0,0.0,4.18651779909851e-11,18.79854556543797,1.4210854715202004e-14,100.0,0.0,0.0,534134.5859828144,,
+pglib_opf_case2746wop_k__api,1a,matpower,2746,431,3307,optimal,0.9369129,[],38.0,1.0,534134.5859828717,19847.36899999989,0.0,0.0,9.873701856122352e-11,7.389644451905042e-11,0.0,99.99999999999942,0.0,0.0,534134.5859828717,,
+pglib_opf_case2746wp_k,1a,veragrid,2746,456,3279,optimal,2.03598939999938,"10:42:28 Information: Elapsed total (s)
+10:42:28 Information: MIP Framework  PuLP
+10:42:28 Information: MIP Solver  HIGHS
+10:42:28 Information: PuLP solver  HiGHS
+10:42:30 Information: Status  Optimal
+10:42:30 Information: Objective function  15814.250477599113
+10:42:30 Information: Elapsed total (s)  2.0185",,,1581425.0477599113,24873.018999999113,0.0,0.0,4.41161773778731e-10,7.73354713601293e-11,2.842170943040401e-14,94.77368421052726,0.0,0.0,1581425.0477599122,1581425.0477599113,0.0
+pglib_opf_case2746wp_k,1a,pypsa,2746,456,3279,optimal,12.99375670000154,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1581425.0477599923,24873.018999999924,0.0,0.0,3.654321290014195e-11,18.83210278899483,1.7763568394002505e-15,94.77368421052633,0.0,0.0,1581425.0477599923,,
+pglib_opf_case2746wp_k,1a,matpower,2746,456,3279,optimal,2.3516875,[],40.0,1.0,1581425.0477599688,24873.018999999596,0.0,0.0,1.5988632640073774e-10,1.02147623692872e-10,1.4210854715202004e-14,94.77368421052664,0.0,0.0,1581425.0477599688,,
+pglib_opf_case2746wp_k__api,1a,veragrid,2746,456,3279,optimal,1.6008577999891713,"10:41:52 Information: Elapsed total (s)
+10:41:52 Information: MIP Framework  PuLP
+10:41:52 Information: MIP Solver  HIGHS
+10:41:53 Information: PuLP solver  HiGHS
+10:41:54 Information: Status  Optimal
+10:41:54 Information: Objective function  5818.275189499328
+10:41:54 Information: Elapsed total (s)  1.5743",,,581827.5189499328,25156.22000000078,0.0,0.0,7.319016503970488e-10,3.397104819669039e-11,1.4210854715202004e-14,100.00000000000017,0.0,0.0,581827.518949933,581827.5189499328,0.0
+pglib_opf_case2746wp_k__api,1a,pypsa,2746,456,3279,optimal,12.867778600004385,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,581827.518949933,25156.21999999961,0.0,0.0,1.910168023755432e-09,18.832102788901963,7.105427357601002e-15,100.0,0.0,0.0,581827.518949933,,
+pglib_opf_case2746wp_k__api,1a,matpower,2746,456,3279,optimal,0.9502134,[],31.0,1.0,581827.5189499785,25156.220000000332,0.0,0.0,8.375877769140061e-11,5.402966962719802e-11,0.0,99.99999999909618,0.0,0.0,581827.5189499785,,
+pglib_opf_case2848_rte,1a,veragrid,2848,511,3776,optimal,1.9233820999943418,"10:44:46 Information: Elapsed total (s)
+10:44:46 Information: MIP Framework  PuLP
+10:44:46 Information: MIP Solver  HIGHS
+10:44:47 Information: PuLP solver  HiGHS
+10:44:48 Information: Status  Optimal
+10:44:48 Information: Objective function  12677.31669045025
+10:44:48 Information: Elapsed total (s)  1.9020",,,1267731.669045025,52562.30000000018,0.0,0.0,8.236611392931081e-10,5.880096409782709e-11,1.1368683772161603e-13,100.00000000000004,0.0,0.0,1267731.6690450252,1267731.669045025,0.0
+pglib_opf_case2848_rte,1a,pypsa,2848,511,3776,optimal,12.764666000002762,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1267731.6690450155,52562.29999999984,0.0,0.0,3.227569322916679e-10,24080.299778921628,5.684341886080802e-14,100.0,0.0,0.0,1267731.6690450155,,
+pglib_opf_case2848_rte,1a,matpower,2848,511,3776,optimal,2.0316297,[],87.0,1.0,1267731.6690451414,52562.300000000025,0.0,0.0,2.332853910047561e-10,7.80104869591014e-11,0.0,99.99999999999926,0.0,0.0,1267731.6690451414,,
+pglib_opf_case2848_rte__api,1a,veragrid,2848,511,3776,optimal,1.5973178999993252,"10:44:57 Information: Elapsed total (s)
+10:44:57 Information: MIP Framework  PuLP
+10:44:57 Information: MIP Solver  HIGHS
+10:44:57 Information: PuLP solver  HiGHS
+10:44:58 Information: Status  Optimal
+10:44:58 Information: Objective function  14890.539576684254
+10:44:58 Information: Elapsed total (s)  1.5824",,,1489053.9576684253,62582.77999999939,0.0,0.0,7.354969966399949e-10,3.4560798667371273e-10,1.1368683772161603e-13,100.0000000000004,0.0,0.0,1489053.9576684248,1489053.9576684253,0.0
+pglib_opf_case2848_rte__api,1a,pypsa,2848,511,3776,optimal,13.967603600001894,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1489053.9576684518,62582.78000000015,0.0,0.0,1.709850039333105e-10,24080.299778921835,1.4210854715202004e-14,100.0,0.0,0.0,1489053.9576684518,,
+pglib_opf_case2848_rte__api,1a,matpower,2848,511,3776,optimal,2.6946287,[],96.0,1.0,1489053.9576684753,62582.77999999842,0.0,0.0,4.304183676140383e-10,3.290097083663568e-10,0.0,99.99999999999964,0.0,0.0,1489053.9576684753,,
+pglib_opf_case2853_sdet,1a,veragrid,2853,819,3921,optimal,1.902117100005853,"10:44:06 Information: Elapsed total (s)
+10:44:06 Information: MIP Framework  PuLP
+10:44:06 Information: MIP Solver  HIGHS
+10:44:07 Information: PuLP solver  HiGHS
+10:44:08 Information: Status  Optimal
+10:44:08 Information: Objective function  20376.965762661173
+10:44:08 Information: Elapsed total (s)  1.8793",,,2037696.5762661174,76683.48000000067,0.0,0.0,2.0682833223872876e-10,1.1591083648454514e-10,2.2737367544323206e-13,100.00000000000044,0.0,0.0,2037696.5762661176,2037696.5762661174,0.0
+pglib_opf_case2853_sdet,1a,pypsa,2853,819,3921,optimal,14.666060200004722,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2037696.5762661295,76683.48000000096,0.0,0.0,6.108393790782429e-10,30.221809365261436,1.4210854715202004e-14,100.00000000000001,0.0,0.0,2037696.5762661295,,
+pglib_opf_case2853_sdet,1a,matpower,2853,819,3921,optimal,12.8143292,[],460.0,1.0,2037696.5762663805,76683.48000000021,0.0,0.0,1.2543921457108809e-10,1.2650502867472824e-10,0.0,99.99999999999791,0.0,0.0,2037696.5762663805,,
+pglib_opf_case2853_sdet__api,1a,veragrid,2853,819,3921,optimal,2.5723530999966897,"10:44:34 Information: Elapsed total (s)
+10:44:34 Information: MIP Framework  PuLP
+10:44:34 Information: MIP Solver  HIGHS
+10:44:35 Information: PuLP solver  HiGHS
+10:44:37 Information: Status  Optimal
+10:44:37 Information: Objective function  24553.16943246441
+10:44:37 Information: Elapsed total (s)  2.5504",,,2455316.943246441,93537.71000000343,0.0,0.0,1.4767579104013606e-09,3.871036824421026e-11,2.842170943040401e-14,100.00000000002426,0.0,0.0,2455316.943246439,2455316.943246441,0.0
+pglib_opf_case2853_sdet__api,1a,pypsa,2853,819,3921,optimal,16.089122200006386,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2455316.94324634,93537.71000000085,0.0,0.0,7.169035087795095e-10,30.221809365226704,7.105427357601002e-15,100.00000000000001,0.0,0.0,2455316.94324634,,
+pglib_opf_case2853_sdet__api,1a,matpower,2853,819,3921,not_solved,13.4282963,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,
+pglib_opf_case2868_rte,1a,veragrid,2868,561,3808,optimal,1.6821295999980066,"10:45:05 Information: Elapsed total (s)
+10:45:05 Information: MIP Framework  PuLP
+10:45:05 Information: MIP Solver  HIGHS
+10:45:05 Information: PuLP solver  HiGHS
+10:45:06 Information: Status  Optimal
+10:45:06 Information: Objective function  19666.83734901071
+10:45:06 Information: Elapsed total (s)  1.6600",,,1966683.734901071,78826.30000000003,0.0,0.0,5.116191914567025e-10,8.355527381098682e-11,1.1368683772161603e-13,100.00000000000004,0.0,0.0,1966683.734901071,1966683.734901071,0.0
+pglib_opf_case2868_rte,1a,pypsa,2868,561,3808,optimal,13.823469900002237,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1966683.734901068,78826.29999999994,0.0,0.0,1.226396761921933e-10,24080.303757787507,2.842170943040401e-14,100.0,0.0,0.0,1966683.734901068,,
+pglib_opf_case2868_rte,1a,matpower,2868,561,3808,optimal,1.9554408,[],82.0,1.0,1966683.734901133,78826.30000000019,0.0,0.0,3.665547865239205e-10,1.5234036254696548e-10,0.0,99.99999999999949,0.0,0.0,1966683.734901133,,
+pglib_opf_case2868_rte__api,1a,veragrid,2868,561,3808,optimal,1.1951679000048898,"10:45:13 Information: Elapsed total (s)
+10:45:13 Information: MIP Framework  PuLP
+10:45:13 Information: MIP Solver  HIGHS
+10:45:13 Information: PuLP solver  HiGHS
+10:45:14 Information: Status  Optimal
+10:45:14 Information: Objective function  23273.16036368189
+10:45:14 Information: Elapsed total (s)  1.1792",,,2327316.036368189,92952.90673793388,4.823262065724521,0.0,5.485389920067973e-10,1.8478996111070956e-10,5.684341886080802e-14,100.00000000000936,0.0,0.0,2279083.4157109475,2327316.036368189,0.0
+pglib_opf_case2868_rte__api,1a,pypsa,2868,561,3808,not_solved,3.7402579999907175,"('warning', 'infeasible')",,,,,,,,,,,,,,,
+pglib_opf_case2868_rte__api,1a,matpower,2868,561,3808,not_solved,5.4129542,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,174.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case2869_pegase,1a,veragrid,2869,510,4582,optimal,2.2467212000046857,"10:45:33 Information: Elapsed total (s)
+10:45:33 Information: MIP Framework  PuLP
+10:45:33 Information: MIP Solver  HIGHS
+10:45:34 Information: PuLP solver  HiGHS
+10:45:35 Information: Status  Optimal
+10:45:35 Information: Objective function  23859.7014887289
+10:45:35 Information: Elapsed total (s)  2.2213",,,2385970.14887289,132437.34999995347,0.0,0.0,0.44783900000045473,4.848135478712474e-11,1.1368683772161603e-13,100.0000000000003,0.0,0.0,2385970.1488728933,2385970.14887289,0.0
+pglib_opf_case2869_pegase,1a,pypsa,2869,510,4582,optimal,19.882345899997745,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2386235.3294863915,132447.24708199996,0.0,0.0,1.1232259566895664e-10,68.01453480316485,2.842170943040401e-14,100.0,0.0,0.0,2386235.3294863915,,
+pglib_opf_case2869_pegase,1a,matpower,2869,510,4582,optimal,2.2149302,[],78.0,1.0,2386235.329486849,132447.24708200106,0.0,0.0,1.9252865968155675e-10,1.3869794202037156e-10,0.0,100.0000000000003,0.0,0.0,2386235.329486849,,
+pglib_opf_case2869_pegase__api,1a,veragrid,2869,510,4582,optimal,2.6833772999962093,"10:45:21 Information: Elapsed total (s)
+10:45:21 Information: MIP Framework  PuLP
+10:45:21 Information: MIP Solver  HIGHS
+10:45:22 Information: PuLP solver  HiGHS
+10:45:24 Information: Status  Optimal
+10:45:24 Information: Objective function  29653.318283369546
+10:45:24 Information: Elapsed total (s)  2.6631",,,2965331.8283369546,144839.0599999997,0.0,0.0,0.44783900000136423,2.489741746103391e-11,2.2737367544323206e-13,100.00000000000065,0.0,0.0,2965331.8283369537,2965331.8283369546,0.0
+pglib_opf_case2869_pegase__api,1a,pypsa,2869,510,4582,optimal,20.11459999998624,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2965660.4525208985,144848.95708199954,0.0,0.0,2.1442758679768303e-10,68.01453480310401,1.4210854715202004e-14,100.0,0.0,0.0,2965660.4525208985,,
+pglib_opf_case2869_pegase__api,1a,matpower,2869,510,4582,optimal,5.439639,[],150.0,1.0,2965660.452520907,144848.9570819998,0.0,0.0,9.455902727495413e-11,5.692868398909923e-11,2.2737367544323206e-13,100.00000000000101,0.0,0.0,2965660.452520907,,
+pglib_opf_case300_ieee,1a,veragrid,300,69,411,optimal,0.16555230000813026,"10:39:21 Information: Elapsed total (s)
+10:39:21 Information: MIP Framework  PuLP
+10:39:21 Information: MIP Solver  HIGHS
+10:39:21 Information: PuLP solver  HiGHS
+10:39:21 Information: Status  Optimal
+10:39:21 Information: Objective function  5175.368885502103
+10:39:21 Information: Elapsed total (s)  0.1573",,,517536.8885502103,23525.850000000115,0.0,0.0,0.14000000000025992,8.988365607365267e-12,5.684341886080802e-14,100.00000000000001,0.0,0.0,517536.8885502103,517536.8885502103,0.0
+pglib_opf_case300_ieee,1a,pypsa,300,69,411,optimal,1.691646099992795,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,517585.5348562158,23527.15000000001,0.0,0.0,7.275957614183426e-12,945.535666751178,-0.0,100.0,0.0,0.0,517585.5348562158,,
+pglib_opf_case300_ieee,1a,matpower,300,69,411,optimal,0.5217726,[],63.0,1.0,517585.534856523,23527.150000000023,0.0,0.0,1.0447820386616513e-10,7.787548383930698e-12,0.0,99.99999999999059,0.0,0.0,517585.534856523,,
+pglib_opf_case300_ieee__api,1a,veragrid,300,69,411,optimal,0.13047209999058396,"10:39:24 Information: Elapsed total (s)
+10:39:24 Information: MIP Framework  PuLP
+10:39:24 Information: MIP Solver  HIGHS
+10:39:24 Information: PuLP solver  HiGHS
+10:39:24 Information: Status  Optimal
+10:39:24 Information: Objective function  6595.108494423651
+10:39:24 Information: Elapsed total (s)  0.1276",,,659510.8494423651,26426.649999999638,0.0,0.0,0.14000000000003965,1.5290879673557356e-11,1.1368683772161603e-13,100.00000000000001,0.0,0.0,659510.8494423649,659510.8494423651,0.0
+pglib_opf_case300_ieee__api,1a,pypsa,300,69,411,optimal,2.5829031000030227,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,659560.1193026354,26427.949999999997,0.0,0.0,1.7053025658242404e-12,945.5356667511832,-0.0,100.0,0.0,0.0,659560.1193026354,,
+pglib_opf_case300_ieee__api,1a,matpower,300,69,411,optimal,0.4681681,[],61.0,1.0,659560.119302773,26427.95000000004,0.0,0.0,3.4717118069238495e-11,1.5859313862165436e-11,0.0,99.9999999999863,0.0,0.0,659560.119302773,,
+pglib_opf_case3012wp_k,1a,veragrid,3012,385,3572,optimal,1.4943160000111675,"10:41:45 Information: Elapsed total (s)
+10:41:45 Information: MIP Framework  PuLP
+10:41:45 Information: MIP Solver  HIGHS
+10:41:46 Information: PuLP solver  HiGHS
+10:41:47 Information: Status  Optimal
+10:41:47 Information: Objective function  25143.151348686937
+10:41:47 Information: Elapsed total (s)  1.4789",,,2514315.1348686935,27169.680000004188,0.0,0.0,2.686022071429761e-09,1.7994494783124537e-10,2.842170943040401e-14,100.00000000000011,0.0,0.0,2514315.134868693,2514315.1348686935,0.0
+pglib_opf_case3012wp_k,1a,pypsa,3012,385,3572,optimal,16.908310099999653,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2514315.134868008,27169.679999999622,0.0,0.0,1.8700063719734317e-10,1.8835280002349464e-09,-0.0,100.0,0.0,0.0,2514315.134868008,,
+pglib_opf_case3012wp_k,1a,matpower,3012,385,3572,optimal,4.9597256,[],193.0,1.0,2514315.134868209,27169.680000000735,0.0,0.0,2.984279490192421e-10,1.5993251167856215e-10,0.0,100.00000000000063,0.0,0.0,2514315.134868209,,
+pglib_opf_case3012wp_k__api,1a,veragrid,3012,385,3572,optimal,1.8866571000107797,"10:42:07 Information: Elapsed total (s)
+10:42:07 Information: MIP Framework  PuLP
+10:42:07 Information: MIP Solver  HIGHS
+10:42:07 Information: PuLP solver  HiGHS
+10:42:09 Information: Status  Optimal
+10:42:09 Information: Objective function  8885.555935246812
+10:42:09 Information: Elapsed total (s)  1.8721",,,888555.5935246812,30885.360000011053,0.0,0.0,2.8256181394681334e-08,1.0844303233170649e-10,2.842170943040401e-14,100.00000000000186,0.0,0.0,888555.5935246807,888555.5935246812,0.0
+pglib_opf_case3012wp_k__api,1a,pypsa,3012,385,3572,optimal,15.016451300005428,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,888555.593523469,30885.360000001012,0.0,0.0,7.838369953105939e-10,1.6017764892239938e-09,7.105427357601002e-15,100.0,0.0,0.0,888555.593523469,,
+pglib_opf_case3012wp_k__api,1a,matpower,3012,385,3572,optimal,5.6812148,[],148.0,1.0,888555.5935233701,30885.360000000313,0.0,0.0,9.595169103704393e-11,9.050538096744276e-11,0.0,100.00000000000011,0.0,0.0,888555.5935233701,,
+pglib_opf_case3022_goc,1a,veragrid,3022,327,4135,optimal,2.498180400012643,"10:44:18 Information: Elapsed total (s)
+10:44:18 Information: MIP Framework  PuLP
+10:44:18 Information: MIP Solver  HIGHS
+10:44:18 Information: PuLP solver  HiGHS
+10:44:20 Information: Status  Optimal
+10:44:20 Information: Objective function  517161.2188238058
+10:44:20 Information: Elapsed total (s)  2.4684",,,596853.1323805824,57997.48599884647,0.0,0.0,9.819826232160267e-07,5.329073293758313e-11,5.684341886080802e-14,100.00000000000979,0.0,0.0,596853.1323806075,51716121.88238058,51119268.75
+pglib_opf_case3022_goc,1a,pypsa,3022,327,4135,optimal,16.13051390000328,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,596853.1323818854,57997.48600000002,0.0,0.0,3.4859226616390515e-11,2066.0854104427917,3.552713678800501e-15,100.0,0.0,0.0,596853.1323818854,,
+pglib_opf_case3022_goc,1a,matpower,3022,327,4135,optimal,5.9482902,[],152.0,1.0,596853.1323821249,57997.485999999546,0.0,0.0,1.4000800518942924e-10,1.0320630461357894e-10,0.0,99.99999999998911,0.0,0.0,596853.1323821249,,
+pglib_opf_case3022_goc__api,1a,veragrid,3022,327,4135,optimal,2.3784299999970244,"10:43:54 Information: Elapsed total (s)
+10:43:54 Information: MIP Framework  PuLP
+10:43:54 Information: MIP Solver  HIGHS
+10:43:55 Information: PuLP solver  HiGHS
+10:43:57 Information: Status  Optimal
+10:43:57 Information: Objective function  517740.488721344
+10:43:57 Information: Elapsed total (s)  2.3560",,,654780.122134395,68545.66000000047,0.0,0.0,7.01803060110251e-10,4.979483492206782e-11,1.1368683772161603e-13,100.0000000000013,0.0,0.0,654780.1221343202,51774048.872134395,51119268.75
+pglib_opf_case3022_goc__api,1a,pypsa,3022,327,4135,optimal,15.791501900006551,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,654780.1221343183,68545.66000000027,0.0,0.0,1.5200996017483703e-10,2066.0854104427453,1.7763568394002505e-15,100.0,0.0,0.0,654780.1221343183,,
+pglib_opf_case3022_goc__api,1a,matpower,3022,327,4135,optimal,11.3830867,[],371.0,1.0,654780.1221346019,68545.65999999976,0.0,0.0,1.149302875091962e-10,6.898659421494813e-11,0.0,99.99999999999895,0.0,0.0,654780.1221346019,,
+pglib_opf_case30_as,1a,veragrid,30,6,41,optimal,0.022422299996833317,"10:38:57 Information: Elapsed total (s)
+10:38:57 Information: MIP Framework  PuLP
+10:38:57 Information: MIP Solver  HIGHS
+10:38:57 Information: PuLP solver  HiGHS
+10:38:57 Information: Status  Optimal
+10:38:57 Information: Objective function  5.312999999999989
+10:38:57 Information: Elapsed total (s)  0.0203",,,531.2999999999989,283.3999999999994,0.0,0.0,2.984279490192421e-13,5.684341886080802e-14,0.0,72.13178088159587,0.0,0.0,531.2999999999988,531.2999999999989,0.0
+pglib_opf_case30_as,1a,pypsa,30,6,41,optimal,1.8602342999947723,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,531.2999999999998,283.3999999999999,0.0,0.0,5.684341886080802e-14,1.9095836023552692e-13,0.0,72.13178088159609,0.0,0.0,531.2999999999998,,
+pglib_opf_case30_as,1a,matpower,30,6,41,optimal,0.2179509,[],14.0,1.0,531.3000000100075,283.4000000000001,0.0,0.0,4.121147867408581e-13,1.3455903058456897e-13,0.0,72.13178087877797,0.0,0.0,531.3000000100075,,
+pglib_opf_case30_as__api,1a,veragrid,30,6,41,optimal,0.016759700010879897,"10:38:59 Information: Elapsed total (s)
+10:38:59 Information: MIP Framework  PuLP
+10:38:59 Information: MIP Solver  HIGHS
+10:38:59 Information: PuLP solver  HiGHS
+10:38:59 Information: Status  Optimal
+10:38:59 Information: Objective function  9.310427924507072
+10:38:59 Information: Elapsed total (s)  0.0142",,,931.0427924507072,561.7900000000009,0.0,0.0,2.5579538487363607e-13,7.460698725481052e-14,0.0,100.00000000000003,0.0,0.0,931.0427924507073,931.0427924507072,0.0
+pglib_opf_case30_as__api,1a,pypsa,30,6,41,optimal,0.5992152999970131,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,931.0427924507046,561.7900000000001,0.0,0.0,4.263256414560601e-14,3.268496584496461e-13,0.0,100.0,0.0,0.0,931.0427924507046,,
+pglib_opf_case30_as__api,1a,matpower,30,6,41,optimal,0.1214936,[],19.0,1.0,931.0427924692048,561.7900000000003,0.0,0.0,2.149391775674303e-13,6.394884621840902e-14,0.0,99.99999999823642,0.0,0.0,931.0427924692048,,
+pglib_opf_case30_ieee,1a,veragrid,30,6,41,optimal,0.019013600001926534,"10:38:57 Information: Elapsed total (s)
+10:38:57 Information: MIP Framework  PuLP
+10:38:57 Information: MIP Solver  HIGHS
+10:38:57 Information: PuLP solver  HiGHS
+10:38:57 Information: Status  Optimal
+10:38:57 Information: Objective function  75.04440462022927
+10:38:57 Information: Elapsed total (s)  0.0167",,,7504.440462022927,283.39999999999924,0.0,0.0,6.963318810448982e-13,1.354472090042691e-13,0.0,100.0,0.0,0.0,7504.440462022928,7504.440462022927,0.0
+pglib_opf_case30_ieee,1a,pypsa,30,6,41,optimal,0.9499757000012323,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,7504.440462022958,283.4,0.0,0.0,5.329070518200751e-15,3.979039320256561e-13,-0.0,100.0,0.0,0.0,7504.440462022958,,
+pglib_opf_case30_ieee,1a,matpower,30,6,41,optimal,0.1165573,[],13.0,1.0,7504.440462024899,283.40000000000003,0.0,0.0,1.9895196601282805e-13,5.684341886080802e-14,0.0,99.99999999996537,0.0,0.0,7504.440462024899,,
+pglib_opf_case30_ieee__api,1a,veragrid,30,6,41,optimal,0.0185232000076212,"10:38:58 Information: Elapsed total (s)
+10:38:58 Information: MIP Framework  PuLP
+10:38:58 Information: MIP Solver  HIGHS
+10:38:58 Information: PuLP solver  HiGHS
+10:38:58 Information: Status  Optimal
+10:38:58 Information: Objective function  161.85063932142128
+10:38:58 Information: Elapsed total (s)  0.0168",,,16185.063932142128,471.2199999999988,0.0,0.0,5.968558980384842e-13,1.8252066524837574e-13,0.0,100.0,0.0,0.0,16185.063932142126,16185.063932142128,0.0
+pglib_opf_case30_ieee__api,1a,pypsa,30,6,41,optimal,2.6693824999965727,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,16185.063932142184,471.2200000000001,0.0,0.0,1.4210854715202004e-13,4.831690603168681e-13,-0.0,100.0,0.0,0.0,16185.063932142184,,
+pglib_opf_case30_ieee__api,1a,matpower,30,6,41,optimal,0.1210452,[],11.0,1.0,16185.063932147932,471.22000000000025,0.0,0.0,2.575717417130363e-13,1.8252066524837574e-13,0.0,99.99999999989733,0.0,0.0,16185.063932147932,,
+pglib_opf_case3120sp_k,1a,veragrid,3120,298,3693,optimal,1.7258481000026222,"10:41:30 Information: Elapsed total (s)
+10:41:30 Information: MIP Framework  PuLP
+10:41:30 Information: MIP Solver  HIGHS
+10:41:31 Information: PuLP solver  HiGHS
+10:41:32 Information: Status  Optimal
+10:41:32 Information: Objective function  20890.97917271957
+10:41:32 Information: Elapsed total (s)  1.7118",,,2089097.917271957,21181.479999999774,0.0,0.0,4.1326586597278947e-10,8.697575992755446e-11,5.684341886080802e-14,100.00000000000003,0.0,0.0,2089097.917271957,2089097.917271957,0.0
+pglib_opf_case3120sp_k,1a,pypsa,3120,298,3693,optimal,17.61315089999698,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2089097.9172720462,21181.480000000374,0.0,0.0,4.0803627143759513e-10,1.289862439080025e-09,1.4210854715202004e-14,100.0,0.0,0.0,2089097.9172720462,,
+pglib_opf_case3120sp_k,1a,matpower,3120,298,3693,optimal,6.8918587,[],164.0,1.0,2089097.9172720418,21181.480000000174,0.0,0.0,1.0652456694515422e-10,6.889311343627469e-11,5.684341886080802e-14,99.9999999999998,0.0,0.0,2089097.9172720418,,
+pglib_opf_case3120sp_k__api,1a,veragrid,3120,298,3693,optimal,1.6761330999870552,"10:42:00 Information: Elapsed total (s)
+10:42:00 Information: MIP Framework  PuLP
+10:42:00 Information: MIP Solver  HIGHS
+10:42:00 Information: PuLP solver  HiGHS
+10:42:01 Information: Status  Optimal
+10:42:01 Information: Objective function  13580.965597907054
+10:42:01 Information: Elapsed total (s)  1.6602",,,1358096.5597907053,24647.630000011915,0.0,0.0,4.755975169246085e-09,1.0089706847793423e-10,1.1368683772161603e-13,100.0000000000003,0.0,0.0,1358096.559790704,1358096.5597907053,0.0
+pglib_opf_case3120sp_k__api,1a,pypsa,3120,298,3693,optimal,17.23909959998855,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1358096.5597895072,24647.630000000077,0.0,0.0,1.7255308293329108e-10,9.762288755155168e-10,1.4210854715202004e-14,100.0,0.0,0.0,1358096.5597895072,,
+pglib_opf_case3120sp_k__api,1a,matpower,3120,298,3693,not_solved,3.9845799,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,112.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case3375wp_k,1a,veragrid,3374,479,4161,optimal,2.7608190000028117,"10:42:43 Information: Elapsed total (s)
+10:42:43 Information: MIP Framework  PuLP
+10:42:43 Information: MIP Solver  HIGHS
+10:42:43 Information: PuLP solver  HiGHS
+10:42:45 Information: Status  Optimal
+10:42:45 Information: Objective function  73216.12742458425
+10:42:45 Information: Elapsed total (s)  2.7352",,,7321612.742458425,48362.99999998388,0.0,0.0,8.865427503224055e-09,1.3559997569245752e-10,2.2737367544323206e-13,100.00000000001471,0.0,0.0,7321612.742458425,7321612.742458425,0.0
+pglib_opf_case3375wp_k,1a,pypsa,3374,479,4161,optimal,22.20814319999772,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,7321612.742460759,48363.0,0.0,0.0,3.6851588447461836e-10,330.35655910645306,1.4210854715202004e-14,100.0,0.0,0.0,7321612.742460759,,
+pglib_opf_case3375wp_k,1a,matpower,3374,479,4161,optimal,10.0634935,[],365.0,1.0,7321612.742460869,48363.00000000048,0.0,0.0,2.6268054398315144e-10,1.5293721844500396e-10,0.0,100.00000000000298,0.0,0.0,7321612.742460869,,
+pglib_opf_case3375wp_k__api,1a,veragrid,3374,479,4161,optimal,4.9392154999950435,"10:42:52 Information: Elapsed total (s)
+10:42:52 Information: MIP Framework  PuLP
+10:42:52 Information: MIP Solver  HIGHS
+10:42:53 Information: PuLP solver  HiGHS
+10:42:57 Information: Status  Optimal
+10:42:57 Information: Objective function  62814.20038913749
+10:42:57 Information: Elapsed total (s)  4.9209",,,6281420.038913749,55897.46999999828,0.0,0.0,4.425032784638461e-09,1.978150976356119e-10,5.684341886080802e-14,100.00000000000186,0.0,0.0,6281420.038913755,6281420.038913749,0.0
+pglib_opf_case3375wp_k__api,1a,pypsa,3374,479,4161,optimal,20.360030599986203,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,6281420.038914141,55897.47000000003,0.0,0.0,5.67297320230864e-11,330.3565591054703,5.684341886080802e-14,100.0,0.0,0.0,6281420.038914141,,
+pglib_opf_case3375wp_k__api,1a,matpower,3374,479,4161,optimal,14.0609684,[],353.0,1.0,6281420.038914914,55897.47000000205,0.0,0.0,8.258460582055704e-10,1.9343815438332967e-10,0.0,100.00000000000186,0.0,0.0,6281420.038914914,,
+pglib_opf_case3970_goc,1a,veragrid,3970,383,6641,optimal,4.919832100000349,"10:46:07 Information: Elapsed total (s)
+10:46:07 Information: MIP Framework  PuLP
+10:46:07 Information: MIP Solver  HIGHS
+10:46:08 Information: PuLP solver  HiGHS
+10:46:12 Information: Status  Optimal
+10:46:12 Information: Objective function  -3663.854430670959
+10:46:12 Information: Elapsed total (s)  4.8956",,,667753.7069329041,25947.620999981067,0.0,0.0,8.014147567791952e-09,5.4001247917767614e-12,1.4210854715202004e-14,96.70101655408153,0.0,0.0,667753.7069329032,-366385.44306709594,-1034139.15
+pglib_opf_case3970_goc,1a,pypsa,3970,383,6641,optimal,44.16013629999361,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,667753.706933582,25947.620999989595,0.0,0.0,3.5738857206979446e-08,1.449200226488756e-08,1.4210854715202004e-14,96.70101655487605,0.0,0.0,667753.706933582,,
+pglib_opf_case3970_goc,1a,matpower,3970,383,6641,optimal,18.1773106,[],409.0,1.0,667753.7069344718,25947.620999999992,0.0,0.0,8.640199666842818e-12,3.581135388230905e-12,0.0,96.70101655475045,0.0,0.0,667753.7069344718,,
+pglib_opf_case3970_goc__api,1a,veragrid,3970,383,6641,optimal,5.251724999994622,"10:46:39 Information: Elapsed total (s)
+10:46:39 Information: MIP Framework  PuLP
+10:46:39 Information: MIP Solver  HIGHS
+10:46:40 Information: PuLP solver  HiGHS
+10:46:44 Information: Status  Optimal
+10:46:44 Information: Objective function  -1403.7641092475633
+10:46:44 Information: Elapsed total (s)  5.2192",,,893762.7390752437,41536.330000074566,0.0,0.0,1.0086512602924813e-07,7.929656931082718e-12,5.684341886080802e-14,100.00000000000041,0.0,0.0,893762.7390752444,-140376.41092475632,-1034139.15
+pglib_opf_case3970_goc__api,1a,pypsa,3970,383,6641,optimal,34.292571700003464,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,893762.7390730574,41536.329999976275,0.0,0.0,1.118464609817238e-08,1.129103566199774e-08,8.881784197001252e-16,100.0,0.0,0.0,893762.7390730574,,
+pglib_opf_case3970_goc__api,1a,matpower,3970,383,6641,not_solved,18.4672638,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,387.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case39_epri,1a,veragrid,39,10,46,optimal,0.020161199994618073,"10:39:00 Information: Elapsed total (s)
+10:39:00 Information: MIP Framework  PuLP
+10:39:00 Information: MIP Solver  HIGHS
+10:39:00 Information: PuLP solver  HiGHS
+10:39:00 Information: Status  Optimal
+10:39:00 Information: Objective function  1368.1615607400872
+10:39:00 Information: Elapsed total (s)  0.0182",,,136816.15607400873,6254.229999999993,0.0,0.0,2.4868995751603507e-12,8.526512829121202e-13,0.0,100.0,0.0,0.0,136816.15607400873,136816.15607400873,0.0
+pglib_opf_case39_epri,1a,pypsa,39,10,46,optimal,1.993886999989627,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,136816.15607400896,6254.23,0.0,0.0,1.7053025658242404e-13,7.844391802791506e-12,0.0,100.0,0.0,0.0,136816.15607400896,,
+pglib_opf_case39_epri,1a,matpower,39,10,46,optimal,0.1284955,[],24.0,1.0,136816.1560742072,6254.2300000000005,0.0,0.0,1.4779288903810084e-12,7.958078640513122e-13,0.0,99.99999999989966,0.0,0.0,136816.1560742072,,
+pglib_opf_case39_epri__api,1a,veragrid,39,10,46,optimal,0.015841300002648495,"10:39:01 Information: Elapsed total (s)
+10:39:01 Information: MIP Framework  PuLP
+10:39:01 Information: MIP Solver  HIGHS
+10:39:01 Information: PuLP solver  HiGHS
+10:39:01 Information: Status  Optimal
+10:39:01 Information: Objective function  2527.6607854060126
+10:39:01 Information: Elapsed total (s)  0.0137",,,252766.07854060124,10093.499999999958,0.0,0.0,3.433342499192804e-11,3.637978807091713e-12,0.0,100.0,0.0,0.0,252766.0785406013,252766.07854060124,0.0
+pglib_opf_case39_epri__api,1a,pypsa,39,10,46,optimal,1.8953975000040373,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,252766.07854060273,10093.5,0.0,0.0,1.9895196601282805e-13,7.503331289626658e-12,0.0,100.0,0.0,0.0,252766.07854060273,,
+pglib_opf_case39_epri__api,1a,matpower,39,10,46,optimal,0.1954596,[],31.0,1.0,252766.0785408091,10093.500000000011,0.0,0.0,5.6843418860808015e-12,1.7337242752546445e-12,0.0,99.99999999984752,0.0,0.0,252766.0785408091,,
+pglib_opf_case3_lmbd,1a,veragrid,3,3,3,optimal,0.1339367000036873,"10:38:54 Information: Elapsed total (s)
+10:38:54 Information: MIP Framework  PuLP
+10:38:54 Information: MIP Solver  HIGHS
+10:38:54 Information: PuLP solver  HiGHS
+10:38:54 Information: Status  Optimal
+10:38:54 Information: Objective function  9.264666666666667
+10:38:54 Information: Elapsed total (s)  0.1328",,,926.4666666666667,315.0,0.0,0.0,7.105427357601002e-15,7.105427357601002e-15,0.0,100.0,0.0,0.0,926.4666666666665,926.4666666666667,0.0
+pglib_opf_case3_lmbd,1a,pypsa,3,3,3,optimal,1.7904243000084534,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,926.4666666666667,315.0,0.0,0.0,1.4210854715202004e-14,2.1316282072803006e-14,-0.0,100.0,0.0,0.0,926.4666666666667,,
+pglib_opf_case3_lmbd,1a,matpower,3,3,3,optimal,0.8705959,[],13.0,1.0,926.4666667931466,315.0,0.0,0.0,7.105427357601002e-15,7.105427357601002e-15,0.0,99.99999997360725,0.0,0.0,926.4666667931466,,
+pglib_opf_case3_lmbd__api,1a,veragrid,3,3,3,optimal,0.010821500007295981,"10:38:54 Information: Elapsed total (s)
+10:38:54 Information: MIP Framework  PuLP
+10:38:54 Information: MIP Solver  HIGHS
+10:38:54 Information: PuLP solver  HiGHS
+10:38:54 Information: Status  Optimal
+10:38:54 Information: Objective function  14.003600888888887
+10:38:54 Information: Elapsed total (s)  0.0091",,,1400.3600888888886,421.19,0.0,0.0,1.4210854715202004e-14,1.4210854715202004e-14,0.0,100.0,0.0,0.0,1400.3600888888889,1400.3600888888886,0.0
+pglib_opf_case3_lmbd__api,1a,pypsa,3,3,3,optimal,1.0966169000021182,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1400.360088888889,421.19000000000005,0.0,0.0,7.105427357601002e-15,2.842170943040401e-14,-0.0,100.0,0.0,0.0,1400.360088888889,,
+pglib_opf_case3_lmbd__api,1a,matpower,3,3,3,optimal,5.0517942,[],13.0,1.0,1400.360089039561,421.19,0.0,0.0,2.842170943040401e-14,0.0,0.0,99.99999996855898,0.0,0.0,1400.360089039561,,
+pglib_opf_case4020_goc,1a,veragrid,4020,352,6988,optimal,5.183527300003334,"10:47:06 Information: Elapsed total (s)
+10:47:06 Information: MIP Framework  PuLP
+10:47:06 Information: MIP Solver  HIGHS
+10:47:07 Information: PuLP solver  HiGHS
+10:47:11 Information: Status  Optimal
+10:47:11 Information: Objective function  -8850.73885798552
+10:47:12 Information: Elapsed total (s)  5.1584",,,770469.652201448,41730.08299994727,0.0,0.0,3.6727811902892427e-08,1.1590373105718754e-10,1.1368683772161603e-13,83.36622476950173,0.0,0.0,770469.6522014453,-885073.885798552,-1655543.538
+pglib_opf_case4020_goc,1a,pypsa,4020,352,6988,optimal,38.781884900003206,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,770469.6522029841,41730.08299999946,0.0,0.0,6.248723138924106e-08,396.0765826467234,1.7763568394002505e-15,83.36622476943695,0.0,0.0,770469.6522029841,,
+pglib_opf_case4020_goc,1a,matpower,4020,352,6988,optimal,11.6424821,[],204.0,1.0,770469.6522031026,41730.08299999918,0.0,0.0,3.306013240944594e-10,1.0686562745831907e-10,3.552713678800501e-15,83.36622476924343,0.0,0.0,770469.6522031026,,
+pglib_opf_case4020_goc__api,1a,veragrid,4020,352,6988,optimal,5.596853900002316,"10:46:53 Information: Elapsed total (s)
+10:46:53 Information: MIP Framework  PuLP
+10:46:53 Information: MIP Solver  HIGHS
+10:46:54 Information: PuLP solver  HiGHS
+10:46:58 Information: Status  Optimal
+10:46:58 Information: Objective function  -6045.444394635738
+10:46:58 Information: Elapsed total (s)  5.5765",,,1050999.0985364262,62749.10406695799,1.0159330157307522,0.0,1.8989112504641525e-08,7.241851562866941e-11,1.1368683772161603e-13,100.00000000000028,0.0,0.0,1040839.7683791164,-604544.4394635737,-1655543.538
+pglib_opf_case4020_goc__api,1a,pypsa,4020,352,6988,optimal,35.97791689999576,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1053849.485579033,62750.12000000628,0.0,0.0,2.2945528144191485e-08,396.0765826470996,3.552713678800501e-15,100.0,0.0,0.0,1053849.485579033,,
+pglib_opf_case4020_goc__api,1a,matpower,4020,352,6988,not_solved,13.1898331,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,217.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case4601_goc,1a,veragrid,4601,408,7199,optimal,6.27089650000562,"10:48:22 Information: Elapsed total (s)
+10:48:22 Information: MIP Framework  PuLP
+10:48:22 Information: MIP Solver  HIGHS
+10:48:23 Information: PuLP solver  HiGHS
+10:48:28 Information: Status  Optimal
+10:48:28 Information: Objective function  -3758.5409261578434
+10:48:28 Information: Elapsed total (s)  6.2481",,,611155.7113842156,29499.434999978468,0.0,0.0,1.670576210699437e-08,1.3379519714362686e-11,1.4210854715202004e-14,100.0,0.0,0.0,611155.7113842145,-375854.0926157843,-987009.804
+pglib_opf_case4601_goc,1a,pypsa,4601,408,7199,optimal,43.18055610000005,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,611155.7113873006,29499.43500002246,0.0,0.0,2.4166695311578223e-08,1.6898668131481998e-08,2.842170943040401e-14,100.0,0.0,0.0,611155.7113873006,,
+pglib_opf_case4601_goc,1a,matpower,4601,408,7199,optimal,21.2727716,[],420.0,1.0,611155.7113858184,29499.434999999998,0.0,0.0,7.901235221652314e-12,9.471534667682135e-12,0.0,99.9999999999991,0.0,0.0,611155.7113858184,,
+pglib_opf_case4601_goc__api,1a,veragrid,4601,408,7199,optimal,5.367011700000148,"10:48:08 Information: Elapsed total (s)
+10:48:08 Information: MIP Framework  PuLP
+10:48:08 Information: MIP Solver  HIGHS
+10:48:09 Information: PuLP solver  HiGHS
+10:48:13 Information: Status  Optimal
+10:48:13 Information: Objective function  -3211.1496061524044
+10:48:13 Information: Elapsed total (s)  5.3382",,,665894.8433847595,42623.43000069781,0.0,0.0,8.160432258819128e-07,2.0520474208751693e-11,1.4210854715202004e-14,100.00000000000058,0.0,0.0,665894.8433847597,-321114.96061524044,-987009.804
+pglib_opf_case4601_goc__api,1a,pypsa,4601,408,7199,optimal,44.26554620000002,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,665894.8433770007,42623.430000026434,0.0,0.0,8.329588041533498e-08,6.044271572136495e-08,3.552713678800501e-15,100.0,0.0,0.0,665894.8433770007,,
+pglib_opf_case4601_goc__api,1a,matpower,4601,408,7199,not_solved,25.7003444,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,450.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case4619_goc,1a,veragrid,4619,347,8150,optimal,6.254562700007227,"10:49:16 Information: Elapsed total (s)
+10:49:16 Information: MIP Framework  PuLP
+10:49:16 Information: MIP Solver  HIGHS
+10:49:16 Information: PuLP solver  HiGHS
+10:49:22 Information: Status  Optimal
+10:49:22 Information: Objective function  -22099.253863455277
+10:49:22 Information: Elapsed total (s)  6.2293",,,437595.6766544725,32811.27400009595,0.0,0.0,1.0010914763824985e-07,3.813482862824458e-11,5.684341886080802e-14,84.31944388618714,0.0,0.0,437595.67665447487,-2209925.3863455276,-2647521.063
+pglib_opf_case4619_goc,1a,pypsa,4619,347,8150,optimal,43.044790000000035,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,437595.6766322173,32811.27399908563,0.0,0.0,2.125990164358882e-06,1026.502951887972,7.105427357601002e-15,84.31944388729576,0.0,0.0,437595.6766322173,,
+pglib_opf_case4619_goc,1a,matpower,4619,347,8150,optimal,13.4711517,[],203.0,1.0,437595.676652422,32811.27399999994,0.0,0.0,5.200462283028173e-11,6.600942015211331e-11,0.0,84.31944388616114,0.0,0.0,437595.676652422,,
+pglib_opf_case4619_goc__api,1a,veragrid,4619,347,8150,optimal,6.91156979999505,"10:48:58 Information: Elapsed total (s)
+10:48:58 Information: MIP Framework  PuLP
+10:48:58 Information: MIP Solver  HIGHS
+10:48:59 Information: PuLP solver  HiGHS
+10:49:05 Information: Status  Optimal
+10:49:05 Information: Objective function  -17455.15460759565
+10:49:05 Information: Elapsed total (s)  6.8811",,,902005.6022404351,66013.27000010267,0.0,0.0,8.90121611973882e-08,1.1732481652870774e-10,5.684341886080802e-14,100.00000000000186,0.0,1.9878751202950937,902005.6022404355,-1745515.460759565,-2647521.063
+pglib_opf_case4619_goc__api,1a,pypsa,4619,347,8150,optimal,43.538163199999985,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,902005.602232511,66013.26999985443,0.0,0.0,1.5719243151579576e-07,1026.5029518822644,7.105427357601002e-15,100.0,0.0,1.9549979304862966,902005.602232511,,
+pglib_opf_case4619_goc__api,1a,matpower,4619,347,8150,not_solved,20.8511992,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,302.0,-1.0,,,,,,,,,,,,,
+pglib_opf_case4661_sdet,1a,veragrid,4661,724,5997,optimal,6.201245899996138,"10:47:21 Information: Elapsed total (s)
+10:47:21 Information: MIP Framework  PuLP
+10:47:21 Information: MIP Solver  HIGHS
+10:47:22 Information: PuLP solver  HiGHS
+10:47:27 Information: Status  Optimal
+10:47:27 Information: Objective function  22173.016930622594
+10:47:27 Information: Elapsed total (s)  6.1761",,,2217301.6930622593,88203.58000000128,0.0,0.0,1.2818723860164027e-09,4.639844064513454e-10,5.684341886080802e-14,100.00000000000044,0.0,0.0,2217301.6930622566,2217301.6930622593,0.0
+pglib_opf_case4661_sdet,1a,pypsa,4661,724,5997,timeout,12691.531672700003,Native case execution was interrupted; no unfinished solution is accepted.,,,,,,,,,,,,,,,
+pglib_opf_case4661_sdet,1a,matpower,4661,724,5997,optimal,18.0142055,[],380.0,1.0,2217301.693062336,88203.58000000026,0.0,0.0,1.0651035609043902e-09,8.29913915367797e-10,0.0,99.99999999999947,0.0,0.0,2217301.693062336,,
+pglib_opf_case4661_sdet__api,1a,veragrid,4661,724,5997,optimal,6.3184312999947,"10:47:37 Information: Elapsed total (s)
+10:47:37 Information: MIP Framework  PuLP
+10:47:37 Information: MIP Solver  HIGHS
+10:47:38 Information: PuLP solver  HiGHS
+10:47:44 Information: Status  Optimal
+10:47:44 Information: Objective function  26719.49554354785
+10:47:44 Information: Elapsed total (s)  6.2977",,,2671949.554354785,104713.98000002082,0.0,0.0,8.2758901953639e-09,2.709832358505082e-10,1.1368683772161603e-13,100.0000000030933,0.0,0.0,2671949.554354785,2671949.554354785,0.0
+pglib_opf_case4661_sdet__api,1a,pypsa,4661,724,5997,optimal,45.329284400000006,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2671949.554354079,104713.9800000006,0.0,0.0,6.451159606513102e-10,1.0198666799965395e-08,1.4210854715202004e-14,100.0,0.0,0.0,2671949.554354079,,
+pglib_opf_case4661_sdet__api,1a,matpower,4661,724,5997,not_solved,23.4371799,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,
+pglib_opf_case4837_goc,1a,veragrid,4837,332,7765,optimal,6.885863100003917,"10:46:22 Information: Elapsed total (s)
+10:46:22 Information: MIP Framework  PuLP
+10:46:22 Information: MIP Solver  HIGHS
+10:46:24 Information: PuLP solver  HiGHS
+10:46:29 Information: Status  Optimal
+10:46:29 Information: Objective function  -20196.30792610446
+10:46:29 Information: Elapsed total (s)  6.8592",,,802554.9803895543,45040.557999811776,0.0,0.0,1.014193173887179e-07,2.5906388145813253e-10,1.4210854715202004e-14,100.00000000000013,0.0,0.0,802554.9803895577,-2019630.7926104458,-2822185.773
+pglib_opf_case4837_goc,1a,pypsa,4837,332,7765,optimal,50.78101770000649,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,802554.9803966573,45040.558000090154,0.0,0.0,4.126381014657454e-08,237.2429283417657,7.105427357601002e-15,100.0,0.0,0.0,802554.9803966573,,
+pglib_opf_case4837_goc,1a,matpower,4837,332,7765,optimal,8.2484692,[],148.0,1.0,802554.9803944039,45040.558000000754,0.0,0.0,4.035882739117369e-10,4.989715307601728e-10,0.0,99.99999999999456,0.0,0.0,802554.9803944039,,
+pglib_opf_case4837_goc__api,1a,veragrid,4837,332,7765,optimal,7.3534131000051275,"10:45:47 Information: Elapsed total (s)
+10:45:47 Information: MIP Framework  PuLP
+10:45:47 Information: MIP Solver  HIGHS
+10:45:49 Information: PuLP solver  HiGHS
+10:45:54 Information: Status  Optimal
+10:45:54 Information: Objective function  -16586.981124486414
+10:45:55 Information: Elapsed total (s)  7.2987",,,1163487.6605513587,66790.51000066982,0.0,0.0,1.5184431205739202e-06,7.128164725145325e-11,2.2737367544323206e-13,100.00000000000067,0.0,22.328092533559804,1163487.6605513613,-1658698.1124486413,-2822185.773
+pglib_opf_case4837_goc__api,1a,pypsa,4837,332,7765,optimal,60.61937129999569,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1163487.6605416643,66790.51000029402,0.0,0.0,1.0183052268075699e-07,237.24292834061347,3.552713678800501e-15,100.0,0.0,22.38654453384632,1163487.6605416643,,
+pglib_opf_case4837_goc__api,1a,matpower,4837,332,7765,optimal,21.9291782,[],327.0,1.0,1165020.7486358476,66790.51000000036,0.0,0.0,2.710294211283326e-10,6.772893357265275e-11,0.0,100.00000000000058,0.0,0.0,1165020.7486358476,,
+pglib_opf_case4917_goc,1a,veragrid,4917,567,6726,optimal,6.007878999997047,"10:48:39 Information: Elapsed total (s)
+10:48:39 Information: MIP Framework  PuLP
+10:48:39 Information: MIP Solver  HIGHS
+10:48:40 Information: PuLP solver  HiGHS
+10:48:45 Information: Status  Optimal
+10:48:45 Information: Objective function  1209458.2441740748
+10:48:45 Information: Elapsed total (s)  5.9794",,,1365760.84740749,96340.76100027139,0.0,0.0,2.5566095018803026e-07,1.6253665080512292e-11,2.2737367544323206e-13,100.00000000000142,0.0,0.0,1365760.8474074726,120945824.41740748,119580063.57
+pglib_opf_case4917_goc,1a,pypsa,4917,567,6726,optimal,47.378078500000015,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1365760.8474073992,96340.7610000009,0.0,0.0,1.05876551970141e-09,1824.8636464369642,1.4210854715202004e-14,100.00000000000001,0.0,0.0,1365760.8474073992,,
+pglib_opf_case4917_goc,1a,matpower,4917,567,6726,optimal,9.3635608,[],226.0,1.0,1365760.8474075021,96340.76099999962,0.0,0.0,6.714628852932947e-11,3.225864020350855e-11,0.0,99.99999999999893,0.0,0.0,1365760.8474075021,,
+pglib_opf_case4917_goc__api,1a,veragrid,4917,567,6726,optimal,5.585577000005287,"10:47:54 Information: Elapsed total (s)
+10:47:54 Information: MIP Framework  PuLP
+10:47:54 Information: MIP Solver  HIGHS
+10:47:55 Information: PuLP solver  HiGHS
+10:47:59 Information: Status  Optimal
+10:47:59 Information: Objective function  1212093.8710309113
+10:47:59 Information: Elapsed total (s)  5.5530",,,1629323.5330911428,117023.10999999975,0.0,0.0,8.750333790885634e-10,1.7131185359176015e-11,1.1368683772161603e-13,100.00000000000591,0.0,0.0,1629323.5330914133,121209387.10309114,119580063.57
+pglib_opf_case4917_goc__api,1a,pypsa,4917,567,6726,optimal,46.99910569999997,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1629323.533091283,117023.1099999923,0.0,0.0,6.455787016079739e-09,1824.8636464376978,1.7763568394002505e-15,100.0,0.0,0.0,1629323.533091283,,
+pglib_opf_case4917_goc__api,1a,matpower,4917,567,6726,not_solved,21.2171738,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,
+pglib_opf_case500_goc,1a,veragrid,500,171,728,optimal,0.2602284000022337,"10:39:38 Information: Elapsed total (s)
+10:39:38 Information: MIP Framework  PuLP
+10:39:38 Information: MIP Solver  HIGHS
+10:39:38 Information: PuLP solver  HiGHS
+10:39:38 Information: Status  Optimal
+10:39:38 Information: Objective function  3177.145129435413
+10:39:38 Information: Elapsed total (s)  0.2535",,,387205.9789435413,17772.92073383212,0.0,0.0,4.320099833421409e-11,4.504840944719035e-12,2.842170943040401e-14,100.0,0.0,0.0,387205.9789435414,317714.5129435413,-69491.466
+pglib_opf_case500_goc,1a,pypsa,500,171,728,optimal,3.023617800005013,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,387205.9789435366,17772.920733831965,0.0,0.0,8.172662546712672e-11,7.845990523946966e-11,2.842170943040401e-14,100.0,0.0,0.0,387205.9789435366,,
+pglib_opf_case500_goc,1a,matpower,500,171,728,optimal,0.3775674,[],34.0,1.0,387205.97894406936,17772.920733831987,0.0,0.0,1.1141310096718371e-11,1.254818471352337e-11,0.0,99.99999999984799,0.0,0.0,387205.97894406936,,
+pglib_opf_case500_goc__api,1a,veragrid,500,171,728,optimal,0.19539529999019578,"10:39:30 Information: Elapsed total (s)
+10:39:30 Information: MIP Framework  PuLP
+10:39:30 Information: MIP Solver  HIGHS
+10:39:30 Information: PuLP solver  HiGHS
+10:39:30 Information: Status  Optimal
+10:39:30 Information: Objective function  5299.3237313723
+10:39:30 Information: Elapsed total (s)  0.1913",,,599423.8391372301,27536.89000000005,0.0,0.0,5.4853899200679734e-11,1.1510792319313623e-11,5.684341886080802e-14,100.00000000000004,0.0,0.0,599423.83913723,529932.37313723,-69491.466
+pglib_opf_case500_goc__api,1a,pypsa,500,171,728,optimal,2.842348700010916,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,599423.8391372291,27536.890000000036,0.0,0.0,2.546585164964199e-11,8.941469786805101e-11,8.881784197001252e-16,100.00000000000001,0.0,0.0,599423.8391372291,,
+pglib_opf_case500_goc__api,1a,matpower,500,171,728,optimal,1.0913987,[],105.0,1.0,599423.8391377985,27536.890000000043,0.0,0.0,7.617018127348274e-12,1.0317080523236655e-11,0.0,99.999999999995,0.0,0.0,599423.8391377985,,
+pglib_opf_case5658_epigrids,1a,veragrid,5658,474,9072,optimal,9.142130299995188,"10:49:33 Information: Elapsed total (s)
+10:49:33 Information: MIP Framework  PuLP
+10:49:33 Information: MIP Solver  HIGHS
+10:49:34 Information: PuLP solver  HiGHS
+10:49:42 Information: Status  Optimal
+10:49:42 Information: Objective function  11954.661243111943
+10:49:42 Information: Elapsed total (s)  9.1115",,,1195466.1243111943,42383.10000001328,0.0,0.0,5.6640825363274416e-08,1.2151701866969233e-10,1.1368683772161603e-13,89.3566882844762,0.0,0.0,1195466.1243111938,1195466.1243111943,0.0
+pglib_opf_case5658_epigrids,1a,pypsa,5658,474,9072,optimal,69.70277009999995,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1195466.1243108248,42383.09999999981,0.0,0.0,2.4064945591817377e-09,3.138211468467489e-09,3.552713678800501e-15,89.35668828471283,0.0,0.0,1195466.1243108248,,
+pglib_opf_case5658_epigrids,1a,matpower,5658,474,9072,optimal,9.8437827,[],173.0,1.0,1195466.1243108646,42383.10000000016,0.0,0.0,1.4313172869151458e-10,7.464961981895613e-11,0.0,89.35668828464688,0.0,0.0,1195466.1243108646,,
+pglib_opf_case5658_epigrids__api,1a,veragrid,5658,474,9072,optimal,8.522464900001069,"10:49:53 Information: Elapsed total (s)
+10:49:53 Information: MIP Framework  PuLP
+10:49:53 Information: MIP Solver  HIGHS
+10:49:54 Information: PuLP solver  HiGHS
+10:50:01 Information: Status  Optimal
+10:50:01 Information: Objective function  13089.329235814695
+10:50:02 Information: Elapsed total (s)  8.4957",,,1308932.9235814696,50699.639999977124,0.0,0.0,2.4938273668340116e-08,2.0438761794139282e-11,1.1368683772161603e-13,100.00000000000045,0.0,0.0,1308932.9235814703,1308932.9235814696,0.0
+pglib_opf_case5658_epigrids__api,1a,pypsa,5658,474,9072,optimal,72.19807130000004,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1308932.9235821147,50699.63999999886,0.0,0.0,3.1039348868944217e-09,2.2738504412700422e-09,7.105427357601002e-15,100.0,0.0,0.0,1308932.9235821147,,
+pglib_opf_case5658_epigrids__api,1a,matpower,5658,474,9072,optimal,8.2724837,[],140.0,1.0,1308932.9235822586,50699.64000000032,0.0,0.0,1.198046106765105e-10,5.891820364922751e-11,0.0,99.99999999999977,0.0,0.0,1308932.9235822586,,
+pglib_opf_case57_ieee,1a,veragrid,57,7,80,optimal,0.060408200006349944,"10:39:03 Information: Elapsed total (s)
+10:39:03 Information: MIP Framework  PuLP
+10:39:03 Information: MIP Solver  HIGHS
+10:39:03 Information: PuLP solver  HiGHS
+10:39:03 Information: Status  Optimal
+10:39:03 Information: Objective function  347.72947894600026
+10:39:03 Information: Elapsed total (s)  0.0582",,,34772.94789460002,1250.8000000000009,0.0,0.0,3.019806626980426e-13,1.1368683772161603e-13,2.842170943040401e-14,93.81439341398399,0.0,0.0,34772.94789460003,34772.94789460002,0.0
+pglib_opf_case57_ieee,1a,pypsa,57,7,80,optimal,2.1450282000005245,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,34772.9478946,1250.8000000000002,0.0,0.0,2.2737367544323206e-13,1.1295755997231538e-12,-0.0,93.8143934139839,0.0,0.0,34772.9478946,,
+pglib_opf_case57_ieee,1a,matpower,57,7,80,optimal,0.0970311,[],13.0,1.0,34772.94789461468,1250.8000000000009,0.0,0.0,1.7053025658242404e-13,7.416289804496046e-14,0.0,93.81439341381171,0.0,0.0,34772.94789461468,,
+pglib_opf_case57_ieee__api,1a,veragrid,57,7,80,optimal,0.03480710000440013,"10:39:04 Information: Elapsed total (s)
+10:39:04 Information: MIP Framework  PuLP
+10:39:04 Information: MIP Solver  HIGHS
+10:39:04 Information: PuLP solver  HiGHS
+10:39:04 Information: Status  Optimal
+10:39:04 Information: Objective function  338.96879935460703
+10:39:04 Information: Elapsed total (s)  0.0325",,,33896.8799354607,1440.459999999999,0.0,0.0,1.4992451724538114e-12,3.090860900556436e-13,0.0,100.0,0.0,0.0,33896.8799354607,33896.8799354607,0.0
+pglib_opf_case57_ieee__api,1a,pypsa,57,7,80,optimal,1.6891561000084039,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,33896.87993546072,1440.4599999999994,0.0,0.0,6.252776074688882e-13,1.9610979506978765e-12,-0.0,100.0,0.0,0.0,33896.87993546072,,
+pglib_opf_case57_ieee__api,1a,matpower,57,7,80,optimal,0.1382436,[],17.0,1.0,33896.87993549528,1440.4600000000005,0.0,0.0,8.881784197001252e-13,3.872457909892546e-13,0.0,99.99999999989888,0.0,0.0,33896.87993549528,,
+pglib_opf_case588_sdet,1a,veragrid,588,95,686,optimal,0.18727199999557342,"10:39:26 Information: Elapsed total (s)
+10:39:26 Information: MIP Framework  PuLP
+10:39:26 Information: MIP Solver  HIGHS
+10:39:26 Information: PuLP solver  HiGHS
+10:39:27 Information: Status  Optimal
+10:39:27 Information: Objective function  3100.9284295944512
+10:39:27 Information: Elapsed total (s)  0.1832",,,310092.84295944514,10661.109999999926,0.0,0.0,1.1968381841143128e-10,5.2665427574538626e-11,0.0,100.00000000000033,0.0,0.0,310092.8429594451,310092.84295944514,0.0
+pglib_opf_case588_sdet,1a,pypsa,588,95,686,optimal,3.138051000001724,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,310092.8429594478,10661.109999999984,0.0,0.0,1.460875864722766e-11,6.829168341937475e-10,3.552713678800501e-15,100.0,0.0,0.0,310092.8429594478,,
+pglib_opf_case588_sdet,1a,matpower,588,95,686,optimal,1.0537949,[],99.0,1.0,310092.8429595611,10661.109999999333,0.0,0.0,2.056879111478338e-10,8.995471034722868e-11,0.0,99.9999999999804,0.0,0.0,310092.8429595611,,
+pglib_opf_case588_sdet__api,1a,veragrid,588,95,686,optimal,0.20950580001226626,"10:39:28 Information: Elapsed total (s)
+10:39:28 Information: MIP Framework  PuLP
+10:39:28 Information: MIP Solver  HIGHS
+10:39:28 Information: PuLP solver  HiGHS
+10:39:28 Information: Status  Optimal
+10:39:28 Information: Objective function  3928.7072580573818
+10:39:28 Information: Elapsed total (s)  0.2039",,,392870.7258057382,14157.329999999978,0.0,0.0,1.7784884676075308e-10,5.333333774615312e-11,1.1368683772161603e-13,100.00000000000009,0.0,0.0,392870.725805738,392870.7258057382,0.0
+pglib_opf_case588_sdet__api,1a,pypsa,588,95,686,optimal,3.649299800003064,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,392870.7258057405,14157.330000000005,0.0,0.0,8.384404281969182e-12,7.00538294040598e-10,7.105427357601002e-15,100.0,0.0,0.0,392870.7258057405,,
+pglib_opf_case588_sdet__api,1a,matpower,588,95,686,optimal,0.7790233,[],73.0,1.0,392870.7258058733,14157.329999999916,0.0,0.0,8.061817879934097e-11,4.381917051432538e-11,0.0,99.99999999998198,0.0,0.0,392870.7258058733,,
+pglib_opf_case5_pjm,1a,veragrid,5,5,6,optimal,0.009503499997663312,"10:38:55 Information: Elapsed total (s)
+10:38:55 Information: MIP Framework  PuLP
+10:38:55 Information: MIP Solver  HIGHS
+10:38:55 Information: PuLP solver  HiGHS
+10:38:55 Information: Status  Optimal
+10:38:55 Information: Objective function  174.79896925381024
+10:38:55 Information: Elapsed total (s)  0.0077",,,17479.896925381025,999.9999999999999,0.0,0.0,1.7053025658242404e-13,2.842170943040401e-14,0.0,100.0,0.0,0.0,17479.896925381025,17479.896925381025,0.0
+pglib_opf_case5_pjm,1a,pypsa,5,5,6,optimal,1.1150713999959407,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,17479.896925381025,999.9999999999999,0.0,0.0,8.526512829121202e-14,7.140954494389007e-13,0.0,100.0,0.0,0.0,17479.896925381025,,
+pglib_opf_case5_pjm,1a,matpower,5,5,6,optimal,0.6798994,[],17.0,1.0,17479.89692554176,1000.0,0.0,0.0,1.7053025658242404e-13,2.842170943040401e-14,0.0,99.99999999973132,0.0,0.0,17479.89692554176,,
+pglib_opf_case5_pjm__api,1a,veragrid,5,5,6,optimal,0.007661499999812804,"10:38:55 Information: Elapsed total (s)
+10:38:55 Information: MIP Framework  PuLP
+10:38:55 Information: MIP Solver  HIGHS
+10:38:55 Information: PuLP solver  HiGHS
+10:38:55 Information: Status  Optimal
+10:38:55 Information: Objective function  780.2518748268698
+10:38:55 Information: Elapsed total (s)  0.0063",,,78025.18748268698,2686.96,0.0,0.0,1.1368683772161603e-13,2.842170943040401e-14,0.0,100.0,0.0,0.0,78025.18748268698,78025.18748268698,0.0
+pglib_opf_case5_pjm__api,1a,pypsa,5,5,6,optimal,0.9729496999934781,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,78025.18748268698,2686.96,0.0,0.0,1.1368683772161603e-13,3.694822225952521e-13,0.0,100.0,0.0,0.0,78025.18748268698,,
+pglib_opf_case5_pjm__api,1a,matpower,5,5,6,optimal,0.2578657,[],16.0,1.0,78025.18748362595,2686.96,0.0,0.0,2.2737367544323206e-13,5.684341886080802e-14,0.0,99.99999999954481,0.0,0.0,78025.18748362595,,
+pglib_opf_case60_c,1a,veragrid,60,23,88,optimal,0.027522400007001124,"10:39:01 Information: Elapsed total (s)
+10:39:01 Information: MIP Framework  PuLP
+10:39:01 Information: MIP Solver  HIGHS
+10:39:01 Information: PuLP solver  HiGHS
+10:39:02 Information: Status  Optimal
+10:39:02 Information: Objective function  907.0000000000008
+10:39:02 Information: Elapsed total (s)  0.0251",,,90700.00000000007,8940.000000000007,0.0,0.0,6.87805368215777e-12,2.7284841053187847e-12,0.0,99.99999999999999,0.0,0.0,90700.00000000009,90700.00000000007,0.0
+pglib_opf_case60_c,1a,pypsa,60,23,88,optimal,1.2161345000058645,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,90700.0,8940.0,0.0,0.0,2.2737367544323206e-13,1.1816325695690466e-11,0.0,100.0,0.0,0.0,90700.0,,
+pglib_opf_case60_c,1a,matpower,60,23,88,optimal,0.1227266,[],17.0,1.0,90700.00000012624,8939.999999999993,0.0,0.0,4.547473508864641e-12,4.092726157978177e-12,0.0,97.52861669650686,0.0,0.0,90700.00000012624,,
+pglib_opf_case60_c__api,1a,veragrid,60,23,88,optimal,0.02393579999625217,"10:39:02 Information: Elapsed total (s)
+10:39:02 Information: MIP Framework  PuLP
+10:39:02 Information: MIP Solver  HIGHS
+10:39:02 Information: PuLP solver  HiGHS
+10:39:02 Information: Status  Optimal
+10:39:02 Information: Objective function  1759.8853355128376
+10:39:02 Information: Elapsed total (s)  0.0219",,,175988.53355128376,13955.960000000006,0.0,0.0,7.16227077646181e-12,9.094947017729282e-13,0.0,100.0,0.0,1.2507208252375648,175988.53355128376,175988.53355128376,0.0
+pglib_opf_case60_c__api,1a,pypsa,60,23,88,optimal,2.7757923000026494,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,175988.53355128362,13955.960000000003,0.0,0.0,2.5011104298755527e-12,1.1254996934439987e-11,-0.0,100.0,0.0,1.2507208252376216,175988.53355128362,,
+pglib_opf_case60_c__api,1a,matpower,60,23,88,optimal,0.2324626,[],51.0,1.0,176303.9840737696,13955.959999999988,0.0,0.0,4.206412995699793e-12,1.1084466677857563e-12,0.0,99.99999999972572,0.0,0.0,176303.9840737696,,
+pglib_opf_case6468_rte,1a,veragrid,6468,399,9000,optimal,6.716922399995383,"10:50:13 Information: Elapsed total (s)
+10:50:13 Information: MIP Framework  PuLP
+10:50:13 Information: MIP Solver  HIGHS
+10:50:14 Information: PuLP solver  HiGHS
+10:50:19 Information: Status  Optimal
+10:50:19 Information: Objective function  19997.293321918514
+10:50:19 Information: Elapsed total (s)  6.6816",,,1999729.3321918515,85296.90000000205,0.0,0.0,2.3133566173783038e-09,9.794121069717221e-11,1.1368683772161603e-13,100.00000000000013,0.0,0.0,1999729.3321918512,1999729.3321918515,0.0
+pglib_opf_case6468_rte,1a,pypsa,6468,399,9000,optimal,95.84501050000006,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1999729.3321918566,85296.90000000219,0.0,0.0,1.257433268619934e-09,50852.055153309666,2.842170943040401e-14,100.0,0.0,0.0,1999729.3321918566,,
+pglib_opf_case6468_rte,1a,matpower,6468,399,9000,optimal,6.96771,[],138.0,1.0,1999729.332192051,85296.90000000014,0.0,0.0,1.347473244095454e-10,5.934452929068357e-11,0.0,99.99999999999783,0.0,0.0,1999729.332192051,,
+pglib_opf_case6468_rte__api,1a,veragrid,6468,399,9000,optimal,7.640799300002982,"10:51:12 Information: Elapsed total (s)
+10:51:12 Information: MIP Framework  PuLP
+10:51:12 Information: MIP Solver  HIGHS
+10:51:13 Information: PuLP solver  HiGHS
+10:51:19 Information: Status  Optimal
+10:51:19 Information: Objective function  23429.539200118743
+10:51:19 Information: Elapsed total (s)  7.6054",,,2342953.9200118743,95605.93000001708,0.0,0.0,1.435374485936336e-08,1.6109424905152991e-10,1.1368683772161603e-13,100.00000000000013,0.0,0.0,2342953.9200118748,2342953.9200118743,0.0
+pglib_opf_case6468_rte__api,1a,pypsa,6468,399,9000,optimal,95.13479719999987,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2342953.9200113434,95605.93000000359,0.0,0.0,2.107881869051198e-09,50852.05515330966,0.0,100.0,0.0,0.0,2342953.9200113434,,
+pglib_opf_case6468_rte__api,1a,matpower,6468,399,9000,optimal,6.5189744,[],126.0,1.0,2342953.920011315,95605.9300000008,0.0,0.0,3.618652044679038e-10,2.5011104298755527e-10,0.0,99.99999999999966,0.0,0.0,2342953.920011315,,
+pglib_opf_case6470_rte,1a,veragrid,6470,761,9005,optimal,7.293647899990901,"10:50:31 Information: Elapsed total (s)
+10:50:31 Information: MIP Framework  PuLP
+10:50:31 Information: MIP Solver  HIGHS
+10:50:32 Information: PuLP solver  HiGHS
+10:50:38 Information: Status  Optimal
+10:50:38 Information: Objective function  21613.099025384403
+10:50:38 Information: Elapsed total (s)  7.2613",,,2161309.90253844,96592.39999998985,0.0,0.0,1.248367453854371e-08,1.304485408581968e-10,1.1368683772161603e-13,100.00000000000014,0.0,0.0,2161309.90253844,2161309.90253844,0.0
+pglib_opf_case6470_rte,1a,pypsa,6470,761,9005,optimal,95.58114540000008,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2161309.9025388598,96592.4000000022,0.0,0.0,2.8217712610967283e-09,50834.34449681794,2.842170943040401e-14,100.0,0.0,0.0,2161309.9025388598,,
+pglib_opf_case6470_rte,1a,matpower,6470,761,9005,optimal,10.6590267,[],211.0,1.0,2161309.9025390246,96592.39999999976,0.0,0.0,1.3093881534587126e-10,1.1178258318977896e-10,0.0,99.99999999999953,0.0,0.0,2161309.9025390246,,
+pglib_opf_case6470_rte__api,1a,veragrid,6470,761,9005,optimal,7.264576899993699,"10:51:54 Information: Elapsed total (s)
+10:51:54 Information: MIP Framework  PuLP
+10:51:54 Information: MIP Solver  HIGHS
+10:51:55 Information: PuLP solver  HiGHS
+10:52:01 Information: Status  Optimal
+10:52:01 Information: Objective function  26063.10997281382
+10:52:01 Information: Elapsed total (s)  7.2256",,,2606310.9972813823,111632.49999999731,0.0,0.0,3.845855189865688e-09,9.23419118947777e-11,2.2737367544323206e-13,100.00000000000057,0.0,0.0,2606310.997281382,2606310.9972813823,0.0
+pglib_opf_case6470_rte__api,1a,pypsa,6470,761,9005,optimal,95.39932710000016,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2606310.997281489,111632.50000000041,0.0,0.0,1.5968097955010307e-09,50834.34449681785,7.105427357601002e-15,100.0,0.0,0.0,2606310.997281489,,
+pglib_opf_case6470_rte__api,1a,matpower,6470,761,9005,optimal,9.4855196,[],183.0,1.0,2606310.997281846,111632.49999999974,0.0,0.0,1.348325895378366e-10,8.86473117134301e-11,0.0,99.99999999999959,0.0,0.0,2606310.997281846,,
+pglib_opf_case6495_rte,1a,veragrid,6495,680,9019,optimal,8.039897599999676,"10:51:33 Information: Elapsed total (s)
+10:51:33 Information: MIP Framework  PuLP
+10:51:33 Information: MIP Solver  HIGHS
+10:51:34 Information: PuLP solver  HiGHS
+10:51:41 Information: Status  Optimal
+10:51:41 Information: Objective function  27051.800136312144
+10:51:41 Information: Elapsed total (s)  8.0064",,,2705180.0136312144,103916.09999999625,0.0,0.0,1.4102099044066563e-08,1.1226575225009583e-10,1.1368683772161603e-13,100.00000000000023,0.0,0.0,2705180.0136312167,2705180.0136312144,0.0
+pglib_opf_case6495_rte,1a,pypsa,6495,680,9019,optimal,97.23997929999996,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2705180.0136316237,103916.1000000014,0.0,0.0,3.1403715183841996e-09,50834.35647476054,0.0,100.0,0.0,0.0,2705180.0136316237,,
+pglib_opf_case6495_rte,1a,matpower,6495,680,9019,not_solved,25.2519483,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,
+pglib_opf_case6495_rte__api,1a,veragrid,6495,680,9019,optimal,7.89403310000489,"10:52:30 Information: Elapsed total (s)
+10:52:30 Information: MIP Framework  PuLP
+10:52:30 Information: MIP Solver  HIGHS
+10:52:31 Information: PuLP solver  HiGHS
+10:52:38 Information: Status  Optimal
+10:52:38 Information: Objective function  29445.249903866057
+10:52:38 Information: Elapsed total (s)  7.8603",,,2944524.9903866057,117028.82000001709,0.0,0.0,1.1144493328174576e-08,1.8768986365103046e-10,2.2737367544323206e-13,100.00000000000277,0.0,0.0,2944524.9903866034,2944524.9903866057,0.0
+pglib_opf_case6495_rte__api,1a,pypsa,6495,680,9019,timeout,979.5044395000002,Native case execution was interrupted; no unfinished solution is accepted.,,,,,,,,,,,,,,,
+pglib_opf_case6495_rte__api,1a,matpower,6495,680,9019,optimal,18.9288423,[],346.0,1.0,2944524.9903858784,117028.82000000103,0.0,0.0,4.0313352656085044e-10,2.388311770573637e-10,0.0,99.99999999999996,0.0,0.0,2944524.9903858784,,
+pglib_opf_case6515_rte,1a,veragrid,6515,684,9037,optimal,8.103201200006879,"10:50:51 Information: Elapsed total (s)
+10:50:51 Information: MIP Framework  PuLP
+10:50:51 Information: MIP Solver  HIGHS
+10:50:52 Information: PuLP solver  HiGHS
+10:50:59 Information: Status  Optimal
+10:50:59 Information: Objective function  26342.28880942329
+10:50:59 Information: Elapsed total (s)  8.0771",,,2634228.8809423293,107263.99999988357,0.0,0.0,1.058086809280212e-07,1.1656098308776563e-10,1.1368683772161603e-13,100.0000000000004,0.0,0.0,2634228.880942329,2634228.8809423293,0.0
+pglib_opf_case6515_rte,1a,pypsa,6515,684,9037,optimal,99.43134759999998,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2634228.880936561,107263.99999975006,0.0,0.0,8.483434044137539e-08,50834.34284713542,2.842170943040401e-14,100.0,0.0,0.0,2634228.880936561,,
+pglib_opf_case6515_rte,1a,matpower,6515,684,9037,optimal,22.7606778,[],458.0,1.0,2634228.880946541,107263.99999999872,0.0,0.0,3.538502824085299e-10,2.319442415910089e-10,0.0,100.0000000000002,0.0,0.0,2634228.880946541,,
+pglib_opf_case6515_rte__api,1a,veragrid,6515,684,9037,optimal,6.74400649999734,"10:52:11 Information: Elapsed total (s)
+10:52:11 Information: MIP Framework  PuLP
+10:52:11 Information: MIP Solver  HIGHS
+10:52:12 Information: PuLP solver  HiGHS
+10:52:18 Information: Status  Optimal
+10:52:18 Information: Objective function  29609.03829917781
+10:52:18 Information: Elapsed total (s)  6.7192",,,2960903.829917781,122178.31999999993,0.0,0.0,2.155019274141523e-09,1.220561429704503e-10,1.1368683772161603e-13,100.00000000000936,0.0,0.0,2960903.829917781,2960903.829917781,0.0
+pglib_opf_case6515_rte__api,1a,pypsa,6515,684,9037,optimal,96.84141939999995,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2960903.829917703,122178.31999999782,0.0,0.0,1.7326726720057195e-09,50834.342847133616,0.0,100.0,0.0,0.0,2960903.829917703,,
+pglib_opf_case6515_rte__api,1a,matpower,6515,684,9037,optimal,13.4326415,[],257.0,1.0,2960903.829917837,122178.31999999893,0.0,0.0,2.672777554835193e-10,1.871711674539256e-10,0.0,100.00000000001373,0.0,0.0,2960903.829917837,,
+pglib_opf_case7336_epigrids,1a,veragrid,7336,684,11519,optimal,16.286436800000956,"10:52:54 Information: Elapsed total (s)
+10:52:54 Information: MIP Framework  PuLP
+10:52:54 Information: MIP Solver  HIGHS
+10:52:55 Information: PuLP solver  HiGHS
+10:53:10 Information: Status  Optimal
+10:53:10 Information: Objective function  18558.781354577663
+10:53:10 Information: Elapsed total (s)  16.2482",,,1855878.1354577662,66286.39999999135,0.0,0.0,1.0913154824265803e-08,5.559286364587024e-11,5.684341886080802e-14,100.00000000000021,0.0,0.0,1855878.135457763,1855878.1354577662,0.0
+pglib_opf_case7336_epigrids,1a,pypsa,7336,684,11519,optimal,172.66910690000077,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1855878.135458596,66286.40000002246,0.0,0.0,2.826845957315527e-08,45.611024783655836,2.842170943040401e-14,100.0,0.0,0.0,1855878.135458596,,
+pglib_opf_case7336_epigrids,1a,matpower,7336,684,11519,optimal,15.7680189,[],223.0,1.0,1855878.135458034,66286.40000000008,0.0,0.0,1.0811618267325684e-10,1.56035184772918e-10,0.0,99.99999999999663,0.0,0.0,1855878.135458034,,
+pglib_opf_case7336_epigrids__api,1a,veragrid,7336,684,11519,optimal,12.944885999997496,"10:53:25 Information: Elapsed total (s)
+10:53:25 Information: MIP Framework  PuLP
+10:53:25 Information: MIP Solver  HIGHS
+10:53:27 Information: PuLP solver  HiGHS
+10:53:38 Information: Status  Optimal
+10:53:38 Information: Objective function  19880.98921259835
+10:53:38 Information: Elapsed total (s)  12.9141",,,1988098.921259835,79171.280000002,0.0,0.0,6.001607744110515e-08,5.1940673984063324e-11,5.684341886080802e-14,100.00000000000041,0.0,0.0,1988098.9212598377,1988098.921259835,0.0
+pglib_opf_case7336_epigrids__api,1a,pypsa,7336,684,11519,optimal,176.57453090000126,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1988098.9212614596,79171.2800000532,0.0,0.0,3.6039224937667313e-08,45.61102478502789,7.105427357601002e-15,100.0,0.0,0.0,1988098.9212614596,,
+pglib_opf_case7336_epigrids__api,1a,matpower,7336,684,11519,optimal,21.1596557,[],287.0,1.0,1988098.921259658,79171.28000000012,0.0,0.0,3.3026026358129457e-11,2.7483793019200675e-11,0.0,100.00000000000003,0.0,0.0,1988098.921259658,,
+pglib_opf_case73_ieee_rts,1a,veragrid,73,99,120,optimal,0.041022500008693896,"10:39:03 Information: Elapsed total (s)
+10:39:03 Information: MIP Framework  PuLP
+10:39:03 Information: MIP Solver  HIGHS
+10:39:03 Information: PuLP solver  HiGHS
+10:39:03 Information: Status  Optimal
+10:39:03 Information: Objective function  33566.77187100005
+10:39:03 Information: Elapsed total (s)  0.0394",,,175345.91640000418,8550.0,0.0,0.0,1.6200374375330284e-12,2.8688162956314045e-13,0.0,74.81368851777913,0.0,0.0,175345.91639999993,3356677.187100005,3181331.2707000007
+pglib_opf_case73_ieee_rts,1a,pypsa,73,99,120,optimal,2.2618779000040377,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,175345.91640000007,8550.000000000004,0.0,0.0,1.7053025658242404e-12,3.325340003357269e-12,0.0,70.2854581822214,0.0,0.0,175345.91640000007,,
+pglib_opf_case73_ieee_rts,1a,matpower,73,99,120,optimal,0.1539358,[],25.0,1.0,175345.91640047173,8549.999999999998,0.0,0.0,1.0231815394945443e-12,4.973799150320701e-13,0.0,63.69710354165052,0.0,0.0,175345.91640047173,,
+pglib_opf_case73_ieee_rts__api,1a,veragrid,73,99,120,optimal,0.1068541999993613,"10:39:05 Information: Elapsed total (s)
+10:39:05 Information: MIP Framework  PuLP
+10:39:05 Information: MIP Solver  HIGHS
+10:39:05 Information: PuLP solver  HiGHS
+10:39:05 Information: Status  Optimal
+10:39:05 Information: Objective function  35750.403253829456
+10:39:05 Information: Elapsed total (s)  0.1028",,,393709.0546829449,16416.41999999999,0.0,0.0,1.1596057447604835e-11,2.4868995751603507e-13,5.684341886080802e-14,100.00000000000003,0.0,0.0,393709.05468294775,3575040.3253829456,3181331.2707000007
+pglib_opf_case73_ieee_rts__api,1a,pypsa,73,99,120,optimal,1.8356362000049558,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,393709.0546829494,16416.420000000024,0.0,0.0,9.72022462519817e-12,9.43600753089413e-12,0.0,100.0,0.0,0.0,393709.0546829494,,
+pglib_opf_case73_ieee_rts__api,1a,matpower,73,99,120,optimal,0.2843587,[],35.0,1.0,393709.0546834715,16416.420000000006,0.0,0.0,1.0658141036401503e-12,5.790923296444817e-13,0.0,99.99999999996447,0.0,0.0,393709.0546834715,,
+pglib_opf_case793_goc,1a,veragrid,793,97,913,optimal,1.0390030999988085,"10:39:34 Information: Elapsed total (s)
+10:39:34 Information: MIP Framework  PuLP
+10:39:34 Information: MIP Solver  HIGHS
+10:39:35 Information: PuLP solver  HiGHS
+10:39:35 Information: Status  Optimal
+10:39:35 Information: Objective function  186331.5056182106
+10:39:35 Information: Elapsed total (s)  1.0316",,,253173.89182106033,13198.279999999522,0.0,0.0,3.1368330155601143e-10,5.595524044110789e-11,5.684341886080802e-14,100.00000000000017,0.0,0.0,253173.8918210611,18633150.56182106,18379976.669999998
+pglib_opf_case793_goc,1a,pypsa,793,97,913,optimal,2.9276193999976385,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,253173.89182106388,13198.280000000148,0.0,0.0,1.4858869690215215e-10,5.111360223963857e-10,2.842170943040401e-14,100.0,0.0,0.0,253173.89182106388,,
+pglib_opf_case793_goc,1a,matpower,793,97,913,optimal,0.8393023,[],67.0,1.0,253173.89182113155,13198.280000000255,0.0,0.0,5.5422333389287814e-11,3.823608096809039e-11,0.0,99.9999999999956,0.0,0.0,253173.89182113155,,
+pglib_opf_case793_goc__api,1a,veragrid,793,97,913,optimal,0.6490007000102196,"10:39:32 Information: Elapsed total (s)
+10:39:32 Information: MIP Framework  PuLP
+10:39:32 Information: MIP Solver  HIGHS
+10:39:32 Information: PuLP solver  HiGHS
+10:39:32 Information: Status  Optimal
+10:39:32 Information: Objective function  187115.91540720503
+10:39:32 Information: Elapsed total (s)  0.6402",,,331614.8707205057,18542.09000000004,0.0,0.0,7.605649443576112e-11,4.418687638008123e-11,1.1368683772161603e-13,100.00000000000011,0.0,0.0,331614.87072050665,18711591.540720504,18379976.669999998
+pglib_opf_case793_goc__api,1a,pypsa,793,97,913,optimal,4.033176800003275,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,331614.87072050385,18542.090000000022,0.0,0.0,3.0183855415089056e-11,4.957882993039675e-10,2.220446049250313e-16,100.00000000000001,0.0,0.0,331614.87072050385,,
+pglib_opf_case793_goc__api,1a,matpower,793,97,913,optimal,1.4291695,[],123.0,1.0,331614.87072066136,18542.090000000102,0.0,0.0,3.2869706956262235e-11,5.897504706808832e-11,0.0,99.99999999999548,0.0,0.0,331614.87072066136,,
+pglib_opf_case8387_pegase,1a,veragrid,8387,1865,14561,optimal,14.42613629999687,"10:57:04 Information: Elapsed total (s)
+10:57:04 Information: MIP Framework  PuLP
+10:57:04 Information: MIP Solver  HIGHS
+10:57:05 Information: PuLP solver  HiGHS
+10:57:18 Information: Status  Optimal
+10:57:18 Information: Objective function  24981.40408083967
+10:57:18 Information: Elapsed total (s)  14.3952",,,2498140.408083967,357940.17827194766,0.0,0.0,0.7158840000013527,4.761204763781279e-10,1.1368683772161603e-13,100.00000000402683,0.0,11.100789135272485,2498140.408083967,2498140.408083967,0.0
+pglib_opf_case8387_pegase,1a,pypsa,8387,1865,14561,optimal,239.0406906999997,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,2499857.268416773,358005.5288569891,0.0,0.0,2.231961460097409e-08,2774.6747298062637,5.684341886080802e-14,100.00000000000001,0.0,10.889736351747736,2499857.268416773,,
+pglib_opf_case8387_pegase,1a,matpower,8387,1865,14561,optimal,32.8729441,[],409.0,1.0,2505408.1734042196,358005.5288570018,0.0,0.0,3.950617610826157e-10,5.220499588176608e-10,1.7763568394002505e-15,100.00000000004052,0.0,0.0,2505408.1734042196,,
+pglib_opf_case8387_pegase__api,1a,veragrid,8387,1865,14561,optimal,15.1665811999992,"10:56:32 Information: Elapsed total (s)
+10:56:32 Information: MIP Framework  PuLP
+10:56:32 Information: MIP Solver  HIGHS
+10:56:34 Information: PuLP solver  HiGHS
+10:56:47 Information: Status  Optimal
+10:56:47 Information: Objective function  49633.94010181651
+10:56:47 Information: Elapsed total (s)  15.1205",,,4963394.0101816505,386957.79999989853,0.0,0.0,0.7158840000003579,1.9269918993813917e-10,4.547473508864641e-13,100.00000000129214,0.0,21.014723490032516,4963394.010181652,4963394.0101816505,0.0
+pglib_opf_case8387_pegase__api,1a,pypsa,8387,1865,14561,optimal,244.10508630000186,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,4965298.567789117,387023.1505850039,0.0,0.0,2.4203927750932053e-09,2774.67472980568,5.684341886080802e-14,100.00000000000001,0.0,20.797443019613816,4965298.567789117,,
+pglib_opf_case8387_pegase__api,1a,matpower,8387,1865,14561,not_solved,41.3194036,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,
+pglib_opf_case89_pegase,1a,veragrid,89,12,210,optimal,0.10226709999551531,"10:39:09 Information: Elapsed total (s)
+10:39:09 Information: MIP Framework  PuLP
+10:39:09 Information: MIP Solver  HIGHS
+10:39:09 Information: PuLP solver  HiGHS
+10:39:09 Information: Status  Optimal
+10:39:09 Information: Objective function  1048.1391050616437
+10:39:09 Information: Elapsed total (s)  0.0966",,,104813.91050616436,5727.890000000033,0.0,0.0,0.44783900000073895,1.5404566511278972e-11,0.0,99.99999999999459,0.0,0.0,104813.91050616436,104813.91050616436,0.0
+pglib_opf_case89_pegase,1a,pypsa,89,12,210,optimal,2.203469000000041,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,104939.2871401446,5733.370870000008,0.0,0.0,1.000444171950221e-11,48.21800032789906,0.0,100.0,0.0,0.0,104939.2871401446,,
+pglib_opf_case89_pegase,1a,matpower,89,12,210,optimal,0.1875809,[],19.0,1.0,104939.28714033781,5733.370870000002,0.0,0.0,2.4783730623312294e-11,2.148681232938543e-11,0.0,99.99999999984846,0.0,0.0,104939.28714033781,,
+pglib_opf_case89_pegase__api,1a,veragrid,89,12,210,optimal,0.12351900000066962,"10:38:14 Information: Elapsed total (s)
+10:38:14 Information: MIP Framework  PuLP
+10:38:14 Information: MIP Solver  HIGHS
+10:38:14 Information: PuLP solver  HiGHS
+10:38:14 Information: Status  Optimal
+10:38:14 Information: Objective function  1145.839680702281
+10:38:14 Information: Elapsed total (s)  0.1221",,,114583.96807022809,6786.749999999726,0.0,0.0,0.4478390000009095,3.6550318327499554e-11,0.0,99.99999999999993,0.0,0.0,114583.96807022806,114583.96807022809,0.0
+pglib_opf_case89_pegase__api,1a,pypsa,89,12,210,optimal,3.2551763000083156,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,114763.15827551612,6792.230869999993,0.0,0.0,1.6143530956469476e-11,48.218000327897926,2.842170943040401e-14,100.0,0.0,0.0,114763.15827551612,,
+pglib_opf_case89_pegase__api,1a,matpower,89,12,210,optimal,0.1930856,[],24.0,1.0,114763.15827557376,6792.230870000014,0.0,0.0,3.7971403799019754e-11,2.9672264645341784e-11,0.0,99.99999999999825,0.0,0.0,114763.15827557376,,
+pglib_opf_case9241_pegase,1a,veragrid,9241,1445,16049,optimal,14.272330799998599,"10:55:27 Information: Elapsed total (s)
+10:55:27 Information: MIP Framework  PuLP
+10:55:27 Information: MIP Solver  HIGHS
+10:55:29 Information: PuLP solver  HiGHS
+10:55:41 Information: Status  Optimal
+10:55:41 Information: Objective function  60422.662131416095
+10:55:41 Information: Elapsed total (s)  14.2200",,,6042266.21314161,312354.1200003517,0.0,0.0,0.6843110092312372,9.546852197672706e-11,1.1368683772161603e-13,100.00000000000006,0.0,0.0,6042266.213141611,6042266.21314161,0.0
+pglib_opf_case9241_pegase,1a,pypsa,9241,1445,16049,optimal,318.4702569000001,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,6043859.148249157,312410.97767301544,0.0,0.0,3.2594698495813645e-08,68.0144851721245,5.684341886080802e-14,100.0,0.0,0.0,6043859.148249157,,
+pglib_opf_case9241_pegase,1a,matpower,9241,1445,16049,optimal,26.4404319,[],304.0,1.0,6043859.148249001,312410.97767300217,0.0,0.0,4.0672887280379655e-10,1.9349855051586928e-10,0.0,99.99999999999984,0.0,0.0,6043859.148249001,,
+pglib_opf_case9241_pegase__api,1a,veragrid,9241,1445,16049,optimal,13.692140299986931,"10:56:01 Information: Elapsed total (s)
+10:56:01 Information: MIP Framework  PuLP
+10:56:01 Information: MIP Solver  HIGHS
+10:56:03 Information: PuLP solver  HiGHS
+10:56:15 Information: Status  Optimal
+10:56:15 Information: Objective function  68153.68092845906
+10:56:15 Information: Elapsed total (s)  13.6372",,,6815368.092845906,336610.9399999778,0.0,0.0,0.6843110006853976,8.319123168121223e-11,2.2737367544323206e-13,100.00000000000054,0.0,0.0,6815368.092845899,6815368.092845906,0.0
+pglib_opf_case9241_pegase__api,1a,pypsa,9241,1445,16049,optimal,322.0756418000019,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,6817171.413472986,336667.7976730241,0.0,0.0,1.4179970264649455e-07,68.01448517167273,2.842170943040401e-14,100.0,0.0,0.0,6817171.413472986,,
+pglib_opf_case9241_pegase__api,1a,matpower,9241,1445,16049,optimal,22.2847842,[],262.0,1.0,6817171.413472806,336667.79767299927,0.0,0.0,3.624336386565119e-10,2.3307222818402806e-10,0.0,99.99999999999959,0.0,0.0,6817171.413472806,,
+pglib_opf_case9591_goc,1a,veragrid,9591,365,15915,optimal,26.16903609999281,"10:54:40 Information: Elapsed total (s)
+10:54:40 Information: MIP Framework  PuLP
+10:54:40 Information: MIP Solver  HIGHS
+10:54:41 Information: PuLP solver  HiGHS
+10:55:05 Information: Status  Optimal
+10:55:05 Information: Objective function  -24972.492059799417
+10:55:06 Information: Elapsed total (s)  26.1244",,,936934.0740200584,54961.490029430766,0.0,0.0,1.8187008031134155e-05,1.8136603330276557e-10,5.684341886080802e-14,94.82166332473007,0.0,0.0,936934.0740200628,-2497249.205979942,-3434183.2800000003
+pglib_opf_case9591_goc,1a,pypsa,9591,365,15915,optimal,361.51687870000023,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,936934.0731973533,54961.489999953534,0.0,0.0,7.298168469560551e-08,232.51882230605995,1.4210854715202004e-14,94.82166321238114,0.0,0.0,936934.0731973533,,
+pglib_opf_case9591_goc,1a,matpower,9591,365,15915,optimal,30.135597,[],258.0,1.0,936934.0731986751,54961.48999999994,0.0,0.0,2.3877078092482407e-10,7.440803528879769e-11,0.0,94.82166321235246,0.0,0.0,936934.0731986751,,
+pglib_opf_case9591_goc__api,1a,veragrid,9591,365,15915,optimal,26.143519099990954,"10:53:56 Information: Elapsed total (s)
+10:53:56 Information: MIP Framework  PuLP
+10:53:56 Information: MIP Solver  HIGHS
+10:53:58 Information: PuLP solver  HiGHS
+10:54:22 Information: Status  Optimal
+10:54:22 Information: Objective function  -20523.412324644476
+10:54:22 Information: Elapsed total (s)  26.0928",,,1381842.0475355526,83136.66000047197,0.0,0.0,1.3736014778942263e-06,1.9099388737231493e-11,1.1368683772161603e-13,100.00000000000018,0.0,0.0,1381842.0475355522,-2052341.2324644476,-3434183.2800000003
+pglib_opf_case9591_goc__api,1a,pypsa,9591,365,15915,optimal,365.7550689000018,Native PyPSA optimizer; no load shedding or soft thermal limits added.,,,1381842.0474983847,83136.6599990391,0.0,0.0,1.4151201099821265e-06,232.5188222875915,1.4210854715202004e-14,100.0,0.0,0.0,1381842.0474983847,,
+pglib_opf_case9591_goc__api,1a,matpower,9591,365,15915,not_solved,63.9866245,MATPOWER solver did not converge; do not interpret native arrays as a feasible dispatch.,500.0,0.0,,,,,,,,,,,,,

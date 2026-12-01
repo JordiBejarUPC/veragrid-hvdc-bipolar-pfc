@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
-from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, EmtImpedanceEquivalent
+from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, EmtImpedanceEquivalent, LoadModelType
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
 from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
@@ -59,9 +59,33 @@ class Load(LoadParent):
         '_n_customers_prof',
         '_emt_equivalent',
         '_emt_equivalent_model',
+        '_load_model',
+        '_alpha',
+        '_beta',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(
+            prop_name='load_model',
+            units='',
+            tpe=LoadModelType,
+            definition='Static load voltage-dependency model (ZIP or Exponential)',
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name='alpha',
+            units='',
+            tpe=float,
+            definition='Active power voltage exponent for Exponential load model',
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name='beta',
+            units='',
+            tpe=float,
+            definition='Reactive power voltage exponent for Exponential load model',
+            cat=[PrpCat.PF],
+        ),
         GCProp(
             prop_name='Ir',
             units='MW',
@@ -241,7 +265,10 @@ class Load(LoadParent):
                  active=True, mttf=0.0, mttr=0.0, capex=0, opex=0,
                  n_customers: int = 0,
                  contracted_power: float = 0.0,
-                 build_status: BuildStatus = BuildStatus.Commissioned):
+                 build_status: BuildStatus = BuildStatus.Commissioned,
+                 load_model: LoadModelType = LoadModelType.ZIP,
+                 alpha: float = 0.0,
+                 beta: float = 0.0):
         """
         The load object implements the so-called ZIP model, in which the load can be
         represented by a combination of power (P), current(I), and impedance (Z).
@@ -282,6 +309,9 @@ class Load(LoadParent):
         # accessors of this class read it.
         self._emt_equivalent: EmtImpedanceEquivalent = EmtImpedanceEquivalent.Template
         self._emt_equivalent_model: Block | None = None
+        self._load_model: LoadModelType = load_model
+        self._alpha: float = float(alpha)
+        self._beta: float = float(beta)
 
         LoadParent.__init__(self,
                             name=name,
@@ -1292,4 +1322,64 @@ class Load(LoadParent):
         :return: None
         """
         self._B3 = float(val)
+
+    @property
+    def load_model(self) -> LoadModelType:
+        """
+        Get ``load_model``.
+
+        :return: LoadModelType
+        """
+        return self._load_model
+
+    @load_model.setter
+    def load_model(self, val: LoadModelType) -> None:
+        """
+        Set ``load_model``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        if isinstance(val, LoadModelType):
+            self._load_model = val
+        else:
+            self._load_model = LoadModelType(val)
+
+    @property
+    def alpha(self) -> float:
+        """
+        Get active power voltage exponent ``alpha``.
+
+        :return: float
+        """
+        return self._alpha
+
+    @alpha.setter
+    def alpha(self, val: float) -> None:
+        """
+        Set active power voltage exponent ``alpha``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._alpha = float(val)
+
+    @property
+    def beta(self) -> float:
+        """
+        Get reactive power voltage exponent ``beta``.
+
+        :return: float
+        """
+        return self._beta
+
+    @beta.setter
+    def beta(self, val: float) -> None:
+        """
+        Set reactive power voltage exponent ``beta``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._beta = float(val)
 

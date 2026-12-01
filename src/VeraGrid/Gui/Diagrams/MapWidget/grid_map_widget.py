@@ -3171,6 +3171,8 @@ class GridMapWidget(BaseDiagramWidget):
                             profile_values = device.P_prof.toarray()
                         elif device.device_type == DeviceType.ExternalGridDevice:
                             profile_values = device.P_prof.toarray()
+                        elif device.device_type == DeviceType.BoundaryEquivalentDevice:
+                            profile_values = -device.P_prof.toarray()
                         elif device.device_type == DeviceType.BatteryDevice:
                             profile_values = device.P_prof.toarray()
                         else:

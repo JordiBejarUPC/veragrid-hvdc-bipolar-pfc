@@ -42,7 +42,11 @@ def mu(Ybus: CscMat, J: CscTuple, incS: Vec, dV: CxVec, dx: Vec, block1_idx: Int
     # theoretically this is the second derivative matrix
     # since the Jacobian (J2) has been calculated with dV instead of V
 
-    J2 = AC_jacobianVc(Ybus, dV, block1_idx, block2_idx, block3_idx)
+    empty_idx = np.zeros(0, dtype=int)
+    empty_cx = np.zeros(0, dtype=np.complex128)
+    empty_fl = np.zeros(0, dtype=float)
+    J2 = AC_jacobianVc(Ybus, dV, block1_idx, block2_idx, block3_idx,
+                       empty_idx, empty_cx, empty_fl, empty_fl)
 
     a = incS
     b = csc_matvec_ff(J, dx)
@@ -112,7 +116,7 @@ def IwamotoNR(nc: NumericalCircuit,
     if n_block1 > 0:
 
         # evaluate F(x0)
-        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
         Scalc = cf.compute_power(Ybus, V)
         f = cf.compute_fx(Scalc, Sbus, blck1_idx, blck3_idx)
         norm_f = cf.compute_fx_error(f)
@@ -126,7 +130,9 @@ def IwamotoNR(nc: NumericalCircuit,
             iter_ += 1
 
             # evaluate Jacobian
-            J = AC_jacobianVc(Ybus, V, blck1_idx, blck2_idx, blck3_idx)
+            exp_bus_idx, exp_S_pu, exp_alpha, exp_beta = nc.get_exponential_load_arrays_pu()
+            J = AC_jacobianVc(Ybus, V, blck1_idx, blck2_idx, blck3_idx,
+                              exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
 
             # compute update step
             try:
@@ -218,7 +224,7 @@ def IwamotoNR(nc: NumericalCircuit,
             Va = np.angle(V)  # we wrapped around with a negative Vm
 
             # evaluate F(x)
-            Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+            Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
             Scalc = cf.compute_power(Ybus, V)
             f = cf.compute_fx(Scalc, Sbus, blck1_idx, blck3_idx)
             norm_f = cf.compute_fx_error(f)

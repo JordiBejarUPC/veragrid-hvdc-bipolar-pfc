@@ -104,6 +104,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),
+        'boundary_equivalent': dev.BoundaryEquivalent(),
 
         'current_injection': dev.CurrentInjection(),
 

@@ -12,7 +12,8 @@ from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_
                                                        set_control_dev,
                                                        get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
-                                                       _initialize_bus_angles_from_branch_shifts)
+                                                       _initialize_bus_angles_from_branch_shifts,
+                                                       _compute_boundary_equivalent_zip)
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
@@ -604,6 +605,35 @@ def update_load_data(data: LoadData,
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    for elm in circuit.get_boundary_equivalents():
+
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            i = int(data.bus_idx[ii])
+            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
+                elm=elm,
+                s_base=circuit.Sbase,
+                t_idx=t_idx,
+                scn_idx=scn_idx,
+            )
+            data.S[ii] = s_eq
+            data.I[ii] = i_eq
+            data.Y[ii] = y_eq
+            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
+
+            if data.active[ii]:
+                bus_data.q_fixed[i] += data.S[ii].imag
+                bus_data.ii_fixed[i] += data.I[ii].imag
+                bus_data.b_fixed[i] += data.Y[ii].imag
+            else:
+                pass
+
+        ii += 1
+
+    data.rebuild_model_indices()
     return data
 
 

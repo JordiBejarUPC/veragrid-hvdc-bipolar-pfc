@@ -277,6 +277,7 @@
     <file>icons/load_dev.png</file>
     <file>icons/sta_gen.png</file>
     <file>icons/external_grid.png</file>
+    <file>icons/boundary_equivalent.png</file>
     <file>icons/shunt.png</file>
     <file>icons/controllable_shunt.png</file>
     <file>icons/detect_tr.png</file>
