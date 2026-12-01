@@ -72,6 +72,43 @@ def test_droop_shunt_follows_its_law_inside_the_band(remote: bool) -> None:
     assert q > 1.0
 
 
+def test_complete_power_flow_allocates_fixed_shunt_q_to_generator() -> None:
+    """Keep device Q consistent with branch flow when a fixed filter shares a controlled bus.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit
+    droop: gce.ControllableShunt
+    controlled: gce.Bus
+    grid, droop, controlled = _grid_with_a_droop_shunt(
+        load_q=30.0, bmin=-200.0, bmax=200.0
+    )
+    grid.add_shunt(controlled, gce.Shunt(name="fixed filter", B=10.0))
+    grid.add_shunt(grid.buses[0], gce.Shunt(name="slack filter", B=5.0))
+    grid.add_generator(controlled, gce.Generator(
+        name="local regulator", P=0.0, vset=1.0, Qmin=-100.0, Qmax=100.0
+    ))
+
+    # The droop controller selects the complete formulation. Its solved
+    # branch injection must equal all physical injections at this bus.
+    result: gce.PowerFlowResults = gce.power_flow(
+        grid, gce.PowerFlowOptions(solver_type=SolverType.NR, retry_with_other_methods=False)
+    )
+    assert result.converged
+    bus_index: int = grid.buses.index(controlled)
+    voltage_magnitude: float = float(abs(result.voltage[bus_index]))
+    fixed_shunt_q: float = 10.0 * voltage_magnitude * voltage_magnitude
+    droop_q: float = -float(result.shunt_q[len(grid.shunts)])
+    generator_q: float = float(result.gen_q[1])
+    assert generator_q + fixed_shunt_q + droop_q - 30.0 == pytest.approx(
+        float(result.Sbus[bus_index].imag), abs=1e-6
+    )
+    slack_voltage: float = float(abs(result.voltage[0]))
+    assert float(result.gen_q[0]) + 5.0 * slack_voltage * slack_voltage == pytest.approx(
+        float(result.Sbus[0].imag), abs=1e-6
+    )
+
+
 def test_droop_shunt_holds_its_capacitive_limit() -> None:
     grid, shunt, _ = _grid_with_a_droop_shunt(load_q=30.0, bmin=-200.0, bmax=5.0)
     q, vm, vc = _solved_q(grid, gce.PowerFlowOptions(solver_type=SolverType.NR, retry_with_other_methods=False))

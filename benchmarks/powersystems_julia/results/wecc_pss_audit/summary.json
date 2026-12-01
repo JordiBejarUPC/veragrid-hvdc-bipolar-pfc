@@ -1,0 +1,20 @@
+{
+  "baseline_rmse": 8.128516199956767e-05,
+  "baseline_max_error": 0.0002505534500361062,
+  "restored_pss_rmse": 9.835356807346162e-07,
+  "restored_pss_max_error": 2.6938396049391855e-06,
+  "permanent_runner_reproduction_max_difference": 0.0,
+  "maximum_restored_input_constraint_residual": 8.659739592076221e-15,
+  "changed_equations": 10,
+  "duration_seconds": 5,
+  "atol": 1e-10,
+  "rtol": 1e-07,
+  "maximum_step_seconds": 0.001,
+  "projection_tolerance": 1e-10,
+  "reference": "benchmarks/powersystems_julia/results/wecc_convergence/julia_small_step.csv",
+  "reference_sha256": "bdd5c57d48dfa0708bee2722c8a2d31664643408daffc99e85bfff42b64f9218",
+  "fixture_sha256": "d51766542cf70a85a423ffd9a1328a9498efa7afa2dc05d8230b394c385ce24a",
+  "audit_runner_sha256": "1d2314afdd8e6c9b3b06126dfafcc2ff8707366cb06c5bb775ac923d662ce8a6",
+  "backend": "RmsProblemDaeVec",
+  "timing_claim": false
+}

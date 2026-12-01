@@ -13,7 +13,7 @@ from VeraGridEngine.IO.dgs.parser.events.dgs_event_import import (
     DgsEventScope, find_event_variable, import_dgs_events,
 )
 from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import (
-    ParsedDgsBlockDefinition, build_standalone_blkdef_block_from_parsed_block,
+    ParsedDgsBlockDefinition, build_block_from_parsed, build_standalone_blkdef_block_from_parsed_block,
     parse_dgs_block_definitions_from_circuit,
 )
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
@@ -142,3 +142,67 @@ def test_created_parameter_event_captures_trigger_value_and_executes_after_delay
     output: Var = capture.out_vars[0]
     np.testing.assert_allclose(values[:, problem.uid2idx_vars[output.uid]],
                                np.asarray(expected), atol=1e-8)
+
+
+def test_rms_dgs_clock_selector_chain_switches_at_zero() -> None:
+    """Resolve both selectors from the same clock boundary through the RMS solver.
+
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "clock-selector-chain"
+    definition.loc_name = "Clock selector chain"
+    definition.outputs = list(("switched", "window"))
+    definition.internals = list(("clock_value", "comparison"))
+    definition.params = list(("threshold",))
+    definition.equations_raw = list((
+        "clock_value = time()",
+        "comparison = select_const(clock_value > threshold, 1, 0)",
+        "switched = select(comparison < 0.5, -0.17, 0)",
+        "window = select(time() > -0.002, 1, 0)",
+    ))
+    source: DgsCircuit = DgsCircuit()
+    source.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(source)[definition.ID]
+    controller: Block = build_block_from_parsed(
+        parsed=parsed, shared_signals=dict(), parameter_values=dict((("threshold", 0.0),)))
+
+    # Attach the imported controls to a minimal network and prepare RMS normally.
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    bus: gce.Bus = gce.Bus(name="Slack", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    initialize_bus_rms(bus, vf=grid.var_factory)
+    generator: gce.Generator = gce.Generator(name="Source", P=0.0, r1=0.01, x1=0.1)
+    grid.add_generator(bus, generator)
+    generator.rms_model = build_thevenin_voltage_source(
+        VarFactory(), resistance_pu=0.01, reactance_pu=0.1).block
+    generator.rms_model.children.append(controller)
+    set_rms_model(generator, generator.rms_model, grid.var_factory)
+    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    assert pf.converged
+    options: RmsOptions = RmsOptions(
+        time_step=0.001, simulation_time=0.002, use_block_string_cache=False,
+        initialization_method=RmsInitializationMethod.Explicit)
+    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=options, pf_results=pf, logger=Logger())
+    problem.set_events_group(None)
+
+    # Check that a step straddling zero gets split and that downstream output
+    # already uses the new branch at the sample stamped zero.
+    assert problem.get_next_forced_event_time(-0.0004, 0.0006) == 0.0
+    problem.reset_boundary_update_state(-0.002)
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=-0.002, t_end=0.002, h=0.001, max_iter=100)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized
+    assert converged
+    output: Var = controller.out_vars[0]
+    np.testing.assert_allclose(times[1:], np.asarray((-0.001, 0.0, 0.001, 0.002)))
+    np.testing.assert_allclose(values[1:, problem.uid2idx_vars[output.uid]],
+                               np.asarray((-0.17, 0.0, 0.0, 0.0)), atol=1e-8)
+    window: Var = controller.out_vars[1]
+    np.testing.assert_allclose(values[:, problem.uid2idx_vars[window.uid]],
+                               np.asarray((0.0, 1.0, 1.0, 1.0, 1.0)), atol=1e-8)

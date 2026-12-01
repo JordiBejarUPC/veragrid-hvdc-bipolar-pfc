@@ -10,6 +10,7 @@ from time import perf_counter
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from threadpoolctl import threadpool_limits
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,8 +32,11 @@ MEASURE_TIME = False
 TIMING_RUNS = 20
 
 from VeraGridEngine.IO.file_open import FileOpen
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import (
     SmallSignalStabilityRmsDriver,
@@ -132,8 +136,62 @@ def read_modes(path: Path) -> np.ndarray:
         ])
 
 
+def apply_wecc_saved_dispatch(grid: MultiCircuit, results: PowerFlowResults) -> None:
+    """Keep the saved reactive sharing while preserving the solved bus totals.
+
+    :param grid: Benchmark grid with saved reactive setpoints in MVAr.
+    :param results: Power-flow results to use for RMS initialization.
+    :returns: None.
+    """
+    groups: dict[str, list[int]] = dict()
+    generator: Generator
+    index: int
+    for index, generator in enumerate(grid.generators):
+        if generator.active:
+            groups.setdefault(generator.bus.code, list()).append(index)
+        else:
+            pass
+
+    indices: list[int]
+    for indices in groups.values():
+        if len(indices) > 1:
+            target: np.ndarray = np.asarray([grid.generators[index].Q for index in indices])
+            lower: np.ndarray = np.asarray([grid.generators[index].Qmin for index in indices])
+            upper: np.ndarray = np.asarray([grid.generators[index].Qmax for index in indices])
+            values: np.ndarray = np.clip(target, lower, upper)
+            total: float = float(np.sum(results.gen_q[indices]))
+            difference: float = total - float(np.sum(values))
+            # Close the small difference in solved bus Q using headroom in the
+            # required direction so no generator is moved beyond its limit.
+            headroom: np.ndarray = upper - values if difference >= 0.0 else values - lower
+            available: float = float(np.sum(headroom))
+            if abs(difference) > available + 1e-8:
+                raise ValueError(f"Saved WECC dispatch cannot balance bus {grid.generators[indices[0]].bus.code}")
+            elif available > 0.0:
+                values += difference * (headroom / available)
+            else:
+                pass
+            results.gen_q[indices] = values
+        else:
+            pass
+
+
 def run_case(name: str, variant: str = "dense",
-             sparse_modes: int = 50) -> dict[str, object]:
+             sparse_modes: int = 50, reference_dir: Path | None = None,
+             cache_path: Path | None = None) -> dict[str, object]:
+    """Run modal analysis and compare against a saved or freshly measured spectrum.
+
+    :param name: Benchmark case identifier.
+    :param variant: Dense or sparse eigensolver.
+    :param sparse_modes: Number of modes requested from the sparse solver.
+    :param reference_dir: Optional directory of fresh Julia modal exports.
+    :param cache_path: Optional writable path for the symbolic cache.
+    :returns: Timing, residual and mode-matching summary.
+    """
+    if name == "wecc_240" and reference_dir is None:
+        reference_dir = Path(__file__).resolve().parent / "small_signal"
+    else:
+        pass
     setup_start = perf_counter() if MEASURE_TIME else None
     grid = FileOpen(file_name=str(DATA / f"{name}.veragrid")).open()
     wecc_admittances = (prepare_wecc_static_power_flow(grid)
@@ -150,12 +208,16 @@ def run_case(name: str, variant: str = "dense",
     if wecc_admittances is not None:
         seed_wecc_rms_operating_point(grid, power_flow.results,
                                       wecc_admittances)
+        apply_wecc_saved_dispatch(grid, power_flow.results)
+    else:
+        pass
 
     driver = SmallSignalStabilityRmsDriver(
         grid=grid,
         rms_options=RmsOptions(
             time_step=0.001, simulation_time=10.0,
-            tolerance=1e-6, max_iter=1000, verbose=0),
+            tolerance=1e-6, max_iter=1000, verbose=0,
+            block_string_cache_path=str(cache_path) if cache_path is not None else None),
         sss_options=RmsSmallSignalStabilityOptions(
             k=None if variant == "dense" else sparse_modes,
             ss_assessment_time=0.0),
@@ -175,6 +237,16 @@ def run_case(name: str, variant: str = "dense",
         driver.problem.rhs_state(initial, derivatives))))
     algebraic_residual = float(np.max(np.abs(
         driver.problem.rhs_algebraic(initial, derivatives))))
+    # A spectrum from an unbalanced WECC model cannot validate the matched setup.
+    if name == "wecc_240" and reference_dir is not None:
+        if not (state_residual <= 1e-8 and algebraic_residual <= 1e-8):
+            raise RuntimeError(
+                f"WECC equilibrium residuals exceed 1e-8 pu: "
+                f"state={state_residual:g}, algebraic={algebraic_residual:g}")
+        else:
+            pass
+    else:
+        pass
     driver.run()
     veragrid = np.asarray(driver.results.eigenvalues, dtype=complex).reshape(-1)
     timings = []
@@ -183,7 +255,9 @@ def run_case(name: str, variant: str = "dense",
             start = perf_counter()
             driver.run()
             timings.append(perf_counter() - start)
-    reference = read_modes(DATA / f"{name}_eigenvalues.csv")
+    reference_path: Path = (DATA / f"{name}_eigenvalues.csv" if reference_dir is None
+                            else reference_dir / f"{name}_julia_modes.csv")
+    reference = read_modes(reference_path)
     if variant == "dense":
         real_minimum = REAL_PART_MINIMUM.get(name)
         comparison_pool = (reference if real_minimum is None else
@@ -201,13 +275,26 @@ def run_case(name: str, variant: str = "dense",
     rightmost = int(np.argmax(matched_reference.real))
     julia_ssa_seconds = None
     if MEASURE_TIME and variant == "dense":
-        with (DATA / "julia_small_signal_timings.csv").open(
+        timing_path: Path = (DATA / "julia_small_signal_timings.csv" if reference_dir is None
+                             else reference_dir / "julia_timings.csv")
+        with timing_path.open(
                 newline="", encoding="utf-8") as stream:
             julia_samples = [row for row in csv.DictReader(stream)
-                             if row["case"] == name and int(row["repetition"]) == 2]
-        if len(julia_samples) != 1:
-            raise ValueError(f"Expected one after-first-run Julia SSA timing for {name}")
-        julia_ssa_seconds = float(julia_samples[0]["eigen_seconds"])
+                             if row["case"] == name]
+        if reference_dir is None:
+            historical: list[float] = [float(row["eigen_seconds"]) for row in julia_samples
+                                       if int(row["repetition"]) == 2]
+            if len(historical) != 1:
+                raise ValueError(f"Expected one after-first-run Julia SSA timing for {name}")
+            else:
+                julia_ssa_seconds = historical[0]
+        else:
+            repeated: list[float] = [float(row["analysis_seconds"]) for row in julia_samples
+                                     if int(row["repetition"]) > 0]
+            if not repeated:
+                raise ValueError(f"No repeated Julia modal timings for {name}")
+            else:
+                julia_ssa_seconds = float(np.median(repeated))
     return {
         "case": name,
         "variant": variant,
@@ -258,7 +345,7 @@ def print_result(result: dict[str, object]) -> None:
         if result["julia_reference_ssa_seconds"] is None:
             print("  Julia SSA reference: unavailable for this case")
         else:
-            print(f"  Julia SSA reference (one after-first-run source measurement): "
+            print(f"  Julia SSA reference (after warmup): "
                   f"{result['julia_reference_ssa_seconds']:.6g} s")
             print(f"  VeraGrid/Julia SSA time ratio: "
                   f"{result['veragrid_to_julia_ssa_ratio']:.6g}x")
@@ -308,6 +395,10 @@ def main() -> None:
                         help="Run one or more cases; default: all")
     parser.add_argument("--output", type=Path,
                         help="Optional CSV summary path")
+    parser.add_argument("--reference-dir", type=Path,
+                        help="Directory holding fresh Julia modal exports")
+    parser.add_argument("--cache", type=Path, help="Writable symbolic cache path")
+    parser.add_argument("--blas-threads", type=int, help="Limit BLAS threads during the run")
     parser.add_argument("--measure-time", action="store_true", default=MEASURE_TIME,
                         help="Time after-first-run VeraGrid eigenanalysis runs and compare with Julia")
     parser.add_argument("--timing-runs", type=int, default=TIMING_RUNS,
@@ -328,9 +419,10 @@ def main() -> None:
     variants = (("dense", "sparse") if arguments.ssa_variant == "both"
                 else (arguments.ssa_variant,))
     selected_cases = tuple(arguments.case) if arguments.case else DEFAULT_CASES
-    results = [run_case(name, variant, arguments.sparse_modes)
-               for name in selected_cases
-               for variant in variants]
+    with threadpool_limits(limits=arguments.blas_threads, user_api="blas"):
+        results = [run_case(name, variant, arguments.sparse_modes, arguments.reference_dir, arguments.cache)
+                   for name in selected_cases
+                   for variant in variants]
     for result in results:
         print_result(result)
     if arguments.output:
@@ -347,7 +439,7 @@ def main() -> None:
             print(f"{name}: sparse/dense VeraGrid speedup={ratio:.6g}x")
     if MEASURE_TIME:
         print("VeraGrid reports the median of the requested after-first-run "
-              "measurements. The saved Julia timing applies to dense SSA only.")
+              "measurements. Julia timings apply to dense SSA only.")
 
 
 if __name__ == "__main__":

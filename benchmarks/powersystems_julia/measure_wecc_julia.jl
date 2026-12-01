@@ -11,6 +11,7 @@ using PowerSystems
 using PowerSystemCaseBuilder
 using PowerSimulationsDynamics
 using Sundials
+include(joinpath(@__DIR__, "initialize_limited_wecc.jl"))
 
 for repetition in 1:2
     start = time_ns()
@@ -22,8 +23,7 @@ for repetition in 1:2
     event = BranchTrip(1.0, Line, "CORONADO    -1101-PALOVRDE    -1401-i_10")
     path = mktempdir()
     start = time_ns()
-    sim = Simulation(ResidualModel, sys, path, (0.0, 20.0), event;
-                     console_level=Logging.Error)
+    sim = initialize_limited_wecc(sys, path; tspan=(0.0, 20.0), perturbations=[event])
     compilation_seconds = (time_ns() - start) / 1e9
     start = time_ns()
     status = execute!(sim, Sundials.IDA(); dtmax=0.01, saveat=0.01,

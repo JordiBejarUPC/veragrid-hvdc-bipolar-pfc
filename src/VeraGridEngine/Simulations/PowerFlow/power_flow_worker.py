@@ -1114,14 +1114,21 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             + nc.load_data.get_admittance_injections_per_bus() * results.voltage
         )
         )
-        fixed_shunt_bus: CxVec = results.voltage * np.conj(
+        fixed_shunt_bus: CxVec = -results.voltage * np.conj(
             nc.shunt_data.get_injections_per_bus() * results.voltage
         )
         fixed_non_generator_bus: CxVec = fixed_load_bus + fixed_shunt_bus
         fixed_non_generator_bus += 1j * droop_q
+        # The complete solver reports branch-flow injection at each bus.
+        # Current and admittance loads use Norton injection signs, whereas a
+        # fixed shunt is stamped into Ybus and injects positive Q for B > 0.
+        load_b_fixed: Vec = nc.load_data.get_admittance_injections_per_bus().imag
+        vm_squared: Vec = np.power(vm_abs, 2.0)
         qfixed_bus: Vec = (
                 nc.bus_data.q_fixed
-                - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm_abs) * vm_abs
+                - nc.bus_data.ii_fixed * vm_abs
+                - load_b_fixed * vm_squared
+                + (nc.bus_data.b_fixed - load_b_fixed) * vm_squared
         )
         # Fixed contributions retain physical-bus indices while PF devices
         # use merged nodes. Gather them before allocating reported device Q.

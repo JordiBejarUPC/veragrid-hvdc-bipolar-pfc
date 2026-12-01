@@ -116,6 +116,71 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
     return templ
 
 
+def get_dc_capacitor_rms_template(
+        vfactory: VarFactory,
+        capacitance_f: float,
+        from_base_kv: float,
+        to_base_kv: float,
+        system_base_mva: float,
+) -> RmsModelTemplate:
+    """Build the RMS model of a capacitor connected between two DC terminals.
+
+    :param vfactory: Symbolic variable factory shared by the circuit.
+    :param capacitance_f: Capacitance between terminals in farads.
+    :param from_base_kv: Voltage base of the from terminal in kV.
+    :param to_base_kv: Voltage base of the to terminal in kV.
+    :param system_base_mva: Network power base in MVA.
+    :return: Model with one stored voltage difference and both terminal powers.
+    """
+    template: RmsModelTemplate = RmsModelTemplate()
+    template.name = "DGS DC capacitor RMS model"
+    template.tpe = DeviceType.SwitchDevice
+    voltage_from: Var = vfactory.add_var("Vdcf", reference=VarPowerFlowReferenceType.Vmf)
+    voltage_to: Var = vfactory.add_var("Vdct", reference=VarPowerFlowReferenceType.Vmt)
+    voltage_span: Var = vfactory.add_var("Vdc_capacitor")
+    current: Var = vfactory.add_var("If_dc")
+    power_from: Var = vfactory.add_var("Pf", reference=VarPowerFlowReferenceType.Pf)
+    power_to: Var = vfactory.add_var("Pt", reference=VarPowerFlowReferenceType.Pt)
+    capacitance: Var = vfactory.add_var("Cdc")
+
+    # Use the from-side base for the stored voltage and current. The to-side
+    # voltage must be converted to that same base for both charge and power.
+    voltage_ratio: float = to_base_kv / from_base_kv
+    terminal_span: Expr = voltage_from - voltage_ratio * voltage_to
+    capacitance_pu_seconds: Expr = capacitance * (from_base_kv * from_base_kv / system_base_mva)
+    block: Block = template.block
+    block.name = template.name
+    block.parameters[capacitance] = vfactory.add_const(capacitance_f)
+    block.in_vars = list((voltage_from, voltage_to))
+    block.out_vars = list((power_from, power_to))
+    block.state_vars = list((voltage_span,))
+    block.state_eqs = list((current / capacitance_pu_seconds,))
+    # KCL determines the capacitor current while this constraint ties its
+    # stored voltage to the same pole voltages seen by the network.
+    block.algebraic_vars = list((current, power_from, power_to))
+    block.algebraic_eqs = list((
+        voltage_span - terminal_span,
+        power_from - voltage_from * current,
+        power_to + voltage_ratio * voltage_to * current,
+    ))
+    # The capacitor carries zero DC current at the solved load-flow point.
+    block.init_eqs = dict((
+        (voltage_span, terminal_span),
+        (current, vfactory.add_const(0.0)),
+        (power_from, vfactory.add_const(0.0)),
+        (power_to, vfactory.add_const(0.0)),
+    ))
+    block.external_mapping = dict((
+        (VarPowerFlowReferenceType.Vmf, voltage_from),
+        (VarPowerFlowReferenceType.Vmt, voltage_to),
+        (VarPowerFlowReferenceType.If_dc, current),
+        (VarPowerFlowReferenceType.Pf, power_from),
+        (VarPowerFlowReferenceType.Pt, power_to),
+    ))
+    template.comment = "Two-terminal DC capacitor. Capacitance Cdc in farads."
+    return template
+
+
 def get_dc_line_rms_template(
         vfactory: VarFactory,
         name: str = "DC_Line_rms_template",

@@ -1,0 +1,8 @@
+{
+  "setup_seconds": 6.470322317996761,
+  "shared_problem_build_seconds": 81.05666035000468,
+  "output_step": 0.01,
+  "duration": 5.0,
+  "blas_threads": 1,
+  "reuse": "One compiled model; fresh solver and event reset for each solve"
+}

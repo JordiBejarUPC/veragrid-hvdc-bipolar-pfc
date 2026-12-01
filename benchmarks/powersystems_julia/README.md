@@ -12,6 +12,39 @@ modes or event trajectories with Julia CSV reference results.
 
 ## RMS timing results
 
+The [small-signal benchmark](small_signal/README.md) compares fresh dense
+modal analysis in VeraGrid and PowerSimulationsDynamics.jl.
+
+The [WECC discrepancy audit](WECC_DISCREPANCY.md) identifies an incorrect
+IEEEST input-state reduction in the time-domain fixture. Restoring only
+the ten stabilizer inputs reduces voltage RMSE by approximately 83 times.
+The [current compiled-backend comparison](results/compiled_fixture_comparison/README.md)
+completes both fixtures, separates cache misses from integration, and fixes
+avoidable AD source growth in the time-domain exporter.
+
+WECC time-domain runners now load `wecc_240_time_domain.veragrid`, which
+eliminates the ten redundant IEEEST input states with `x_p2 = omega - 1`.
+The separate `wecc_240.veragrid` retains the existing 1,658-mode small-signal
+comparison contract; the time-domain model has 1,648 states. Regenerate the
+time-domain file with `.venv/bin/python benchmarks/powersystems_julia/generate_wecc_time_domain.py`.
+The full `generate_fixtures.py` workflow also exports both files.
+Published timing/convergence results predating this correction describe
+the old fixture; they are retained as historical measurements.
+
+The Julia WECC time-domain runners now share reactive-limited initialization
+with the small-signal benchmark. The initializer preserves the clamped
+reactive dispatch and checks the differential and algebraic equilibrium
+residuals against 1e-8 pu before attaching the line trip. Existing Julia
+time-domain CSVs remain historical measurements from its previous setup.
+The updated five-second Julia baseline completed the 1 s line trip and
+returned 501 finite bus 1101 voltage samples. Its maximum initial
+algebraic residual was 2.02e-12 pu.
+
+The [five-second convergence study](results/wecc_convergence/README.md) tests
+tighter tolerances and smaller steps in both engines. The cross-engine voltage
+gap persists despite close agreement between successful within-engine refinements;
+the report also records Julia failures at the line-trip event.
+
 The [WECC 240 five-second benchmark](RESULTS.md) presents ten runs per engine, the measured timing phases, accuracy, and a results plot. The [ten-run timing report](results/ten_run_timing/RESULTS.md) covers all four event cases. Each results page links to separate methods and reproduction instructions.
 
 ## Cases and files
@@ -256,10 +289,10 @@ reference contains a large positive real mode near `+2009.315 s^-1`, which
 VeraGrid reproduces within approximately `1.12e-4 s^-1`. This benchmark reports
 that reference model as provided and does not interpret it as a generally
 stable IEEE 9 configuration. The absolute difference of that stiff mode is
-approximately `5.57e-8` relative to its magnitude. The Julia residual model
-stores its rectangular network admittance matrix in `Float32`, so differences
-at this scale are consistent with network-coefficient rounding amplified by
-the fast `1e-4`-second AVR states.
+approximately `5.57e-8` relative to its magnitude. Reconstructing Julia's
+network admittance block in Float64 at the same initialized point moved
+that eigenvalue by `-2.01e-5 s^-1`, increasing the discrepancy. Network
+Jacobian rounding alone does not explain the largest difference.
 
 The WECC fixture stores the RAW operating-point load powers in
 `wecc_240_static_loads.csv`. The runner restores them for the fresh power-flow

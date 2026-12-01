@@ -1842,11 +1842,15 @@ class EmtProblemDae(EmtProblemTemplate):
             # a PF-seeded algebraic reference changes late in initialization.
             # Evaluate the final equations against the final UID bindings so
             # the derivatives used by the first integration step match x0.
+            # Read each complete vector once before mapping its individual UIDs.
+            # Rebuilding it for every entry makes initialization quadratic.
+            final_x0: np.ndarray = self.get_x0()
+            final_dx0: np.ndarray = self.get_dx0()
             final_bindings: Dict[int, float] = {
-                uid: float(self.get_x0()[idx]) for uid, idx in self.uid2idx_vars.items()
+                uid: float(final_x0[idx]) for uid, idx in self.uid2idx_vars.items()
             }
             final_bindings.update({
-                uid: float(self.get_dx0()[idx]) for uid, idx in self.uid2idx_diff.items()
+                uid: float(final_dx0[idx]) for uid, idx in self.uid2idx_diff.items()
             })
             final_bindings.update({
                 uid: float(self.event_params_values[idx])
@@ -8936,7 +8940,8 @@ class EmtProblemDae(EmtProblemTemplate):
             self,
             t_curr: float,
             x_prev: np.ndarray,
-            full_params: np.ndarray
+            full_params: np.ndarray,
+            prepare_interval: bool = False,
     ) -> None:
         """
         Update runtime boundaries before the Newton step.
@@ -8946,6 +8951,7 @@ class EmtProblemDae(EmtProblemTemplate):
 
         :param t_curr: Current simulation time.
         :param x_prev: Previous accepted state vector.
+        :param prepare_interval: Preserve incoming PWM gates until acceptance.
         :param full_params: Flat full parameter vector.
         :return: None
         """
@@ -8953,7 +8959,10 @@ class EmtProblemDae(EmtProblemTemplate):
 
         if self._block_boundary_updater is not None:
             # The retained procedural logic reacts after scheduled events so it sees the latest gate commands.
-            self._block_boundary_updater.update(t_curr, x_prev, full_params)
+            if prepare_interval:
+                self._block_boundary_updater.prepare_interval(t_curr, x_prev, full_params)
+            else:
+                self._block_boundary_updater.update(t_curr, x_prev, full_params)
         else:
             pass
 
@@ -9013,6 +9022,28 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: None
         """
         self.emt_boundary_update(t, x, params)
+
+    def prepare_interval(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
+        """Prepare a continuous EMT interval with one-sided PWM gates.
+
+        :param t: Target endpoint time.
+        :param x: Previous accepted solution.
+        :param params: Full runtime parameter vector.
+        :return: None.
+        """
+        self.emt_boundary_update(t, x, params, prepare_interval=True)
+
+    def resolve_step(self, accepted: bool, params: np.ndarray) -> None:
+        """Resolve problem-owned PWM preparation after the continuous solve.
+
+        :param accepted: Whether the continuous solve was accepted.
+        :param params: Mutable runtime parameters.
+        :return: None.
+        """
+        if self._block_boundary_updater is not None:
+            self._block_boundary_updater.resolve_step(accepted, params)
+        else:
+            pass
 
     def commit_boundary(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
         """Commit due manufacturer-native samples after an accepted EMT step.

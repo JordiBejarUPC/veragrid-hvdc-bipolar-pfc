@@ -10,30 +10,44 @@ from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType
 
 
-def build_dc_constant_current_rms_template(vfactory: VarFactory) -> RmsModelTemplate:
+def build_dc_constant_current_rms_template(vfactory: VarFactory,
+                                          commanded_current_base_pu: float | None = None) -> RmsModelTemplate:
     """Build the algebraic RMS model for one terminal of an ideal DC current source.
 
     :param vfactory: Variable factory for the model and terminal variables.
+    :param commanded_current_base_pu: Signed terminal current base for a connected i0dc port.
     :return: Current injection template exposing DC voltage and active power.
     """
     # Bind the terminal voltage and power to the DC network interface.
     name: str = "DC constant-current injection"
     vdc: sym.Var = vfactory.add_var("Vdc", reference=VarPowerFlowReferenceType.Vdc)
     power: sym.Var = vfactory.add_var("P", reference=VarPowerFlowReferenceType.P)
-    ir_pu: sym.Var = vfactory.add_var("Ir_pu")
+    inputs: list[sym.Var] = list((vdc,))
+    parameters: dict[sym.Var, sym.Const] = dict()
+    api_mapping: dict[ParamPowerFlowReferenceType, sym.Var] = dict()
+    current: sym.Expr
+    if commanded_current_base_pu is None:
+        ir_pu: sym.Var = vfactory.add_var("Ir_pu")
+        parameters[ir_pu] = vfactory.add_const(None)
+        api_mapping[ParamPowerFlowReferenceType.current_injection_ir_pu] = ir_pu
+        current = ir_pu
+    else:
+        # The exported command is on the equipment current base, independent of isetp.
+        name = "DC controlled-current injection"
+        command: sym.Var = vfactory.add_var("i0dc")
+        inputs.append(command)
+        current = commanded_current_base_pu * command
 
     # The static current uses the consumption sign convention. Convert it
     # to generation-positive power using the instantaneous DC voltage.
     equations: Block = Block(
         name=name,
-        in_vars=list((vdc,)),
+        in_vars=inputs.copy(),
         out_vars=list((power,)),
         algebraic_vars=list((power,)),
-        algebraic_eqs=list((power + vdc * ir_pu,)),
-        parameters=dict(((ir_pu, vfactory.add_const(None)),)),
-        api_obj_mapping=dict((
-            (ParamPowerFlowReferenceType.current_injection_ir_pu, ir_pu),
-        )),
+        algebraic_eqs=list((power + vdc * current,)),
+        parameters=parameters,
+        api_obj_mapping=api_mapping,
     )
 
     # Expose only the electrical signals used by the network coupling.
@@ -42,7 +56,7 @@ def build_dc_constant_current_rms_template(vfactory: VarFactory) -> RmsModelTemp
     template.block = Block(
         name=name,
         children=list((equations,)),
-        in_vars=list((vdc,)),
+        in_vars=inputs,
         out_vars=list((power,)),
         external_mapping=dict((
             (VarPowerFlowReferenceType.Vdc, vdc),
