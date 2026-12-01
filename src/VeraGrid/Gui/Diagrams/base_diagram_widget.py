@@ -14,7 +14,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (QListView, QTreeView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
                                QSlider, QPushButton, QWidget, QStyledItemDelegate, QStyleOptionViewItem,
-                               QStyleOptionComboBox, QStyle)
+                               QStyleOptionComboBox, QStyle, QHeaderView)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
@@ -275,6 +275,18 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         self.object_editor_table: QTableView = self.ui.object_editor_table
         self.object_editor_table.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.object_editor_table.customContextMenuRequested.connect(self.show_object_editor_table_context_menu)
+        v_header: QHeaderView = self.object_editor_table.verticalHeader()
+        v_header.setTextElideMode(Qt.TextElideMode.ElideRight)
+        v_header.setMaximumWidth(145)
+        v_header_font: QFont = v_header.font()
+        if v_header_font.pointSizeF() > 0.0:
+            v_header_font.setPointSizeF(max(7.0, v_header_font.pointSizeF() - 1.5))
+            v_header.setFont(v_header_font)
+        else:
+            pass
+        h_header: QHeaderView = self.object_editor_table.horizontalHeader()
+        h_header.setStretchLastSection(True)
+        h_header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.filter_combo: QComboBox = self.ui.filter_combo
         prop_filter_mdl = gf.ComboModel(
             icon_enum_values=[

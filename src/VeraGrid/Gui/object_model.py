@@ -1146,7 +1146,9 @@ class ObjectsModel(WrappableTableModel):
 
         # add a tooltip
         if role == QtCore.Qt.ItemDataRole.ToolTipRole:
-            if section < self.c:
+            attr_count: int = len(self.attributes)
+            if (self.transposed and orientation == QtCore.Qt.Orientation.Vertical and section < attr_count) or (
+                    not self.transposed and section < self.c):
                 if self.units[section] != "":
                     unit = '\nUnits: ' + self.units[section]
                 else:
