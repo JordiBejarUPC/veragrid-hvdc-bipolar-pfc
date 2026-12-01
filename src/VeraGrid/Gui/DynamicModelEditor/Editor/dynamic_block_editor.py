@@ -5970,7 +5970,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                                            var_factory=self.var_factory,
                                                                            name=item_name,
                                                                            mode=self.mode,
-                                                                           api_object=self.api_object)
+                                                                           api_object=self.api_object,
+                                                                           bus_name=bus.name)
         block_model: Block | None = self.create_measurements_block(bus, block_type, ref_inputs, ref_outputs)
 
         if block_model is not None:
@@ -12099,6 +12100,22 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         BlockType.INTERCONNECTION,
                         BlockType.INTERCONNECTION_OUT,
                     )
+                    measurement_bus_name: str | None = None
+                    if not is_interconnection_output and node.api_object_name != "":
+                        # Library measurements persist the selected bus idtag;
+                        # root interface blocks leave this field empty. Resolve
+                        # the current display name without changing the saved
+                        # diagram contract or the symbolic block name.
+                        measurement_bus: Bus | None = self.find_bus_by_idtag_or_name(
+                            buses_list=list(self.circuit.buses),
+                            bus_label=node.api_object_name,
+                        )
+                        if measurement_bus is not None:
+                            measurement_bus_name = measurement_bus.name
+                        else:
+                            pass
+                    else:
+                        pass
                     measurements_item: graph.MeasurementsItem = (graph.InterconnectionItem(
                         editor=self, var_factory=self.var_factory, name=block_model.name,
                         mode=self.mode, api_object=self.api_object)
@@ -12108,6 +12125,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         name=block_model.name,
                         mode=self.mode,
                         api_object=self.api_object,
+                        bus_name=measurement_bus_name,
                     ))
                     measurements_item.set_subsystem(block_model)
                     measurements_item.position_changed_callback = self.build_position_changed_callback(uid)

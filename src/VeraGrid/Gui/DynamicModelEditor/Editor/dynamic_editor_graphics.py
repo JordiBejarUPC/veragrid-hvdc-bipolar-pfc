@@ -3165,6 +3165,7 @@ class MeasurementsItem(QGraphicsRectItem):
                  editor: DynamicBlockEditorGUI,
                  mode: DynamicSimulationMode,
                  api_object: ALL_DEV_TYPES,
+                 bus_name: str | None = None,
                  position_changed_callback: BlockPositionChangedCallback | None = None
                  ) -> None:
         """Initialize the graphics object and its interaction state.
@@ -3174,6 +3175,7 @@ class MeasurementsItem(QGraphicsRectItem):
         :param editor: Owning dynamic editor.
         :param mode: Dynamic simulation mode.
         :param api_object: Static network device associated with the model.
+        :param bus_name: Optional bus name displayed inside library measurement blocks.
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
@@ -3184,6 +3186,15 @@ class MeasurementsItem(QGraphicsRectItem):
         self.mode = mode
         self.name: str = name
         self.name_item = QGraphicsTextItem(self.name, self)
+        self.bus_name: str | None = bus_name
+        self.bus_name_item: QGraphicsTextItem | None = None
+        if self.bus_name is not None and self.bus_name != "":
+            # The bus is presentation context rather than part of the symbolic
+            # block name, so it receives its own non-interactive text item.
+            self.bus_name_item = QGraphicsTextItem(self.bus_name, self)
+            self.bus_name_item.setZValue(4)
+        else:
+            pass
         self.position_changed_callback = position_changed_callback
         self.resize_handle: ResizeHandle | None = None
         self.resizing_from_handle: bool = False
@@ -3209,6 +3220,10 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: None.
         """
         self.name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        if self.bus_name_item is not None:
+            self.bus_name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        else:
+            pass
         self.setBrush(QBrush(self.editor.colors_palet.BLOCK_FILL))
         self.setPen(QPen(self.editor.colors_palet.BLOCK_BORDER, 1))
         for input_label_item in self.input_labels:
@@ -3335,8 +3350,32 @@ class MeasurementsItem(QGraphicsRectItem):
                 max_label_length = max(max_label_length, len(var.name))
         else:
             pass
-        port_width = max_label_length * 5
-        min_width = max(EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_WIDTH, name_width + 10, port_width + 20)
+        port_width: float = float(max_label_length * 5)
+        min_width: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_WIDTH,
+            float(name_width + 10),
+            port_width + 20.0,
+        )
+        if self.bus_name_item is not None:
+            # Reserve independent horizontal bands for the left ports, bus
+            # name, and right ports. This keeps the central label readable for
+            # one-row measurements where all three labels share the same y.
+            input_label_width: float = 0.0
+            output_label_width: float = 0.0
+            label_item: QGraphicsTextItem
+            for label_item in self.input_labels:
+                input_label_width = max(input_label_width, label_item.boundingRect().width())
+            for label_item in self.output_labels:
+                output_label_width = max(output_label_width, label_item.boundingRect().width())
+            bus_name_width: float = self.bus_name_item.boundingRect().width()
+            bus_content_width: float = (
+                40.0
+                + bus_name_width
+                + 2.0 * max(input_label_width, output_label_width)
+            )
+            min_width = max(min_width, bus_content_width)
+        else:
+            pass
         return min_width, min_height
 
     def resize_to_content(self) -> None:
@@ -3351,7 +3390,25 @@ class MeasurementsItem(QGraphicsRectItem):
         QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
         self.update_ports()
         # self.update_handle_position()
+        self._center_bus_name()
         self._center_name()
+
+    def _center_bus_name(self) -> None:
+        """Centre the optional bus name inside the measurement body.
+
+        :return: None.
+        """
+        if self.bus_name_item is not None:
+            # Centre against the final content-derived rectangle so the label
+            # remains stable for measurement types with different port counts.
+            rect: QtCore.QRectF = self.rect()
+            text_rect: QtCore.QRectF = self.bus_name_item.boundingRect()
+            self.bus_name_item.setPos(
+                (rect.width() - text_rect.width()) / 2.0,
+                (rect.height() - text_rect.height()) / 2.0,
+            )
+        else:
+            pass
 
     def _center_name(self) -> None:
         """Centre the block title below the current body rectangle.
