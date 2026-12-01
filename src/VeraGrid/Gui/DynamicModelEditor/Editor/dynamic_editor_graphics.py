@@ -380,12 +380,16 @@ def _connection_collides_with_block_position(
     return candidate_path.intersects(connection_obstacle_path)
 
 
-def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: float) -> bool:
+def _position_collides_with_blocks(item: QGraphicsItem,
+                                   pos: QPointF,
+                                   block_margin: float,
+                                   connection_margin: float) -> bool:
     """Return whether a proposed item overlaps a block or foreign connection.
 
     :param item: Item being positioned.
     :param pos: Proposed scene position.
-    :param margin: Minimum clearance required between both block rectangles.
+    :param block_margin: Minimum clearance required between block rectangles.
+    :param connection_margin: Minimum clearance required from foreign connections.
     :return: ``True`` when any scene obstacle violates the required clearance.
     """
     scene = item.scene()
@@ -394,19 +398,24 @@ def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: fl
     else:
         pass
 
-    # Expanding only the moving rectangle makes ``margin`` equal to the real
-    # minimum distance between items. Expanding both rectangles would silently
-    # double the configured clearance.
-    candidate_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, margin)
+    # Query the scene with the largest clearance so neither obstacle category
+    # is missed when the two policies use different distances.
+    query_margin: float = max(block_margin, connection_margin)
+    scene_query_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, query_margin)
+
+    # Expanding only the moving rectangle makes ``block_margin`` equal to the
+    # real minimum distance between items. Expanding both rectangles would
+    # silently double the configured clearance.
+    block_candidate_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, block_margin)
     other: QGraphicsItem
-    for other in scene.items(candidate_rect):
+    for other in scene.items(scene_query_rect):
         is_distinct_root_block: bool = (
             other is not item
             and _is_dynamic_block_item(other)
             and other.parentItem() is None
         )
         if is_distinct_root_block:
-            if candidate_rect.intersects(other.sceneBoundingRect()):
+            if block_candidate_rect.intersects(other.sceneBoundingRect()):
                 return True
             else:
                 pass
@@ -415,7 +424,7 @@ def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: fl
                     connection=other,
                     item=item,
                     pos=pos,
-                    margin=margin,
+                    margin=connection_margin,
             ):
                 return True
             else:
@@ -429,13 +438,15 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
                                       | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                                       proposed_pos: QPointF,
                                       reference_pos: QPointF,
-                                      margin: float = 30.0) -> QPointF:
+                                      block_margin: float,
+                                      connection_margin: float) -> QPointF:
     """Resolve a collision-free final position from one drag transaction.
 
     :param item: Movable dynamic block item.
     :param proposed_pos: Position requested by the drag operation.
     :param reference_pos: Authoritative position captured before the drag.
-    :param margin: Clearance maintained between block rectangles.
+    :param block_margin: Clearance maintained between block rectangles.
+    :param connection_margin: Clearance maintained from foreign connections.
     :return: Accepted proposal, an axis-only alternative, or the drag origin.
     """
     if item.scene() is None:
@@ -443,7 +454,12 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
     else:
         pass
 
-    if not _position_collides_with_blocks(item, proposed_pos, margin):
+    if not _position_collides_with_blocks(
+            item=item,
+            pos=proposed_pos,
+            block_margin=block_margin,
+            connection_margin=connection_margin,
+    ):
         return proposed_pos
     else:
         pass
@@ -467,7 +483,12 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
 
     candidate: QPointF
     for candidate in axis_candidates:
-        if not _position_collides_with_blocks(item, candidate, margin):
+        if not _position_collides_with_blocks(
+                item=item,
+                pos=candidate,
+                block_margin=block_margin,
+                connection_margin=connection_margin,
+        ):
             return candidate
         else:
             pass
@@ -494,7 +515,12 @@ def _handle_block_item_change(item: GenericBlockItem | PairedItem | BlockItem
         QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged,
     )
     if position_was_committed:
-        if not _position_collides_with_blocks(item, item.pos(), 30.0):
+        if not _position_collides_with_blocks(
+                item=item,
+                pos=item.pos(),
+                block_margin=EditorGraphicsCommonFeatures.BLOCK_BLOCK_CLEARANCE,
+                connection_margin=EditorGraphicsCommonFeatures.BLOCK_WIRE_CLEARANCE,
+        ):
             item._last_valid_pos = QPointF(item.pos())
         else:
             pass
@@ -575,12 +601,14 @@ def _notify_block_item_manual_route_drag(item: GenericBlockItem | PairedItem | B
 def _finalize_block_drop(item: GenericBlockItem | PairedItem | BlockItem
                          | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                          reference_pos: QPointF,
-                         margin: float = 30.0) -> None:
+                         block_margin: float,
+                         connection_margin: float) -> None:
     """Resolve a final block position and update its incident paths.
 
     :param item: Dynamic block completing a drag operation.
     :param reference_pos: Authoritative item position captured before the drag.
-    :param margin: Minimum clearance maintained from neighbouring blocks.
+    :param block_margin: Minimum clearance maintained from neighbouring blocks.
+    :param connection_margin: Minimum clearance maintained from foreign connections.
     :return: None.
     """
     if item.scene() is None:
@@ -592,7 +620,8 @@ def _finalize_block_drop(item: GenericBlockItem | PairedItem | BlockItem
         item=item,
         proposed_pos=current_pos,
         reference_pos=reference_pos,
-        margin=margin,
+        block_margin=block_margin,
+        connection_margin=connection_margin,
     )
     if corrected_pos != current_pos:
         item.setPos(corrected_pos)
@@ -623,7 +652,12 @@ def _complete_block_drag(item: GenericBlockItem | PairedItem | BlockItem
         # Resolve only the released position. Movement remains unrestricted
         # during the drag, while an invalid drop returns to the authoritative
         # transaction origin when neither axis-only alternative is available.
-        _finalize_block_drop(item=item, reference_pos=drag_start_position)
+        _finalize_block_drop(
+            item=item,
+            reference_pos=drag_start_position,
+            block_margin=EditorGraphicsCommonFeatures.BLOCK_BLOCK_CLEARANCE,
+            connection_margin=EditorGraphicsCommonFeatures.BLOCK_WIRE_CLEARANCE,
+        )
         _notify_block_item_manual_route_drag(item, started=False)
 
         # Every connection is synchronized exactly once at the final endpoint
@@ -703,8 +737,8 @@ class EditorGraphicsCommonFeatures:
     dirtyStateChanged = Signal(bool)
     WIRE_ELBOW_OFFSET: float = 36.0
     WIRE_TERMINAL_STUB_LENGTH: float = 18.0
-    WIRE_BLOCK_CLEARANCE: float = 18.0
-    WIRE_BLOCK_MARGIN: float = 8.0
+    BLOCK_BLOCK_CLEARANCE: float = 20.0
+    BLOCK_WIRE_CLEARANCE: float = 12.0
     PORT_LABEL_MAX_CHARS: int = 12
     BLOCK_HEADER_HEIGHT: float = 30.0
     BLOCK_PORT_ROW_HEIGHT: float = 20.0
