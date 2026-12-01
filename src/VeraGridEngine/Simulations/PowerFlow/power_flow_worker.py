@@ -1119,6 +1119,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         fixed_shunt_bus: CxVec = -results.voltage * np.conj(
             nc.shunt_data.get_injections_per_bus() * results.voltage
         )
+        # Complete-formulation Sbus sums branch flows and excludes fixed bus
+        # shunts, which are physical non-generator injections.
         fixed_non_generator_bus: CxVec = fixed_load_bus + fixed_shunt_bus
         fixed_non_generator_bus += 1j * droop_q
         # The complete solver reports branch-flow injection at each bus.

@@ -150,7 +150,7 @@ def _build_node_breaker_buses(
     grid: dev.MultiCircuit,
     bus_by_vl_node: Dict[Tuple[str, int], dev.Bus],
     bus_by_id: Dict[str, dev.Bus],
-) -> None:
+) -> List[dev.Bus]:
     """
     Build VeraGrid Bus and Switch objects for a NODE_BREAKER voltage level.
 
@@ -159,6 +159,7 @@ def _build_node_breaker_buses(
     :param grid: Destination MultiCircuit.
     :param bus_by_vl_node: Output mapping (vl.id, node) -> dev.Bus.
     :param bus_by_id: Output mapping busbarSection.id -> dev.Bus.
+    :return: Calculation buses belonging to this voltage level, in node order.
     """
     parent: Dict[int, int] = dict()
     all_nodes: Set[int] = set()
@@ -390,6 +391,8 @@ def _build_node_breaker_buses(
         else:
             pass
 
+    return list(comp_buses.values())
+
 
 def _convert_voltage_level(
     vl: IidmVoltageLevel,
@@ -460,26 +463,13 @@ def _convert_voltage_level(
             else:
                 pass
     else:
-        _build_node_breaker_buses(
+        vl_buses = _build_node_breaker_buses(
             vl=vl,
             vl_dev=vl_dev,
             grid=grid,
             bus_by_vl_node=bus_by_vl_node,
             bus_by_id=bus_by_id,
         )
-        seen_ids: Set[int] = set()
-        k: Tuple[str, int]
-        for k in bus_by_vl_node:
-            if k[0] == vl.id:
-                b_obj: dev.Bus = bus_by_vl_node[k]
-                if id(b_obj) not in seen_ids:
-                    seen_ids.add(id(b_obj))
-                    vl_buses.append(b_obj)
-                else:
-                    pass
-            else:
-                pass
-
     buses_by_vl[vl.id] = vl_buses
 
 
@@ -593,6 +583,19 @@ def _convert_injections_for_vl(
                 active=active_gen,
                 control_mode=ctrl_mode,
             )
+            # Keep the original IIDM source as a shared native technology;
+            # its namespaced code avoids confusing it with unrelated labels.
+            technology_code: str = f"IIDM:energySource:{gen.energySource.name}"
+            matches: List[dev.Technology] = [technology for technology in grid.technologies
+                                             if technology.code == technology_code]
+            if len(matches) == 0:
+                technology: dev.Technology = dev.Technology(name=gen.energySource.name, code=technology_code)
+                grid.add_technology(technology)
+            elif len(matches) == 1:
+                technology = matches[0]
+            else:
+                raise ValueError(f"Duplicate IIDM energy source technology {technology_code}")
+            gen_dev.technologies.add_object(technology, 1.0)
             if gen.regulatingTerminal is not None:
                 pending_control_buses.append((gen_dev, gen.regulatingTerminal, gen.targetV))
             else:

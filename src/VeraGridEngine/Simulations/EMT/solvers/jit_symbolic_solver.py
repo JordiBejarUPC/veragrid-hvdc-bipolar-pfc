@@ -1244,6 +1244,7 @@ class JitSymbolicSolver:
                         x_prev,
                         full_params,
                         one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
+                        capabilities=boundary_capabilities,
                     )
                     ev_params[:] = full_params[:len(ev_params)]
 

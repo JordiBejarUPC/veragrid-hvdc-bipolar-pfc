@@ -176,6 +176,34 @@ def test_parse_ucte_network_xiidm() -> None:
     assert abs(gen.P - 607.0) < 1e-6
 
 
+def test_node_breaker_areas_use_only_their_voltage_level(tmp_path: Path) -> None:
+    """Assign areas to all calculation buses of the referenced voltage level.
+
+    :param tmp_path: Temporary fixture directory.
+    :return: None.
+    """
+    xml: str = """<network xmlns="http://www.powsybl.org/schema/iidm/1_15"
+        id="areas" caseDate="2024-01-01T00:00:00.000+00:00" forecastDistance="0" sourceFormat="test">
+      <substation id="S">
+        <voltageLevel id="V1" nominalV="220" topologyKind="NODE_BREAKER">
+          <nodeBreakerTopology><busbarSection id="A" node="0"/><busbarSection id="B" node="1"/>
+            <switch id="SW" kind="BREAKER" retained="true" open="false" node1="0" node2="1"/>
+          </nodeBreakerTopology>
+        </voltageLevel>
+        <voltageLevel id="V2" nominalV="220" topologyKind="NODE_BREAKER">
+          <nodeBreakerTopology><busbarSection id="C" node="0"/></nodeBreakerTopology>
+        </voltageLevel>
+      </substation>
+      <area id="AREA1"><voltageLevelRef id="V1"/></area>
+      <area id="AREA2"><voltageLevelRef id="V2"/></area>
+    </network>"""
+    path: Path = tmp_path / "areas.xiidm"
+    path.write_text(xml, encoding="utf-8")
+    grid: gce.MultiCircuit = iidm_to_veragrid(str(path))
+    assert [bus.code for bus in grid.buses] == ["V1_0", "V1_1", "V2_0"]
+    assert [bus.area.code for bus in grid.buses] == ["AREA1", "AREA1", "AREA2"]
+
+
 def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     """
     Verify NODE_BREAKER topology resolution and .xiidm.bz2 roundtrip.
@@ -223,6 +251,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     assert len(grid.buses) == 4  # Three physical sections plus the bus-breaker bus.
     assert len(grid.switch_devices) == 2  # Retained switch and the preserved internal connection.
     assert len(grid.generators) == 1
+    assert [technology.code for technology in grid.generators[0].technologies.to_list()] == ["IIDM:energySource:HYDRO"]
     assert len(grid.loads) == 1
     assert len(grid.shunts) == 1
     assert len(grid.lines) == 1
@@ -256,6 +285,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     project_file: Path = tmp_path / "node_breaker.veragrid"
     FileSave(circuit=grid, file_name=str(project_file)).save()
     restored: gce.MultiCircuit = FileOpen(str(project_file)).open()
+    assert [technology.code for technology in restored.generators[0].technologies.to_list()] == ["IIDM:energySource:HYDRO"]
     restored_sections: dict[str, gce.BusBar] = {section.code: section for section in restored.bus_bars}
     assert set(restored_sections) == {"BBS1", "BBS2", "BBS3"}
     assert sum(bus.bus_bar is restored_sections["BBS2"] for bus in restored.buses) == 2
@@ -276,6 +306,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     assert len(grid_rt.lines) == len(grid.lines)
     assert abs(grid_rt.lines[0].G - grid.lines[0].G) < 1e-12
     assert len(grid_rt.generators) == len(grid.generators)
+    assert [technology.code for technology in grid_rt.generators[0].technologies.to_list()] == ["IIDM:energySource:HYDRO"]
     assert len(grid_rt.loads) == len(grid.loads)
     assert len(grid_rt.shunts) == len(grid.shunts)
 

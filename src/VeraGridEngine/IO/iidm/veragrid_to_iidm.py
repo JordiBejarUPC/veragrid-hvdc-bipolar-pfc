@@ -317,12 +317,20 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
             v_nom_g: float = vl_obj_by_id[vl_id_g].nominalV
             target_v_kv: float | None = gen_dev.Vset * v_nom_g if v_nom_g > 0.0 else None
             v_reg_on: bool = gen_dev.control_mode == GeneratorControlMode.V
+            sources: List[EnergySource] = [source for source in EnergySource
+                                            if any(technology.code == f"IIDM:energySource:{source.name}"
+                                                   for technology in gen_dev.technologies.to_list()
+                                                   if isinstance(technology, dev.Technology))]
+            if len(sources) > 1:
+                raise ValueError(f"Generator {g_id} has conflicting IIDM energy sources")
+            else:
+                source: EnergySource = sources[0] if sources else EnergySource.OTHER
             iidm_gen: IidmGenerator = IidmGenerator(
                 id_=g_id,
                 name=gen_dev.name,
                 bus=b_id_g if gen_dev.active else "",
                 connectable_bus=b_id_g,
-                energy_source=EnergySource.OTHER,
+                energy_source=source,
                 min_p=gen_dev.Pmin,
                 max_p=gen_dev.Pmax,
                 rated_s=gen_dev.Snom if gen_dev.Snom > 0.0 else None,
