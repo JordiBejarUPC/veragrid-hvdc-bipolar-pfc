@@ -785,6 +785,19 @@ class EditableDevice(metaclass=EditableDeviceMeta):
     def __lt__(self, other) -> bool:
         return self.__hash__() < other.__hash__()
 
+    # IMPORTANT: Keep object's default identity-based __hash__ explicitly defined on EditableDevice
+    # so static type checkers / linters recognize EditableDevice and its subclasses as Hashable
+    # (needed for sets/dicts typed with ALL_DEV_TYPES). Any subclass that overrides __eq__
+    # (e.g., LineLocation, LineLocations) MUST also define __hash__ explicitly because Python
+    # automatically sets __hash__ = None on subclasses that define __eq__ without __hash__.
+    def __hash__(self) -> int:
+        """
+        Return object's default identity-based hash.
+
+        :return: int
+        """
+        return object.__hash__(self)
+
     @property
     def idtag(self) -> str:
         """

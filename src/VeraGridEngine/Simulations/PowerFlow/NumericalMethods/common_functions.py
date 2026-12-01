@@ -1565,6 +1565,10 @@ def split_reactive_power_between_generators_and_batteries(
     control_count_per_bus: np.ndarray = np.zeros(n_bus, dtype=np.int64)
     qshare_per_bus: Vec = np.zeros(n_bus, dtype=np.float64)
     qflat_extra_per_bus: Vec = np.zeros(n_bus, dtype=np.float64)
+    # IIDM may encode unlimited limits as DBL_MAX. Summing those ranges or
+    # subtracting opposite limits overflows and destroys the solved Q result.
+    extreme_limits: BoolVec = np.zeros(n_bus, dtype=bool)
+    safe_limit: float = np.finfo(np.float64).max / (4.0 * max(1, n_gen + n_batt))
 
     delta_v: float
     q_droop_value: float
@@ -1576,8 +1580,11 @@ def split_reactive_power_between_generators_and_batteries(
 
         if gen_status[gen_idx]:
             if control_mode_int_gen[gen_idx] == v_ctrl_val_gen:
-                qmin_control_per_bus[bus_idx] += Qmin_gen[gen_idx]
-                qmax_control_per_bus[bus_idx] += Qmax_gen[gen_idx]
+                if abs(Qmin_gen[gen_idx]) > safe_limit or abs(Qmax_gen[gen_idx]) > safe_limit:
+                    extreme_limits[bus_idx] = True
+                else:
+                    qmin_control_per_bus[bus_idx] += Qmin_gen[gen_idx]
+                    qmax_control_per_bus[bus_idx] += Qmax_gen[gen_idx]
                 control_count_per_bus[bus_idx] += 1
             elif control_mode_int_gen[gen_idx] == qv_droop_val_gen:
                 q_droop_value = generator_qv_droop(
@@ -1595,8 +1602,11 @@ def split_reactive_power_between_generators_and_batteries(
 
         if batt_status[batt_idx]:
             if control_mode_int_batt[batt_idx] == v_ctrl_val_gen:
-                qmin_control_per_bus[bus_idx] += Qmin_batt[batt_idx]
-                qmax_control_per_bus[bus_idx] += Qmax_batt[batt_idx]
+                if abs(Qmin_batt[batt_idx]) > safe_limit or abs(Qmax_batt[batt_idx]) > safe_limit:
+                    extreme_limits[bus_idx] = True
+                else:
+                    qmin_control_per_bus[bus_idx] += Qmin_batt[batt_idx]
+                    qmax_control_per_bus[bus_idx] += Qmax_batt[batt_idx]
                 control_count_per_bus[bus_idx] += 1
             else:
                 pass
@@ -1654,10 +1664,15 @@ def split_reactive_power_between_generators_and_batteries(
             if control_mode_int_gen[gen_idx] == v_ctrl_val_gen:
                 qmin_gen_value = Qmin_gen[gen_idx]
                 qmax_gen_value = Qmax_gen[gen_idx]
-                qrange_gen_value = qmax_gen_value - qmin_gen_value
+                if extreme_limits[bus_idx]:
+                    qrange_gen_value = 0.0
+                else:
+                    qrange_gen_value = qmax_gen_value - qmin_gen_value
                 # Reject non-finite limits before reconstructing the device Q
                 # because 0 * NaN still raises an invalid warning in NumPy.
-                if np.isfinite(qmin_gen_value) and np.isfinite(qmax_gen_value):
+                if extreme_limits[bus_idx]:
+                    pass
+                elif np.isfinite(qmin_gen_value) and np.isfinite(qmax_gen_value):
                     if qrange_control_per_bus[bus_idx] > atol:
                         q_gen[gen_idx] = qmin_gen_value + qshare_per_bus[bus_idx] * qrange_gen_value
                     else:
@@ -1682,10 +1697,15 @@ def split_reactive_power_between_generators_and_batteries(
             if control_mode_int_batt[batt_idx] == v_ctrl_val_gen:
                 qmin_batt_value = Qmin_batt[batt_idx]
                 qmax_batt_value = Qmax_batt[batt_idx]
-                qrange_batt_value = qmax_batt_value - qmin_batt_value
+                if extreme_limits[bus_idx]:
+                    qrange_batt_value = 0.0
+                else:
+                    qrange_batt_value = qmax_batt_value - qmin_batt_value
                 # Reject non-finite limits before reconstructing the device Q
                 # because 0 * NaN still raises an invalid warning in NumPy.
-                if np.isfinite(qmin_batt_value) and np.isfinite(qmax_batt_value):
+                if extreme_limits[bus_idx]:
+                    pass
+                elif np.isfinite(qmin_batt_value) and np.isfinite(qmax_batt_value):
                     if qrange_control_per_bus[bus_idx] > atol:
                         q_batt[batt_idx] = qmin_batt_value + qshare_per_bus[bus_idx] * qrange_batt_value
                     else:
@@ -1696,6 +1716,43 @@ def split_reactive_power_between_generators_and_batteries(
                 q_batt[batt_idx] = Q0_batt[batt_idx]
         else:
             q_batt[batt_idx] = 0.0
+
+    # On extreme-range buses use bounded equal sharing around the fixed Q set
+    # points. This avoids subtracting or adding astronomical capability limits.
+    for bus_idx in np.flatnonzero(extreme_limits):
+        gens: IntVec = np.flatnonzero(gen_status & (gen_bus_idx == bus_idx)
+                                      & (control_mode_int_gen == v_ctrl_val_gen))
+        batts: IntVec = np.flatnonzero(batt_status & (batt_bus_idx == bus_idx)
+                                       & (control_mode_int_batt == v_ctrl_val_gen))
+        lower: Vec = np.concatenate((Qmin_gen[gens], Qmin_batt[batts]))
+        upper: Vec = np.concatenate((Qmax_gen[gens], Qmax_batt[batts]))
+        allocated: Vec = np.concatenate((Q0_gen[gens], Q0_batt[batts])).astype(float)
+        if enforce_q_limits:
+            allocated = np.clip(allocated, lower, upper)
+        else:
+            pass
+        required: float = Qbus[bus_idx] - qfixed_per_bus[bus_idx]
+        for iteration in range(len(allocated) + 1):
+            residual: float = required - float(np.sum(allocated))
+            if abs(residual) <= atol:
+                break
+            elif enforce_q_limits and residual > 0.0:
+                available: BoolVec = allocated < upper
+            elif enforce_q_limits:
+                available = allocated > lower
+            else:
+                available = np.ones(len(allocated), dtype=bool)
+            count_available: int = int(np.count_nonzero(available))
+            if count_available == 0:
+                break
+            else:
+                allocated[available] += residual / count_available
+                if enforce_q_limits:
+                    allocated = np.clip(allocated, lower, upper)
+                else:
+                    pass
+        q_gen[gens] = allocated[:len(gens)]
+        q_batt[batts] = allocated[len(gens):]
 
     return q_gen, q_batt
 

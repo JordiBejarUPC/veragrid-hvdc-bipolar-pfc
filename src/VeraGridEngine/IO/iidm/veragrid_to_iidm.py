@@ -482,9 +482,9 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     connectable_bus2=b2_ln,
                     r=line_dev.R * z_base_ln,
                     x=line_dev.X * z_base_ln,
-                    g1=0.0,
+                    g1=0.5 * line_dev.G * y_base_ln,
                     b1=0.5 * line_dev.B * y_base_ln,
-                    g2=0.0,
+                    g2=0.5 * line_dev.G * y_base_ln,
                     b2=0.5 * line_dev.B * y_base_ln,
                     permanent_limit1=perm_i,
                     permanent_limit2=perm_i,
@@ -506,7 +506,8 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
             b2_tr: str = bus_id_by_idtag[tr2_dev.bus_to.idtag]
             vl1_tr: str = bus_vl_by_idtag[tr2_dev.bus_from.idtag]
             vl2_tr: str = bus_vl_by_idtag[tr2_dev.bus_to.idtag]
-            v2_tr: float = tr2_dev.bus_to.Vnom if tr2_dev.bus_to.Vnom > 0.0 else tr2_dev.LV
+            _, rated_u2, _ = tr2_dev.get_from_to_nominal_voltages()
+            v2_tr: float = rated_u2 if rated_u2 > 0.0 else tr2_dev.bus_to.Vnom
             z_base_tr: float = (v2_tr * v2_tr / grid.Sbase) if v2_tr > 0.0 else 1.0
             y_base_tr: float = 1.0 / z_base_tr
             tr_id: str = _unique_id(tr2_dev.code, f"TR2_{idx_tr}", used_ids)
@@ -522,8 +523,8 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     regulation_mode=PhaseRegulationMode.CURRENT_LIMITER,
                     steps=[
                         IidmPhaseTapChangerStep(
-                            rho=tr2_dev.tap_module,
-                            alpha=math.degrees(tr2_dev.tap_phase),
+                            rho=1.0 / tr2_dev.tap_module,
+                            alpha=-math.degrees(tr2_dev.tap_phase),
                         )
                     ],
                 )
@@ -533,11 +534,11 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                 if tc.total_positions > 1:
                     pos_idx: int
                     for pos_idx in range(tc.total_positions):
-                        rho_pos: float = tr2_dev.tap_module + float(pos_idx - tc.tap_position) * tc.dV
+                        rho_pos: float = 1.0 / (tr2_dev.tap_module + float(pos_idx - tc.tap_position) * tc.dV)
                         steps_rtc.append(IidmRatioTapChangerStep(rho=rho_pos))
                     cur_tap: int = tc.tap_position
                 else:
-                    steps_rtc.append(IidmRatioTapChangerStep(rho=tr2_dev.tap_module))
+                    steps_rtc.append(IidmRatioTapChangerStep(rho=1.0 / tr2_dev.tap_module))
                     cur_tap = 0
                 rtc = IidmRatioTapChanger(
                     low_tap_position=0,

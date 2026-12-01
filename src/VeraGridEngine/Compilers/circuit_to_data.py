@@ -109,16 +109,19 @@ def set_bus_control_voltage(i: int,
 
     controlled_bus_idx = j if remote_control and j > -1 and j != i else i
 
+    # Controlled magnitudes are boundary conditions, while the stored angle
+    # remains a useful initial guess. Checking them also detects conflicts.
     if not bus_voltage_used[controlled_bus_idx]:
         existing_angle = np.angle(bus_data.Vbus[controlled_bus_idx])
         bus_data.Vbus[controlled_bus_idx] = rect(candidate_Vm, existing_angle)
         bus_voltage_used[controlled_bus_idx] = True
-
     elif not np.isclose(candidate_Vm, abs(bus_data.Vbus[controlled_bus_idx])):
         logger.add_error(msg='Different control voltage set points',
                          device=bus_name,
                          value=candidate_Vm,
                          expected_value=abs(bus_data.Vbus[controlled_bus_idx]))
+    else:
+        pass
 
 
 def normalize_upper_bound(lower: float,
@@ -1760,7 +1763,8 @@ def get_battery_data(
         opf_results: VALID_OPF_RESULTS | None = None,
         time_series=False,
         control_remote_voltage: bool = True,
-        fill_three_phase: bool = False
+        fill_three_phase: bool = False,
+        use_stored_guess: bool = False
 ) -> None:
     """Compile batteries, including their energy bounds and OPF dispatch.
 
@@ -1776,6 +1780,7 @@ def get_battery_data(
     :param time_series: Select time-series slices from OPF results when available.
     :param control_remote_voltage: Allow remote voltage controls to set their target bus.
     :param fill_three_phase: Populate balanced phase-domain active-power values.
+    :param use_stored_guess: Preserve stored bus voltage guesses.
     :return: None.
     """
 
@@ -1790,6 +1795,7 @@ def get_battery_data(
                               logger=logger,
                               t_idx=t_idx,
                               scn_idx=scn_idx,
+                              use_stored_guess=use_stored_guess,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
 
@@ -3761,6 +3767,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         logger=logger,
         opf_results=opf_results,
         control_remote_voltage=control_remote_voltage,
+        use_stored_guess=use_stored_guess,
         fill_three_phase=fill_three_phase
     )
 
@@ -4035,6 +4042,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         logger=logger,
         opf_results=opf_results,
         control_remote_voltage=control_remote_voltage,
+        use_stored_guess=use_stored_guess,
         fill_three_phase=fill_three_phase
     )
 

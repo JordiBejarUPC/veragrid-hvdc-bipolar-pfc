@@ -639,36 +639,10 @@ class DataBaseTableMain(DiagramsMain):
         Get the substations matching the table selection
         :return:  set of substations, list of selected objects originating the substation set
         """
-        selected_objects = self.get_selected_db_table_objects()
-
-        elm2se: Dict[str, List[dev.Substation]] = dict()
-
-        # Associate country, community, region and municipality to substation
-        for se in self.circuit.substations:
-            for elm in [se.country, se.community, se.region, se.municipality]:
-                if elm is not None:
-                    if elm in elm2se:
-                        elm2se[elm.idtag].append(se)
-                    else:
-                        elm2se[elm.idtag] = [se]
-
-        # associate voltage levels to substations
-        for vl in self.circuit.voltage_levels:
-            if vl.substation is not None:
-                elm2se[vl.idtag] = [vl.substation]
-
-        # associate buses to substations
-        for bus in self.circuit.buses:
-            if bus.substation is not None:
-                elm2se[bus.idtag] = [bus.substation]
-
-        substations = set()
-        for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj.idtag, None)
-            if se_list is not None:
-                for se in se_list:
-                    substations.add(se)
-
+        selected_objects: List[ALL_DEV_TYPES] = self.get_selected_db_table_objects()
+        substations: Set[dev.Substation] = self.circuit.get_substations_set_from_grouping(
+            selected_objects=selected_objects
+        )
         return substations, selected_objects
 
     def delete_selected_db_table_objects(self) -> None:

@@ -2409,10 +2409,13 @@ class MultiCircuit(Assets):
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
-                    if elm in elm2se:
-                        elm2se[elm.idtag].append(se)
+                    se_list: List[dev.Substation] | None = elm2se.get(elm.idtag, None)
+                    if se_list is not None:
+                        se_list.append(se)
                     else:
                         elm2se[elm.idtag] = [se]
+                else:
+                    pass
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
@@ -4085,8 +4088,13 @@ class MultiCircuit(Assets):
 
             if bus.voltage_level is not None:
                 vl_set.add(bus.voltage_level)
-                if bus.substation is not None:
-                    se_set.add(bus.substation)
+            else:
+                pass
+
+            if bus.substation is not None:
+                se_set.add(bus.substation)
+            else:
+                pass
 
         # add substations
         for se in se_set:

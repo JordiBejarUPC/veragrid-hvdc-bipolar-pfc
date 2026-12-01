@@ -5,14 +5,148 @@
 from __future__ import annotations
 
 import os
+import math
 from pathlib import Path
 import sys
+import pytest
 import VeraGridEngine.api as gce
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave, FileSavingOptions
 from VeraGridEngine.IO.iidm import iidm_to_veragrid, parse_xiidm_file, veragrid_to_iidm
-from VeraGridEngine.enumerations import FileType
+from VeraGridEngine.enumerations import FileType, GeneratorControlMode, ShuntControlMode
+
+
+def test_phase_tap_uses_iidm_orientation_and_roundtrips(tmp_path: Path) -> None:
+    """Check a phase shifter's physical flow and IIDM angle on export.
+
+    :param tmp_path: Isolated IIDM fixture directory.
+    :return: None.
+    """
+    data: str = '''<network xmlns="http://www.powsybl.org/schema/iidm/1_15" id="tap">
+    <substation id="S"><voltageLevel id="V" nominalV="90" topologyKind="BUS_BREAKER">
+      <busBreakerTopology><bus id="A" v="93.63790470690095" angle="-8.04534934493671"/>
+      <bus id="B" v="93.63781689194808" angle="-8.89851629907959"/></busBreakerTopology>
+    </voltageLevel>
+    <twoWindingsTransformer id="T" r="0.00009999959002016112" x="0.009999995119869709"
+      g="0" b="0" ratedU1="90" ratedU2="90" ratedS="97"
+      voltageLevelId1="V" bus1="A" connectableBus1="A" voltageLevelId2="V" bus2="B" connectableBus2="B">
+      <phaseTapChanger lowTapPosition="0" tapPosition="0" regulating="false" regulationMode="CURRENT_LIMITER">
+        <step r="94.27690124511719" x="94.27688598632812" g="0" b="0"
+              rho="1.0000001192092896" alpha="-0.8531419634819031"/>
+      </phaseTapChanger>
+    </twoWindingsTransformer></substation></network>'''
+    path: Path = tmp_path / "tap.iidm"
+    path.write_text(data, encoding="utf-8")
+    grid: gce.MultiCircuit = iidm_to_veragrid(str(path))
+    transformer: gce.Transformer2W = grid.transformers2w[0]
+    assert abs(transformer.tap_phase - math.radians(0.8531419634819031)) < 1e-12
+    nc = gce.compile_numerical_circuit_at(grid, use_stored_guess=True)
+    voltage = nc.bus_data.Vbus
+    flow: complex = voltage[nc.passive_branch_data.F[0]] * (nc.get_admittance_matrices().Yf @ voltage)[0].conjugate() * grid.Sbase
+    assert abs(flow.real - 0.2016011696475343) < 0.01
+    exported: Path = tmp_path / "exported.xiidm"
+    veragrid_to_iidm(grid, str(exported))
+    restored = parse_xiidm_file(str(exported))
+    assert abs(restored.substations[0].two_windings_transformers[0].phaseTapChanger.steps[0].alpha
+               + 0.8531419634819031) < 1e-9
+
+
+def test_ratio_tap_and_rated_voltage_preserve_iidm_transformer_flow(tmp_path: Path) -> None:
+    """Match an IIDM transformer flow when rated and bus voltages differ.
+
+    :param tmp_path: Isolated IIDM fixture directory.
+    :return: None.
+    """
+    data: str = '''<network xmlns="http://www.powsybl.org/schema/iidm/1_15" id="ratio">
+    <substation id="S"><voltageLevel id="HIGH" nominalV="400" topologyKind="BUS_BREAKER">
+      <busBreakerTopology><bus id="A" v="412.26262667736336" angle="-13.028250531989205"/></busBreakerTopology>
+    </voltageLevel><voltageLevel id="LOW" nominalV="225" topologyKind="BUS_BREAKER">
+      <busBreakerTopology><bus id="B" v="242.59823192877926" angle="-12.14767238813351"/></busBreakerTopology>
+    </voltageLevel><twoWindingsTransformer id="T" r="0.14921784692343246" x="-2.448684865907144"
+      g="0" b="0" ratedU1="388" ratedU2="240" ratedS="600"
+      voltageLevelId1="HIGH" bus1="A" connectableBus1="A" voltageLevelId2="LOW" bus2="B" connectableBus2="B">
+      <ratioTapChanger lowTapPosition="0" tapPosition="0" regulating="false">
+        <step r="0" x="0" g="0" b="0" rho="0.9569377899169922"/>
+      </ratioTapChanger></twoWindingsTransformer></substation></network>'''
+    path: Path = tmp_path / "ratio.iidm"
+    path.write_text(data, encoding="utf-8")
+    grid: gce.MultiCircuit = iidm_to_veragrid(str(path))
+    nc = gce.compile_numerical_circuit_at(grid, use_stored_guess=True)
+    voltage = nc.bus_data.Vbus
+    flow: complex = voltage[nc.passive_branch_data.F[0]] * (nc.get_admittance_matrices().Yf @ voltage)[0].conjugate() * grid.Sbase
+    assert abs(flow.real - 378.99336632382517) < 1e-6
+    assert abs(flow.imag + 122.10692945980819) < 1e-6
+    exported: Path = tmp_path / "ratio-export.xiidm"
+    veragrid_to_iidm(grid, str(exported))
+    restored = parse_xiidm_file(str(exported)).substations[0].two_windings_transformers[0]
+    assert abs(restored.r - 0.14921784692343246) < 1e-12
+    tap = restored.ratioTapChanger
+    assert abs(tap.steps[tap.tapPosition - tap.lowTapPosition].rho - 0.9569377899169922) < 1e-12
+    path.write_text(data.replace('rho="0.9569377899169922"', 'rho="0"'), encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid ratio-tap ratio"):
+        iidm_to_veragrid(str(path))
+
+
+def test_remote_regulation_uses_controlled_voltage_base(tmp_path: Path) -> None:
+    """Normalize an IIDM remote setpoint on the regulated terminal's base.
+
+    :param tmp_path: Isolated IIDM fixture directory.
+    :return: None.
+    """
+    data: str = '''<network xmlns="http://www.powsybl.org/schema/iidm/1_15" id="remote">
+    <substation id="S">
+      <voltageLevel id="LV" nominalV="11" topologyKind="BUS_BREAKER">
+        <busBreakerTopology><bus id="L"/></busBreakerTopology>
+        <generator id="G" minP="0" maxP="100" targetP="10" targetQ="0" targetV="231"
+                   voltageRegulatorOn="true" bus="L" connectableBus="L">
+          <regulatingTerminal id="LOAD"/>
+          <minMaxReactiveLimits minQ="-100" maxQ="100"/>
+        </generator>
+        <generator id="G_BUS" minP="0" maxP="100" targetP="10" targetQ="0" targetV="231"
+                   voltageRegulatorOn="true" bus="L" connectableBus="L">
+          <regulatingTerminal id="H"/>
+          <minMaxReactiveLimits minQ="-100" maxQ="100"/>
+        </generator>
+        <staticVarCompensator id="SVC" bMin="-0.01" bMax="0.01" voltageSetpoint="231"
+                              regulationMode="VOLTAGE" bus="L" connectableBus="L">
+          <regulatingTerminal id="LOAD"/>
+        </staticVarCompensator>
+      </voltageLevel>
+      <voltageLevel id="HV" nominalV="220" topologyKind="BUS_BREAKER">
+        <busBreakerTopology><bus id="H" v="213.4" angle="8"/></busBreakerTopology>
+        <load id="LOAD" p0="10" q0="0" bus="H" connectableBus="H"/>
+        <battery id="BAT" p0="3" q0="-2" minP="-10" maxP="10" bus="H" connectableBus="H"/>
+      </voltageLevel>
+    </substation></network>'''
+    path: Path = tmp_path / "remote.iidm"
+    path.write_text(data, encoding="utf-8")
+    grid: gce.MultiCircuit = iidm_to_veragrid(str(path))
+    generator: gce.Generator = grid.generators[0]
+    assert generator.control_bus is grid.loads[0].bus
+    assert abs(generator.Vset - 1.05) < 1e-12
+    assert generator.bus.Vnom == 11.0
+    assert generator.control_bus.Vnom == 220.0
+    assert grid.generators[1].control_bus is grid.loads[0].bus
+    assert abs(grid.generators[1].Vset - 1.05) < 1e-12
+    assert grid.controllable_shunts[0].control_bus is grid.loads[0].bus
+    assert grid.controllable_shunts[0].control_mode == ShuntControlMode.Continuous
+    assert abs(grid.controllable_shunts[0].Vset - 1.05) < 1e-12
+    assert grid.batteries[0].control_mode == GeneratorControlMode.Q
+    assert grid.batteries[0].P == 3.0
+    assert grid.batteries[0].Q == -2.0
+    exported_battery: Path = tmp_path / "battery_roundtrip.iidm"
+    veragrid_to_iidm(grid, str(exported_battery))
+    battery_roundtrip: gce.MultiCircuit = iidm_to_veragrid(str(exported_battery))
+    assert battery_roundtrip.batteries[0].P == 3.0
+    assert battery_roundtrip.batteries[0].Q == -2.0
+    # A voltage-controlled battery applies its schedule and retains the angle.
+    grid.batteries[0].control_mode = GeneratorControlMode.V
+    stored = gce.compile_numerical_circuit_at(grid, use_stored_guess=True)
+    controlled_index: int = grid.buses.index(generator.control_bus)
+    assert abs(abs(stored.bus_data.Vbus[controlled_index]) - 1.05) < 1e-12
+    rebuilt = gce.compile_numerical_circuit_at(grid, use_stored_guess=False)
+    assert abs(abs(rebuilt.bus_data.Vbus[controlled_index]) - 1.05) < 1e-12
 
 
 def test_parse_ucte_network_xiidm() -> None:
@@ -57,6 +191,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
                 <iidm:internalConnection node1="0" node2="2"/>
                 <iidm:switch id="SW_C" kind="BREAKER" retained="false" open="false" node1="2" node2="3"/>
                 <iidm:switch id="SW_R" kind="BREAKER" retained="true" open="false" node1="0" node2="1"/>
+                <iidm:bus v="231.0" angle="12.0" nodes="0,1,2,3"/>
             </iidm:nodeBreakerTopology>
             <iidm:generator id="G1" energySource="HYDRO" minP="0.0" maxP="200.0" voltageRegulatorOn="true" targetP="100.0" targetQ="0.0" targetV="220.0" node="3">
                 <iidm:minMaxReactiveLimits minQ="-50.0" maxQ="50.0"/>
@@ -72,7 +207,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
             </iidm:shunt>
         </iidm:voltageLevel>
     </iidm:substation>
-    <iidm:line id="L_1_2" r="1.0" x="10.0" g1="0.0" b1="0.0" g2="0.0" b2="0.0" voltageLevelId1="VL1" node1="0" voltageLevelId2="VL2" bus2="B2" connectableBus2="B2"/>
+    <iidm:line id="L_1_2" r="1.0" x="10.0" g1="0.00002" b1="0.0" g2="0.00002" b2="0.0" voltageLevelId1="VL1" node1="0" voltageLevelId2="VL2" bus2="B2" connectableBus2="B2"/>
     <iidm:extension id="G1">
         <iidm:slackTerminal id="G1"/>
     </iidm:extension>
@@ -91,6 +226,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     assert len(grid.loads) == 1
     assert len(grid.shunts) == 1
     assert len(grid.lines) == 1
+    assert abs(grid.lines[0].G - 0.00004 * 220.0 ** 2 / grid.Sbase) < 1e-12
     assert any(b.is_slack for b in grid.buses)
     # The physical sections are collapsed only in the numerical circuit.
     numerical = gce.compile_numerical_circuit_at(grid)
@@ -101,6 +237,11 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     # Distinct IIDM sections remain distinct until numerical topology processing.
     sections: dict[str, gce.BusBar] = {section.code: section for section in grid.bus_bars}
     assert set(sections) == {"BBS1", "BBS2", "BBS3"}
+    section_voltages: list[float] = [bus.Vm0 for bus in grid.buses if bus.bus_bar in sections.values()]
+    section_angles: list[float] = [bus.Va0 for bus in grid.buses if bus.bus_bar in sections.values()]
+    assert len(section_voltages) == 3
+    assert all(abs(value - 1.05) < 1e-12 for value in section_voltages)
+    assert all(abs(value - 12.0 * 3.141592653589793 / 180.0) < 1e-12 for value in section_angles)
     assert sum(bus.bus_bar is sections["BBS1"] for bus in grid.buses) == 1
     assert sum(bus.bus_bar is sections["BBS3"] for bus in grid.buses) == 1
     section_buses: list[gce.Bus] = [bus for bus in grid.buses if bus.bus_bar is sections["BBS2"]]
@@ -133,6 +274,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     grid_rt: gce.MultiCircuit = FileOpen(str(bz2_file)).open()
     assert len(grid_rt.buses) == len(grid.buses)
     assert len(grid_rt.lines) == len(grid.lines)
+    assert abs(grid_rt.lines[0].G - grid.lines[0].G) < 1e-12
     assert len(grid_rt.generators) == len(grid.generators)
     assert len(grid_rt.loads) == len(grid.loads)
     assert len(grid_rt.shunts) == len(grid.shunts)

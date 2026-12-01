@@ -350,6 +350,29 @@ def test_reactive_split_removes_fixed_bus_q_before_voltage_control_share() -> No
     assert np.isclose(qfixed_bus[0] + q_gen[0], qbus[0], atol=1e-12)
 
 
+def test_reactive_split_handles_extreme_finite_limits() -> None:
+    """Keep solved Q finite and balanced with IIDM unlimited-limit sentinels.
+
+    :return: None.
+    """
+    maximum: float = np.finfo(float).max
+    q_gen, q_batt = split_reactive_power_between_generators_and_batteries(
+        Qbus=np.array([3.0]), Qfixed_bus=np.array([0.0]),
+        gen_bus_idx=np.array([0, 0]), Qmin_gen=np.array([-maximum, -0.1]),
+        Qmax_gen=np.array([maximum, 0.1]), gen_status=np.array([True, True]),
+        control_mode_int_gen=np.array([GeneratorControlMode.V.idx(), GeneratorControlMode.V.idx()]),
+        Q0_gen=np.array([0.0, 0.0]), Vset_gen=np.ones(2), k_droop_gen=np.zeros(2),
+        dead_band_gen=np.zeros(2), batt_bus_idx=np.array([0]), Qmin_batt=np.array([-maximum]),
+        Qmax_batt=np.array([maximum]), batt_status=np.array([True]),
+        control_mode_int_batt=np.array([GeneratorControlMode.V.idx()]), Q0_batt=np.array([0.0]),
+        v_ctrl_val_gen=GeneratorControlMode.V.idx(), qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
+        Vm=np.array([1.0]), enforce_q_limits=True,
+    )
+    assert np.all(np.isfinite(q_gen)) and np.all(np.isfinite(q_batt))
+    assert abs(q_gen[1]) <= 0.1
+    assert np.isclose(q_gen.sum() + q_batt.sum(), 3.0, atol=1e-12)
+
+
 def test_reactive_split_can_report_voltage_controller_q_without_limits() -> None:
     """
     Check that no-Q-limit reporting preserves the solved bus residual instead of

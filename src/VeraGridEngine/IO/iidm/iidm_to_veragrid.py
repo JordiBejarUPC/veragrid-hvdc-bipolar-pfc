@@ -279,8 +279,10 @@ def _build_node_breaker_buses(
     root_name: Dict[int, str] = dict()
 
     for cb in vl.calculated_buses:
-        if len(cb.nodes) > 0:
-            r_cb: int = _uf_find(parent, cb.nodes[0])
+        # A calculated bus can span several retained calculation nodes. Each
+        # node needs the same stored electrical solution as its starting guess.
+        for node in cb.nodes:
+            r_cb: int = _uf_find(parent, node)
             if cb.v is not None and vl.nominalV > 0.0:
                 root_vm[r_cb] = cb.v / vl.nominalV
             else:
@@ -289,8 +291,6 @@ def _build_node_breaker_buses(
                 root_va[r_cb] = math.radians(cb.angle)
             else:
                 pass
-        else:
-            pass
 
     for bbs in vl.busbar_sections:
         if bbs.node >= 0:
@@ -492,7 +492,7 @@ def _convert_injections_for_vl(
     paired_dl_ids: Set[str],
     dangling_line_map: Dict[str, Tuple[IidmDanglingLine, dev.Bus | None]],
     converter_bus_map: Dict[str, Tuple[dev.Bus | None, float]],
-    pending_control_buses: List[Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef]],
+    pending_control_buses: List[Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef, float | None]],
     logger: Logger,
 ) -> None:
     """
@@ -594,7 +594,7 @@ def _convert_injections_for_vl(
                 control_mode=ctrl_mode,
             )
             if gen.regulatingTerminal is not None:
-                pending_control_buses.append((gen_dev, gen.regulatingTerminal))
+                pending_control_buses.append((gen_dev, gen.regulatingTerminal, gen.targetV))
             else:
                 pass
             grid.add_generator(bus=bus_gen, api_obj=gen_dev)
@@ -622,6 +622,8 @@ def _convert_injections_for_vl(
                 Qmin=batt.reactiveLimits.minQ,
                 Qmax=batt.reactiveLimits.maxQ,
                 active=active_batt,
+                # IIDM battery p0/q0 are fixed injections, not voltage controls.
+                control_mode=GeneratorControlMode.Q,
             )
             grid.add_battery(bus=bus_batt, api_obj=batt_dev)
 
@@ -691,7 +693,7 @@ def _convert_injections_for_vl(
                 control_mode=ShuntControlMode.Continuous if is_reg else ShuntControlMode.Locked,
             )
             if svc.regulatingTerminal is not None:
-                pending_control_buses.append((svc_dev, svc.regulatingTerminal))
+                pending_control_buses.append((svc_dev, svc.regulatingTerminal, svc.voltageSetpoint))
             else:
                 pass
             grid.add_controllable_shunt(bus=bus_svc, api_obj=svc_dev)
@@ -812,7 +814,9 @@ def _convert_two_windings_transformer(
     lv: float = min(tr.ratedU1, tr.ratedU2)
     sn: float = tr.ratedS if (tr.ratedS is not None and tr.ratedS > 0.0) else 9999.0
 
-    v2_base: float = bus2.Vnom if bus2.Vnom > 0.0 else tr.ratedU2
+    # IIDM transformer impedances are referred to the rated second winding;
+    # VeraGrid's virtual tap already accounts for the bus nominal voltage.
+    v2_base: float = tr.ratedU2 if tr.ratedU2 > 0.0 else bus2.Vnom
     z_base: float = (v2_base * v2_base / grid.Sbase) if v2_base > 0.0 else 1.0
     y_base: float = 1.0 / z_base
 
@@ -824,10 +828,14 @@ def _convert_two_windings_transformer(
     tap_module: float = 1.0
     tap_phase_rad: float = 0.0
     if tr.ratioTapChanger is not None and len(tr.ratioTapChanger.steps) > 0:
+        if any(not math.isfinite(step.rho) or step.rho <= 0.0 for step in tr.ratioTapChanger.steps):
+            raise ValueError(f"Transformer {tr.id} has an invalid ratio-tap ratio")
+        else:
+            pass
         idx_rtc: int = tr.ratioTapChanger.tapPosition - tr.ratioTapChanger.lowTapPosition
         if idx_rtc >= 0 and idx_rtc < len(tr.ratioTapChanger.steps):
             rtc_step: IidmRatioTapChangerStep = tr.ratioTapChanger.steps[idx_rtc]
-            tap_module *= rtc_step.rho
+            tap_module /= rtc_step.rho
             r_pu *= (1.0 + rtc_step.r / 100.0)
             x_pu *= (1.0 + rtc_step.x / 100.0)
             g_pu *= (1.0 + rtc_step.g / 100.0)
@@ -838,11 +846,16 @@ def _convert_two_windings_transformer(
         pass
 
     if tr.phaseTapChanger is not None and len(tr.phaseTapChanger.steps) > 0:
+        if any(not math.isfinite(step.rho) or step.rho <= 0.0 for step in tr.phaseTapChanger.steps):
+            raise ValueError(f"Transformer {tr.id} has an invalid phase-tap ratio")
+        else:
+            pass
         idx_ptc: int = tr.phaseTapChanger.tapPosition - tr.phaseTapChanger.lowTapPosition
         if idx_ptc >= 0 and idx_ptc < len(tr.phaseTapChanger.steps):
             ptc_step: IidmPhaseTapChangerStep = tr.phaseTapChanger.steps[idx_ptc]
-            tap_module *= ptc_step.rho
-            tap_phase_rad = math.radians(ptc_step.alpha)
+            tap_module /= ptc_step.rho
+            # IIDM alpha has the opposite orientation to VeraGrid's tap angle.
+            tap_phase_rad = -math.radians(ptc_step.alpha)
             r_pu *= (1.0 + ptc_step.r / 100.0)
             x_pu *= (1.0 + ptc_step.x / 100.0)
             g_pu *= (1.0 + ptc_step.g / 100.0)
@@ -872,7 +885,8 @@ def _convert_two_windings_transformer(
 
     if tr.ratioTapChanger is not None and len(tr.ratioTapChanger.steps) > 1:
         n_steps: int = len(tr.ratioTapChanger.steps)
-        dv: float = (tr.ratioTapChanger.steps[-1].rho - tr.ratioTapChanger.steps[0].rho) / float(n_steps - 1)
+        dv: float = (1.0 / tr.ratioTapChanger.steps[-1].rho
+                     - 1.0 / tr.ratioTapChanger.steps[0].rho) / float(n_steps - 1)
         tap_pos: int = tr.ratioTapChanger.tapPosition - tr.ratioTapChanger.lowTapPosition
         tc_type: TapChangerTypes = (
             TapChangerTypes.VoltageRegulation if tr.ratioTapChanger.regulating else TapChangerTypes.NoRegulation
@@ -979,7 +993,7 @@ def iidm_circuit_to_veragrid(iidm_circuit: IidmCircuit, logger: Logger | None = 
 
     dangling_line_map: Dict[str, Tuple[IidmDanglingLine, dev.Bus | None]] = dict()
     converter_bus_map: Dict[str, Tuple[dev.Bus | None, float]] = dict()
-    pending_control_buses: List[Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef]] = list()
+    pending_control_buses: List[Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef, float | None]] = list()
 
     # 1. Substations and nested voltage levels
     sub: IidmSubstation
@@ -1100,6 +1114,7 @@ def iidm_circuit_to_veragrid(iidm_circuit: IidmCircuit, logger: Logger | None = 
                 code=line.id,
                 r=line.r / z_base,
                 x=line.x / z_base,
+                g=(line.g1 + line.g2) / y_base,
                 b=(line.b1 + line.b2) / y_base,
                 rate=rate_mva,
                 active=active1 and active2,
@@ -1171,11 +1186,15 @@ def iidm_circuit_to_veragrid(iidm_circuit: IidmCircuit, logger: Logger | None = 
             log.add_warning("Could not resolve HVDC converter stations", device_class="HvdcLine", device=hvdc.id)
 
     # 8. Resolve remote control buses
-    item: Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef]
+    item: Tuple[dev.Generator | dev.ControllableShunt, IidmTerminalRef, float | None]
     for item in pending_control_buses:
         ctrl_dev: dev.Generator | dev.ControllableShunt = item[0]
         t_ref: IidmTerminalRef = item[1]
         target_bus: dev.Bus | None = equipment_bus_map.get(t_ref.id, None)
+        if target_bus is None:
+            target_bus = bus_by_id.get(t_ref.id, None)
+        else:
+            pass
         if target_bus is None and t_ref.id in branch_endpoints:
             ep: Tuple[dev.Bus, dev.Bus] = branch_endpoints[t_ref.id]
             target_bus = ep[1] if t_ref.side == Side.TWO else ep[0]
@@ -1183,6 +1202,12 @@ def iidm_circuit_to_veragrid(iidm_circuit: IidmCircuit, logger: Logger | None = 
             pass
         if target_bus is not None:
             ctrl_dev.control_bus = target_bus
+            # IIDM targetV is in kV at the regulated terminal, whose base may
+            # differ greatly from the controller's connection-bus voltage.
+            if item[2] is not None and target_bus.Vnom > 0.0:
+                ctrl_dev.Vset = item[2] / target_bus.Vnom
+            else:
+                pass
         else:
             pass
 
