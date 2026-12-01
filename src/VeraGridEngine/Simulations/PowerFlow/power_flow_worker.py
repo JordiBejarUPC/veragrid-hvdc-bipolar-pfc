@@ -534,7 +534,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                           pv=indices.pv)
 
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = (solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:
@@ -573,7 +574,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                       vd=indices.vd,
                                       logger=logger)
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = -(solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:

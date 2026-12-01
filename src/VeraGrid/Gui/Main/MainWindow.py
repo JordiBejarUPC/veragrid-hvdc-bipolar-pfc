@@ -17,22 +17,22 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
-    QDateTimeEdit, QDoubleSpinBox, QFormLayout, QFrame,
-    QGridLayout, QGroupBox, QHBoxLayout, QHeaderView,
-    QLabel, QLayout, QLineEdit, QListView,
-    QListWidget, QListWidgetItem, QMainWindow, QMenu,
-    QMenuBar, QProgressBar, QPushButton, QRadioButton,
-    QSizePolicy, QSlider, QSpacerItem, QSpinBox,
-    QSplitter, QTabWidget, QTableView, QTextEdit,
-    QToolBar, QToolBox, QToolButton, QTreeView,
-    QVBoxLayout, QWidget)
+    QDateTimeEdit, QDoubleSpinBox, QFrame, QGridLayout,
+    QGroupBox, QHBoxLayout, QHeaderView, QLabel,
+    QLayout, QLineEdit, QListView, QListWidget,
+    QListWidgetItem, QMainWindow, QMenu, QMenuBar,
+    QProgressBar, QPushButton, QRadioButton, QSizePolicy,
+    QSlider, QSpacerItem, QSpinBox, QSplitter,
+    QTabWidget, QTableView, QTextEdit, QToolBar,
+    QToolBox, QToolButton, QTreeView, QVBoxLayout,
+    QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_mainWindow(object):
     def setupUi(self, mainWindow):
         if not mainWindow.objectName():
             mainWindow.setObjectName(u"mainWindow")
-        mainWindow.resize(1267, 769)
+        mainWindow.resize(1295, 769)
         mainWindow.setMinimumSize(QSize(1198, 742))
         mainWindow.setBaseSize(QSize(0, 0))
         font = QFont()
@@ -793,7 +793,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_4, icon38, u"Diagrams")
         self.tab_17 = QWidget()
         self.tab_17.setObjectName(u"tab_17")
-        self.tab_17.setGeometry(QRect(0, 0, 400, 502))
+        self.tab_17.setGeometry(QRect(0, 0, 86, 95))
         self.verticalLayout_48 = QVBoxLayout(self.tab_17)
         self.verticalLayout_48.setObjectName(u"verticalLayout_48")
         self.verticalLayout_48.setContentsMargins(4, 1, 4, 0)
@@ -827,7 +827,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_17, icon97, u"Multiverse")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
-        self.tab.setGeometry(QRect(0, 0, 400, 502))
+        self.tab.setGeometry(QRect(0, 0, 86, 70))
         self.verticalLayout = QVBoxLayout(self.tab)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(4, 1, 4, 1)
@@ -1310,7 +1310,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 534))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 287, 534))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -2349,6 +2349,213 @@ class Ui_mainWindow(object):
         self.gridLayout_24.addWidget(self.frame_19, 2, 0, 1, 3)
 
         self.settingsTabWidget.addTab(self.pf_tab, icon5, "")
+        self.contingencies_tab = QWidget()
+        self.contingencies_tab.setObjectName(u"contingencies_tab")
+        self.horizontalLayout_42 = QHBoxLayout(self.contingencies_tab)
+        self.horizontalLayout_42.setObjectName(u"horizontalLayout_42")
+        self.frame_76 = QFrame(self.contingencies_tab)
+        self.frame_76.setObjectName(u"frame_76")
+        self.frame_76.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_76.setFrameShadow(QFrame.Shadow.Raised)
+        self.gridLayout_28 = QGridLayout(self.frame_76)
+        self.gridLayout_28.setObjectName(u"gridLayout_28")
+        self.gridLayout_28.setContentsMargins(-1, 0, -1, -1)
+        self.frame_4 = QFrame(self.frame_76)
+        self.frame_4.setObjectName(u"frame_4")
+        self.frame_4.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
+        self.gridLayout_19 = QGridLayout(self.frame_4)
+        self.gridLayout_19.setObjectName(u"gridLayout_19")
+        self.contingency_filter_by_comboBox = QComboBox(self.frame_4)
+        self.contingency_filter_by_comboBox.setObjectName(u"contingency_filter_by_comboBox")
+
+        self.gridLayout_19.addWidget(self.contingency_filter_by_comboBox, 0, 1, 1, 2)
+
+        self.label = QLabel(self.frame_4)
+        self.label.setObjectName(u"label")
+
+        self.gridLayout_19.addWidget(self.label, 0, 0, 1, 1)
+
+        self.contingency_group_filter_listView = QListView(self.frame_4)
+        self.contingency_group_filter_listView.setObjectName(u"contingency_group_filter_listView")
+        self.contingency_group_filter_listView.setMinimumSize(QSize(500, 0))
+
+        self.gridLayout_19.addWidget(self.contingency_group_filter_listView, 1, 0, 1, 3)
+
+
+        self.gridLayout_28.addWidget(self.frame_4, 3, 2, 15, 1)
+
+        self.line_25 = QFrame(self.frame_76)
+        self.line_25.setObjectName(u"line_25")
+        palette8 = QPalette()
+        palette8.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette8.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette8.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_25.setPalette(palette8)
+        self.line_25.setFrameShadow(QFrame.Shadow.Plain)
+        self.line_25.setLineWidth(4)
+        self.line_25.setFrameShape(QFrame.Shape.HLine)
+
+        self.gridLayout_28.addWidget(self.line_25, 2, 0, 1, 4)
+
+        self.horizontalSpacer_28 = QSpacerItem(828, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_28.addItem(self.horizontalSpacer_28, 3, 3, 1, 1)
+
+        self.frame_78 = QFrame(self.frame_76)
+        self.frame_78.setObjectName(u"frame_78")
+        self.frame_78.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_78.setFrameShadow(QFrame.Shadow.Raised)
+        self.horizontalLayout_41 = QHBoxLayout(self.frame_78)
+        self.horizontalLayout_41.setObjectName(u"horizontalLayout_41")
+        self.horizontalLayout_41.setContentsMargins(0, 0, 0, 0)
+        self.label_109 = QLabel(self.frame_78)
+        self.label_109.setObjectName(u"label_109")
+        self.label_109.setMinimumSize(QSize(24, 24))
+        self.label_109.setMaximumSize(QSize(24, 24))
+        self.label_109.setPixmap(QPixmap(u":/Icons/icons/otdf.png"))
+        self.label_109.setScaledContents(True)
+
+        self.horizontalLayout_41.addWidget(self.label_109)
+
+        self.label_117 = QLabel(self.frame_78)
+        self.label_117.setObjectName(u"label_117")
+        palette9 = QPalette()
+        palette9.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette9.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette9.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_117.setPalette(palette9)
+        self.label_117.setFont(font2)
+        self.label_117.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
+
+        self.horizontalLayout_41.addWidget(self.label_117)
+
+
+        self.gridLayout_28.addWidget(self.frame_78, 0, 0, 1, 2)
+
+        self.frame_13 = QFrame(self.frame_76)
+        self.frame_13.setObjectName(u"frame_13")
+        self.frame_13.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_13.setFrameShadow(QFrame.Shadow.Raised)
+        self.gridLayout_25 = QGridLayout(self.frame_13)
+        self.gridLayout_25.setObjectName(u"gridLayout_25")
+        self.srap_limit_doubleSpinBox = QDoubleSpinBox(self.frame_13)
+        self.srap_limit_doubleSpinBox.setObjectName(u"srap_limit_doubleSpinBox")
+        self.srap_limit_doubleSpinBox.setDecimals(1)
+        self.srap_limit_doubleSpinBox.setMaximum(9999999.000000000000000)
+        self.srap_limit_doubleSpinBox.setValue(1400.000000000000000)
+
+        self.gridLayout_25.addWidget(self.srap_limit_doubleSpinBox, 7, 1, 1, 1)
+
+        self.contingency_deadband_SpinBox = QDoubleSpinBox(self.frame_13)
+        self.contingency_deadband_SpinBox.setObjectName(u"contingency_deadband_SpinBox")
+        self.contingency_deadband_SpinBox.setDecimals(2)
+        self.contingency_deadband_SpinBox.setValue(0.050000000000000)
+
+        self.gridLayout_25.addWidget(self.contingency_deadband_SpinBox, 4, 1, 1, 1)
+
+        self.contingencySolverComboBox = QComboBox(self.frame_13)
+        self.contingencySolverComboBox.setObjectName(u"contingencySolverComboBox")
+
+        self.gridLayout_25.addWidget(self.contingencySolverComboBox, 2, 1, 1, 1)
+
+        self.label_53 = QLabel(self.frame_13)
+        self.label_53.setObjectName(u"label_53")
+
+        self.gridLayout_25.addWidget(self.label_53, 7, 0, 1, 1)
+
+        self.label_119 = QLabel(self.frame_13)
+        self.label_119.setObjectName(u"label_119")
+
+        self.gridLayout_25.addWidget(self.label_119, 0, 0, 1, 1)
+
+        self.srap_top_n_SpinBox = QSpinBox(self.frame_13)
+        self.srap_top_n_SpinBox.setObjectName(u"srap_top_n_SpinBox")
+        self.srap_top_n_SpinBox.setMinimum(1)
+        self.srap_top_n_SpinBox.setMaximum(9999999)
+        self.srap_top_n_SpinBox.setValue(10)
+
+        self.gridLayout_25.addWidget(self.srap_top_n_SpinBox, 8, 1, 1, 1)
+
+        self.contingencySolverLabel = QLabel(self.frame_13)
+        self.contingencySolverLabel.setObjectName(u"contingencySolverLabel")
+
+        self.gridLayout_25.addWidget(self.contingencySolverLabel, 2, 0, 1, 1)
+
+        self.contingencyBaseSolverLabel = QLabel(self.frame_13)
+        self.contingencyBaseSolverLabel.setObjectName(u"contingencyBaseSolverLabel")
+
+        self.gridLayout_25.addWidget(self.contingencyBaseSolverLabel, 1, 0, 1, 1)
+
+        self.contingencyEngineComboBox = QComboBox(self.frame_13)
+        self.contingencyEngineComboBox.setObjectName(u"contingencyEngineComboBox")
+
+        self.gridLayout_25.addWidget(self.contingencyEngineComboBox, 0, 1, 1, 1)
+
+        self.label_1322 = QLabel(self.frame_13)
+        self.label_1322.setObjectName(u"label_1322")
+
+        self.gridLayout_25.addWidget(self.label_1322, 8, 0, 1, 1)
+
+        self.label_123 = QLabel(self.frame_13)
+        self.label_123.setObjectName(u"label_123")
+
+        self.gridLayout_25.addWidget(self.label_123, 9, 0, 1, 1)
+
+        self.srap_deadband_doubleSpinBox = QDoubleSpinBox(self.frame_13)
+        self.srap_deadband_doubleSpinBox.setObjectName(u"srap_deadband_doubleSpinBox")
+        self.srap_deadband_doubleSpinBox.setDecimals(1)
+        self.srap_deadband_doubleSpinBox.setMaximum(999999999.000000000000000)
+        self.srap_deadband_doubleSpinBox.setValue(10.000000000000000)
+
+        self.gridLayout_25.addWidget(self.srap_deadband_doubleSpinBox, 9, 1, 1, 1)
+
+        self.contingency_distributed_slack_checkBox = QCheckBox(self.frame_13)
+        self.contingency_distributed_slack_checkBox.setObjectName(u"contingency_distributed_slack_checkBox")
+
+        self.gridLayout_25.addWidget(self.contingency_distributed_slack_checkBox, 15, 0, 1, 2)
+
+        self.verticalSpacer_19 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_25.addItem(self.verticalSpacer_19, 16, 0, 1, 1)
+
+        self.contingencyBaseSolverComboBox = QComboBox(self.frame_13)
+        self.contingencyBaseSolverComboBox.setObjectName(u"contingencyBaseSolverComboBox")
+
+        self.gridLayout_25.addWidget(self.contingencyBaseSolverComboBox, 1, 1, 1, 1)
+
+        self.label_27 = QLabel(self.frame_13)
+        self.label_27.setObjectName(u"label_27")
+
+        self.gridLayout_25.addWidget(self.label_27, 4, 0, 1, 1)
+
+        self.label_52 = QLabel(self.frame_13)
+        self.label_52.setObjectName(u"label_52")
+
+        self.gridLayout_25.addWidget(self.label_52, 3, 0, 1, 1)
+
+        self.use_srap_checkBox = QCheckBox(self.frame_13)
+        self.use_srap_checkBox.setObjectName(u"use_srap_checkBox")
+
+        self.gridLayout_25.addWidget(self.use_srap_checkBox, 5, 0, 1, 2)
+
+        self.srap_revert_to_nominal_rating_checkBox = QCheckBox(self.frame_13)
+        self.srap_revert_to_nominal_rating_checkBox.setObjectName(u"srap_revert_to_nominal_rating_checkBox")
+
+        self.gridLayout_25.addWidget(self.srap_revert_to_nominal_rating_checkBox, 10, 0, 1, 2)
+
+        self.contingency_detailed_massive_report_checkBox = QCheckBox(self.frame_13)
+        self.contingency_detailed_massive_report_checkBox.setObjectName(u"contingency_detailed_massive_report_checkBox")
+
+        self.gridLayout_25.addWidget(self.contingency_detailed_massive_report_checkBox, 11, 0, 1, 2)
+
+
+        self.gridLayout_28.addWidget(self.frame_13, 3, 0, 1, 2)
+
+
+        self.horizontalLayout_42.addWidget(self.frame_76)
+
+        self.settingsTabWidget.addTab(self.contingencies_tab, icon42, "")
         self.cpf_tab = QWidget()
         self.cpf_tab.setObjectName(u"cpf_tab")
         self.horizontalLayout_10 = QHBoxLayout(self.cpf_tab)
@@ -2392,11 +2599,11 @@ class Ui_mainWindow(object):
 
         self.line_17 = QFrame(self.frame_21)
         self.line_17.setObjectName(u"line_17")
-        palette8 = QPalette()
-        palette8.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette8.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette8.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_17.setPalette(palette8)
+        palette10 = QPalette()
+        palette10.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette10.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette10.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_17.setPalette(palette10)
         self.line_17.setFrameShadow(QFrame.Shadow.Plain)
         self.line_17.setLineWidth(4)
         self.line_17.setFrameShape(QFrame.Shape.HLine)
@@ -2476,11 +2683,11 @@ class Ui_mainWindow(object):
 
         self.label_46 = QLabel(self.frame_44)
         self.label_46.setObjectName(u"label_46")
-        palette9 = QPalette()
-        palette9.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette9.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette9.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_46.setPalette(palette9)
+        palette11 = QPalette()
+        palette11.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette11.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette11.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_46.setPalette(palette11)
         self.label_46.setFont(font2)
         self.label_46.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
@@ -2543,11 +2750,11 @@ class Ui_mainWindow(object):
 
         self.line_18 = QFrame(self.frame_45)
         self.line_18.setObjectName(u"line_18")
-        palette10 = QPalette()
-        palette10.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette10.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette10.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_18.setPalette(palette10)
+        palette12 = QPalette()
+        palette12.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette12.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette12.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_18.setPalette(palette12)
         self.line_18.setFrameShadow(QFrame.Shadow.Plain)
         self.line_18.setLineWidth(4)
         self.line_18.setFrameShape(QFrame.Shape.HLine)
@@ -2590,11 +2797,11 @@ class Ui_mainWindow(object):
 
         self.label_166 = QLabel(self.frame_46)
         self.label_166.setObjectName(u"label_166")
-        palette11 = QPalette()
-        palette11.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette11.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette11.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_166.setPalette(palette11)
+        palette13 = QPalette()
+        palette13.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette13.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette13.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_166.setPalette(palette13)
         self.label_166.setFont(font2)
         self.label_166.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
@@ -2797,13 +3004,6 @@ class Ui_mainWindow(object):
 
         self.gridLayout_3.addWidget(self.save_mip_checkBox, 4, 2, 1, 1)
 
-        self.considerTapModuleOpfCheckBox = QCheckBox(self.frame_60)
-        self.considerTapModuleOpfCheckBox.setObjectName(u"considerTapModuleOpfCheckBox")
-        self.considerTapModuleOpfCheckBox.setFont(font5)
-        self.considerTapModuleOpfCheckBox.setChecked(True)
-
-        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 7, 2, 1, 1)
-
         self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.frame_60)
         self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
         self.considerBranchAngleLimitsOpfCheckBox.setFont(font5)
@@ -2815,6 +3015,13 @@ class Ui_mainWindow(object):
         self.considerAncillaryServicesOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.considerAncillaryServicesOpfCheckBox, 6, 2, 1, 1)
+
+        self.considerTapModuleOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerTapModuleOpfCheckBox.setObjectName(u"considerTapModuleOpfCheckBox")
+        self.considerTapModuleOpfCheckBox.setFont(font5)
+        self.considerTapModuleOpfCheckBox.setChecked(True)
+
+        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 7, 2, 1, 1)
 
 
         self.gridLayout_18.addWidget(self.frame_60, 8, 0, 1, 3)
@@ -2963,11 +3170,11 @@ class Ui_mainWindow(object):
 
         self.line_16 = QFrame(self.opf_tab)
         self.line_16.setObjectName(u"line_16")
-        palette12 = QPalette()
-        palette12.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette12.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette12.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_16.setPalette(palette12)
+        palette14 = QPalette()
+        palette14.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette14.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette14.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_16.setPalette(palette14)
         self.line_16.setFrameShadow(QFrame.Shadow.Plain)
         self.line_16.setLineWidth(4)
         self.line_16.setFrameShape(QFrame.Shape.HLine)
@@ -2989,11 +3196,11 @@ class Ui_mainWindow(object):
 
         self.label_73 = QLabel(self.opf_tab)
         self.label_73.setObjectName(u"label_73")
-        palette13 = QPalette()
-        palette13.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette13.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette13.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_73.setPalette(palette13)
+        palette15 = QPalette()
+        palette15.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette15.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette15.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_73.setPalette(palette15)
         self.label_73.setFont(font2)
         self.label_73.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
@@ -3113,11 +3320,11 @@ class Ui_mainWindow(object):
 
         self.line_sddp_header = QFrame(self.sddp_tab)
         self.line_sddp_header.setObjectName(u"line_sddp_header")
-        palette14 = QPalette()
-        palette14.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette14.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette14.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_sddp_header.setPalette(palette14)
+        palette16 = QPalette()
+        palette16.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette16.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette16.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_sddp_header.setPalette(palette16)
         self.line_sddp_header.setFrameShadow(QFrame.Shadow.Plain)
         self.line_sddp_header.setLineWidth(4)
         self.line_sddp_header.setFrameShape(QFrame.Shape.HLine)
@@ -3139,11 +3346,11 @@ class Ui_mainWindow(object):
 
         self.label_sddp_header_title = QLabel(self.sddp_tab)
         self.label_sddp_header_title.setObjectName(u"label_sddp_header_title")
-        palette15 = QPalette()
-        palette15.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette15.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette15.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_sddp_header_title.setPalette(palette15)
+        palette17 = QPalette()
+        palette17.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette17.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette17.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_sddp_header_title.setPalette(palette17)
         self.label_sddp_header_title.setFont(font2)
         self.label_sddp_header_title.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
@@ -3380,26 +3587,26 @@ class Ui_mainWindow(object):
 
         self.label_64 = QLabel(self.groupBox_5)
         self.label_64.setObjectName(u"label_64")
-        palette16 = QPalette()
+        palette18 = QPalette()
         brush3 = QBrush(QColor(36, 31, 49, 255))
         brush3.setStyle(Qt.BrushStyle.SolidPattern)
-        palette16.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush3)
+        palette18.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush3)
         brush4 = QBrush(QColor(0, 0, 0, 255))
         brush4.setStyle(Qt.BrushStyle.SolidPattern)
-        palette16.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
-        palette16.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_64.setPalette(palette16)
+        palette18.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
+        palette18.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_64.setPalette(palette18)
         self.label_64.setFont(font5)
 
         self.gridLayout_15.addWidget(self.label_64, 4, 0, 1, 2)
 
         self.label_105 = QLabel(self.groupBox_5)
         self.label_105.setObjectName(u"label_105")
-        palette17 = QPalette()
-        palette17.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush3)
-        palette17.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
-        palette17.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_105.setPalette(palette17)
+        palette19 = QPalette()
+        palette19.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush3)
+        palette19.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
+        palette19.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_105.setPalette(palette19)
         self.label_105.setFont(font)
 
         self.gridLayout_15.addWidget(self.label_105, 11, 0, 1, 2)
@@ -3468,11 +3675,11 @@ class Ui_mainWindow(object):
 
         self.line_27 = QFrame(self.ntc_tab)
         self.line_27.setObjectName(u"line_27")
-        palette18 = QPalette()
-        palette18.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette18.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette18.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_27.setPalette(palette18)
+        palette20 = QPalette()
+        palette20.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette20.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette20.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_27.setPalette(palette20)
         self.line_27.setFrameShadow(QFrame.Shadow.Plain)
         self.line_27.setLineWidth(4)
         self.line_27.setFrameShape(QFrame.Shape.HLine)
@@ -3537,11 +3744,11 @@ class Ui_mainWindow(object):
 
         self.label_96 = QLabel(self.ntc_tab)
         self.label_96.setObjectName(u"label_96")
-        palette19 = QPalette()
-        palette19.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette19.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette19.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_96.setPalette(palette19)
+        palette21 = QPalette()
+        palette21.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette21.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette21.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_96.setPalette(palette21)
         self.label_96.setFont(font2)
 
         self.gridLayout_13.addWidget(self.label_96, 0, 1, 1, 1)
@@ -3606,11 +3813,11 @@ class Ui_mainWindow(object):
 
         self.line_32 = QFrame(self.nodal_capacity_tab)
         self.line_32.setObjectName(u"line_32")
-        palette20 = QPalette()
-        palette20.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette20.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette20.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_32.setPalette(palette20)
+        palette22 = QPalette()
+        palette22.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette22.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette22.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_32.setPalette(palette22)
         self.line_32.setFrameShadow(QFrame.Shadow.Plain)
         self.line_32.setLineWidth(4)
         self.line_32.setFrameShape(QFrame.Shape.HLine)
@@ -3619,11 +3826,11 @@ class Ui_mainWindow(object):
 
         self.label_140 = QLabel(self.nodal_capacity_tab)
         self.label_140.setObjectName(u"label_140")
-        palette21 = QPalette()
-        palette21.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette21.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette21.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_140.setPalette(palette21)
+        palette23 = QPalette()
+        palette23.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette23.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette23.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_140.setPalette(palette23)
         self.label_140.setFont(font2)
 
         self.gridLayout_16.addWidget(self.label_140, 0, 1, 1, 1)
@@ -3645,11 +3852,11 @@ class Ui_mainWindow(object):
         self.gridLayout_4.setObjectName(u"gridLayout_4")
         self.line_26 = QFrame(self.frame_40)
         self.line_26.setObjectName(u"line_26")
-        palette22 = QPalette()
-        palette22.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette22.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette22.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_26.setPalette(palette22)
+        palette24 = QPalette()
+        palette24.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette24.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette24.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_26.setPalette(palette24)
         self.line_26.setFrameShadow(QFrame.Shadow.Plain)
         self.line_26.setLineWidth(4)
         self.line_26.setFrameShape(QFrame.Shape.HLine)
@@ -3658,11 +3865,11 @@ class Ui_mainWindow(object):
 
         self.label_95 = QLabel(self.frame_40)
         self.label_95.setObjectName(u"label_95")
-        palette23 = QPalette()
-        palette23.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette23.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette23.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_95.setPalette(palette23)
+        palette25 = QPalette()
+        palette25.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette25.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette25.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_95.setPalette(palette25)
         self.label_95.setFont(font2)
 
         self.gridLayout_4.addWidget(self.label_95, 0, 1, 1, 1)
@@ -3730,194 +3937,6 @@ class Ui_mainWindow(object):
         self.horizontalLayout_12.addWidget(self.frame_40)
 
         self.settingsTabWidget.addTab(self.transfer_tab, icon103, "")
-        self.contingencies_tab = QWidget()
-        self.contingencies_tab.setObjectName(u"contingencies_tab")
-        self.horizontalLayout_42 = QHBoxLayout(self.contingencies_tab)
-        self.horizontalLayout_42.setObjectName(u"horizontalLayout_42")
-        self.frame_76 = QFrame(self.contingencies_tab)
-        self.frame_76.setObjectName(u"frame_76")
-        self.frame_76.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_76.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_28 = QGridLayout(self.frame_76)
-        self.gridLayout_28.setObjectName(u"gridLayout_28")
-        self.gridLayout_28.setContentsMargins(-1, 0, -1, -1)
-        self.frame_4 = QFrame(self.frame_76)
-        self.frame_4.setObjectName(u"frame_4")
-        self.frame_4.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
-        self.formLayout = QFormLayout(self.frame_4)
-        self.formLayout.setObjectName(u"formLayout")
-        self.label_151 = QLabel(self.frame_4)
-        self.label_151.setObjectName(u"label_151")
-
-        self.formLayout.setWidget(0, QFormLayout.ItemRole.SpanningRole, self.label_151)
-
-        self.label_152 = QLabel(self.frame_4)
-        self.label_152.setObjectName(u"label_152")
-        self.label_152.setMaximumSize(QSize(80, 16777215))
-
-        self.formLayout.setWidget(1, QFormLayout.ItemRole.LabelRole, self.label_152)
-
-        self.contingency_filter_by_comboBox = QComboBox(self.frame_4)
-        self.contingency_filter_by_comboBox.setObjectName(u"contingency_filter_by_comboBox")
-
-        self.formLayout.setWidget(1, QFormLayout.ItemRole.FieldRole, self.contingency_filter_by_comboBox)
-
-        self.contingency_group_filter_listView = QListView(self.frame_4)
-        self.contingency_group_filter_listView.setObjectName(u"contingency_group_filter_listView")
-        self.contingency_group_filter_listView.setMinimumSize(QSize(500, 0))
-
-        self.formLayout.setWidget(2, QFormLayout.ItemRole.SpanningRole, self.contingency_group_filter_listView)
-
-
-        self.gridLayout_28.addWidget(self.frame_4, 3, 2, 15, 1)
-
-        self.line_25 = QFrame(self.frame_76)
-        self.line_25.setObjectName(u"line_25")
-        palette24 = QPalette()
-        palette24.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette24.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette24.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_25.setPalette(palette24)
-        self.line_25.setFrameShadow(QFrame.Shadow.Plain)
-        self.line_25.setLineWidth(4)
-        self.line_25.setFrameShape(QFrame.Shape.HLine)
-
-        self.gridLayout_28.addWidget(self.line_25, 2, 0, 1, 4)
-
-        self.horizontalSpacer_28 = QSpacerItem(828, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_28.addItem(self.horizontalSpacer_28, 3, 3, 1, 1)
-
-        self.frame_78 = QFrame(self.frame_76)
-        self.frame_78.setObjectName(u"frame_78")
-        self.frame_78.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_78.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_41 = QHBoxLayout(self.frame_78)
-        self.horizontalLayout_41.setObjectName(u"horizontalLayout_41")
-        self.horizontalLayout_41.setContentsMargins(0, 0, 0, 0)
-        self.label_109 = QLabel(self.frame_78)
-        self.label_109.setObjectName(u"label_109")
-        self.label_109.setMinimumSize(QSize(24, 24))
-        self.label_109.setMaximumSize(QSize(24, 24))
-        self.label_109.setPixmap(QPixmap(u":/Icons/icons/otdf.png"))
-        self.label_109.setScaledContents(True)
-
-        self.horizontalLayout_41.addWidget(self.label_109)
-
-        self.label_117 = QLabel(self.frame_78)
-        self.label_117.setObjectName(u"label_117")
-        palette25 = QPalette()
-        palette25.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette25.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette25.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_117.setPalette(palette25)
-        self.label_117.setFont(font2)
-        self.label_117.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
-
-        self.horizontalLayout_41.addWidget(self.label_117)
-
-
-        self.gridLayout_28.addWidget(self.frame_78, 0, 0, 1, 2)
-
-        self.frame_13 = QFrame(self.frame_76)
-        self.frame_13.setObjectName(u"frame_13")
-        self.frame_13.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_13.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_25 = QGridLayout(self.frame_13)
-        self.gridLayout_25.setObjectName(u"gridLayout_25")
-        self.label_123 = QLabel(self.frame_13)
-        self.label_123.setObjectName(u"label_123")
-
-        self.gridLayout_25.addWidget(self.label_123, 7, 0, 1, 1)
-
-        self.label_52 = QLabel(self.frame_13)
-        self.label_52.setObjectName(u"label_52")
-
-        self.gridLayout_25.addWidget(self.label_52, 4, 0, 1, 1)
-
-        self.label_53 = QLabel(self.frame_13)
-        self.label_53.setObjectName(u"label_53")
-
-        self.gridLayout_25.addWidget(self.label_53, 5, 0, 1, 1)
-
-        self.srap_revert_to_nominal_rating_checkBox = QCheckBox(self.frame_13)
-        self.srap_revert_to_nominal_rating_checkBox.setObjectName(u"srap_revert_to_nominal_rating_checkBox")
-
-        self.gridLayout_25.addWidget(self.srap_revert_to_nominal_rating_checkBox, 8, 0, 1, 1)
-
-        self.use_srap_checkBox = QCheckBox(self.frame_13)
-        self.use_srap_checkBox.setObjectName(u"use_srap_checkBox")
-
-        self.gridLayout_25.addWidget(self.use_srap_checkBox, 3, 0, 1, 1)
-
-        self.contingency_detailed_massive_report_checkBox = QCheckBox(self.frame_13)
-        self.contingency_detailed_massive_report_checkBox.setObjectName(u"contingency_detailed_massive_report_checkBox")
-
-        self.gridLayout_25.addWidget(self.contingency_detailed_massive_report_checkBox, 9, 0, 1, 1)
-
-        self.srap_limit_doubleSpinBox = QDoubleSpinBox(self.frame_13)
-        self.srap_limit_doubleSpinBox.setObjectName(u"srap_limit_doubleSpinBox")
-        self.srap_limit_doubleSpinBox.setDecimals(1)
-        self.srap_limit_doubleSpinBox.setMaximum(9999999.000000000000000)
-        self.srap_limit_doubleSpinBox.setValue(1400.000000000000000)
-
-        self.gridLayout_25.addWidget(self.srap_limit_doubleSpinBox, 5, 1, 1, 1)
-
-        self.srap_top_n_SpinBox = QSpinBox(self.frame_13)
-        self.srap_top_n_SpinBox.setObjectName(u"srap_top_n_SpinBox")
-        self.srap_top_n_SpinBox.setMinimum(1)
-        self.srap_top_n_SpinBox.setMaximum(9999999)
-        self.srap_top_n_SpinBox.setValue(10)
-
-        self.gridLayout_25.addWidget(self.srap_top_n_SpinBox, 6, 1, 1, 1)
-
-        self.contingency_deadband_SpinBox = QDoubleSpinBox(self.frame_13)
-        self.contingency_deadband_SpinBox.setObjectName(u"contingency_deadband_SpinBox")
-        self.contingency_deadband_SpinBox.setDecimals(2)
-        self.contingency_deadband_SpinBox.setValue(0.050000000000000)
-
-        self.gridLayout_25.addWidget(self.contingency_deadband_SpinBox, 2, 1, 1, 1)
-
-        self.label_27 = QLabel(self.frame_13)
-        self.label_27.setObjectName(u"label_27")
-
-        self.gridLayout_25.addWidget(self.label_27, 2, 0, 1, 1)
-
-        self.label_1322 = QLabel(self.frame_13)
-        self.label_1322.setObjectName(u"label_1322")
-
-        self.gridLayout_25.addWidget(self.label_1322, 6, 0, 1, 1)
-
-        self.label_119 = QLabel(self.frame_13)
-        self.label_119.setObjectName(u"label_119")
-
-        self.gridLayout_25.addWidget(self.label_119, 0, 0, 1, 1)
-
-        self.srap_deadband_doubleSpinBox = QDoubleSpinBox(self.frame_13)
-        self.srap_deadband_doubleSpinBox.setObjectName(u"srap_deadband_doubleSpinBox")
-        self.srap_deadband_doubleSpinBox.setDecimals(1)
-        self.srap_deadband_doubleSpinBox.setMaximum(999999999.000000000000000)
-        self.srap_deadband_doubleSpinBox.setValue(10.000000000000000)
-
-        self.gridLayout_25.addWidget(self.srap_deadband_doubleSpinBox, 7, 1, 1, 1)
-
-        self.verticalSpacer_19 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_25.addItem(self.verticalSpacer_19, 10, 0, 1, 1)
-
-        self.contingencyEngineComboBox = QComboBox(self.frame_13)
-        self.contingencyEngineComboBox.setObjectName(u"contingencyEngineComboBox")
-
-        self.gridLayout_25.addWidget(self.contingencyEngineComboBox, 1, 0, 1, 2)
-
-
-        self.gridLayout_28.addWidget(self.frame_13, 3, 0, 1, 2)
-
-
-        self.horizontalLayout_42.addWidget(self.frame_76)
-
-        self.settingsTabWidget.addTab(self.contingencies_tab, icon42, "")
         self.rms_tab = QWidget()
         self.rms_tab.setObjectName(u"rms_tab")
         self.gridLayout_34 = QGridLayout(self.rms_tab)
@@ -5234,7 +5253,7 @@ class Ui_mainWindow(object):
         mainWindow.setCentralWidget(self.centralwidget)
         self.menuBar = QMenuBar(mainWindow)
         self.menuBar.setObjectName(u"menuBar")
-        self.menuBar.setGeometry(QRect(0, 0, 1267, 23))
+        self.menuBar.setGeometry(QRect(0, 0, 1295, 23))
         self.menuBar.setFont(font)
         self.menuProject = QMenu(self.menuBar)
         self.menuProject.setObjectName(u"menuProject")
@@ -6217,6 +6236,55 @@ class Ui_mainWindow(object):
         self.settingsTabWidget.setTabToolTip(self.settingsTabWidget.indexOf(self.pf_tab), QCoreApplication.translate("mainWindow", u"Power flow settings", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
+        self.contingencies_tab.setToolTip(QCoreApplication.translate("mainWindow", u"Contingencies settings", None))
+#endif // QT_CONFIG(tooltip)
+        self.label.setText(QCoreApplication.translate("mainWindow", u"Filter contingencies by", None))
+#if QT_CONFIG(tooltip)
+        self.contingency_group_filter_listView.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Filter contingencies</span></p><p>This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.</p><p>This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_109.setText("")
+        self.label_117.setText(QCoreApplication.translate("mainWindow", u"Contingencies", None))
+#if QT_CONFIG(tooltip)
+        self.srap_limit_doubleSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum overload power that is solvable using the SRAP technique.", None))
+#endif // QT_CONFIG(tooltip)
+        self.srap_limit_doubleSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" MW", None))
+        self.contingency_deadband_SpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" %", None))
+        self.label_53.setText(QCoreApplication.translate("mainWindow", u"SRAP limit", None))
+        self.label_119.setText(QCoreApplication.translate("mainWindow", u"Contingency engine", None))
+        self.contingencySolverLabel.setText(QCoreApplication.translate("mainWindow", u"Contingency power flow", None))
+        self.contingencyBaseSolverLabel.setText(QCoreApplication.translate("mainWindow", u"Base power flow", None))
+#if QT_CONFIG(tooltip)
+        self.label_1322.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum number of generation nodes to participate in the SRAP", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_1322.setText(QCoreApplication.translate("mainWindow", u"SRAP top N", None))
+#if QT_CONFIG(tooltip)
+        self.label_123.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Dead band over the SRAP rating.</p><p>If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_123.setText(QCoreApplication.translate("mainWindow", u"SRAP dead band", None))
+        self.srap_deadband_doubleSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" %", None))
+        self.contingency_distributed_slack_checkBox.setText(QCoreApplication.translate("mainWindow", u"Distributed slack", None))
+#if QT_CONFIG(tooltip)
+        self.label_27.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_27.setText(QCoreApplication.translate("mainWindow", u"Contingency dead band", None))
+        self.label_52.setText("")
+#if QT_CONFIG(tooltip)
+        self.use_srap_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Activate SRAP (Sistema de reducci\u00f3n autom\u00e1tica de potencia)</p><p>It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.use_srap_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use SRAP", None))
+#if QT_CONFIG(tooltip)
+        self.srap_revert_to_nominal_rating_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.srap_revert_to_nominal_rating_checkBox.setText(QCoreApplication.translate("mainWindow", u"Revert to nominal rating", None))
+#if QT_CONFIG(tooltip)
+        self.contingency_detailed_massive_report_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>If checked, a massive posibly intractable report is generated.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.contingency_detailed_massive_report_checkBox.setText(QCoreApplication.translate("mainWindow", u"Detailed report", None))
+        self.settingsTabWidget.setTabText(self.settingsTabWidget.indexOf(self.contingencies_tab), QCoreApplication.translate("mainWindow", u"Con", None))
+#if QT_CONFIG(tooltip)
+        self.settingsTabWidget.setTabToolTip(self.settingsTabWidget.indexOf(self.contingencies_tab), QCoreApplication.translate("mainWindow", u"Contingencies related settings", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
         self.cpf_tab.setToolTip(QCoreApplication.translate("mainWindow", u"Continuation power flow settings", None))
 #endif // QT_CONFIG(tooltip)
         self.label_8.setText(QCoreApplication.translate("mainWindow", u"Stop at", None))
@@ -6309,8 +6377,6 @@ class Ui_mainWindow(object):
         self.approximateLossesOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, the branch losses will be aproximated by a factor r * rate / (V^2)", None))
 #endif // QT_CONFIG(tooltip)
         self.approximateLossesOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Approximate losses", None))
-        self.considerTapModuleOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.", None))
-        self.considerTapModuleOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider tap magnitude", None))
 #if QT_CONFIG(tooltip)
         self.fixOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC", None))
 #endif // QT_CONFIG(tooltip)
@@ -6327,6 +6393,10 @@ class Ui_mainWindow(object):
         self.considerAncillaryServicesOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, co-optimize AncillaryService reserve products in Linear OPF", None))
 #endif // QT_CONFIG(tooltip)
         self.considerAncillaryServicesOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider ancillary services", None))
+#if QT_CONFIG(tooltip)
+        self.considerTapModuleOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.", None))
+#endif // QT_CONFIG(tooltip)
+        self.considerTapModuleOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider tap magnitude", None))
         self.groupBox_3.setTitle(QCoreApplication.translate("mainWindow", u"Nonlinear settings", None))
 #if QT_CONFIG(tooltip)
         self.label_129.setToolTip(QCoreApplication.translate("mainWindow", u"Interior point solver maximum number of iterations", None))
@@ -6580,53 +6650,6 @@ class Ui_mainWindow(object):
         self.settingsTabWidget.setTabText(self.settingsTabWidget.indexOf(self.transfer_tab), QCoreApplication.translate("mainWindow", u"Txfr", None))
 #if QT_CONFIG(tooltip)
         self.settingsTabWidget.setTabToolTip(self.settingsTabWidget.indexOf(self.transfer_tab), QCoreApplication.translate("mainWindow", u"Area, Zone, etc related settings", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.contingencies_tab.setToolTip(QCoreApplication.translate("mainWindow", u"Contingencies settings", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_151.setText(QCoreApplication.translate("mainWindow", u"Contingency filter", None))
-        self.label_152.setText(QCoreApplication.translate("mainWindow", u"Filter by", None))
-#if QT_CONFIG(tooltip)
-        self.contingency_group_filter_listView.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Filter contingencies</span></p><p>This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.</p><p>This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_109.setText("")
-        self.label_117.setText(QCoreApplication.translate("mainWindow", u"Contingencies", None))
-#if QT_CONFIG(tooltip)
-        self.label_123.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Dead band over the SRAP rating.</p><p>If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_123.setText(QCoreApplication.translate("mainWindow", u"SRAP dead band", None))
-        self.label_52.setText("")
-        self.label_53.setText(QCoreApplication.translate("mainWindow", u"SRAP limit", None))
-#if QT_CONFIG(tooltip)
-        self.srap_revert_to_nominal_rating_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.srap_revert_to_nominal_rating_checkBox.setText(QCoreApplication.translate("mainWindow", u"Revert to nominal rating", None))
-#if QT_CONFIG(tooltip)
-        self.use_srap_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Activate SRAP (Sistema de reducci\u00f3n autom\u00e1tica de potencia)</p><p>It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.use_srap_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use SRAP", None))
-#if QT_CONFIG(tooltip)
-        self.contingency_detailed_massive_report_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>If checked, a massive posibly intractable report is generated.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.contingency_detailed_massive_report_checkBox.setText(QCoreApplication.translate("mainWindow", u"Detailed report", None))
-#if QT_CONFIG(tooltip)
-        self.srap_limit_doubleSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum overload power that is solvable using the SRAP technique.", None))
-#endif // QT_CONFIG(tooltip)
-        self.srap_limit_doubleSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" MW", None))
-        self.contingency_deadband_SpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" %", None))
-#if QT_CONFIG(tooltip)
-        self.label_27.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_27.setText(QCoreApplication.translate("mainWindow", u"Contingency dead band", None))
-#if QT_CONFIG(tooltip)
-        self.label_1322.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum number of generation nodes to participate in the SRAP", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_1322.setText(QCoreApplication.translate("mainWindow", u"SRAP top N", None))
-        self.label_119.setText(QCoreApplication.translate("mainWindow", u"Contingency engine", None))
-        self.srap_deadband_doubleSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u" %", None))
-        self.settingsTabWidget.setTabText(self.settingsTabWidget.indexOf(self.contingencies_tab), QCoreApplication.translate("mainWindow", u"Con", None))
-#if QT_CONFIG(tooltip)
-        self.settingsTabWidget.setTabToolTip(self.settingsTabWidget.indexOf(self.contingencies_tab), QCoreApplication.translate("mainWindow", u"Contingencies related settings", None))
 #endif // QT_CONFIG(tooltip)
         self.label_408.setText(QCoreApplication.translate("mainWindow", u"RMS", None))
         self.label_414.setText("")

@@ -53,6 +53,7 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
             <iidm:nodeBreakerTopology>
                 <iidm:busbarSection id="BBS1" node="0"/>
                 <iidm:busbarSection id="BBS2" node="1"/>
+                <iidm:busbarSection id="BBS3" node="2"/>
                 <iidm:internalConnection node1="0" node2="2"/>
                 <iidm:switch id="SW_C" kind="BREAKER" retained="false" open="false" node1="2" node2="3"/>
                 <iidm:switch id="SW_R" kind="BREAKER" retained="true" open="false" node1="0" node2="1"/>
@@ -84,13 +85,41 @@ def test_node_breaker_and_roundtrip_bz2(tmp_path: Path) -> None:
     assert circuit.iidm_version == "1_15"
 
     grid: gce.MultiCircuit = iidm_to_veragrid(str(xml_file))
-    assert len(grid.buses) == 3  # BBS1+node2+node3 merged, BBS2 separate, B2
-    assert len(grid.switch_devices) == 1  # retained switch SW_R
+    assert len(grid.buses) == 4  # Three physical sections plus the bus-breaker bus.
+    assert len(grid.switch_devices) == 2  # Retained switch and the preserved internal connection.
     assert len(grid.generators) == 1
     assert len(grid.loads) == 1
     assert len(grid.shunts) == 1
     assert len(grid.lines) == 1
     assert any(b.is_slack for b in grid.buses)
+    # The physical sections are collapsed only in the numerical circuit.
+    numerical = gce.compile_numerical_circuit_at(grid)
+    islands = numerical.split_into_islands()
+    assert len(islands) == 1
+    assert islands[0].nbus == 2
+    assert len(grid.buses) == 4
+    # Distinct IIDM sections remain distinct until numerical topology processing.
+    sections: dict[str, gce.BusBar] = {section.code: section for section in grid.bus_bars}
+    assert set(sections) == {"BBS1", "BBS2", "BBS3"}
+    assert sum(bus.bus_bar is sections["BBS1"] for bus in grid.buses) == 1
+    assert sum(bus.bus_bar is sections["BBS3"] for bus in grid.buses) == 1
+    section_buses: list[gce.Bus] = [bus for bus in grid.buses if bus.bus_bar is sections["BBS2"]]
+    assert len(section_buses) == 1
+    # Several calculation nodes may refer to the same physical busbar.
+    extra: gce.Bus = gce.Bus(name="extra section node", bus_bar=sections["BBS2"])
+    grid.add_bus(extra)
+    assert sections["BBS1"].voltage_level.code == "VL1"
+    assert sections["BBS1"].voltage_level.substation.code == "S1"
+
+    # Native project persistence must keep the original IDs and their bus links.
+    project_file: Path = tmp_path / "node_breaker.veragrid"
+    FileSave(circuit=grid, file_name=str(project_file)).save()
+    restored: gce.MultiCircuit = FileOpen(str(project_file)).open()
+    restored_sections: dict[str, gce.BusBar] = {section.code: section for section in restored.bus_bars}
+    assert set(restored_sections) == {"BBS1", "BBS2", "BBS3"}
+    assert sum(bus.bus_bar is restored_sections["BBS2"] for bus in restored.buses) == 2
+    assert sum(bus.bus_bar is restored_sections["BBS1"] for bus in restored.buses) == 1
+    assert sum(bus.bus_bar is restored_sections["BBS3"] for bus in restored.buses) == 1
 
     pf_res = gce.power_flow(grid)
     assert pf_res.converged

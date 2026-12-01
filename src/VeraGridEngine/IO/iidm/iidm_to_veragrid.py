@@ -90,6 +90,28 @@ def _uf_union(parent: Dict[int, int], a: int, b: int) -> None:
         pass
 
 
+def _merge_iidm_nodes(parent: Dict[int, int], section_counts: Dict[int, int], a: int, b: int) -> bool:
+    """Merge nodes unless that would collapse two physical busbar sections.
+
+    :param parent: Disjoint-set parent dictionary.
+    :param section_counts: Number of sections in each disjoint-set root.
+    :param a: First node.
+    :param b: Second node.
+    :return: Whether the nodes could be merged.
+    """
+    first: int = _uf_find(parent, a)
+    second: int = _uf_find(parent, b)
+    if first == second:
+        return True
+    elif section_counts.get(first, 0) > 0 and section_counts.get(second, 0) > 0:
+        return False
+    else:
+        count: int = section_counts.get(first, 0) + section_counts.get(second, 0)
+        _uf_union(parent, first, second)
+        section_counts[first] = count
+        return True
+
+
 def _resolve_bus(
     vl_id: str,
     bus_id: str,
@@ -223,14 +245,29 @@ def _build_node_breaker_buses(
         else:
             pass
 
-    # Merge internal connections and closed non-retained switches
+    # Keep physical sections distinct; the numerical topology processor will
+    # reduce the resulting closed switches when forming electrical islands.
+    root_section_counts: Dict[int, int] = dict()
+    for bbs in vl.busbar_sections:
+        if bbs.node >= 0:
+            root_section_counts[bbs.node] = root_section_counts.get(bbs.node, 0) + 1
+        else:
+            pass
+    preserved_internal: list[IidmInternalConnection] = list()
+    preserved_switch_ids: set[str] = set()
     for ic in vl.internal_connections:
-        _uf_union(parent, ic.node1, ic.node2)
+        if not _merge_iidm_nodes(parent, root_section_counts, ic.node1, ic.node2):
+            preserved_internal.append(ic)
+        else:
+            pass
 
     for sw in vl.switches:
         if sw.node1 is not None and sw.node2 is not None:
             if not sw.open and not sw.retained:
-                _uf_union(parent, sw.node1, sw.node2)
+                if not _merge_iidm_nodes(parent, root_section_counts, sw.node1, sw.node2):
+                    preserved_switch_ids.add(sw.id)
+                else:
+                    pass
             else:
                 pass
         else:
@@ -297,14 +334,44 @@ def _build_node_breaker_buses(
             pass
         bus_by_vl_node[(vl.id, node_idx)] = bus_dev
 
+    # One calculation bus cannot point to two distinct physical busbars.
+    section_counts: Dict[dev.Bus, int] = dict()
+    for bbs in vl.busbar_sections:
+        candidate_bus: dev.Bus | None = bus_by_vl_node.get((vl.id, bbs.node), None)
+        if candidate_bus is not None:
+            section_counts[candidate_bus] = section_counts.get(candidate_bus, 0) + 1
+        else:
+            pass
     for bbs in vl.busbar_sections:
         if bbs.node >= 0 and (vl.id, bbs.node) in bus_by_vl_node:
-            bus_by_id[bbs.id] = bus_by_vl_node[(vl.id, bbs.node)]
+            section_bus: dev.Bus | None = bus_by_vl_node[(vl.id, bbs.node)]
+            bus_by_id[bbs.id] = section_bus
+        else:
+            section_bus = None
+        # Keep each original section ID even when several share one electrical bus.
+        section: dev.BusBar = dev.BusBar(
+            name=bbs.name if bbs.name != "" else bbs.id,
+            code=bbs.id,
+            voltage_level=vl_dev,
+        )
+        grid.add_bus_bar(obj=section)
+        if section_bus is not None and section_counts[section_bus] == 1:
+            section_bus.bus_bar = section
         else:
             pass
 
+    # Retain original closed connections that must remain explicit between
+    # busbars, using reducible switches for electrical topology processing.
+    for ic in preserved_internal:
+        b1: dev.Bus | None = bus_by_vl_node.get((vl.id, ic.node1), None)
+        b2: dev.Bus | None = bus_by_vl_node.get((vl.id, ic.node2), None)
+        if b1 is not None and b2 is not None and b1 is not b2:
+            grid.add_switch(obj=dev.Switch(bus_from=b1, bus_to=b2,
+                                           name=f"{vl.id} internal connection {ic.node1}-{ic.node2}"))
+        else:
+            pass
     for sw in vl.switches:
-        if sw.retained and sw.node1 is not None and sw.node2 is not None:
+        if (sw.retained or sw.id in preserved_switch_ids) and sw.node1 is not None and sw.node2 is not None:
             b1: dev.Bus | None = bus_by_vl_node.get((vl.id, sw.node1), None)
             b2: dev.Bus | None = bus_by_vl_node.get((vl.id, sw.node2), None)
             if b1 is not None and b2 is not None and b1 is not b2:

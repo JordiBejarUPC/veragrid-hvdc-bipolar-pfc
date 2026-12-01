@@ -272,10 +272,30 @@ class SimulationsMain(TimeEventsMain):
         self.ui.contingencyEngineComboBox.setModel(
             gf.ComboModel(enum_values=[ContingencyMethod.PowerFlow,
                                        ContingencyMethod.Linear,
-                                       ContingencyMethod.PTDF_scan,
-                                       ContingencyMethod.HELM],
+                                       ContingencyMethod.PTDF_scan],
                           translate=self.tr)
         )
+
+        contingency_pf_solver_items = [
+            ("Use Power Flow tab", None),
+            (SolverType.Linear.value, SolverType.Linear),
+            (SolverType.NR.value, SolverType.NR),
+            (SolverType.IWAMOTO.value, SolverType.IWAMOTO),
+            (SolverType.LM.value, SolverType.LM),
+            (SolverType.PowellDogLeg.value, SolverType.PowellDogLeg),
+            (SolverType.FASTDECOUPLED.value, SolverType.FASTDECOUPLED),
+            (SolverType.HELM.value, SolverType.HELM),
+            (SolverType.GAUSS.value, SolverType.GAUSS),
+            (SolverType.LACPF.value, SolverType.LACPF),
+        ]
+        self.ui.contingencyBaseSolverComboBox.setModel(
+            gf.ComboModel(text_items=contingency_pf_solver_items, translate=self.tr)
+        )
+        self.ui.contingencySolverComboBox.setModel(
+            gf.ComboModel(text_items=contingency_pf_solver_items, translate=self.tr)
+        )
+        self.ui.contingencyEngineComboBox.currentIndexChanged.connect(self.on_contingency_engine_changed)
+        self.on_contingency_engine_changed()
 
         # list of stochastic power flow methods
         self.ui.stochastic_pf_method_comboBox.setModel(
@@ -2543,16 +2563,63 @@ class SimulationsMain(TimeEventsMain):
         if not self.session.is_anything_running():
             self.UNLOCK()
 
+    def on_contingency_engine_changed(self) -> None:
+        """
+        Update contingency base/post-contingency solver selectors when the contingency engine changes.
+
+        :return: None.
+        """
+        method = self.ui.contingencyEngineComboBox.currentData()
+        if method == ContingencyMethod.Linear:
+            idx_lin: int = self.ui.contingencyBaseSolverComboBox.findData(SolverType.Linear)
+            if idx_lin >= 0:
+                self.ui.contingencyBaseSolverComboBox.setCurrentIndex(idx_lin)
+            else:
+                pass
+            self.ui.contingencySolverComboBox.setEnabled(False)
+        else:
+            self.ui.contingencySolverComboBox.setEnabled(method == ContingencyMethod.PowerFlow)
+
+    def _build_contingency_pf_options(self,
+                                      selected_solver: SolverType | None,
+                                      distributed_slack: bool) -> sim.PowerFlowOptions:
+        """
+        Build PowerFlowOptions for base or post-contingency solves from the Contingency tab.
+
+        :param selected_solver: Selected SolverType or None to inherit from the Power Flow tab.
+        :param distributed_slack: Distributed slack setting from the Contingency tab.
+        :return: Configured PowerFlowOptions.
+        """
+        opts: sim.PowerFlowOptions = self.get_selected_power_flow_options()
+        if selected_solver is not None:
+            opts.solver_type = selected_solver
+        else:
+            pass
+        opts.distributed_slack = distributed_slack
+        return opts
+
     def get_contingency_options(self) -> sim.ContingencyAnalysisOptions:
         """
+        Collect contingency analysis options from the Contingencies tab.
 
-        :return:
+        :return: ContingencyAnalysisOptions instance.
         """
-        pf_options = self.get_selected_power_flow_options()
+        dist_slack: bool = self.ui.contingency_distributed_slack_checkBox.isChecked()
+        base_pf_options: sim.PowerFlowOptions = self._build_contingency_pf_options(
+            selected_solver=self.ui.contingencyBaseSolverComboBox.currentData(),
+            distributed_slack=dist_slack,
+        )
+        con_pf_options: sim.PowerFlowOptions = self._build_contingency_pf_options(
+            selected_solver=self.ui.contingencySolverComboBox.currentData(),
+            distributed_slack=dist_slack,
+        )
+        lin_options: sim.LinearAnalysisOptions = self.get_linear_options()
+        lin_options.distribute_slack = dist_slack
 
         options = sim.ContingencyAnalysisOptions(
-            pf_options=pf_options,
-            lin_options=self.get_linear_options(),
+            pf_options=con_pf_options,
+            base_pf_options=base_pf_options,
+            lin_options=lin_options,
             use_srap=self.ui.use_srap_checkBox.isChecked(),
             srap_max_power=self.ui.srap_limit_doubleSpinBox.value(),
             srap_top_n=self.ui.srap_top_n_SpinBox.value(),
