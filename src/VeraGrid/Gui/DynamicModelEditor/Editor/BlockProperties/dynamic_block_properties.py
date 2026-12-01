@@ -3188,29 +3188,55 @@ class DaeCodeHighlighter(QtGui.QSyntaxHighlighter):
         self._symbol_names: tuple[str, ...] = tuple(symbol_names)
         self.apply_theme(dark_theme=dark_theme)
 
-    def apply_theme(self, dark_theme: bool) -> None:
-        """Apply token colours with sufficient contrast for one editor theme.
+    def apply_theme(self, dark_theme: bool, read_only: bool = False) -> None:
+        """Apply token colours for one editor theme and interaction state.
 
         :param dark_theme: Whether the text document uses a dark background.
+        :param read_only: Whether syntax colors must communicate inspection-only use.
         :return: None.
         """
-        # DAE categories keep the same visual roles in both themes. Only their
-        # luminance changes, so users do not need to relearn the source colours
-        # when switching the application appearance.
-        if dark_theme:
-            keyword_color: QtGui.QColor = QtGui.QColor("#C792EA")
-            number_color: QtGui.QColor = QtGui.QColor("#C3E88D")
-            string_color: QtGui.QColor = QtGui.QColor("#F07178")
-            comment_color: QtGui.QColor = QtGui.QColor("#94A3B8")
-            symbol_color: QtGui.QColor = QtGui.QColor("#FFCB6B")
-            function_color: QtGui.QColor = QtGui.QColor("#82AAFF")
+        # Editable DAE categories keep the same visual roles in both themes.
+        # Inspection-only mode deliberately removes those category hues so the
+        # interaction state remains evident independently of the active theme.
+        keyword_color: QtGui.QColor
+        number_color: QtGui.QColor
+        string_color: QtGui.QColor
+        comment_color: QtGui.QColor
+        symbol_color: QtGui.QColor
+        function_color: QtGui.QColor
+        if read_only:
+            # Desaturating every token is necessary because QTextCharFormat
+            # foregrounds otherwise remain vivid even when the editor palette
+            # itself uses a disabled-looking surface.
+            if dark_theme:
+                keyword_color = QtGui.QColor("#B8B8B8")
+                number_color = QtGui.QColor("#AAAAAA")
+                string_color = QtGui.QColor("#A2A2A2")
+                comment_color = QtGui.QColor("#858585")
+                symbol_color = QtGui.QColor("#B0B0B0")
+                function_color = QtGui.QColor("#B5B5B5")
+            else:
+                keyword_color = QtGui.QColor("#666666")
+                number_color = QtGui.QColor("#737373")
+                string_color = QtGui.QColor("#7A7A7A")
+                comment_color = QtGui.QColor("#969696")
+                symbol_color = QtGui.QColor("#6E6E6E")
+                function_color = QtGui.QColor("#696969")
         else:
-            keyword_color = QtGui.QColor("#7C3AED")
-            number_color = QtGui.QColor("#0369A1")
-            string_color = QtGui.QColor("#15803D")
-            comment_color = QtGui.QColor("#64748B")
-            symbol_color = QtGui.QColor("#B45309")
-            function_color = QtGui.QColor("#0369A1")
+            if dark_theme:
+                keyword_color = QtGui.QColor("#C792EA")
+                number_color = QtGui.QColor("#C3E88D")
+                string_color = QtGui.QColor("#F07178")
+                comment_color = QtGui.QColor("#94A3B8")
+                symbol_color = QtGui.QColor("#FFCB6B")
+                function_color = QtGui.QColor("#82AAFF")
+            else:
+                keyword_color = QtGui.QColor("#7C3AED")
+                number_color = QtGui.QColor("#0369A1")
+                string_color = QtGui.QColor("#15803D")
+                comment_color = QtGui.QColor("#64748B")
+                symbol_color = QtGui.QColor("#B45309")
+                function_color = QtGui.QColor("#0369A1")
 
         self._keyword_format.setForeground(keyword_color)
         self._keyword_format.setFontWeight(QtGui.QFont.Weight.Bold)
@@ -3320,6 +3346,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
         "_completion_entries",
         "_last_completion_prefix",
         "_prepared_to_delete",
+        "_dark_theme",
+        "_inspection_tooltip",
     )
 
     def __init__(
@@ -3356,6 +3384,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
             resolved_dark_theme: bool = window_color.lightness() < 128
         else:
             resolved_dark_theme = dark_theme
+        self._dark_theme: bool = resolved_dark_theme
+        self._inspection_tooltip: str = ""
         super().__init__(parent, dark_theme=resolved_dark_theme)
         self._diagnostics: List[DaeCodeDiagnostic] = list()
         self._search_ranges: List[tuple[int, int]] = list()
@@ -3484,16 +3514,82 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: None.
         """
-        BasePythonCodeEditor.set_dark_mode(self)
-        self._highlighter.set_dark_mode()
+        self._dark_theme = True
+        read_only: bool = self.isReadOnly()
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=True,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(dark_theme=True, read_only=read_only)
 
     def set_light_mode(self) -> None:
         """Apply light surface and DAE syntax palettes as one operation.
 
         :return: None.
         """
-        BasePythonCodeEditor.set_light_mode(self)
-        self._highlighter.set_light_mode()
+        self._dark_theme = False
+        read_only: bool = self.isReadOnly()
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=False,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(dark_theme=False, read_only=read_only)
+
+    def set_dae_read_only(self, read_only: bool) -> None:
+        """Set DAE editability and its matching visual inspection state.
+
+        The editor remains enabled so users can navigate, select, copy, search,
+        and inspect diagnostics. Only source mutation is forbidden, while the
+        muted palette communicates that restriction independently of theme.
+
+        :param read_only: Whether direct and completion-based editing is forbidden.
+        :return: None.
+        """
+        self.setReadOnly(read_only)
+        BasePythonCodeEditor.apply_editor_theme(
+            self,
+            dark_theme=self._dark_theme,
+            read_only=read_only,
+        )
+        self._highlighter.apply_theme(
+            dark_theme=self._dark_theme,
+            read_only=read_only,
+        )
+        if read_only:
+            self._hide_completion_popup()
+        else:
+            pass
+
+    def set_inspection_tooltip(self, tooltip: str) -> None:
+        """Set persistent help shown over the DAE editor viewport.
+
+        The viewport receives Qt tooltip events instead of the surrounding
+        ``QPlainTextEdit``. Storing this explanation separately also prevents
+        search and diagnostic overlay refreshes from clearing the read-only
+        reason.
+
+        :param tooltip: Explanation shown while inspecting the DAE source.
+        :return: None.
+        """
+        self._inspection_tooltip = tooltip
+
+        # The editor frame, text viewport, and line-number gutter are separate
+        # Qt widgets even though they form one visual DAE surface. Assigning the
+        # same explanation to each keeps the help available over every region
+        # whose palette changes in inspection-only mode.
+        self.setToolTip(tooltip)
+        self.viewport().setToolTip(tooltip)
+        if self._line_number_area is not None:
+            self._line_number_area.setToolTip(tooltip)
+        else:
+            pass
+
+        if len(tooltip) == 0:
+            QtWidgets.QToolTip.hideText()
+        else:
+            pass
 
     def get_language_context(self) -> DaeLanguageContext:
         """Return the immutable completion context currently in use.
@@ -3515,6 +3611,15 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param event: Incoming keyboard event.
         :return: None.
         """
+        if self.isReadOnly():
+            # Completion owns direct text-cursor insertion, so bypass it when
+            # the editor is an inspection surface and retain Qt navigation.
+            self._hide_completion_popup()
+            BasePythonCodeEditor.keyPressEvent(self, event)
+            return
+        else:
+            pass
+
         completer: QtWidgets.QCompleter | None = self._qt_completer
         if completer is None:
             BasePythonCodeEditor.keyPressEvent(self, event)
@@ -3602,6 +3707,9 @@ class DaeCodeEditor(BasePythonCodeEditor):
                 )
                 return True
             else:
+                # The viewport owns the persistent inspection tooltip through
+                # QWidget.setToolTip(). Let Qt render it with the same standard
+                # application style used by buttons and other controls.
                 pass
         else:
             pass
@@ -3682,6 +3790,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param require_minimum_prefix: Whether fewer than two characters hide the popup.
         :return: None.
         """
+        if self.isReadOnly():
+            # Manual shortcuts and future completion callers share this final
+            # guard, so an inspection-only editor never advertises insertions.
+            self._hide_completion_popup()
+            return
+        else:
+            pass
+
         source: str = self.toPlainText()
         source_cursor: QtGui.QTextCursor = self.textCursor()
         if source_cursor.hasSelection():
@@ -3786,6 +3902,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
         :param completion_index: Popup model index carrying the source entry index.
         :return: None.
         """
+        if self.isReadOnly():
+            # A queued completer activation must not mutate a source that became
+            # read-only after the popup was opened.
+            self._hide_completion_popup()
+            return
+        else:
+            pass
+
         entry_data: object = completion_index.data(QtCore.Qt.ItemDataRole.UserRole)
         if isinstance(entry_data, int) and 0 <= entry_data < len(self._completion_entries):
             entry: DaeCompletionEntry = self._completion_entries[entry_data]
@@ -4003,9 +4127,12 @@ class DaeCodeEditor(BasePythonCodeEditor):
                 f"Line {diagnostic.get_line()}: {diagnostic.get_message()}"
                 for diagnostic in self._diagnostics
             )
-            self.setToolTip(summary)
+            if len(self._inspection_tooltip) > 0:
+                self.setToolTip(f"{summary}\n\n{self._inspection_tooltip}")
+            else:
+                self.setToolTip(summary)
         else:
-            self.setToolTip("")
+            self.setToolTip(self._inspection_tooltip)
 
 
 def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
@@ -6131,6 +6258,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         "_draft_has_changes",
         "_property_columns_initialized",
         "_read_only",
+        "_dae_read_only",
+        "_dae_read_only_block_uids",
     )
 
     def __init__(self,
@@ -6140,7 +6269,9 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                  parent: QtWidgets.QWidget | None = None,
                  structural_block_type: BlockType | None = None,
                  structural_builder: TemplateDefinition | None = None,
-                 dark_theme: bool = False) -> None:
+                 dark_theme: bool = False,
+                 dae_read_only: bool = False,
+                 dae_read_only_block_uids: set[int] | None = None) -> None:
         """
         Create a property editor around detached property and equation drafts.
 
@@ -6154,6 +6285,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param structural_block_type: Optional catalogue type used for rebuilding.
         :param structural_builder: Optional initialized structural template builder.
         :param dark_theme: Whether the Python editor uses the dark palette.
+        :param dae_read_only: Whether direct editing of the DAE source is forbidden.
+        :param dae_read_only_block_uids: Equation-owner UIDs whose DAE source is read-only.
         :return: None.
         """
         super().__init__(parent)
@@ -6171,6 +6304,14 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         self._special_config_tab: SpecialConfigTabWidget | None = None
         self._dark_theme: bool = dark_theme
         self._var_factory: VarFactory = var_factory
+        # This capability is independent from provider-owned models, which
+        # make the complete dialogue observational rather than only the DAE.
+        self._dae_read_only: bool = dae_read_only
+        self._dae_read_only_block_uids: set[int] = (
+            set()
+            if dae_read_only_block_uids is None
+            else set(dae_read_only_block_uids)
+        )
 
         # Provider-owned bindings cannot be reconstructed by the catalogue
         # editor, so the complete dialogue becomes observational for this Block.
@@ -6300,11 +6441,11 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 self._special_config_tab.set_read_only(True)
             else:
                 pass
-            self._dae_editor.setReadOnly(True)
         else:
             pass
         self._refresh_dae_language_context()
         self._clear_dae_validation_feedback()
+        self._refresh_active_dae_editability()
         self.refresh_draft_state()
 
     def prepare_to_delete(self) -> None:
@@ -6480,6 +6621,55 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             else:
                 pass
         return result
+
+    def _active_dae_is_read_only(self) -> bool:
+        """Return whether the currently selected equation owner is protected.
+
+        Provider-owned models and the compatibility-wide DAE flag protect
+        every owner. Ordinary recursive blocks instead use the stable UID set
+        supplied by the Dynamic Editor.
+
+        :return: Whether the visible DAE source must remain read-only.
+        """
+        active_buffer: BlockCodeBuffer = self._equation_buffers[
+            self._active_equation_buffer_index
+        ]
+        active_owner_uid: int = active_buffer.get_block().uid
+        return (
+            self._read_only
+            or self._dae_read_only
+            or active_owner_uid in self._dae_read_only_block_uids
+        )
+
+    def _refresh_active_dae_editability(self) -> None:
+        """Apply DAE editability for the currently selected equation owner.
+
+        The source editor stays enabled for navigation, selection, copying,
+        searching, and validation. Only mutation routes are disabled for a
+        canonical or editor-managed owner.
+
+        :return: None.
+        """
+        dae_read_only: bool = self._active_dae_is_read_only()
+        self._dae_editor.set_dae_read_only(dae_read_only)
+
+        if self._read_only:
+            # The manufacturer-model branch configures its more specific
+            # explanation and disables every property-editing route.
+            self.ui.procedural_add_button.setEnabled(False)
+        elif dae_read_only:
+            read_only_explanation: str = self.tr(
+                "This block has predefined behavior. Its DAE equations can be "
+                "inspected but not edited because changing them would alter "
+                "the meaning of the block."
+            )
+            self._dae_editor.set_inspection_tooltip(read_only_explanation)
+            self.ui.procedural_add_button.setEnabled(False)
+            self.ui.procedural_add_button.setToolTip(read_only_explanation)
+        else:
+            self._dae_editor.set_inspection_tooltip("")
+            self.ui.procedural_add_button.setEnabled(True)
+            self.ui.procedural_add_button.setToolTip("")
 
     def _build_ui(self) -> None:
         """
@@ -7734,6 +7924,13 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param action: Menu action carrying the selected procedural type.
         :return: None.
         """
+        if self._active_dae_is_read_only():
+            # The button is disabled for both protected modes, but a queued Qt
+            # menu activation must also fail closed before touching the buffer.
+            return
+        else:
+            pass
+
         selected_data: object = action.data()
         editable_types: set[ProceduralLogicType] = set()
         descriptor: ProceduralBlockTemplateDescriptor
@@ -8267,6 +8464,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._refresh_dae_language_context()
             self._loading_equation_buffer = False
             self._clear_dae_validation_feedback()
+            self._refresh_active_dae_editability()
             self.update_dae_code_search(self.ui.dae_code_search.text())
         else:
             pass
@@ -8910,6 +9108,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._rebuild_latex_selection_tree()
             self.setWindowTitle(self.tr("Block properties - {name}").format(name=self._block.name))
             self._clear_dae_validation_feedback()
+            self._refresh_active_dae_editability()
         finally:
             self._loading_equation_buffer = False
             self.ui.equation_owner_combo.blockSignals(previous_owner_signals)

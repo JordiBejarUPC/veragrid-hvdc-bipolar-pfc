@@ -16,6 +16,7 @@ import numpy as np
 from VeraGridEngine import X_Y_Z_Matrix
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.basic_block_definition import mark_block_as_basic_library_definition
 from VeraGridEngine.Templates.template_catalogue import BasicBlockTemplateBuilder
 from VeraGridEngine.Templates.template_catalogue import get_template_builder_by_module_name
 from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
@@ -728,6 +729,9 @@ def load_basic_block_catalog_template(
         previous_var_identities=previous_var_identities,
         previous_diff_var_identities=previous_diff_var_identities,
     )
+    # Catalogue templates otherwise persist as an undifferentiated TEMPLATE.
+    # Preserve their Basic Library origin without relying on names or equations.
+    mark_block_as_basic_library_definition(block=template.block)
     return template
 
 def _build_lookup_comparison(lhs: Expr, op: CmpOp, rhs: Expr) -> Expr:

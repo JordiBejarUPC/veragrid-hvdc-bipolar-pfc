@@ -52,6 +52,7 @@ from VeraGridEngine.Templates.template_catalogue import signal_pair
 from VeraGridEngine.Templates.template_catalogue import (
     BasicBlockTemplateDescriptor,
     ExactMathematicalBlockDescriptor,
+    block_has_canonical_basic_dae,
     build_exact_mathematical_block_template,
     load_basic_block_catalog_template,
 )
@@ -3767,6 +3768,67 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self.cancel_dynamic_plot_assignment()
 
+    def _collect_read_only_dae_owner_uids(
+            self,
+            root_block: Block,
+            root_block_type: BlockType | None,
+    ) -> set[int]:
+        """Return equation-owner UIDs whose DAE source is editor-defined.
+
+        Native block identity belongs to each persisted diagram node, while
+        catalogue definitions can carry their canonical Basic Library marker
+        directly on the symbolic block. Resolving both forms here keeps the
+        properties dialogue independent from diagram persistence details.
+
+        :param root_block: Block tree exposed by one properties dialogue.
+        :param root_block_type: Native type of the selected root block, when available.
+        :return: Stable UIDs of equation owners whose DAE must remain read-only.
+        """
+        block_types_by_uid: Dict[int, BlockType] = dict(self._block2blocktype)
+        container_block: Block
+        node_uid: int
+        diagram_node: BlockDiagramNode
+
+        # Every container owns the diagram that declares the semantic types of
+        # its direct children. Scanning the complete subtree also covers nested
+        # Generic blocks without relying on editable display names.
+        for container_block in root_block.get_all_blocks():
+            for node_uid, diagram_node in container_block.diagram.node_data.items():
+                if diagram_node.tpe in BlockType.__members__:
+                    persisted_block_type: BlockType = BlockType[diagram_node.tpe]
+                    block_types_by_uid[diagram_node.device_uid] = persisted_block_type
+                    block_types_by_uid[node_uid] = persisted_block_type
+                else:
+                    pass
+
+        if root_block_type is not None:
+            block_types_by_uid[root_block.uid] = root_block_type
+        else:
+            pass
+
+        read_only_owner_uids: set[int] = set()
+        editor_managed_block_types: tuple[BlockType, ...] = (
+            BlockType.INPUT_CONN,
+            BlockType.OUTPUT_CONN,
+            BlockType.FROM_GOTO,
+        )
+        equation_owner: Block
+        for equation_owner in root_block.get_all_blocks():
+            owner_block_type: BlockType | None = block_types_by_uid.get(equation_owner.uid, None)
+            is_editor_managed: bool = owner_block_type in editor_managed_block_types
+            if (
+                    is_editor_managed
+                    or block_has_canonical_basic_dae(
+                        block=equation_owner,
+                        block_type=owner_block_type,
+                    )
+            ):
+                read_only_owner_uids.add(equation_owner.uid)
+            else:
+                pass
+
+        return read_only_owner_uids
+
     def request_open_block_properties(self, block: Block) -> None:
         """
         Open the properties editor for one ordinary symbolic block.
@@ -3779,6 +3841,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         diagram_node: BlockDiagramNode | None = self.diagram.node_data.get(block.uid, None)
         block_type_name: str = "CUSTOM"
+        candidate_block_type: BlockType | None = None
         structural_block_type: BlockType | None = None
         structural_builder: TemplateDefinition | None = None
         can_open: bool = not is_root_interface_wrapper_block(block_model=block,
@@ -3795,7 +3858,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         if block_type_name in BlockType.__members__:
-            candidate_block_type: BlockType = BlockType[block_type_name]
+            candidate_block_type = BlockType[block_type_name]
             if candidate_block_type in self.blocktype2templatebuilder:
                 structural_block_type = candidate_block_type
                 structural_builder = create_default_template_builder(
@@ -3891,6 +3954,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
+        # Resolve DAE ownership from persisted semantic identity before the
+        # dialogue is created. The properties widget receives the decision but
+        # does not need to know how native and template blocks are classified.
+        dae_read_only: bool = block_has_canonical_basic_dae(
+            block=block,
+            block_type=candidate_block_type,
+        )
+        dae_read_only_block_uids: set[int] = self._collect_read_only_dae_owner_uids(
+            root_block=block,
+            root_block_type=candidate_block_type,
+        )
+
         if can_open:
             previous_properties_closed: bool = self.close_block_properties_dialogue()
             if not previous_properties_closed:
@@ -3908,6 +3983,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 structural_block_type=structural_block_type,
                 structural_builder=structural_builder,
                 dark_theme=self.current_theme == DynEditorGraphicsModes.DARK,
+                dae_read_only=dae_read_only,
+                dae_read_only_block_uids=dae_read_only_block_uids,
             )
             dialogue.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
             dialogue.blockApplied.connect(self.on_block_properties_applied)

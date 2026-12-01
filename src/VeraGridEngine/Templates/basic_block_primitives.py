@@ -10,6 +10,7 @@ from typing import Tuple, Sequence, List
 from VeraGridEngine.Devices.Dynamic.model_interconnections import build_interconnection_input_block
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.basic_block_definition import mark_block_as_basic_library_definition
 from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (
@@ -1460,6 +1461,9 @@ def build_exact_mathematical_block_template(
         name=template_name,
         is_decomposable=False,
     )
+    # Exact constants and gains use TEMPLATE diagram nodes, so record their
+    # Basic Library origin before wrapping the symbolic block for the editor.
+    mark_block_as_basic_library_definition(block=block)
 
     # Wrap the ordinary symbolic block in the same template container used by
     # every draggable imported Basic block.

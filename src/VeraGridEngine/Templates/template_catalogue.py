@@ -15,6 +15,7 @@ from VeraGridEngine.enumerations import (BlockType, DeviceType, DynamicDeviceTem
                                          ProceduralLogicType)
 from VeraGridEngine.Templates.template_types import (TEMPLATEPROP_TYPES, TemplateDefinition,
                                                      TemplateProp)
+from VeraGridEngine.Templates.basic_block_definition import block_has_canonical_basic_dae
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedStepControlLogic,
