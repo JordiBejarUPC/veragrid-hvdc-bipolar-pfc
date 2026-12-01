@@ -2797,6 +2797,13 @@ class Ui_mainWindow(object):
 
         self.gridLayout_3.addWidget(self.save_mip_checkBox, 4, 2, 1, 1)
 
+        self.considerTapModuleOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerTapModuleOpfCheckBox.setObjectName(u"considerTapModuleOpfCheckBox")
+        self.considerTapModuleOpfCheckBox.setFont(font5)
+        self.considerTapModuleOpfCheckBox.setChecked(True)
+
+        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 7, 2, 1, 1)
+
         self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.frame_60)
         self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
         self.considerBranchAngleLimitsOpfCheckBox.setFont(font5)
@@ -6302,6 +6309,8 @@ class Ui_mainWindow(object):
         self.approximateLossesOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, the branch losses will be aproximated by a factor r * rate / (V^2)", None))
 #endif // QT_CONFIG(tooltip)
         self.approximateLossesOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Approximate losses", None))
+        self.considerTapModuleOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.", None))
+        self.considerTapModuleOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider tap magnitude", None))
 #if QT_CONFIG(tooltip)
         self.fixOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC", None))
 #endif // QT_CONFIG(tooltip)

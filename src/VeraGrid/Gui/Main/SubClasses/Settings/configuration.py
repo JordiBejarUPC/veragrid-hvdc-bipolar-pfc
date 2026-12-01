@@ -553,6 +553,7 @@ class ConfigurationMain(ResultsMain):
                 "use_glsk_as_cost": self.ui.useGslkAsCostsOpfCheckBox,
                 "quadratic_costs": self.ui.quadraticCostsOpfCheckBox,
                 "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
+                "consider_tap_module": self.ui.considerTapModuleOpfCheckBox,
                 "consider_branch_angle_limits": self.ui.considerBranchAngleLimitsOpfCheckBox,
                 "consider_ancillary_services": self.ui.considerAncillaryServicesOpfCheckBox,
                 "ips_method": self.ui.ips_method_comboBox,

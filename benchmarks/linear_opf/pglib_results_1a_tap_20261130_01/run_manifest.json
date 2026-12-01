@@ -1,0 +1,16 @@
+{
+  "study": "1a",
+  "scope": "114 base/API AC cases below 10000 buses; SAD and AC/DC excluded",
+  "case_count": 114,
+  "baseline_results": "MATPOWER and PyPSA references retained in this run; superseded run folders removed",
+  "fresh_engine": "veragrid",
+  "reused_engines": [
+    "matpower",
+    "pypsa"
+  ],
+  "change": "Linear OPF coefficient 1/(X*tap_module); PF and factors already include tap magnitude",
+  "source_sha256": "DE37A73900F9290B87D64EA9ED6478A557F2355DE1B33BFC111E10582B700936",
+  "wall_seconds": 900,
+  "validation": "3 existing linear PF/factor tests passed; case89_pegase API optimal, max tap-aware branch equation residual 3.6550318327499554e-11 MW",
+  "archive_policy": "Keep raw inputs, solver checkpoints, root reports and compact statistics; omit regenerable per-case CSVs, logs and resource retries."
+}

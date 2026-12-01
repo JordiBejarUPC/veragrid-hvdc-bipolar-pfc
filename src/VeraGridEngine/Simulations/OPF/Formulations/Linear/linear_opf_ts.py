@@ -106,13 +106,15 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       mip_framework: MIPFramework = MIPFramework.PuLP,
                       scn_idx: int = 0,
                       use_numerical_circuit_update: bool = True,
-                      weight_time_steps: bool = False) -> Tuple[OpfVars, LpModel]:
+                      weight_time_steps: bool = False,
+                      consider_tap_module: bool = True) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
     :param weight_time_steps: Weight operating costs by interval duration.
+    :param consider_tap_module: Include fixed transformer tap magnitudes in linear branch coefficients.
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -260,6 +262,12 @@ def run_linear_opf_ts(grid: MultiCircuit,
         else:
             update_numerical_circuit_at(nc=nc, circuit=grid, t_idx=global_t_idx,
                                         scn_idx=scn_idx, logger=logger)
+
+        # Keep branch coefficients and optional contingency factors consistent.
+        if not consider_tap_module:
+            nc.active_branch_data.tap_module[:] = 1.0
+        else:
+            pass
 
         indices = nc.get_simulation_indices()
         area_generator_indices = (
