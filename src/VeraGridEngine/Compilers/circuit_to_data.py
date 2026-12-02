@@ -37,6 +37,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
     from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
@@ -3669,6 +3670,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  fill_gep: bool = False,
                                  fill_three_phase: bool = False,
                                  consider_grounded_buses: bool = False,
+                                 investments_modifiers: InvestmentsModifiers | None = None,
                                  logger: Logger = Logger()) -> NumericalCircuit:
     """
     Compile a NumericalCircuit from a MultiCircuit
@@ -3939,6 +3941,11 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                 else:
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 
+    if investments_modifiers is not None:
+        investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)
+    else:
+        pass
+
     nc.bus_dict = bus_dict
     nc.consolidate_information()
 
@@ -3966,6 +3973,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                                 fill_gep: bool = False,
                                 fill_three_phase: bool = False,
                                 consider_grounded_buses: bool = False,
+                                investments_modifiers: InvestmentsModifiers | None = None,
                                 logger: Logger = Logger()) -> None:
     """
     Compile a NumericalCircuit from a MultiCircuit
@@ -4213,6 +4221,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                     )
                 else:
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
+
+    if investments_modifiers is not None:
+        investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)
+    else:
+        pass
 
     nc.bus_dict = bus_dict
     nc.consolidate_information()

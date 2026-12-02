@@ -19,6 +19,7 @@ from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
 class PowerFlowDriver(DriverTemplate):
@@ -27,6 +28,7 @@ class PowerFlowDriver(DriverTemplate):
         "opf_results",
         "t_idx",
         "apply_snapshot_reference_policy",
+        "investments_modifiers",
         "convergence_reports",
     )
 
@@ -42,7 +44,8 @@ class PowerFlowDriver(DriverTemplate):
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
                  t_idx: int | None = None,
                  engine: EngineType = EngineType.VeraGrid,
-                 *, apply_snapshot_reference_policy: bool = False) -> None:
+                 *, apply_snapshot_reference_policy: bool = False,
+                 investments_modifiers: InvestmentsModifiers | None = None) -> None:
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit instance
@@ -62,6 +65,7 @@ class PowerFlowDriver(DriverTemplate):
 
         self.t_idx: int | None = t_idx
         self.apply_snapshot_reference_policy: bool = apply_snapshot_reference_policy
+        self.investments_modifiers: InvestmentsModifiers | None = investments_modifiers
 
         self.results: PowerFlowResults = PowerFlowResults(
             n=self.grid.get_bus_number(),
@@ -161,6 +165,7 @@ class PowerFlowDriver(DriverTemplate):
                                            options=self.options,
                                            opf_results=self.opf_results,
                                            logger=self.logger,
+                                           investments_modifiers=self.investments_modifiers,
                                            apply_snapshot_reference_policy=self.apply_snapshot_reference_policy)
             self.convergence_reports = self.results.convergence_reports
 

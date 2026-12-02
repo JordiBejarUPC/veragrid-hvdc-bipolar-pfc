@@ -271,6 +271,7 @@ class TopologyReduction(DriverTemplate):
     __slots__ = ("br_to_remove",)
 
     tpe = SimulationTypes.TopologyReduction_run
+    requires_mutable_grid: bool = True
 
     def __init__(self, grid: MultiCircuit, branch_indices):
         """
@@ -326,6 +327,7 @@ class DeleteAndReduce(DriverTemplate):
         "sel_idx",
         "buses_merged",
     )
+    requires_mutable_grid: bool = True
 
     def __init__(self, grid: MultiCircuit, objects, sel_idx):
         """

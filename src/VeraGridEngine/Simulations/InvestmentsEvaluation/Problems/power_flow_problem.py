@@ -11,6 +11,12 @@ from VeraGridEngine.Utils.scores import (get_overload_score, get_voltage_phase_s
                                          TechnoEconomicScores)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Simulations.InvestmentsEvaluation.investments_modifiers import (
+    InvestmentsModifierBuilder,
+    InvestmentsModifiers,
+)
 from VeraGridEngine.Devices.Aggregation.investment import Investment
 
 
@@ -24,7 +30,8 @@ def power_flow_function(inv_list: List[Investment],
                         vm_min: Vec,
                         va_cost: Vec,
                         va_max: Vec,
-                        va_min: Vec) -> TechnoEconomicScores:
+                        va_min: Vec,
+                        investments_modifiers: InvestmentsModifiers | None = None) -> TechnoEconomicScores:
     """
     Compute the power flow of the grid given an investments group
     :param inv_list: list of Investments
@@ -41,7 +48,7 @@ def power_flow_function(inv_list: List[Investment],
     :return: InvestmentScores
     """
 
-    driver = PowerFlowDriver(grid=grid, options=pf_options)
+    driver = PowerFlowDriver(grid=grid, options=pf_options, investments_modifiers=investments_modifiers)
     driver.run()
 
     scores = TechnoEconomicScores()
@@ -74,7 +81,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
     __slots__ = (
         "pf_options",
         "scn_idx",
-        "get_all_elements_dict",
+        "modifier_builder",
         "vm_cost",
         "vm_max",
         "vm_min",
@@ -101,8 +108,18 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
         self.pf_options = pf_options
         self.scn_idx: int = scn_idx
 
-        # gather a dictionary of all the elements, this serves for the investments generation
-        self.get_all_elements_dict, dict_ok = self.grid.get_all_elements_dict()
+        # Build an immutable numerical-circuit modifier index once for all evaluations.
+        base_nc: NumericalCircuit = compile_numerical_circuit_at(
+            circuit=self.grid,
+            t_idx=None,
+            scn_idx=self.scn_idx,
+            logger=self.logger,
+        )
+        self.modifier_builder: InvestmentsModifierBuilder = InvestmentsModifierBuilder(
+            nc=base_nc,
+            investments_by_group=self.investments_by_group,
+            logger=self.logger,
+        )
 
         # compose useful arrays
         self.vm_cost = np.array([e.Vm_cost for e in grid.get_buses()], dtype=float)
@@ -155,11 +172,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
         :return: array of objectives
         """
         inv_list: List[Investment] = self.get_investments_for_combination(x=x)
-
-        # enable the investment
-        self.grid.set_investments_status(investments_list=inv_list,
-                                         apply_investment=True,
-                                         all_elements_dict=self.get_all_elements_dict)
+        modifiers: InvestmentsModifiers = self.modifier_builder.build_from_investments_list(inv_list=inv_list)
 
         scores = power_flow_function(inv_list=inv_list,
                                      grid=self.grid,
@@ -171,12 +184,8 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
                                      vm_min=self.vm_min,
                                      va_cost=self.va_cost,
                                      va_max=self.va_max,
-                                     va_min=self.va_min)
-
-        # revert to the initial state
-        self.grid.set_investments_status(investments_list=inv_list,
-                                         apply_investment=False,
-                                         all_elements_dict=self.get_all_elements_dict)
+                                     va_min=self.va_min,
+                                     investments_modifiers=modifiers)
 
         return np.array([scores.losses_score,
                          scores.overload_score,

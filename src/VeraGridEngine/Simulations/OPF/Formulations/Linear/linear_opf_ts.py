@@ -67,6 +67,7 @@ from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ancillary_ser
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 else:
     pass
 
@@ -107,7 +108,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       scn_idx: int = 0,
                       use_numerical_circuit_update: bool = True,
                       weight_time_steps: bool = False,
-                      consider_tap_module: bool = True) -> Tuple[OpfVars, LpModel]:
+                      consider_tap_module: bool = True,
+                      investments_modifiers: InvestmentsModifiers | None = None) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
@@ -257,11 +259,14 @@ def run_linear_opf_ts(grid: MultiCircuit,
                 areas_dict=areas_dict,
                 fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
                 consider_grounded_buses=grid.get_converter_number() > 0,
+                investments_modifiers=investments_modifiers,
                 logger=logger
             )
         else:
             update_numerical_circuit_at(nc=nc, circuit=grid, t_idx=global_t_idx,
-                                        scn_idx=scn_idx, logger=logger)
+                                        scn_idx=scn_idx,
+                                        investments_modifiers=investments_modifiers,
+                                        logger=logger)
 
         # Keep branch coefficients and optional contingency factors consistent.
         if not consider_tap_module:

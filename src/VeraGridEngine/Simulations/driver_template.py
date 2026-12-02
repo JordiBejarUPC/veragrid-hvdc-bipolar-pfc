@@ -6,7 +6,7 @@
 from __future__ import annotations
 import time
 import numpy as np
-from typing import Union, TYPE_CHECKING
+from typing import Any, Union, TYPE_CHECKING
 from VeraGridEngine.basic_structures import IntVec, Vec
 from VeraGridEngine.basic_structures import Logger, Mat
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
@@ -66,6 +66,65 @@ class DriverToSave:
         self.logger: Logger = logger
 
 
+class _BoundLockedRun:
+    """
+    Bound callable that executes a driver's run() inside a read-only grid scope.
+    """
+    __slots__ = ("_fn", "_driver")
+
+    def __init__(self, fn: Any, driver: DriverTemplate) -> None:
+        """
+        Bind a driver's run function to a driver instance.
+
+        :param fn: Unbound run method.
+        :param driver: DriverTemplate instance.
+        :return: None.
+        """
+        self._fn: Any = fn
+        self._driver: DriverTemplate = driver
+
+    def __call__(self) -> None:
+        """
+        Execute the wrapped driver method while locking its grid if required.
+
+        :return: None.
+        """
+        if not self._driver.requires_mutable_grid and isinstance(self._driver.grid, MultiCircuit):
+            with self._driver.grid.read_only_scope():
+                self._fn(self._driver)
+        else:
+            self._fn(self._driver)
+
+
+class _LockedRunDescriptor:
+    """
+    Descriptor that wraps DriverTemplate subclass run() methods with grid locking.
+    """
+    __slots__ = ("_fn",)
+
+    def __init__(self, fn: Any) -> None:
+        """
+        Store the original run function.
+
+        :param fn: Unbound run method defined on a DriverTemplate subclass.
+        :return: None.
+        """
+        self._fn: Any = fn
+
+    def __get__(self, instance: DriverTemplate | None, owner: type) -> Any:
+        """
+        Return the descriptor on class access or a bound locked runner on instance access.
+
+        :param instance: Driver instance or None.
+        :param owner: Owning driver class.
+        :return: Descriptor or _BoundLockedRun.
+        """
+        if instance is None:
+            return self
+        else:
+            return _BoundLockedRun(self._fn, instance)
+
+
 class DriverTemplate:
     """
     Base driver template
@@ -79,12 +138,27 @@ class DriverTemplate:
         "elapsed",
         "logger",
         "__cancel__",
+        "__start",
         "_is_running",
         "_DriverTemplate__start",
     )
 
     tpe = SimulationTypes.TemplateDriver
     name = 'Template'
+    requires_mutable_grid: bool = False
+
+    def __init_subclass__(cls) -> None:
+        """
+        Wrap subclass run() methods so every driver locks its grid during execution.
+
+        :return: None.
+        """
+        super().__init_subclass__()
+        run_fn: Any = cls.__dict__.get("run", None)
+        if run_fn is not None and not isinstance(run_fn, _LockedRunDescriptor):
+            cls.run = _LockedRunDescriptor(run_fn)
+        else:
+            pass
 
     def __init__(self,
                  grid: MultiCircuit,

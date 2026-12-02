@@ -859,6 +859,9 @@ class MultiCircuit(Assets):
         # Copy the complete asset graph with one memo so shared references stay shared.
         cpy: MultiCircuit = copy.deepcopy(self)
 
+        # A copied circuit starts unlocked even if copied during an active simulation.
+        cpy.force_unlock()
+
         # Rebind device and diagram references to the canonical copied assets.
         cpy.rebind_internal_device_references()
         cpy.diagrams = dev.copy_diagrams(
