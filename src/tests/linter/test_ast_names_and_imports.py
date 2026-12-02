@@ -660,18 +660,56 @@ def _validate_call_against_signature(
         pass
 
 
-class _CallSignatureChecker(ast.NodeVisitor):
-    """AST visitor checking calls to module functions and ``self.method`` against their signatures."""
+def _collect_top_level_inits(tree: ast.Module) -> dict[str, ast.arguments]:
+    """
+    Collect unambiguous top-level class ``__init__`` signatures from a module AST.
 
-    __slots__ = ("_rel", "_module_funcs", "_class_stack", "_shadow_stack", "_violations")
+    :param tree: Parsed module AST.
+    :return: Mapping of class name to ``__init__`` ``ast.arguments``.
+    """
+    class_inits: dict[str, ast.arguments] = dict()
+    counts: dict[str, int] = dict()
+    stmt: ast.stmt
+    for stmt in tree.body:
+        if isinstance(stmt, ast.ClassDef):
+            counts[stmt.name] = counts.get(stmt.name, 0) + 1
+            cls_stmt: ast.stmt
+            for cls_stmt in stmt.body:
+                if isinstance(cls_stmt, ast.FunctionDef) and cls_stmt.name == "__init__":
+                    if not _has_decorator(cls_stmt, ("overload",)):
+                        class_inits[stmt.name] = cls_stmt.args
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            pass
+    name: str
+    cnt: int
+    for name, cnt in counts.items():
+        if cnt > 1:
+            class_inits.pop(name, None)
+        else:
+            pass
+    return class_inits
+
+
+class _CallSignatureChecker(ast.NodeVisitor):
+    """AST visitor checking calls to module functions, constructors, ``mod.fn``, and ``self.method``."""
+
+    __slots__ = ("_rel", "_module_funcs", "_class_inits", "_module_aliases", "_class_stack", "_shadow_stack", "_violations")
 
     def __init__(
         self,
         rel: str,
         module_funcs: dict[str, ast.arguments],
+        class_inits: dict[str, ast.arguments],
+        module_aliases: dict[str, dict[str, ast.arguments]],
     ) -> None:
         self._rel: str = rel
         self._module_funcs: dict[str, ast.arguments] = module_funcs
+        self._class_inits: dict[str, ast.arguments] = class_inits
+        self._module_aliases: dict[str, dict[str, ast.arguments]] = module_aliases
         self._class_stack: list[dict[str, ast.arguments]] = list()
         self._shadow_stack: list[set[str]] = list()
         self._violations: list[str] = list()
@@ -731,7 +769,7 @@ class _CallSignatureChecker(ast.NodeVisitor):
         self._class_stack.pop()
 
     def visit_Call(self, node: ast.Call) -> None:
-        """Validate calls to known module-level functions or ``self.<method>``."""
+        """Validate calls to known module functions, constructors, ``mod.fn``, or ``self.<method>``."""
         if isinstance(node.func, ast.Name):
             if not self._is_shadowed(node.func.id):
                 fn_sig: ast.arguments | None = self._module_funcs.get(node.func.id, None)
@@ -740,7 +778,13 @@ class _CallSignatureChecker(ast.NodeVisitor):
                         self._rel, node, node.func.id, fn_sig, strip_self=False, violations=self._violations
                     )
                 else:
-                    pass
+                    init_sig: ast.arguments | None = self._class_inits.get(node.func.id, None)
+                    if init_sig is not None:
+                        _validate_call_against_signature(
+                            self._rel, node, f"{node.func.id}.__init__", init_sig, strip_self=True, violations=self._violations
+                        )
+                    else:
+                        pass
             else:
                 pass
         elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
@@ -752,6 +796,18 @@ class _CallSignatureChecker(ast.NodeVisitor):
                     )
                 else:
                     pass
+            elif not self._is_shadowed(node.func.value.id):
+                mod_funcs: dict[str, ast.arguments] | None = self._module_aliases.get(node.func.value.id, None)
+                if mod_funcs is not None:
+                    mod_fn_sig: ast.arguments | None = mod_funcs.get(node.func.attr, None)
+                    if mod_fn_sig is not None:
+                        _validate_call_against_signature(
+                            self._rel, node, f"{node.func.value.id}.{node.func.attr}", mod_fn_sig, strip_self=False, violations=self._violations
+                        )
+                    else:
+                        pass
+                else:
+                    pass
             else:
                 pass
         else:
@@ -759,33 +815,126 @@ class _CallSignatureChecker(ast.NodeVisitor):
         self.generic_visit(node)
 
 
+def _rel_path_to_module_name(rel: str) -> str:
+    """
+    Convert a relative POSIX path like ``VeraGridEngine/IO/file_save.py`` to a dotted module name.
+
+    :param rel: Relative POSIX path under ``SRC_ROOT``.
+    :return: Dotted Python module name.
+    """
+    if rel.endswith("/__init__.py"):
+        return rel[:-12].replace("/", ".")
+    elif rel.endswith(".py"):
+        return rel[:-3].replace("/", ".")
+    else:
+        return rel.replace("/", ".")
+
+
+def _collect_top_level_funcs(tree: ast.Module) -> dict[str, ast.arguments]:
+    """
+    Collect unambiguous top-level function signatures from a module AST.
+
+    :param tree: Parsed module AST.
+    :return: Mapping of function name to ``ast.arguments``.
+    """
+    module_funcs: dict[str, ast.arguments] = dict()
+    counts: dict[str, int] = dict()
+    stmt: ast.stmt
+    for stmt in tree.body:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            counts[stmt.name] = counts.get(stmt.name, 0) + 1
+            if not _has_decorator(stmt, ("overload", "intrinsic")):
+                module_funcs[stmt.name] = stmt.args
+            else:
+                pass
+        else:
+            pass
+    name: str
+    cnt: int
+    for name, cnt in counts.items():
+        if cnt > 1:
+            module_funcs.pop(name, None)
+        else:
+            pass
+    return module_funcs
+
+
 def test_no_invalid_call_arguments() -> None:
     """
-    Check calls to module-level functions and ``self.<method>`` for wrong argument counts,
+    Check calls to same-module functions, cross-module imported functions, constructors,
+    module-qualified ``mod.fn`` calls, and ``self.<method>`` for wrong argument counts,
     unexpected keyword arguments, duplicate keywords, or missing required arguments.
     """
-    violations: list[str] = list()
+    parsed_modules: list[tuple[str, ast.Module]] = list()
+    funcs_by_module: dict[str, dict[str, ast.arguments]] = dict()
+    inits_by_module: dict[str, dict[str, ast.arguments]] = dict()
+
     for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
         if not isinstance(tree, ast.Module):
             continue
-        module_funcs: dict[str, ast.arguments] = dict()
-        counts: dict[str, int] = dict()
+        mod_name: str = _rel_path_to_module_name(rel)
+        funcs_by_module[mod_name] = _collect_top_level_funcs(tree)
+        inits_by_module[mod_name] = _collect_top_level_inits(tree)
+        parsed_modules.append((rel, tree))
+
+    violations: list[str] = list()
+    for rel, tree in parsed_modules:
+        mod_name_cur: str = _rel_path_to_module_name(rel)
+        resolved_funcs: dict[str, ast.arguments] = dict()
+        resolved_inits: dict[str, ast.arguments] = dict()
+        module_aliases: dict[str, dict[str, ast.arguments]] = dict()
+
         stmt: ast.stmt
         for stmt in tree.body:
-            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                counts[stmt.name] = counts.get(stmt.name, 0) + 1
-                if not _has_decorator(stmt, ("overload", "intrinsic")):
-                    module_funcs[stmt.name] = stmt.args
+            if isinstance(stmt, ast.Import):
+                imp_alias: ast.alias
+                for imp_alias in stmt.names:
+                    if imp_alias.asname is not None and imp_alias.name.startswith(("VeraGridEngine", "VeraGrid")):
+                        mod_target: dict[str, ast.arguments] | None = funcs_by_module.get(imp_alias.name, None)
+                        if mod_target is not None:
+                            module_aliases[imp_alias.asname] = mod_target
+                        else:
+                            pass
+                    else:
+                        pass
+            elif isinstance(stmt, ast.ImportFrom) and stmt.level == 0 and stmt.module is not None:
+                if stmt.module.startswith(("VeraGridEngine", "VeraGrid")):
+                    target_funcs: dict[str, ast.arguments] | None = funcs_by_module.get(stmt.module, None)
+                    target_inits: dict[str, ast.arguments] | None = inits_by_module.get(stmt.module, None)
+                    alias: ast.alias
+                    for alias in stmt.names:
+                        if alias.name == "*":
+                            continue
+                        bound_name: str = alias.asname if alias.asname is not None else alias.name
+                        if target_funcs is not None:
+                            fn_sig: ast.arguments | None = target_funcs.get(alias.name, None)
+                            if fn_sig is not None:
+                                resolved_funcs[bound_name] = fn_sig
+                            else:
+                                pass
+                        else:
+                            pass
+                        if target_inits is not None:
+                            init_sig: ast.arguments | None = target_inits.get(alias.name, None)
+                            if init_sig is not None:
+                                resolved_inits[bound_name] = init_sig
+                            else:
+                                pass
+                        else:
+                            pass
+                        submod_funcs: dict[str, ast.arguments] | None = funcs_by_module.get(f"{stmt.module}.{alias.name}", None)
+                        if submod_funcs is not None:
+                            module_aliases[bound_name] = submod_funcs
+                        else:
+                            pass
                 else:
                     pass
             else:
                 pass
-        for name, cnt in counts.items():
-            if cnt > 1:
-                module_funcs.pop(name, None)
-            else:
-                pass
-        checker: _CallSignatureChecker = _CallSignatureChecker(rel, module_funcs)
+
+        resolved_funcs.update(funcs_by_module.get(mod_name_cur, {}))
+        resolved_inits.update(inits_by_module.get(mod_name_cur, {}))
+        checker: _CallSignatureChecker = _CallSignatureChecker(rel, resolved_funcs, resolved_inits, module_aliases)
         checker.visit(tree)
         violations.extend(checker.get_violations())
 

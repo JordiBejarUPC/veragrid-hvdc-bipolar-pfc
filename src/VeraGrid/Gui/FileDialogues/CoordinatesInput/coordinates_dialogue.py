@@ -491,7 +491,7 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
                 else:
                     return
             else:
-                error_msg(f"Unsupported file format '{file_extension}'. Supported formats: .csv, .xlsx, .xls", parent=self)
+                error_msg(f"Unsupported file format '{file_extension}'. Supported formats: .csv, .xlsx, .xls")
                 return
 
             if self.original_data_frame is None:

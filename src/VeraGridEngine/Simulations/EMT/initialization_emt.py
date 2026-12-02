@@ -22,7 +22,7 @@ import scipy.sparse.linalg as spla
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
-from VeraGridEngine.enumerations import EmtInitializationMethod, EmtInitializationStatus
+from VeraGridEngine.enumerations import EmtInitializationMethod, EmtInitializationStatus, VarPowerFlowReferenceType
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient
@@ -1285,7 +1285,6 @@ def run_emt_device_pseudo_transient_initialization(
     absolute rotor angles advance at grid frequency. This balanced fundamental
     approximation is checked against the assembled DAE at four cycle phases.
     """
-    from VeraGridEngine.enumerations import VarPowerFlowReferenceType
     from VeraGridEngine.Simulations.Rms.initialization import _build_reference_update_from_residual
 
     report = EmtInitializationReport(method_requested=EmtInitializationMethod.PseudoTransient)

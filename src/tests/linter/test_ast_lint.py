@@ -154,3 +154,89 @@ def test_no_private_problem_attribute_access() -> None:
                     violations.append(f"{rel}:{node.lineno}: .problem.{node.attr}")
 
     assert not violations, "Disallowed private .problem._* access:\n" + "\n".join(violations)
+
+
+# Documented circular/lazy-driver imports inside functions in Simulations/
+IN_FUNCTION_IMPORT_ALLOWLIST: frozenset[str] = frozenset({
+    "VeraGridEngine/Simulations/EMT/initialization_emt.py",
+    "VeraGridEngine/Simulations/Rms/initialization.py",
+    "VeraGridEngine/Simulations/SigmaAnalysis/sigma_dpr.py",
+})
+
+
+def test_no_in_function_imports_in_engine_core() -> None:
+    """
+    Forbid imports inside functions in ``Compilers``, ``DataStructures``, and ``Simulations``
+    (outside documented circular/lazy-driver imports).
+    """
+    core_roots: tuple[Path, ...] = (
+        ENGINE_ROOT / "Compilers",
+        ENGINE_ROOT / "DataStructures",
+        ENGINE_ROOT / "Simulations",
+    )
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files(core_roots):
+        if rel in IN_FUNCTION_IMPORT_ALLOWLIST:
+            continue
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                child: ast.AST
+                for child in ast.walk(node):
+                    if isinstance(child, (ast.Import, ast.ImportFrom)):
+                        violations.append(f"{rel}:{child.lineno}: import inside {node.name}()")
+
+    assert not violations, "In-function import found in engine core:\n" + "\n".join(violations)
+
+
+def test_no_external_private_attribute_access_in_compilers_and_datastructures() -> None:
+    """
+    Forbid accessing private/protected ``obj._*`` attributes from outside ``self``/``cls``
+    (or same-class helper methods inside the owning class) in ``Compilers`` and ``DataStructures``.
+    """
+    core_roots: tuple[Path, ...] = (
+        ENGINE_ROOT / "Compilers",
+        ENGINE_ROOT / "DataStructures",
+    )
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files(core_roots):
+        class_private_methods: dict[ast.ClassDef, set[str]] = dict()
+        parent_map: dict[ast.AST, ast.AST] = dict()
+        parent_node: ast.AST
+        for parent_node in ast.walk(tree):
+            child_node: ast.AST
+            for child_node in ast.iter_child_nodes(parent_node):
+                parent_map[child_node] = parent_node
+            if isinstance(parent_node, ast.ClassDef):
+                priv: set[str] = set()
+                stmt: ast.stmt
+                for stmt in parent_node.body:
+                    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name.startswith("_"):
+                        priv.add(stmt.name)
+                    else:
+                        pass
+                class_private_methods[parent_node] = priv
+            else:
+                pass
+
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr.startswith("_") and not node.attr.startswith("__"):
+                if isinstance(node.value, ast.Name) and node.value.id in ("self", "cls"):
+                    continue
+                cur: ast.AST | None = parent_map.get(node, None)
+                in_owning_class: bool = False
+                while cur is not None:
+                    if isinstance(cur, ast.ClassDef) and node.attr in class_private_methods.get(cur, set()):
+                        in_owning_class = True
+                        break
+                    else:
+                        cur = parent_map.get(cur, None)
+                if not in_owning_class:
+                    violations.append(f"{rel}:{node.lineno}: .{node.attr}")
+                else:
+                    pass
+            else:
+                pass
+
+    assert not violations, "Disallowed external private attribute access:\n" + "\n".join(violations)

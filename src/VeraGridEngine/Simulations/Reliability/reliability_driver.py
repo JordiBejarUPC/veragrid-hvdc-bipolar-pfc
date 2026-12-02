@@ -80,7 +80,6 @@ class ReliabilityStudyDriver(SimulationDriverTemplate):
         "scn_idx",
         "time_indices",
         "greedy_dispatch_inputs",
-        "__cancel__",
     )
 
     name = 'Reliability analysis'

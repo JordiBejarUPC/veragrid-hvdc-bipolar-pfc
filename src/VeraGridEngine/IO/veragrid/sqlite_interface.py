@@ -38,6 +38,7 @@ def save_data_frames_to_sqlite(dfs, file_path, text_func=None, progress_func=Non
 
 
 def open_data_frames_from_sqlite(file_path, text_func=None, progress_func=None):
+    logger = Logger()
 
     # make connection
     conn = sqlite3.connect(file_path)
@@ -49,7 +50,7 @@ def open_data_frames_from_sqlite(file_path, text_func=None, progress_func=None):
 
     names = [t[0] for t in tables]
 
-    check_names(names)
+    check_names(names, logger)
     n = len(names)
     for i, key in enumerate(names):
 
