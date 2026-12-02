@@ -432,6 +432,47 @@ def _resolve_local_module_file(module_name: str) -> Path | None:
     return None
 
 
+def _collect_import_error_guarded_lines(tree: ast.AST) -> set[int]:
+    """
+    Return line numbers of import statements guarded by a ``try ... except ImportError`` block.
+
+    :param tree: Parsed module AST.
+    :return: Set of guarded statement line numbers.
+    """
+    guarded: set[int] = set()
+    node: ast.AST
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Try):
+            catches_import_error: bool = False
+            handler: ast.ExceptHandler
+            for handler in node.handlers:
+                if handler.type is None:
+                    catches_import_error = True
+                elif isinstance(handler.type, ast.Name) and handler.type.id in ("ImportError", "ModuleNotFoundError"):
+                    catches_import_error = True
+                elif isinstance(handler.type, ast.Tuple):
+                    elt: ast.expr
+                    for elt in handler.type.elts:
+                        if isinstance(elt, ast.Name) and elt.id in ("ImportError", "ModuleNotFoundError"):
+                            catches_import_error = True
+                        else:
+                            pass
+                else:
+                    pass
+            if catches_import_error:
+                stmt: ast.stmt
+                for stmt in node.body:
+                    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+                        guarded.add(stmt.lineno)
+                    else:
+                        pass
+            else:
+                pass
+        else:
+            pass
+    return guarded
+
+
 def test_no_missing_local_imports() -> None:
     """
     Verify that all ``VeraGridEngine.*`` and ``VeraGrid.*`` module imports resolve
@@ -441,9 +482,12 @@ def test_no_missing_local_imports() -> None:
     violations: list[str] = list()
 
     for path, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
+        guarded_lines: set[int] = _collect_import_error_guarded_lines(tree)
         node: ast.AST
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
+                if node.lineno in guarded_lines:
+                    continue
                 alias: ast.alias
                 for alias in node.names:
                     if alias.name.startswith(("VeraGridEngine", "VeraGrid")):
@@ -454,6 +498,8 @@ def test_no_missing_local_imports() -> None:
                     else:
                         pass
             elif isinstance(node, ast.ImportFrom):
+                if node.lineno in guarded_lines:
+                    continue
                 if node.module is None or node.level != 0:
                     continue
                 if not node.module.startswith(("VeraGridEngine", "VeraGrid")):

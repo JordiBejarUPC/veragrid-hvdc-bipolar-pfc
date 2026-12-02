@@ -41,7 +41,7 @@ from abc import ABC, abstractmethod
 from enum import Enum
 from numba import njit, types
 from numba.core.typing.templates import Signature
-from typing import Dict, List, Callable, Tuple, Set
+from typing import Any, Dict, List, Callable, Tuple, Set
 import os
 from pathlib import Path
 import importlib.util

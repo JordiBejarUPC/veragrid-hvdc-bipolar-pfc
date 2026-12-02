@@ -5,6 +5,7 @@
 """Sienna ``FixedAdmittance`` device object."""
 
 from __future__ import annotations
+from VeraGridEngine.IO.sienna.devices.core.common.complex_number import SiennaComplexNumber
 from VeraGridEngine.IO.sienna.devices.schema_object import SiennaSchemaModel
 
 from typing import Any

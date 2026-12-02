@@ -8592,14 +8592,6 @@ class SchematicWidget(BaseDiagramWidget):
                     graphic_object.set_tile_color(QColor(115, 115, 115, 255))
                     graphic_object.clear_label()
 
-        self._colour_grouped_bus_results(Sbus=Sbus,
-                                         bus_active=bus_active,
-                                         vabs=vabs,
-                                         vnorm=vnorm,
-                                         voltage_cmap=voltage_cmap,
-                                         cmap=cmap,
-                                         apply_result_coloring=apply_result_coloring)
-
     def _colour_grouped_bus_results(self,
                                     Sbus: CxVec,
                                     bus_active: IntVec,

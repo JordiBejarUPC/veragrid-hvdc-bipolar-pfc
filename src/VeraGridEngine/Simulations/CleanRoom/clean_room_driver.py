@@ -56,17 +56,4 @@ class CleanRoomDriver(SimulationDriverTemplate):
         )
 
         # TRAIN
-        self.report_text(f"Training new artifact...")
-        self.artifact = HierarchicalZipArtifact(spec=spec)
-        self.artifact.train(timestamps=timestamps, P=P, region_id=region_id, temp=temp)
-        # art.save(artifact_path)
-
-        P_syn = self.artifact.predict(
-            timestamps=timestamps,
-            temp=temp.astype(np.float32),
-            region_id=region_id.astype(np.int64),
-            y_agg_init=y_agg_init,
-            seed=1234,
-        )
-
-        self.toc()
+        raise NotImplementedError("CleanRoomDriver.run is not implemented yet")

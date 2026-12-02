@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from VeraGridEngine.IO.dgs.devices.base.dgsproperty import DgsProperty
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 
 from VeraGridEngine.IO.dgs.devices.types.typbar import TypBar

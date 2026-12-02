@@ -294,7 +294,7 @@ def get_sienna_object_parsers() -> dict[SiennaObjectKind, Callable[[dict[str, An
 
     :return: Parsers indexed by published Sienna schema kind.
     """
-    parsers: dict[SiennaObjectKind, SiennaObjectParser] = {
+    parsers: dict[SiennaObjectKind, Callable[[dict[str, Any]], object]] = {
         SiennaObjectKind.ACBus: parse_sienna_ac_bus,
         SiennaObjectKind.ACBusType: parse_sienna_ac_bus_type,
         SiennaObjectKind.AGC: parse_sienna_agc,

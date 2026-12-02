@@ -16550,6 +16550,10 @@ def compose_detailed_machine_with_pss_exciter(
                             pass
                     else:
                         pass
+                machine_voltage: Var | None = find_block_variable_by_name(
+                    composite_template.block,
+                    'Vm',
+                )
                 machine_voltage_initial: Expr | Const | None = (
                     find_block_initial_value(composite_template.block, machine_voltage)
                     if machine_voltage is not None

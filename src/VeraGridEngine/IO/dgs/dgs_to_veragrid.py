@@ -139,7 +139,7 @@ def dgs_to_circuit(path: str,
     # a network missing a nonideal DC source. FileOpen supplies its logger and
     # can instead report each omitted device while retaining supported rows.
     if logger_ is None:
-        current_source: ElmDcibi
+        current_source: dgs_dev.ElmDcibi
         for current_source in dgs_grid.elmdcibis:
             if current_source.Gi != 0.0 or current_source.Ci != 0.0:
                 raise ValueError(
