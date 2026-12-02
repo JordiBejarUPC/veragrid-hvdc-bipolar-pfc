@@ -22,6 +22,7 @@ from VeraGridEngine.IO.dgs.parser.core.dgs_import_metadata import assign_import_
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside, max as symbolic_max
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Utils.procedural_logic import DelayedStepControlLogic
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 
@@ -99,7 +100,10 @@ def install_transformer_tap_controller(circuit: MultiCircuit, element: ElmTr2,
         pass
     template: RmsModelTemplate = RmsModelTemplate(name=f'DGS transformer voltage controller {element.ID}')
     template.tpe = host.device_type
-    block: Block = host.rms_template.block.copy()
+    # Give this customized template distinct identities so the archive can
+    # persist it alongside the standard template and other tap controllers.
+    block: Block = duplicate_block(
+        block=host.rms_template.block, var_factory=circuit.var_factory, copy_diagram=True)
     template.block = block
     tap_owner: Block = next((child for child in block.get_all_blocks()
                              if ParamPowerFlowReferenceType.tap_module in child.api_obj_mapping), block)

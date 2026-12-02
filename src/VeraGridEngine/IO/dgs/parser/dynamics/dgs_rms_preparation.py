@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+from enum import Enum, auto
 
 from VeraGridEngine.IO.dgs.devices.base.dgselement import DGSElement
 from VeraGridEngine.IO.dgs.devices.branches.elmscap import ElmScap
@@ -862,6 +863,56 @@ def build_dgs_rms_equipment_sources(
     return elements, controlled_ids
 
 
+class DgsStandardAcTemplate(Enum):
+    """Identify reusable standard AC models by their equation variant."""
+
+    CONNECTOR = auto()
+    REDUNDANT_CONNECTOR = auto()
+    PASSIVE_BRANCH = auto()
+    TRANSFORMER = auto()
+
+
+def get_dgs_standard_ac_template(
+        circuit: MultiCircuit,
+        kind: DgsStandardAcTemplate,
+        templates: dict[DgsStandardAcTemplate, RmsModelTemplate] | None,
+) -> RmsModelTemplate:
+    """Get the standard declaration before cloning a device model.
+
+    :param circuit: Circuit that owns the template's symbolic variables.
+    :param kind: Equation variant selected for the physical device.
+    :param templates: Import-local cache, or None for standalone construction.
+    :return: Shared declaration for this variant.
+    """
+    template: RmsModelTemplate | None = None
+    if templates is not None:
+        template = templates.get(kind, None)
+    else:
+        pass
+
+    if template is None:
+        if kind is DgsStandardAcTemplate.TRANSFORMER:
+            template = get_transformer2w_rms(vf=circuit.var_factory, use_phasor_template=False)
+        elif kind is DgsStandardAcTemplate.PASSIVE_BRANCH:
+            template = get_line_rms_template(
+                vfactory=circuit.var_factory, name="DGS passive branch RMS shell")
+        else:
+            enforce_constraint: bool = kind is DgsStandardAcTemplate.CONNECTOR
+            template = get_ideal_ac_connector_rms_template(
+                vfactory=circuit.var_factory,
+                name=("DGS ideal AC connector RMS shell" if enforce_constraint
+                      else "DGS redundant ideal AC connector RMS shell"),
+                enforce_voltage_constraint=enforce_constraint,
+            )
+        if templates is not None:
+            templates[kind] = template
+        else:
+            pass
+    else:
+        pass
+    return template
+
+
 def build_dgs_default_rms_template(
         circuit: MultiCircuit,
         device: DynamicDevice,
@@ -873,6 +924,7 @@ def build_dgs_default_rms_template(
         source_elements: Dict[str, DGSElement] | None = None,
         controlled_source_ids: Set[str] | None = None,
         logger: Logger | None = None,
+        standard_ac_templates: dict[DgsStandardAcTemplate, RmsModelTemplate] | None = None,
 ) -> RmsModelTemplate | None:
     """
     Build the standard RMS shell appropriate for one imported physical device.
@@ -893,6 +945,7 @@ def build_dgs_default_rms_template(
     :param source_elements: Native independent-equipment and type lookup.
     :param controlled_source_ids: FIDs reserved for active composite assembly.
     :param logger: Diagnostic sink for unsupported independent machine data.
+    :param standard_ac_templates: Standard AC declarations scoped to this import.
     :return: Standard RMS template, or ``None`` for an unsupported class.
     """
     template: RmsModelTemplate | None
@@ -1056,56 +1109,30 @@ def build_dgs_default_rms_template(
                     else:
                         template = existing_ideal_template
                 else:
-                    template = get_transformer2w_rms(
-                        vf=circuit.var_factory,
-                        use_phasor_template=False,
-                    )
+                    template = get_dgs_standard_ac_template(
+                        circuit, DgsStandardAcTemplate.TRANSFORMER, standard_ac_templates)
             else:
                 if isinstance(device, Switch):
-                    enforce_constraint: bool = (
-                            str(device.idtag)
-                            in ideal_ac_connector_constraint_ids
+                    switch_kind: DgsStandardAcTemplate = (
+                        DgsStandardAcTemplate.CONNECTOR
+                        if str(device.idtag) in ideal_ac_connector_constraint_ids
+                        else DgsStandardAcTemplate.REDUNDANT_CONNECTOR
                     )
-                    switch_template_name: str = (
-                        "DGS ideal AC connector RMS shell"
-                        if enforce_constraint
-                        else "DGS redundant ideal AC connector RMS shell"
-                    )
-                    template = get_ideal_ac_connector_rms_template(
-                        vfactory=circuit.var_factory,
-                        name=switch_template_name,
-                        enforce_voltage_constraint=enforce_constraint,
-                    )
+                    template = get_dgs_standard_ac_template(circuit, switch_kind, standard_ac_templates)
                 else:
                     if isinstance(device, (Line, SeriesReactance)):
                         passive_resistance: float = float(device.R_corrected)
-                        passive_impedance_square: float = (
-                                passive_resistance ** 2 + float(device.X) ** 2
-                        )
+                        passive_impedance_square: float = passive_resistance ** 2 + float(device.X) ** 2
                         if passive_impedance_square <= 1.0e-24:
-                            # PowerFactory contracts zero-impedance AC lines.
-                            # The exact ideal constraint keeps transfer P/Q as
-                            # nodal unknowns and enforces equal voltage phasors;
-                            # zero regular-line admittance opens the connector.
-                            enforce_constraint = (
-                                    str(device.idtag)
-                                    in ideal_ac_connector_constraint_ids
-                            )
-                            connector_template_name: str = (
-                                "DGS ideal AC connector RMS shell"
-                                if enforce_constraint
-                                else "DGS redundant ideal AC connector RMS shell"
-                            )
-                            template = get_ideal_ac_connector_rms_template(
-                                vfactory=circuit.var_factory,
-                                name=connector_template_name,
-                                enforce_voltage_constraint=enforce_constraint,
+                            # Zero-impedance lines use the same constraint variants as switches.
+                            line_kind: DgsStandardAcTemplate = (
+                                DgsStandardAcTemplate.CONNECTOR
+                                if str(device.idtag) in ideal_ac_connector_constraint_ids
+                                else DgsStandardAcTemplate.REDUNDANT_CONNECTOR
                             )
                         else:
-                            template = get_line_rms_template(
-                                vfactory=circuit.var_factory,
-                                name="DGS passive branch RMS shell",
-                            )
+                            line_kind = DgsStandardAcTemplate.PASSIVE_BRANCH
+                        template = get_dgs_standard_ac_template(circuit, line_kind, standard_ac_templates)
                     else:
                         # ``ElmXnet`` is deliberately represented as a Generator by the
                         # static DGS importer. Its exact FID retains the voltage-source

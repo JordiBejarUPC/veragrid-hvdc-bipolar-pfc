@@ -983,6 +983,7 @@ class DynDgsParser:
                     source_elements=source_elements,
                     controlled_source_ids=controlled_source_ids,
                     logger=self.logger,
+                    standard_ac_templates=self.dynamic_model_import.standard_ac_templates,
                 )
             if template is None:
                 if device.active:

@@ -43,7 +43,7 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
-from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import build_dgs_default_rms_template, select_ideal_ac_connector_constraint_ids
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import DgsStandardAcTemplate, build_dgs_default_rms_template, select_ideal_ac_connector_constraint_ids
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
@@ -1522,7 +1522,7 @@ class DynamicModelImport:
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
                  "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id",
-                 "_measurement_sources")
+                 "_measurement_sources", "standard_ac_templates")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1535,6 +1535,7 @@ class DynamicModelImport:
         :param logger: Import diagnostic sink shared with the caller.
         :return: None.
         """
+        self.standard_ac_templates: dict[DgsStandardAcTemplate, RmsModelTemplate] = dict()
         self._dgs_circuit: DgsCircuit = dgs_circuit
         self._circuit: MultiCircuit = circuit
         self._target_domain: DynamicSimulationMode | None = target_domain
@@ -1898,11 +1899,15 @@ class DynamicModelImport:
             branches = list(self._circuit.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True))
             constraints = select_ideal_ac_connector_constraint_ids(self._circuit, branches)
             template = build_dgs_default_rms_template(
-                self._circuit, source, set(), set(), set(), set(), constraints)
+                self._circuit, source, set(), set(), set(), set(), constraints,
+                standard_ac_templates=self.standard_ac_templates)
             if template is None:
                 return False
             assign_import_template(source, template)
-            self._circuit.add_rms_model(template)
+            if template not in self._circuit.rms_models:
+                self._circuit.add_rms_model(template)
+            else:
+                pass
         return not source.rms_model.empty() or isinstance(source, (InjectionParent, VSC))
 
     def _measurement_source_model(self, device: DynamicDevice) -> Block:
