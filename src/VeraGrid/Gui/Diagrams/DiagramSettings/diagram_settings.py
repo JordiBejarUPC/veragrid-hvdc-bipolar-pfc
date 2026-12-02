@@ -15,9 +15,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QDoubleSpinBox, QLabel, QSizePolicy, QVBoxLayout,
-    QWidget)
+from PySide6.QtWidgets import (QApplication, QDialog, QDoubleSpinBox, QLabel,
+    QSizePolicy, QVBoxLayout, QWidget)
 
 class Ui_DiagramSettingsWindow(object):
     def setupUi(self, DiagramSettingsWindow):
@@ -25,16 +24,6 @@ class Ui_DiagramSettingsWindow(object):
             DiagramSettingsWindow.setObjectName(u"DiagramSettingsWindow")
         self.verticalLayout = QVBoxLayout(DiagramSettingsWindow)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.paletteLabel = QLabel(DiagramSettingsWindow)
-        self.paletteLabel.setObjectName(u"paletteLabel")
-
-        self.verticalLayout.addWidget(self.paletteLabel)
-
-        self.palette_comboBox = QComboBox(DiagramSettingsWindow)
-        self.palette_comboBox.setObjectName(u"palette_comboBox")
-
-        self.verticalLayout.addWidget(self.palette_comboBox)
-
         self.defaultBusVoltageLabel = QLabel(DiagramSettingsWindow)
         self.defaultBusVoltageLabel.setObjectName(u"defaultBusVoltageLabel")
 
@@ -61,16 +50,6 @@ class Ui_DiagramSettingsWindow(object):
 
         self.verticalLayout.addWidget(self.explosion_factor_doubleSpinBox)
 
-        self.use_schematic_objects_color_checkBox = QCheckBox(DiagramSettingsWindow)
-        self.use_schematic_objects_color_checkBox.setObjectName(u"use_schematic_objects_color_checkBox")
-
-        self.verticalLayout.addWidget(self.use_schematic_objects_color_checkBox)
-
-        self.orthogonal_grid_checkBox = QCheckBox(DiagramSettingsWindow)
-        self.orthogonal_grid_checkBox.setObjectName(u"orthogonal_grid_checkBox")
-
-        self.verticalLayout.addWidget(self.orthogonal_grid_checkBox)
-
         self.gridSpacingLabel = QLabel(DiagramSettingsWindow)
         self.gridSpacingLabel.setObjectName(u"gridSpacingLabel")
 
@@ -92,11 +71,8 @@ class Ui_DiagramSettingsWindow(object):
 
     def retranslateUi(self, DiagramSettingsWindow):
         DiagramSettingsWindow.setWindowTitle(QCoreApplication.translate("DiagramSettingsWindow", u"Schematic settings", None))
-        self.paletteLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Palette", None))
         self.defaultBusVoltageLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Default bus voltage (kV)", None))
         self.explosionLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Expansion factor", None))
-        self.use_schematic_objects_color_checkBox.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Use the objects' color", None))
-        self.orthogonal_grid_checkBox.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Orthogonal grid and snapping", None))
         self.gridSpacingLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Grid spacing", None))
     # retranslateUi
 

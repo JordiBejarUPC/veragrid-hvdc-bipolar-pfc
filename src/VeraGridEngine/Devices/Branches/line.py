@@ -5,7 +5,7 @@
 
 import numpy as np
 import pandas as pd
-from typing import Union, Tuple
+from typing import Union, Tuple, List
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (BuildStatus, SubObjectType, DeviceType, PrpCat,
@@ -691,7 +691,12 @@ class Line(BranchParent):
         """
         # Stored matrices may predate sequence edits; only templates define independent phase data.
         if self.auto_update_enabled and (self.template is None or self._ys.size <= 0):
-            self.fill_3_phase_from_sequence()
+            if self.is_simulation_read_only():
+                ys_mat: AdmittanceMatrix
+                ys_mat, _ = self._compute_3_phase_from_sequence()
+                return ys_mat
+            else:
+                self.fill_3_phase_from_sequence()
         else:
             pass
 
@@ -713,7 +718,12 @@ class Line(BranchParent):
         """
         # Respect disabled updates while loading, before all sequence values have been restored.
         if self.auto_update_enabled and (self.template is None or self._ysh.size <= 0):
-            self.fill_3_phase_from_sequence()
+            if self.is_simulation_read_only():
+                ysh_mat: AdmittanceMatrix
+                _, ysh_mat = self._compute_3_phase_from_sequence()
+                return ysh_mat
+            else:
+                self.fill_3_phase_from_sequence()
         else:
             pass
 
@@ -1166,13 +1176,11 @@ class Line(BranchParent):
             # tau = length / v_wave = length * sqrt(L_km * C_km) = sqrt(l_total * c_total).
             return float(np.sqrt(l_total * c_total))
 
-    def fill_3_phase_from_sequence(self) -> None:
+    def _compute_3_phase_from_sequence(self) -> Tuple[AdmittanceMatrix, AdmittanceMatrix]:
         """
-        Rebuild phase admittances from Z0 and Z1, assuming Z2 equals Z1.
+        Compute phase admittances from Z0 and Z1 without mutating self.
 
-        Preserve connected phases without a template and use Z1 when Z0 is absent.
-
-        :return: None.
+        :return: Tuple of (ys, ysh) AdmittanceMatrix instances.
         """
         # A purely resistive or reactive Z0 is valid; both components need not be positive.
         if abs(self.R0) > 1e-10 or abs(self.X0) > 1e-10:
@@ -1188,21 +1196,50 @@ class Line(BranchParent):
         obj: SequenceLineType = SequenceLineType(R=self.R, R0=r0, X=self.X, X0=x0,
                                                  B=self.B * 1e6, B0=b0 * 1e6,
                                                  G=self.G * 1e6, G0=self.G0 * 1e6)
+        results: List[AdmittanceMatrix] = list()
         stored: AdmittanceMatrix
         rebuilt: AdmittanceMatrix
         for stored, rebuilt in ((self._ys, obj.get_ys_nabc()), (self._ysh, obj.get_ysh_nabc())):
-            # Automatic refresh keeps phase selections; explicit template conversion starts with ABC.
+            out: AdmittanceMatrix = AdmittanceMatrix(size=4)
             if stored.size <= 0 or self.template is not None:
-                stored.phN = rebuilt.phN
-                stored.phA = rebuilt.phA
-                stored.phB = rebuilt.phB
-                stored.phC = rebuilt.phC
+                out.phN = rebuilt.phN
+                out.phA = rebuilt.phA
+                out.phB = rebuilt.phB
+                out.phC = rebuilt.phC
             else:
-                pass
-            active_phases: np.ndarray = np.array((stored.phN, stored.phA, stored.phB, stored.phC))
+                out.phN = stored.phN
+                out.phA = stored.phA
+                out.phB = stored.phB
+                out.phC = stored.phC
+            active_phases: np.ndarray = np.array((out.phN, out.phA, out.phB, out.phC))
             rebuilt.values[~active_phases, :] = 0.0
             rebuilt.values[:, ~active_phases] = 0.0
-            stored.values = rebuilt.values
+            out.values = rebuilt.values
+            results.append(out)
+
+        return results[0], results[1]
+
+    def fill_3_phase_from_sequence(self) -> None:
+        """
+        Rebuild phase admittances from Z0 and Z1, assuming Z2 equals Z1.
+
+        Preserve connected phases without a template and use Z1 when Z0 is absent.
+
+        :return: None.
+        """
+        ys_mat: AdmittanceMatrix
+        ysh_mat: AdmittanceMatrix
+        ys_mat, ysh_mat = self._compute_3_phase_from_sequence()
+        self._ys.phN = ys_mat.phN
+        self._ys.phA = ys_mat.phA
+        self._ys.phB = ys_mat.phB
+        self._ys.phC = ys_mat.phC
+        self._ys.values = ys_mat.values
+        self._ysh.phN = ysh_mat.phN
+        self._ysh.phA = ysh_mat.phA
+        self._ysh.phB = ysh_mat.phB
+        self._ysh.phC = ysh_mat.phC
+        self._ysh.values = ysh_mat.values
 
     # Scalar property accessors coerce assignments to the declared schema types.
 

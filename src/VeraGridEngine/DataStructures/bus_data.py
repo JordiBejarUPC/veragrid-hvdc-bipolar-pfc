@@ -132,6 +132,8 @@ class BusData:
         "q_fixed",
         "ii_fixed",
         "b_fixed",
+        "Y_shunt",
+        "I_norton",
         "original_idx",
         "root_bus_idx",
     )
@@ -174,6 +176,9 @@ class BusData:
         self.q_fixed = np.zeros(nbus, dtype=float)
         self.ii_fixed = np.zeros(nbus, dtype=float)  # same concept, but imag current from loads
         self.b_fixed = np.zeros(nbus, dtype=float)  # same concept, but susceptance from shunts
+        # Per-bus Norton equivalent shunt admittance and current injection in p.u.
+        self.Y_shunt: CxVec = np.zeros(nbus, dtype=complex)
+        self.I_norton: CxVec = np.zeros(nbus, dtype=complex)
 
         self.original_idx: IntVec = np.zeros(nbus, dtype=int)
         # The unsliced circuit has identity root coordinates and needs no extra array.
@@ -218,6 +223,8 @@ class BusData:
         data.q_fixed = self.q_fixed[elm_idx]
         data.ii_fixed = self.ii_fixed[elm_idx]
         data.b_fixed = self.b_fixed[elm_idx]
+        data.Y_shunt = self.Y_shunt[elm_idx]
+        data.I_norton = self.I_norton[elm_idx]
 
         # Solver assembly uses parent-local positions; reports need the root coordinates.
         data.original_idx = elm_idx
@@ -274,6 +281,8 @@ class BusData:
         data.q_fixed = self.q_fixed.copy()
         data.ii_fixed = self.ii_fixed.copy()
         data.b_fixed = self.b_fixed.copy()
+        data.Y_shunt = self.Y_shunt.copy()
+        data.I_norton = self.I_norton.copy()
 
         data.original_idx = self.original_idx.copy()
         if self.root_bus_idx is None:
@@ -307,6 +316,10 @@ class BusData:
         compare_arr(self.Vbus.real, other.Vbus.real, tol, 'BusData', 'V0', logger)
         compare_arr(self.installed_power, other.installed_power, tol, 'BusData', 'installed power', logger)
         compare_arr(self.bus_types, other.bus_types, tol, 'BusData', 'bus_types', logger)
+        compare_arr(self.Y_shunt.real, other.Y_shunt.real, tol, 'BusData', 'Y_shunt (real)', logger)
+        compare_arr(self.Y_shunt.imag, other.Y_shunt.imag, tol, 'BusData', 'Y_shunt (imag)', logger)
+        compare_arr(self.I_norton.real, other.I_norton.real, tol, 'BusData', 'I_norton (real)', logger)
+        compare_arr(self.I_norton.imag, other.I_norton.imag, tol, 'BusData', 'I_norton (imag)', logger)
 
     def propagate_controls(self, chosen_idx: int, other_idx: IntVec) -> None:
         """

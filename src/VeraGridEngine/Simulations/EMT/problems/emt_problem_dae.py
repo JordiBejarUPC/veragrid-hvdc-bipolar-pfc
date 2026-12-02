@@ -1408,6 +1408,7 @@ class EmtProblemDae(EmtProblemTemplate):
         self._jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
             dict() if jmarti_models is None else dict(jmarti_models)
         )
+        self._emt_equivalent_models: Dict[str, Block] = dict()
         # This constructor initializes devices, so resolve selection before assembly.
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
             solver_type=options.sparse_solver,
@@ -2233,9 +2234,10 @@ class EmtProblemDae(EmtProblemTemplate):
         branch_obj: Any
 
         for injection_obj in self.grid.get_injection_devices_iter():
-            self._register_connected_input_aliases_from_single_bus_model(mdl=injection_obj.emt_model,
+            inj_model: Block = self.get_device_emt_model(injection_obj)
+            self._register_connected_input_aliases_from_single_bus_model(mdl=inj_model,
                                                                          bus_model=injection_obj.bus.emt_model)
-            self._seed_emt_input_initialization_from_single_bus_model(mdl=injection_obj.emt_model,
+            self._seed_emt_input_initialization_from_single_bus_model(mdl=inj_model,
                                                                       bus_model=injection_obj.bus.emt_model)
 
         for branch_obj in self.grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
@@ -2616,7 +2618,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         name=f"{load.name}_constant_z_emt",
                         floating_star_pf_voltages=floating_star_pf_voltages,
                     )
-                    load.set_emt_equivalent_model(template.block)
+                    self._emt_equivalent_models[load.idtag] = template.block
                     connect_bus_variables_emt(device=load, model=template.block, var_factory=equivalent_factory,
                                               allow_deferred_connection=True)
 
@@ -2665,7 +2667,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         shunt.control_mode in (ShuntControlMode.Continuous, ShuntControlMode.QVDroop)
                         or shunt.conn == ShuntConnectionType.NeutralStar):
                     # No fixed PF admittance to derive from: keep the template path.
-                    shunt.set_emt_equivalent_model(None)
+                    self._emt_equivalent_models.pop(shunt.idtag, None)
                     self.logger.add_warning(
                         "ControllableShunt has no fixed PF admittance in this mode or connection; "
                         "EMT keeps its template model",
@@ -2678,7 +2680,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 elif (isinstance(shunt, Shunt) and shunt.filter_layout != ShuntFilterLayout.NoLayout
                       and shunt.get_filter_admittance(1.0) == complex(0.0, 0.0)):
                     # An open filter layout has no network to build: keep the template path.
-                    shunt.set_emt_equivalent_model(None)
+                    self._emt_equivalent_models.pop(shunt.idtag, None)
                     self.logger.add_warning(
                         "Shunt filter layout has no finite admittance; EMT keeps its template model",
                         device=shunt.name,
@@ -2924,7 +2926,7 @@ class EmtProblemDae(EmtProblemTemplate):
                                 floating_star_pf_voltages=floating_star_pf_voltages,
                                 direct_rp_value=direct_rp,
                             )
-                        shunt.set_emt_equivalent_model(template.block)
+                        self._emt_equivalent_models[shunt.idtag] = template.block
                         connect_bus_variables_emt(device=shunt, model=template.block,
                                                   var_factory=equivalent_factory,
                                                   allow_deferred_connection=True)
@@ -3046,7 +3048,9 @@ class EmtProblemDae(EmtProblemTemplate):
         :param injection: Injection device to validate.
         :return: List of validation errors for this device.
         """
-        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(injection.emt_model)
+        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(
+            self.get_device_emt_model(injection)
+        )
         errors: List[str] = list()
 
         errors.extend(self._validate_injection_bus_contract(
@@ -4133,11 +4137,12 @@ class EmtProblemDae(EmtProblemTemplate):
                                 and runtime_parameter_index
                                 in self._block_boundary_updater.get_output_parameter_indices()
                         )
+                    dev_emt_model: Block = self.get_device_emt_model(device)
                     is_pseudo_transient_unknown: bool = (
                             self.options.initialization_method == EmtInitializationMethod.PseudoTransient
                             and any(
                         dependency.uid == parameter.uid
-                        for block in device.emt_model.get_all_blocks()
+                        for block in dev_emt_model.get_all_blocks()
                         for equation in block.state_eqs + block.algebraic_eqs
                         for dependency in equation.get_vars()
                     )
@@ -4150,7 +4155,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     resolve_runtime_parameter_initial_expression(
                         device=device,
                         simulation_mode=DynamicSimulationMode.EMT,
-                        root_block=device.emt_model,
+                        root_block=dev_emt_model,
                         owner_block=owner_block,
                         parameter=parameter,
                         declared_expression=declared_expression,
@@ -5332,7 +5337,7 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             return
 
-        inj_working_mdl: Block = injection.emt_model
+        inj_working_mdl: Block = self.get_device_emt_model(injection)
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=injection,
@@ -5764,7 +5769,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 assign_static_api_object_mapping_for_device(
                     grid=grid,
                     device=mapped_injection,
-                    mdl=mapped_injection.emt_model,
+                    mdl=self.get_device_emt_model(mapped_injection),
                     problem_mapping=static_parameter_values_mapping,
                     logger=self.logger,
                     t_idx=self.t_idx,

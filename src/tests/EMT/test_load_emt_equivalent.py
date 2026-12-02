@@ -229,7 +229,8 @@ def run_load_case(grid: gce.MultiCircuit, three_phase: bool = False) -> LoadRun:
     assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
     load: gce.Load = grid.loads[0]
     bus: gce.Bus = grid.buses[0]
-    current_indices: list[int] = list(problem.get_var_idx(load.emt_model.external_mapping[key]) for key in CURRENT_KEYS)
+    load_model: Block = problem.get_device_emt_model(load)
+    current_indices: list[int] = list(problem.get_var_idx(load_model.external_mapping[key]) for key in CURRENT_KEYS)
     voltage_indices: list[int] = list(problem.get_var_idx(bus.emt_model.external_mapping[key]) for key in VOLTAGE_KEYS)
     problem.set_events_group(emt_events_group=EmtEventsGroup())
     solver = build_emt_solver(options=options, problem=problem, t0=0.0, t_end=HORIZON_S, h=STEP_S,
@@ -431,8 +432,8 @@ def test_load_governs_constant_impedance_emt_equivalent(reactive_mvar: float, ki
     topology: RlcTopology = topology_of(equivalent)
     assert_logged_elements(run, load, (kind, kind, kind))
     # The Load-governed block is not an editable direct-value combo.
-    assert load.emt_model.modal_template_kind is None
-    assert load.emt_model.modal_template_config is None
+    assert run.problem.get_device_emt_model(load).modal_template_kind is None
+    assert run.problem.get_device_emt_model(load).modal_template_config is None
 
     # Runtime components reproduce the P/Q-derived admittance at 60 Hz and keep
     # their own topology at 120 Hz, where series and parallel differ.
@@ -443,7 +444,9 @@ def test_load_governs_constant_impedance_emt_equivalent(reactive_mvar: float, ki
         resistance: float
         inductance: float | None
         capacitance: float | None
-        resistance, inductance, capacitance = model_component_values(run.problem, load.emt_model, label)
+        resistance, inductance, capacitance = model_component_values(
+            run.problem, run.problem.get_device_emt_model(load), label
+        )
         harmonic: float
         for harmonic in (1.0, 2.0):
             modeled: complex = branch_admittance(resistance, inductance, capacitance, topology, harmonic * OMEGA)
@@ -493,7 +496,9 @@ def test_mixed_sign_phases_use_per_phase_elements(equivalent: EmtImpedanceEquiva
         resistance: float
         inductance: float | None
         capacitance: float | None
-        resistance, inductance, capacitance = model_component_values(run.problem, load.emt_model, PHASES[index])
+        resistance, inductance, capacitance = model_component_values(
+            run.problem, run.problem.get_device_emt_model(load), PHASES[index]
+        )
         assert (inductance is not None, capacitance is not None) == present[index]
         modeled: complex = branch_admittance(resistance, inductance, capacitance, topology, OMEGA)
         expected: complex = 3.0 * np.conj(powers[index]) / abs(run.phase_voltages[index]) ** 2
@@ -583,7 +588,8 @@ def test_saved_after_run_keeps_only_selection(tmp_path: Path) -> None:
     original: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.GroundedStar,
                                                     EmtImpedanceEquivalent.ConstantZSeries)
     first: LoadRun = run_load_case(original)
-    assert not original.loads[0].emt_model.empty()
+    assert not first.problem.get_device_emt_model(original.loads[0]).empty()
+    assert original.loads[0].emt_model.empty()
     path: Path = tmp_path / "load-emt-equivalent.veragrid"
     assert not FileSave(circuit=original, file_name=str(path)).save().has_errors()
     archive: zipfile.ZipFile
@@ -663,7 +669,8 @@ def test_switching_back_to_template_preserves_model(from_template: bool) -> None
     load.emt_equivalent = EmtImpedanceEquivalent.ConstantZSeries
     derived: LoadRun = run_load_case(grid)
     assert derived.problem.initialization_report is not None
-    assert load.emt_model is not model
+    assert derived.problem.get_device_emt_model(load) is not model
+    assert load.emt_model is model
     assert load.get_snapshot_value(load.registered_properties["emt_model"]) is model
     assert model.to_dict() == before
     load.emt_equivalent = EmtImpedanceEquivalent.Template

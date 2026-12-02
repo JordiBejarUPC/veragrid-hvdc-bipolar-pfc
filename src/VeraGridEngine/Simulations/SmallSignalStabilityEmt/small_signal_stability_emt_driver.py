@@ -10,7 +10,7 @@ import scipy.linalg as la
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -249,7 +249,7 @@ class BestPack:
         self.max_rr: float = np.inf
 
 
-class SmallSignalStabilityEmtDriver(DriverTemplate):
+class SmallSignalStabilityEmtDriver(SimulationDriverTemplate):
     """
     Base class for EMT Floquet stability analysis.
     Orchestrates the entire limit cycle capture and Krylov subspace generation workflow.
@@ -275,7 +275,7 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         :param pf_results: 3Ph or balanced power flow results
         """
 
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
         self.pf_results = pf_results
         self.emt_options: EmtOptions = emt_options
         self.sss_options: SmallSignalStabilityEmtOptions = sss_options

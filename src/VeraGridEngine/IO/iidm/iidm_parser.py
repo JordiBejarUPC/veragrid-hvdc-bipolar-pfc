@@ -846,8 +846,8 @@ def _parse_battery(elem: ET.Element) -> IidmBattery:
         node=_parse_opt_int(elem.attrib.get("node", None)),
         min_p=_parse_float(elem.attrib.get("minP", None), -9999.99),
         max_p=_parse_float(elem.attrib.get("maxP", None), 9999.99),
-        target_p=_parse_float(elem.attrib.get("targetP", None), 0.0),
-        target_q=_parse_float(elem.attrib.get("targetQ", None), 0.0),
+        target_p=_parse_float(elem.attrib.get("p0", elem.attrib.get("targetP", None)), 0.0),
+        target_q=_parse_float(elem.attrib.get("q0", elem.attrib.get("targetQ", None)), 0.0),
         p=_parse_opt_float(elem.attrib.get("p", None)),
         q=_parse_opt_float(elem.attrib.get("q", None)),
         reactive_limits=_parse_reactive_limits(elem),
@@ -949,6 +949,13 @@ def _parse_svc(elem: ET.Element) -> IidmStaticVarCompensator:
     else:
         pass
 
+    # IIDM normally expresses SVC regulation through the mode alone. Some
+    # extensions also provide an explicit flag; retain it when present.
+    regulation_mode: StaticVarCompensatorRegulationMode = _parse_svc_regulation_mode(
+        elem.attrib.get("regulationMode", None))
+    regulating: bool = _parse_bool(elem.attrib.get("regulating", None),
+                                   regulation_mode == StaticVarCompensatorRegulationMode.VOLTAGE)
+
     return IidmStaticVarCompensator(
         id_=elem.attrib.get("id", ""),
         name=elem.attrib.get("name", ""),
@@ -960,8 +967,8 @@ def _parse_svc(elem: ET.Element) -> IidmStaticVarCompensator:
         b_max=_parse_float(elem.attrib.get("bMax", None), 0.0),
         voltage_setpoint=v_sp,
         reactive_power_setpoint=q_sp,
-        regulation_mode=_parse_svc_regulation_mode(elem.attrib.get("regulationMode", None)),
-        regulating=_parse_bool(elem.attrib.get("regulating", None), False),
+        regulation_mode=regulation_mode,
+        regulating=regulating,
         regulating_terminal=reg_term,
         p=_parse_opt_float(elem.attrib.get("p", None)),
         q=_parse_opt_float(elem.attrib.get("q", None)),

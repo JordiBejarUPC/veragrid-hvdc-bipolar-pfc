@@ -3,8 +3,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from __future__ import annotations
+
 import numpy as np
-from typing import Union
+from typing import Union, TYPE_CHECKING
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_results import PowerFlowTimeSeriesResults
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -23,6 +25,9 @@ from VeraGridEngine.Compilers.Gslv.Simulations.power_flow import gslv_pf, transl
 from VeraGridEngine.basic_structures import IntVec
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
+if TYPE_CHECKING:
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
+
 
 class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
     __slots__ = (
@@ -30,6 +35,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         "scn_idx",
         "opf_time_series_results",
         "ntc_operating_points",
+        "investments_modifiers",
     )
 
     tpe = SimulationTypes.PowerFlowTimeSeries_run
@@ -43,6 +49,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
                  ntc_operating_points: NtcOperatingPoints | None = None,
+                 investments_modifiers: InvestmentsModifiers | None = None,
                  *,
                  scn_idx: int):
         """
@@ -69,6 +76,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.opf_time_series_results = opf_time_series_results
         self.ntc_operating_points: NtcOperatingPoints | None = ntc_operating_points
+        self.investments_modifiers: InvestmentsModifiers | None = investments_modifiers
 
         n = grid.get_bus_number()
 
@@ -163,6 +171,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                         control_taps_phase=self.options.control_taps_phase,
                         control_remote_voltage=self.options.control_remote_voltage,
                         consider_grounded_buses=self.grid.get_converter_number() > 0,
+                        investments_modifiers=self.investments_modifiers,
                         logger=self.logger)
                 else:
                     update_numerical_circuit_at(
@@ -173,6 +182,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                         control_taps_modules=self.options.control_taps_modules,
                         control_taps_phase=self.options.control_taps_phase,
                         control_remote_voltage=self.options.control_remote_voltage,
+                        investments_modifiers=self.investments_modifiers,
                         logger=self.logger)
                 previous_has_opf = opf_results is not None
             else:
@@ -186,7 +196,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                                                opf_results=opf_results,
                                                bus_dict=bus_dict,
                                                areas_dict=areas_dict,
-                                               numerical_circuit=nc)
+                                               numerical_circuit=nc,
+                                               investments_modifiers=self.investments_modifiers)
 
             # Copy the complete snapshot payload so every time-series result table stays in sync.
             time_series_results.set_at(it, pf_res)

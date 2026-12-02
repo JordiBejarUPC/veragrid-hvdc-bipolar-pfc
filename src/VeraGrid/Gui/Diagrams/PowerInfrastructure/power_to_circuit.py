@@ -11,7 +11,7 @@ from enum import Enum
 from typing import Any
 from scipy.spatial import cKDTree
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.hvdc_line import HvdcLine

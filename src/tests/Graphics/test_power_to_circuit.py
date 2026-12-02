@@ -13,11 +13,11 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_area import filter_power_area
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_reconcile import reconcile_power_import
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_area import filter_power_area
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_import_reconcile import reconcile_power_import
 from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram

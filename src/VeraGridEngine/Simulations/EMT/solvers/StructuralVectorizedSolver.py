@@ -1795,6 +1795,7 @@ class StructuralVectorizedSolver:
                         prepare_solver_boundary_interval(
                             boundary_updater, t_curr, x_prev, full_params,
                             one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
+                            capabilities=boundary_capabilities,
                         )
                     )
                 else:

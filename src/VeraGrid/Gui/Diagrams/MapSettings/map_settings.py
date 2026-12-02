@@ -15,7 +15,7 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog,
     QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton,
     QSizePolicy, QVBoxLayout, QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
@@ -26,16 +26,6 @@ class Ui_MapSettingsWindow(object):
             MapSettingsWindow.setObjectName(u"MapSettingsWindow")
         self.verticalLayout = QVBoxLayout(MapSettingsWindow)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.paletteLabel = QLabel(MapSettingsWindow)
-        self.paletteLabel.setObjectName(u"paletteLabel")
-
-        self.verticalLayout.addWidget(self.paletteLabel)
-
-        self.palette_comboBox = QComboBox(MapSettingsWindow)
-        self.palette_comboBox.setObjectName(u"palette_comboBox")
-
-        self.verticalLayout.addWidget(self.palette_comboBox)
-
         self.redraw_pushButton = QPushButton(MapSettingsWindow)
         self.redraw_pushButton.setObjectName(u"redraw_pushButton")
 
@@ -109,7 +99,6 @@ class Ui_MapSettingsWindow(object):
 
     def retranslateUi(self, MapSettingsWindow):
         MapSettingsWindow.setWindowTitle(QCoreApplication.translate("MapSettingsWindow", u"Map settings", None))
-        self.paletteLabel.setText(QCoreApplication.translate("MapSettingsWindow", u"Palette", None))
         self.redraw_pushButton.setText(QCoreApplication.translate("MapSettingsWindow", u"Redraw", None))
         self.nodeLabel.setText(QCoreApplication.translate("MapSettingsWindow", u"Node size", None))
         self.branchLabel.setText(QCoreApplication.translate("MapSettingsWindow", u"Branch size", None))

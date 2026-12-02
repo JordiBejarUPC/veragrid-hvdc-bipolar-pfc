@@ -859,6 +859,9 @@ class MultiCircuit(Assets):
         # Copy the complete asset graph with one memo so shared references stay shared.
         cpy: MultiCircuit = copy.deepcopy(self)
 
+        # A copied circuit starts unlocked even if copied during an active simulation.
+        cpy.force_unlock()
+
         # Rebind device and diagram references to the canonical copied assets.
         cpy.rebind_internal_device_references()
         cpy.diagrams = dev.copy_diagrams(
@@ -2409,10 +2412,13 @@ class MultiCircuit(Assets):
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
-                    if elm in elm2se:
-                        elm2se[elm.idtag].append(se)
+                    se_list: List[dev.Substation] | None = elm2se.get(elm.idtag, None)
+                    if se_list is not None:
+                        se_list.append(se)
                     else:
                         elm2se[elm.idtag] = [se]
+                else:
+                    pass
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
@@ -2582,11 +2588,6 @@ class MultiCircuit(Assets):
                 if elm.bus is not None:
                     k = bus_dict[elm.bus]
                     val[k] += elm.P * elm.active if apply_active else elm.P
-
-        for elm in self.boundary_equivalents:
-            if elm.bus is not None:
-                k = bus_dict[elm.bus]
-                val[k] += elm.P * elm.active if apply_active else elm.P
 
         return val
 
@@ -3941,7 +3942,6 @@ class MultiCircuit(Assets):
                        DeviceType.CurrentInjectionDevice,
                        DeviceType.ControllableShuntDevice,
                        DeviceType.ExternalGridDevice,
-                       DeviceType.BoundaryEquivalentDevice,
                        DeviceType.StaticGeneratorDevice]:
 
             return {sel_obj.bus for sel_obj in elements}
@@ -4085,8 +4085,13 @@ class MultiCircuit(Assets):
 
             if bus.voltage_level is not None:
                 vl_set.add(bus.voltage_level)
-                if bus.substation is not None:
-                    se_set.add(bus.substation)
+            else:
+                pass
+
+            if bus.substation is not None:
+                se_set.add(bus.substation)
+            else:
+                pass
 
         # add substations
         for se in se_set:

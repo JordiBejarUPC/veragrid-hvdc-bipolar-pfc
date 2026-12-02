@@ -189,7 +189,8 @@ def run_shunt_case(grid: gce.MultiCircuit, shunt: ShuntParent, three_phase: bool
     assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
     # The equivalent and the source seed agree: no algebraic correction at t=0.
     assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
-    current_indices: list[int] = list(problem.get_var_idx(shunt.emt_model.external_mapping[key])
+    shunt_model: Block = problem.get_device_emt_model(shunt)
+    current_indices: list[int] = list(problem.get_var_idx(shunt_model.external_mapping[key])
                                       for key in CURRENT_KEYS)
     problem.set_events_group(emt_events_group=EmtEventsGroup())
     solver = build_emt_solver(options=options, problem=problem, t0=0.0, t_end=HORIZON_S, h=STEP_S,
@@ -323,7 +324,9 @@ def test_shunt_governs_constant_impedance_emt_equivalent(phase_b: float, kind: s
         resistance: float
         inductance: float | None
         capacitance: float | None
-        resistance, inductance, capacitance = model_component_values(run.problem, shunt.emt_model, label)
+        resistance, inductance, capacitance = model_component_values(run.problem,
+                                                                   run.problem.get_device_emt_model(shunt),
+                                                                   label)
         assert (inductance is not None, capacitance is not None) == (phase_b < 0.0, phase_b > 0.0)
         harmonic: float
         for harmonic in (1.0, 2.0):
@@ -396,7 +399,9 @@ def test_discrete_controllable_shunt_uses_power_flow_step() -> None:
         resistance: float
         inductance: float | None
         capacitance: float | None
-        resistance, inductance, capacitance = model_component_values(run.problem, shunt.emt_model, label)
+        resistance, inductance, capacitance = model_component_values(run.problem,
+                                                                   run.problem.get_device_emt_model(shunt),
+                                                                   label)
         modeled: complex = branch_admittance(resistance, inductance, capacitance, RlcTopology.Series, OMEGA)
         assert abs(modeled - 3.0 * admittances[0]) <= 1.0e-6 * abs(admittances[0])
     assert_steady_currents(run, expected_consumption(run.phase_voltages, admittances,
@@ -534,7 +539,8 @@ def test_saved_after_run_keeps_only_selection_and_opens_load_values(tmp_path: Pa
     original: gce.MultiCircuit = build_shunt_case(PHASE_G_MW, (5.0, 5.0, 5.0), ShuntConnectionType.GroundedStar,
                                                   EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
     first: ShuntRun = run_shunt_case(original, original.shunts[0], three_phase=True)
-    assert not original.shunts[0].emt_model.empty()
+    assert not first.problem.get_device_emt_model(original.shunts[0]).empty()
+    assert original.shunts[0].emt_model.empty()
     path: Path = tmp_path / "shunt-emt-equivalent.veragrid"
     assert not FileSave(circuit=original, file_name=str(path)).save().has_errors()
     # A Load file keeps the value strings persisted before the enum was shared.

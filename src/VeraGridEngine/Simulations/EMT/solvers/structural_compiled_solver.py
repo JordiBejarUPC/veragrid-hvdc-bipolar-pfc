@@ -3003,6 +3003,7 @@ class StructuralCompiledSolver:
                         x_prev,
                         full_params,
                         one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
+                        capabilities=boundary_capabilities,
                     )
 
                 if self._n_event_parameters > 0:
@@ -3014,14 +3015,16 @@ class StructuralCompiledSolver:
                 last_res_norm: float = 1.0
                 cached_lu_dense: DenseSolveBundle | None = None
 
-                # Held outputs can change after any accepted edge, including a
-                # macro endpoint. Compare parameters and h on every interval.
+                # Dense LU factors stay local to each substep. The sparse factorization is kept across
+                # substeps (chord Newton): the residual is always exact, so a stale Jacobian only slows the
+                # contraction, which the refresh rules below detect. A substep whose step size, or an aligned
+                # substep whose parameters, moved since the factorization starts from a fresh one.
                 if sparse_factor_manager is None:
                     pass
                 else:
                     if sparse_factor_manager.has_factorization():
                         params_changed: bool = factorization_inputs_changed(
-                            self._has_factorization_parameter_snapshot, True, full_params,
+                            self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
                             self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
                         if params_changed:

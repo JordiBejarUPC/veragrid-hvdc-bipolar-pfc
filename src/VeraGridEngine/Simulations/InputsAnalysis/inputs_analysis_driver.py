@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Union, List, Any
 import numpy as np
 import pandas as pd
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.results_template import ResultsTemplate
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -838,7 +838,7 @@ class InputsAnalysisResults(ResultsTemplate):
             raise Exception('Result type not understood:' + str(result_type))
 
 
-class InputsAnalysisDriver(DriverTemplate):
+class InputsAnalysisDriver(SimulationDriverTemplate):
     __slots__ = ()
 
     name = 'Inputs Analysis'
@@ -849,7 +849,7 @@ class InputsAnalysisDriver(DriverTemplate):
         InputsAnalysisDriver class constructor
         :param grid: MultiCircuit instance
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.tic()
         self.results = InputsAnalysisResults(grid=grid)

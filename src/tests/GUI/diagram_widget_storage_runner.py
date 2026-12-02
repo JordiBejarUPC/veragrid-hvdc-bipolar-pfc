@@ -30,9 +30,10 @@ from VeraGridEngine.Simulations.LinearFactors.linear_analysis_driver import Line
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import PowerFeature, PowerLayer
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.island_repair_dialog import IslandRepairDialog
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
 from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
 from VeraGrid.Gui.general_dialogues import CheckListDialogue, LogsDialogue
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import SubstationGraphicItem
@@ -480,14 +481,15 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert second.diagram.min_branch_width != first.diagram.min_branch_width
     settings = first.get_settings_window()
     assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
+    assert settings.findChild(QtWidgets.QComboBox, 'palette_comboBox') is None
     assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
-    assert not settings.automatic_scaling_checkbox.isChecked()
+    assert not first.automatic_scaling_action.isChecked()
     assert settings.ui.min_node_size_spinBox.isEnabled()
-    settings.automatic_scaling_checkbox.setChecked(True)
+    first.automatic_scaling_action.setChecked(True)
     assert first.automatic_scaling_action.isChecked()
     assert not settings.ui.min_node_size_spinBox.isEnabled()
     assert not first.presets_menu_button.isEnabled()
-    settings.automatic_scaling_checkbox.setChecked(False)
+    first.automatic_scaling_action.setChecked(False)
     assert graphic.size == first.diagram.min_bus_width
     assert settings.layers_group.isEnabled()
     roads_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.Roads)
@@ -672,6 +674,32 @@ def _scenario_designer_action_roundtrip(tmp_path: Path) -> None:
     assert app is not None
 
 
+def _find_visible_power_import_dialog() -> PowerImportDialog:
+    """Return the visible non-modal OSM power import dialog.
+
+    :return: Active PowerImportDialog instance.
+    """
+    widgets: list[QtWidgets.QWidget] = QtWidgets.QApplication.allWidgets()
+    dialogs: list[PowerImportDialog] = [widget for widget in widgets
+                                        if isinstance(widget, PowerImportDialog) and widget.isVisible()]
+    assert len(dialogs) == 1
+    assert not dialogs[0].isModal()
+    assert QtWidgets.QApplication.activeModalWidget() is None
+    return dialogs[0]
+
+
+def _find_visible_power_area_selector() -> PowerAreaSelector:
+    """Return the visible map area selection overlay.
+
+    :return: Active PowerAreaSelector instance.
+    """
+    widgets: list[QtWidgets.QWidget] = QtWidgets.QApplication.allWidgets()
+    selectors: list[PowerAreaSelector] = [widget for widget in widgets
+                                          if isinstance(widget, PowerAreaSelector) and widget.isVisible()]
+    assert len(selectors) == 1
+    return selectors[0]
+
+
 def _accept_power_import_dialog() -> None:
     """Set import options and accept the active dialog.
 
@@ -683,56 +711,29 @@ def _accept_power_import_dialog() -> None:
     dialog.ui.waypoint_skip_spinBox.setValue(60)
     dialog.ui.snap_distance_spinBox.setValue(75)
     dialog.ui.aggressiveness_comboBox.setCurrentIndex(2)
-    dialog.ui.button_box.button(QtWidgets.QDialogButtonBox.StandardButton.Ok).click()
+    dialog.ui.accept_button.click()
 
 
-def _reject_power_import_dialog() -> None:
-    """Cancel the active import dialog using its button.
+def _select_initial_power_area(pos1: QtCore.QPoint, pos2: QtCore.QPoint) -> None:
+    """Drag a rectangle on the initial map area selection overlay.
+
+    :param pos1: Drag start point.
+    :param pos2: Drag end point.
+    :return: None.
+    """
+    selector: PowerAreaSelector = _find_visible_power_area_selector()
+    QtTest.QTest.mousePress(selector, QtCore.Qt.MouseButton.LeftButton, pos=pos1)
+    QtTest.QTest.mouseMove(selector, pos2)
+    QtTest.QTest.mouseRelease(selector, QtCore.Qt.MouseButton.LeftButton, pos=pos2)
+
+
+def _cancel_initial_power_area() -> None:
+    """Cancel the initial map area selection with Escape.
 
     :return: None.
     """
-    dialog: PowerImportDialog = QtWidgets.QApplication.activeModalWidget()
-    assert isinstance(dialog, PowerImportDialog)
-    dialog.ui.button_box.button(QtWidgets.QDialogButtonBox.StandardButton.Cancel).click()
-
-
-def _edit_power_import_area() -> None:
-    """Start map selection from the import dialog.
-
-    :return: None.
-    """
-    dialog: PowerImportDialog = QtWidgets.QApplication.activeModalWidget()
-    assert isinstance(dialog, PowerImportDialog)
-    dialog.setProperty('initialArea', dialog.ui.area_label.text())
-    QtCore.QTimer.singleShot(0, _draw_power_import_area)
-    dialog.ui.edit_area_button.click()
-
-
-def _draw_power_import_area() -> None:
-    """Drag a rectangle on the map selection overlay.
-
-    :return: None.
-    """
-    widgets: list[QtWidgets.QWidget] = QtWidgets.QApplication.allWidgets()
-    selectors: list[PowerAreaSelector] = [widget for widget in widgets if isinstance(widget, PowerAreaSelector)
-                                          and widget.isVisible()]
-    assert len(selectors) == 1
-    selector: PowerAreaSelector = selectors[0]
-    QtTest.QTest.mousePress(selector, QtCore.Qt.MouseButton.LeftButton, pos=QtCore.QPoint(40, 40))
-    QtTest.QTest.mouseMove(selector, QtCore.QPoint(120, 100))
-    QtTest.QTest.mouseRelease(selector, QtCore.Qt.MouseButton.LeftButton, pos=QtCore.QPoint(120, 100))
-    QtCore.QTimer.singleShot(100, _check_power_import_area)
-
-
-def _check_power_import_area() -> None:
-    """Verify the selected coordinates and cancel without downloading.
-
-    :return: None.
-    """
-    dialog: PowerImportDialog = QtWidgets.QApplication.activeModalWidget()
-    assert isinstance(dialog, PowerImportDialog)
-    assert dialog.ui.area_label.text() != dialog.property('initialArea')
-    dialog.ui.button_box.button(QtWidgets.QDialogButtonBox.StandardButton.Cancel).click()
+    selector: PowerAreaSelector = _find_visible_power_area_selector()
+    QtTest.QTest.keyClick(selector, QtCore.Qt.Key.Key_Escape)
 
 
 def _scenario_imported_power_map() -> None:
@@ -768,13 +769,33 @@ def _scenario_imported_power_map() -> None:
     assert dialog.ui.waypoint_skip_spinBox.value() == 60
     assert dialog.ui.snap_distance_spinBox.value() == 75
     assert dialog.ui.aggressiveness_comboBox.currentData() == ConnectionAggressiveness.Nearest
-    QtCore.QTimer.singleShot(0, _reject_power_import_dialog)
-    editor.import_osm_power()
-    assert editor._power_import_worker is None
     gui.show()
     app.processEvents()
-    QtCore.QTimer.singleShot(0, _edit_power_import_area)
+    # Launching from the map starts area selection first; cancelling it does not open the dialog.
     editor.import_osm_power()
+    app.processEvents()
+    assert editor._power_import_dialog is None
+    _cancel_initial_power_area()
+    app.processEvents()
+    assert editor._power_import_dialog is None
+    # Selecting an area opens the non-modal dialog; editing the area updates it without blocking the UI.
+    editor.import_osm_power()
+    app.processEvents()
+    assert editor._power_import_dialog is None
+    _select_initial_power_area(QtCore.QPoint(20, 20), QtCore.QPoint(80, 70))
+    app.processEvents()
+    non_modal_dialog: PowerImportDialog = _find_visible_power_import_dialog()
+    initial_area_text: str = non_modal_dialog.ui.area_label.text()
+    non_modal_dialog.ui.edit_area_button.click()
+    app.processEvents()
+    assert not non_modal_dialog.isVisible()
+    _select_initial_power_area(QtCore.QPoint(40, 40), QtCore.QPoint(120, 100))
+    app.processEvents()
+    non_modal_dialog = _find_visible_power_import_dialog()
+    assert non_modal_dialog.ui.area_label.text() != initial_area_text
+    non_modal_dialog.close()
+    app.processEvents()
+    assert editor._power_import_dialog is None
     assert editor._power_import_worker is None
     assert editor.graphics_manager.query(circuit.generators[0]) is not None
     mapped_station = next(site for site in circuit.substations if site.code == '32')
@@ -998,20 +1019,6 @@ def _scenario_map_voltage_colouring() -> None:
     app.processEvents()
 
 
-def _accept_island_options() -> None:
-    """Run island repair with a bounded distance, then close its log.
-
-    :return: None.
-    """
-    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
-    assert isinstance(dialog, PowerImportDialog)
-    dialog.ui.distance_spinBox.setValue(2.0)
-    assert dialog.ui.include_inactive_checkBox.isChecked()
-    assert dialog.ui.include_links_checkBox.isChecked()
-    QtCore.QTimer.singleShot(100, _check_island_log)
-    dialog.ui.connect_only_button.click()
-
-
 def _check_island_log() -> None:
     """Verify the repair log was displayed and close it.
 
@@ -1024,19 +1031,8 @@ def _check_island_log() -> None:
     dialog.accept_btn.click()
 
 
-def _check_import_repair_log() -> None:
-    """Check that post-import repairs share the import log.
-
-    :return: None.
-    """
-    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
-    assert isinstance(dialog, LogsDialogue)
-    assert any('Components after creating connections' in entry.msg for entry in dialog.logger.entries)
-    dialog.accept_btn.click()
-
-
 def _scenario_connect_islands() -> None:
-    """Run the map action and verify created equipment, graphics and log.
+    """Run the Utils island-repair window and verify created equipment, graphics and log.
 
     :return: None.
     """
@@ -1054,12 +1050,25 @@ def _scenario_connect_islands() -> None:
     gui.circuit = circuit
     gui.create_circuit_stored_diagrams()
     editor: GridMapWidget = gui.diagram_widgets_list[0]
-    menu: QtWidgets.QMenu = QtWidgets.QMenu()
-    editor.populate_diagram_context_menu(menu)
-    actions = [action for action in menu.actions() if action.text() == 'Import OSM power infrastructure']
-    assert len(actions) == 1 and not actions[0].icon().isNull()
-    QtCore.QTimer.singleShot(0, _accept_island_options)
-    actions[0].trigger()
+    gui.show()
+    app.processEvents()
+    gui.ui.actionConnect_islands.trigger()
+    app.processEvents()
+    repair_dialogs: list[IslandRepairDialog] = [
+        widget for widget in QtWidgets.QApplication.allWidgets()
+        if isinstance(widget, IslandRepairDialog) and widget.isVisible()
+    ]
+    assert len(repair_dialogs) == 1
+    repair_dialog: IslandRepairDialog = repair_dialogs[0]
+    assert not repair_dialog.isModal()
+    assert QtWidgets.QApplication.activeModalWidget() is None
+    repair_dialog.ui.distance_spinBox.setValue(2.0)
+    assert repair_dialog.ui.include_inactive_checkBox.isChecked()
+    assert repair_dialog.ui.include_links_checkBox.isChecked()
+    QtCore.QTimer.singleShot(100, _check_island_log)
+    repair_dialog.ui.accept_button.click()
+    app.processEvents()
+    assert gui._island_repair_dialog is None
     assert len(circuit.lines) == 1 and len(circuit.transformers2w) == 1
     line: vge.Line = circuit.lines[0]
     assert not line.active and not circuit.transformers2w[0].active
@@ -1068,16 +1077,6 @@ def _scenario_connect_islands() -> None:
     assert editor.diagram.query_point(line) is not None
     assert len(line.locations.data) == 2
     assert editor.graphics_manager.query(line.bus_to.voltage_level) is not None
-    imported, import_log = power_features_to_circuit([
-        PowerFeature(PowerLayer.SubstationPoint, 20, 'Point', [-2.98, 40.0],
-                     dict(osm_id=20, voltage=220.0), 12, 2000, 1500)])
-    editor._power_import_circuit = circuit
-    editor._power_import_diagram = editor.diagram
-    editor._power_repair_options = (2.0, True, True, None)
-    QtCore.QTimer.singleShot(100, _check_import_repair_log)
-    editor.finish_osm_power_import(imported, import_log)
-    assert editor._power_repair_options is None
-    assert len(circuit.lines) == 2
     gui.stop_all_threads()
     app.processEvents()
 

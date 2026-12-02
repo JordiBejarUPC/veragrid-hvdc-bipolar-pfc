@@ -6,13 +6,13 @@
 import numpy as np
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SimulationTypes
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.Clustering.clustering_options import ClusteringAnalysisOptions
 from VeraGridEngine.Simulations.Clustering.clustering import kmeans_sampling
 
 
-class ClusteringDriver(DriverTemplate):
+class ClusteringDriver(SimulationDriverTemplate):
     __slots__ = ("options", "scn_idx",)
 
     name = 'Clustering analysis'
@@ -29,7 +29,7 @@ class ClusteringDriver(DriverTemplate):
         :param options: ClusteringAnalysisOptions
         :param scn_idx: Stochastic scenario column to cluster.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.options: ClusteringAnalysisOptions = options
         self.scn_idx: int = scn_idx

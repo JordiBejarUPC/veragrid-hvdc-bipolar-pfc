@@ -18,7 +18,7 @@ from PySide6.QtTest import QSignalSpy
 from VeraGrid.Gui.Diagrams.MapWidget.map_widget import MapWidget
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles, create_map_tile_sources
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import (
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import (
     PowerFeature, PowerLayer, extract_power_area, extract_power_tile,
 )
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer, MapStyle, VectorTileRenderer
