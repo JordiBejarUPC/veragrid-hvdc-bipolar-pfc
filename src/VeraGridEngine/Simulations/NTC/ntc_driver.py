@@ -499,21 +499,3 @@ class OptimalNetTransferCapacityDriver(SimulationDriverTemplate):
         self.opf()
 
         self.toc()
-
-    def apply_operating_point(self, t_idx: int | None = None) -> None:
-        """
-        Apply solved NTC operating point directly to physical circuit devices.
-
-        Allocates nodal power deltas proportionally to multi-generator substations,
-        leaves non-participating generators outside Area 1 and Area 2 untouched,
-        and updates HVDC and phase shifter setpoints.
-
-        :param t_idx: Optional time-series step index; None updates snapshot values
-        :return: None
-        """
-        apply_ntc_operating_point_to_circuit(
-            grid=self.grid,
-            ntc_results=self.results,
-            t_idx=t_idx,
-            transfer_method=self.options.transfer_method
-        )
