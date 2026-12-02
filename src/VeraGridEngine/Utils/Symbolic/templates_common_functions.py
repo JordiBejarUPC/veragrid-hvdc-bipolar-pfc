@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 else:
     pass
 
-from VeraGridEngine.Devices.Dynamic.bus_templates import (
+from VeraGridEngine.Templates.bus_templates import (
     BusEmtTemplate,
     get_bus_emt_algebraic_vars,
     get_bus_emt_template,
