@@ -17,7 +17,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_power_flow import (helm_coefficients_josep,
                                                                                    sigma_function)
 from VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr import DprSigmaResult, sigma_dpr
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.basic_structures import Vec, StrVec, CxVec
 
 
@@ -479,7 +479,7 @@ def sigma_distance(sigma_real, sigma_imag) -> Vec:
     return x1
 
 
-class SigmaAnalysisDriver(DriverTemplate):
+class SigmaAnalysisDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "t_idx",
@@ -521,7 +521,7 @@ class SigmaAnalysisDriver(DriverTemplate):
         :param dpr_control_qv_droop: Apply generator QV droop controls in DPR sigma.
         :param dpr_distributed_slack: Apply distributed slack in DPR sigma. If None, use the power-flow option.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options = options

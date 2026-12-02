@@ -15,7 +15,7 @@ from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevic
 from VeraGridEngine.Devices.Protection.fuse import FuseDevice
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes, StudyResultsType, ResultTypes, LogSeverity
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import ShortCircuitDriver
@@ -719,7 +719,7 @@ class ProtectionCoordinationResults(ResultsTemplate):
             pass
 
 
-class ProtectionCoordinationDriver(DriverTemplate):
+class ProtectionCoordinationDriver(SimulationDriverTemplate):
     """Evaluate explicit primary/backup pairs for solved sequence or phase faults."""
 
     __slots__ = ('short_circuit', 'pairs', 'coordination_results', '_database_batch')
@@ -733,7 +733,7 @@ class ProtectionCoordinationDriver(DriverTemplate):
         :param pairs: Explicit pairs for the legacy API, or None to use active database pairs.
         :return: None.
         """
-        DriverTemplate.__init__(self, grid=short_circuit.grid)
+        SimulationDriverTemplate.__init__(self, grid=short_circuit.grid)
         self.short_circuit: ShortCircuitDriver = short_circuit
         self._database_batch: bool = pairs is None
         self.pairs: list[CoordinationPair] = pairs if pairs is not None else list()

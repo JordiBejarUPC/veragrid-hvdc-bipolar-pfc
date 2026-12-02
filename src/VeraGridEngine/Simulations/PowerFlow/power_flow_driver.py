@@ -10,7 +10,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.power_flow import gslv_pf, translate_gslv_pf_results
 from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE, PGM_UNAVAILABLE_REASON, pgm_pf
@@ -22,7 +22,7 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
-class PowerFlowDriver(DriverTemplate):
+class PowerFlowDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "opf_results",
@@ -56,7 +56,7 @@ class PowerFlowDriver(DriverTemplate):
         :param apply_snapshot_reference_policy: Use the declared-reference policy for a standalone VeraGrid snapshot.
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
 
         # Options to use
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options

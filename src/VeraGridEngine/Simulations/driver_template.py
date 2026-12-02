@@ -146,19 +146,6 @@ class DriverTemplate:
     tpe = SimulationTypes.TemplateDriver
     name = 'Template'
 
-    def __init_subclass__(cls) -> None:
-        """
-        Wrap subclass run() methods so every driver locks its grid during execution.
-
-        :return: None.
-        """
-        super().__init_subclass__()
-        run_fn: Any = cls.__dict__.get("run", None)
-        if run_fn is not None and not isinstance(run_fn, _LockedRunDescriptor):
-            cls.run = _LockedRunDescriptor(run_fn)
-        else:
-            pass
-
     def __init__(self,
                  grid: MultiCircuit,
                  engine: EngineType = EngineType.VeraGrid):
@@ -291,7 +278,27 @@ class DriverTemplate:
                             logger=self.logger)
 
 
-class TimeSeriesDriverTemplate(DriverTemplate):
+class SimulationDriverTemplate(DriverTemplate):
+    """
+    Base template for read-only simulation drivers that lock MultiCircuit during run().
+    """
+    __slots__ = ()
+
+    def __init_subclass__(cls) -> None:
+        """
+        Wrap subclass run() methods so every simulation driver locks its grid during execution.
+
+        :return: None.
+        """
+        super().__init_subclass__()
+        run_fn: Any = cls.__dict__.get("run", None)
+        if run_fn is not None and not isinstance(run_fn, _LockedRunDescriptor):
+            cls.run = _LockedRunDescriptor(run_fn)
+        else:
+            pass
+
+
+class TimeSeriesDriverTemplate(SimulationDriverTemplate):
     """
     Time series driver template
     """
@@ -319,7 +326,7 @@ class TimeSeriesDriverTemplate(DriverTemplate):
         if not grid.has_time_series and check_time_series:
             raise Exception(self.name + " can only run in grids with time series data :(")
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
 
         self.clustering_results: Union[ClusteringResults, None] = clustering_results
 
