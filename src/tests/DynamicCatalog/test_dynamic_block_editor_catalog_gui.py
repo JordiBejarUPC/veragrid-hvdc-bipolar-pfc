@@ -1530,8 +1530,10 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     imported_node: BlockDiagramNode
     for imported_node in imported_editor.diagram.node_data.values():
         imported_node_types.append(imported_node.tpe)
-    assert imported_node_types.count(BlockType.INPUT_CONN.name) == 1
-    assert imported_node_types.count(BlockType.OUTPUT_CONN.name) == 1
+    # Inside a nested block the public ports are persisted as block ports,
+    # never as device network boundaries.
+    assert imported_node_types.count(BlockType.BLOCK_INPUT.name) == 1
+    assert imported_node_types.count(BlockType.BLOCK_OUTPUT.name) == 1
     assert len(imported_editor.main_block.children) == 4
     assert len(imported_editor.diagram.con_data) == 3
 
@@ -1999,9 +2001,9 @@ def test_device_export_preserves_root_contract_and_output_signal_pair() -> None:
     signal_to_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.INPUT_CONN.name:
+        if projection_node.tpe == BlockType.BLOCK_INPUT.name:
             interface_input_uids.add(projection_node.device_uid)
-        elif projection_node.tpe == BlockType.OUTPUT_CONN.name:
+        elif projection_node.tpe == BlockType.BLOCK_OUTPUT.name:
             interface_output_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             signal_from_uids.add(projection_node.device_uid)
@@ -2156,7 +2158,7 @@ def test_selected_blocks_share_one_boundary_input_through_signal_pair() -> None:
     projected_signal_output_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.INPUT_CONN.name:
+        if projection_node.tpe == BlockType.BLOCK_INPUT.name:
             interface_input_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             projected_signal_input_uids.add(projection_node.device_uid)

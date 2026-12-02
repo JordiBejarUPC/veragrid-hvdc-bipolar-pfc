@@ -7122,6 +7122,10 @@ class BlockType(Enum):
     INPUT_CONN = "Bus Connection"
     OUTPUT_CONN = "EXTERNAL_MAPPING"
 
+    # public ports of a nested (non-device) block, seen from inside that block
+    BLOCK_INPUT = "BLOCK_INPUT"
+    BLOCK_OUTPUT = "BLOCK_OUTPUT"
+
     # generic
     GENERIC = "Generic"
     PROCEDURAL_LOGIC = "PROCEDURAL_LOGIC"

@@ -4845,12 +4845,15 @@ def test_manufacturer_native_controller_has_transient_scene_presentation() -> No
     assert "Outputs: 1" in oem_item.toolTip()
     assert "Reference: Valid" in oem_item.toolTip()
 
-    wrapper_items: list[graph.MeasurementsItem] = [
+    # Inside a nested editor the public ports are connection shells, never
+    # measurement blocks.
+    wrapper_items: list[graph.ProtectedConnectionBlockItem] = [
         scene_item
         for scene_item in editor.scene.items()
-        if isinstance(scene_item, graph.MeasurementsItem)
+        if isinstance(scene_item, graph.ProtectedConnectionBlockItem)
     ]
     assert len(wrapper_items) == 3
+    assert not any(isinstance(scene_item, graph.MeasurementsItem) for scene_item in editor.scene.items())
     assert all(
         not wrapper_item.sceneBoundingRect().intersects(oem_item.sceneBoundingRect())
         for wrapper_item in wrapper_items
@@ -5037,18 +5040,21 @@ def test_manufacturer_native_controller_follows_emt_interface_wrappers() -> None
     assert original_child_controller.signal_bindings[0].get_variable().uid == original_child_input_uid
     assert original_child_controller.signal_bindings[1].get_variable().uid == original_child_output_uid
 
-    wrapper_items: list[graph.MeasurementsItem] = [
+    # Inside a nested editor the public ports are connection shells, never
+    # measurement blocks.
+    assert not any(isinstance(scene_item, graph.MeasurementsItem) for scene_item in editor.scene.items())
+    wrapper_items: list[graph.ProtectedConnectionBlockItem] = [
         scene_item
         for scene_item in editor.scene.items()
-        if isinstance(scene_item, graph.MeasurementsItem)
+        if isinstance(scene_item, graph.ProtectedConnectionBlockItem)
     ]
-    input_wrappers: list[graph.MeasurementsItem] = [
+    input_wrappers: list[graph.ProtectedConnectionBlockItem] = [
         wrapper_item
         for wrapper_item in wrapper_items
         if len(wrapper_item.outputs) == 1
         and wrapper_item.outputs[0].base_var is parent_input
     ]
-    output_wrappers: list[graph.MeasurementsItem] = [
+    output_wrappers: list[graph.ProtectedConnectionBlockItem] = [
         wrapper_item
         for wrapper_item in wrapper_items
         if len(wrapper_item.inputs) == 1
