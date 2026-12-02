@@ -83,7 +83,7 @@ def test_elmvac_impedance_and_boundary_preserve_units_and_service(active: bool) 
     grid.add_bus(terminal)
     source: dgs_dev.ElmVac = make_source()
     source.outserv = 0 if active else 1
-    add_elmvac_voltage_source(source, grid, terminal, Logger())
+    add_elmvac_voltage_source(source, grid, terminal, None, Logger())
     assert len(grid.buses) == 2 and len(grid.external_grids) == 1 and len(grid.series_reactances) == 1
     assert grid.external_grids[0].active == active
     assert grid.external_grids[0].Vm == pytest.approx(1.03 * 120 / 110)
@@ -109,9 +109,88 @@ def test_elmvac_ideal_source_does_not_manufacture_impedance() -> None:
     source: dgs_dev.ElmVac = make_source()
     source.R1 = 0.0
     source.X1 = 0.0
-    add_elmvac_voltage_source(source, grid, terminal, Logger())
+    add_elmvac_voltage_source(source, grid, terminal, None, Logger())
     assert len(grid.buses) == 1 and len(grid.series_reactances) == 0
     assert grid.external_grids[0].bus is terminal
+
+
+def test_elmvac_controlled_ideal_source_stays_external_grid() -> None:
+    """Keep an ideal source on its controlled terminal as an ExternalGrid.
+
+    Without impedance the internal and terminal voltages coincide, so no
+    generator is needed.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    terminal: Bus = Bus(Vnom=120.0)
+    grid.add_bus(terminal)
+    source: dgs_dev.ElmVac = make_source()
+    source.R1 = 0.0
+    source.X1 = 0.0
+    add_elmvac_voltage_source(source, grid, terminal, terminal, Logger())
+    assert len(grid.generators) == 0 and len(grid.series_reactances) == 0
+    assert grid.external_grids[0].bus is terminal
+
+
+def test_elmvac_controlled_terminal_source_initializes_thevenin_from_pf() -> None:
+    """Hold the controlled terminal and derive E = V + Z I from the power flow.
+
+    PowerFactory fixes the terminal of an ElmVac whose controlled node is its
+    own terminal. The power flow must hold that terminal at the setpoint, and
+    RMS must start from the internal voltage behind R1 + jX1.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    terminal: Bus = Bus(name='Terminal', Vnom=110.0)
+    grid.add_bus(terminal)
+    source: dgs_dev.ElmVac = make_source()
+    add_elmvac_voltage_source(source, grid, terminal, terminal, Logger())
+    grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
+
+    # One generator on the terminal, which is the slack; no internal bus.
+    assert len(grid.buses) == 1 and len(grid.external_grids) == 0 and len(grid.series_reactances) == 0
+    generator: gce.Generator = grid.generators[0]
+    assert generator.bus is terminal and terminal.is_slack
+    assert generator.R1 == pytest.approx(1 / 121) and generator.X1 == pytest.approx(9 / 121)
+    assert generator.R0 == pytest.approx(3 / 121) and generator.X2 == pytest.approx(10 / 121)
+
+    prepare_dgs_circuit_for_rms(grid, set(('source',)), Logger())
+    assert generator.rms_template.name == "DGS external grid Thevenin RMS shell"
+
+    pf: gce.PowerFlowResults = gce.power_flow(
+        grid, options=gce.PowerFlowOptions(use_stored_guess=True))
+    assert pf.converged
+    setpoint: complex = (1.03 * 120 / 110) * np.exp(1j * math.radians(12.0))
+    assert pf.voltage[0] == pytest.approx(setpoint, abs=1e-9)
+    assert pf.gen_p[0] == pytest.approx(10.0, abs=1e-6)
+    assert pf.gen_q[0] == pytest.approx(3.0, abs=1e-6)
+
+    problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), pf, logger=Logger())
+    problem.set_events_group(None)
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.01, h=0.001, max_iter=25)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    assert np.all(np.isfinite(values))
+
+    # The Thevenin internal voltage must be the one behind the impedance.
+    current: complex = np.conj(complex(pf.gen_p[0], pf.gen_q[0]) / grid.Sbase / setpoint)
+    expected: complex = setpoint + complex(1 / 121, 9 / 121) * current
+    internal: dict[str, float] = dict()
+    for block in generator.rms_model.get_all_blocks():
+        for variable in block.event_dict:
+            if variable.name in ('E_internal', 'A_internal'):
+                internal[variable.name] = problem.event_params_init_dict[variable.uid]
+            else:
+                pass
+    assert internal['E_internal'] == pytest.approx(abs(expected), abs=1e-9)
+    assert internal['A_internal'] == pytest.approx(np.angle(expected), abs=1e-9)
 
 
 def test_elmvac_source_runs_pf_and_rms_under_load() -> None:
@@ -123,7 +202,7 @@ def test_elmvac_source_runs_pf_and_rms_under_load() -> None:
     terminal: Bus = Bus(name='Terminal', Vnom=110.0)
     grid.add_bus(terminal)
     source: dgs_dev.ElmVac = make_source()
-    add_elmvac_voltage_source(source, grid, terminal, Logger())
+    add_elmvac_voltage_source(source, grid, terminal, None, Logger())
     grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
     pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
@@ -161,12 +240,12 @@ def test_inactive_elmvac_source_is_excluded_from_loaded_pf_and_rms() -> None:
     supplied.usetp = 1.0
     supplied.phisetp = 0.0
     supplied.Unom = 110.0
-    add_elmvac_voltage_source(supplied, grid, terminal, Logger())
+    add_elmvac_voltage_source(supplied, grid, terminal, None, Logger())
     inactive: dgs_dev.ElmVac = make_source()
     inactive.ID = 'inactive'
     inactive.loc_name = 'Inactive source'
     inactive.outserv = 1
-    add_elmvac_voltage_source(inactive, grid, terminal, Logger())
+    add_elmvac_voltage_source(inactive, grid, terminal, None, Logger())
     grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
     assert len(grid.external_grids) == 2
@@ -225,7 +304,7 @@ def test_elmvac_ward_equivalent_runs_loaded_pf_and_rms() -> None:
     supply.ID = 'supply'
     supply.loc_name = 'Supply'
     supply.Unom = 110.0
-    add_elmvac_voltage_source(supply, grid, terminal, Logger())
+    add_elmvac_voltage_source(supply, grid, terminal, None, Logger())
     ward: dgs_dev.ElmVac = make_source()
     ward.ID = 'ward'
     ward.loc_name = 'Ward equivalent'
