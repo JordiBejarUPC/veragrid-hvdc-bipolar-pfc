@@ -2699,16 +2699,19 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     settings_action: QtGui.QAction = next(action for action in actions if action.text() == 'Schematic settings')
     settings_action.trigger()
     assert first._settings_window is not None and second._settings_window is None
-    assert first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
-    assert first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
-    first._settings_window.ui.orthogonal_grid_checkBox.setChecked(False)
-    first._settings_window.ui.use_schematic_objects_color_checkBox.click()
+    assert first._settings_window.findChild(QtWidgets.QComboBox, 'palette_comboBox') is None
+    assert first._settings_window.findChild(QtWidgets.QCheckBox, 'orthogonal_grid_checkBox') is None
+    assert first._settings_window.findChild(QtWidgets.QCheckBox, 'use_schematic_objects_color_checkBox') is None
+    assert first.orthogonal_grid_action.isChecked() and first.diagram.orthogonal_grid_enabled
+    assert first.object_colours_action.isChecked() and first.diagram.use_api_colors
+    first.orthogonal_grid_action.trigger()
+    first.object_colours_action.trigger()
     assert not first.orthogonal_grid_action.isChecked() and not first.diagram.orthogonal_grid_enabled
     assert not first.object_colours_action.isChecked() and not first.diagram.use_api_colors
     first.orthogonal_grid_action.trigger()
     first.object_colours_action.trigger()
-    assert first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
-    assert first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
+    assert first.orthogonal_grid_action.isChecked()
+    assert first.object_colours_action.isChecked()
     first._settings_window.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     settings_action.trigger()
@@ -2716,8 +2719,6 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     replacement: SchematicDiagram = SchematicDiagram(name='replacement')
     first.set_data(replacement)
     assert not first.orthogonal_grid_action.isChecked() and not first.object_colours_action.isChecked()
-    assert not first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
-    assert not first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
     first.close()
     second.close()
 
@@ -2741,9 +2742,9 @@ def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplica
     widget.show_settings()
     settings = widget._settings_window
     assert settings is not None
-    assert not settings.ui.orthogonal_grid_checkBox.isChecked()
+    assert not widget.orthogonal_grid_action.isChecked()
     settings.ui.gridSpacingSpinBox.setValue(25.0)
-    settings.ui.orthogonal_grid_checkBox.setChecked(True)
+    widget.orthogonal_grid_action.setChecked(True)
     widget.object_colours_action.trigger()
     settings.hide()
     qt_app.processEvents()
@@ -2781,7 +2782,7 @@ def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplica
     assert restored_widget.orthogonal_grid_action.isChecked() and restored_widget.object_colours_action.isChecked()
     restored_widget.close()
     assert restored.copy().orthogonal_grid_spacing == 25.0
-    settings.ui.orthogonal_grid_checkBox.setChecked(False)
+    widget.orthogonal_grid_action.setChecked(False)
     assert not diagram.orthogonal_grid_enabled
     image.fill(QtCore.Qt.GlobalColor.white)
     painter = QtGui.QPainter(image)

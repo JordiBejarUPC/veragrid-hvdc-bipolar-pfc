@@ -10,11 +10,11 @@ import cv2
 
 from PySide6 import QtCore
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QFont, QIcon, QImage
+from PySide6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (QListView, QTreeView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
                                QSlider, QPushButton, QWidget, QStyledItemDelegate, QStyleOptionViewItem,
-                               QStyleOptionComboBox, QStyle)
+                               QStyleOptionComboBox, QStyle, QHeaderView)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
@@ -149,6 +149,69 @@ def qimage_to_cv(qimage: QImage, logger: Logger, force_disk=False) -> np.ndarray
                 return opencv_image
 
 
+def _build_colormap_icon(cmap: palettes.Colormaps, size: QSize) -> QIcon:
+    """Create a compact color-strip icon representing a colormap's palette.
+
+    :param cmap: Colormap enum value.
+    :param size: Target icon size.
+    :return: QIcon showing four representative color bands.
+    """
+    width: int = max(12, size.width())
+    height: int = max(12, size.height())
+    samples: tuple[float, ...] = (0.05, 0.38, 0.72, 1.0)
+    colors: list[QColor] = list()
+
+    if cmap == palettes.Colormaps.Heatmap:
+        for val in samples:
+            r, g, b = palettes.heatmap_palette_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.Blues:
+        for val in samples:
+            r, g, b = palettes.blues_palette_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.Greens:
+        for val in samples:
+            r, g, b = palettes.greens_palette_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.Blue2Gray:
+        for val in samples:
+            r, g, b = palettes.blues_to_gray_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.Green2Red:
+        for val in samples:
+            r, g, b = palettes.green_to_red_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.Red2Blue:
+        for val in samples:
+            r, g, b = palettes.red_to_blue_rgb(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.TSO:
+        for val in (0.1, 0.5, 0.9, 1.15):
+            b, g, r = palettes.tso_line_palette_bgr(220.0, val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.TSO2:
+        for val in (0.1, 0.5, 0.9, 1.15):
+            b, g, r = palettes.tso2_line_palette_bgr(val)
+            colors.append(QColor(int(r), int(g), int(b)))
+    elif cmap == palettes.Colormaps.SCADA:
+        colors = [QColor('#00bcd4'), QColor('#4caf50'), QColor('#ffeb3b'), QColor('#f44336')]
+    else:
+        colors = [QColor('#2ca02c'), QColor('#ffd700'), QColor('#ff7f0e'), QColor('#d62728')]
+
+    pixmap: QPixmap = QPixmap(width, height)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter: QPainter = QPainter(pixmap)
+    band_width: float = float(width) / float(len(colors))
+    for idx, color in enumerate(colors):
+        x0: int = int(round(idx * band_width))
+        x1: int = int(round((idx + 1) * band_width))
+        painter.fillRect(x0, 1, max(1, x1 - x0), height - 2, color)
+    painter.setPen(QColor(128, 128, 128, 160))
+    painter.drawRect(0, 1, width - 1, height - 3)
+    painter.end()
+    return QIcon(pixmap)
+
+
 class ResultsIconDelegate(QStyledItemDelegate):
     """Hide the current label while leaving popup entries unchanged."""
 
@@ -212,6 +275,18 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         self.object_editor_table: QTableView = self.ui.object_editor_table
         self.object_editor_table.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.object_editor_table.customContextMenuRequested.connect(self.show_object_editor_table_context_menu)
+        v_header: QHeaderView = self.object_editor_table.verticalHeader()
+        v_header.setTextElideMode(Qt.TextElideMode.ElideRight)
+        v_header.setMaximumWidth(145)
+        v_header_font: QFont = v_header.font()
+        if v_header_font.pointSizeF() > 0.0:
+            v_header_font.setPointSizeF(max(7.0, v_header_font.pointSizeF() - 1.5))
+            v_header.setFont(v_header_font)
+        else:
+            pass
+        h_header: QHeaderView = self.object_editor_table.horizontalHeader()
+        h_header.setStretchLastSection(True)
+        h_header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.filter_combo: QComboBox = self.ui.filter_combo
         prop_filter_mdl = gf.ComboModel(
             icon_enum_values=[
@@ -274,29 +349,58 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
 
         # The same results controls are laid out in each editable diagram form.
         self.time_frame: QFrame = self.ui.time_frame
+        self.colour_button: QPushButton = self.ui.colour_button
+        compact_height: int = 22
+        compact_combo_qss: str = "QComboBox { padding: 0px 2px; min-height: 0px; }"
+        self.colour_button.setFixedHeight(compact_height)
+        if isinstance(self.gui, QWidget):
+            results_font: QFont = self.gui.font()
+        else:
+            results_font = self.ui.results_combo.font()
+        results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
+
         self.results_combo: QComboBox = self.ui.results_combo
         self.results_combo.setItemDelegate(ResultsIconDelegate(self.results_combo))
         self.results_combo.setLabelDrawingMode(QComboBox.LabelDrawingMode.UseDelegate)
         self.results_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.results_combo.setStyleSheet(compact_combo_qss)
         combo_option: QStyleOptionComboBox = QStyleOptionComboBox()
         self.results_combo.initStyleOption(combo_option)
         icon_size: QSize = self.results_combo.iconSize()
         combo_size: QSize = self.results_combo.style().sizeFromContents(
-            QStyle.ContentsType.CT_ComboBox, combo_option, QSize(icon_size.width() + 8, icon_size.height()),
+            QStyle.ContentsType.CT_ComboBox, combo_option, QSize(icon_size.width(), icon_size.height()),
             self.results_combo)
-        self.results_combo.setFixedWidth(combo_size.width())
-        if isinstance(self.gui, QWidget):
-            results_font: QFont = self.gui.font()
-        else:
-            results_font = self.results_combo.font()
-        results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
+        combo_width: int = int(round(combo_size.width() * 1.4))
+        self.results_combo.setFixedWidth(combo_width)
+        self.results_combo.setFixedHeight(compact_height)
         self.results_combo.setFont(results_font)
-        self.colour_button: QPushButton = self.ui.colour_button
+
+        self.palette_comboBox: QComboBox = self.ui.palette_comboBox
+        self.palette_comboBox.setModel(gf.ComboModel(enum_values=list(palettes.Colormaps)))
+        for idx in range(self.palette_comboBox.count()):
+            cmap_val: palettes.Colormaps | None = self.palette_comboBox.itemData(idx)
+            if cmap_val is not None:
+                self.palette_comboBox.setItemIcon(idx, _build_colormap_icon(cmap_val, icon_size))
+            else:
+                pass
+        palette_idx: int = self.palette_comboBox.findData(self.diagram.palette)
+        if palette_idx >= 0:
+            self.palette_comboBox.setCurrentIndex(palette_idx)
+        else:
+            pass
+        self.palette_comboBox.setItemDelegate(ResultsIconDelegate(self.palette_comboBox))
+        self.palette_comboBox.setLabelDrawingMode(QComboBox.LabelDrawingMode.UseDelegate)
+        self.palette_comboBox.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.palette_comboBox.setStyleSheet(compact_combo_qss)
+        self.palette_comboBox.setFixedWidth(combo_width)
+        self.palette_comboBox.setFixedHeight(compact_height)
+        self.palette_comboBox.setFont(results_font)
         self.time_label: QLabel = self.ui.time_label
         self.time_slider: QSlider = self.ui.time_slider
         last_time: int = self.gui.circuit.get_time_number() - 1 if self.gui.circuit.has_time_series else -1
         self.time_slider.setRange(-1, last_time)
         self.time_slider.setValue(time_index if time_index is not None else -1)
+        self.palette_comboBox.currentIndexChanged.connect(self._palette_selection_changed)
         self.results_combo.currentIndexChanged.connect(self._study_selection_changed)
         self.colour_button.clicked.connect(self._request_colour)
         self.time_slider.valueChanged.connect(self._time_slider_changed)
@@ -314,7 +418,24 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         self._video_time_label_position: QtCore.Qt.AlignmentFlag = QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight
         self._picture_settings_window: PictureSettingsWindow | None = None
         self._video_settings_window: VideoSettingsWindow | None = None
+        self._settings_window: QDialog | None = None
         self._time_slider_changed(self.time_slider.value())
+
+    def _palette_selection_changed(self, index: int) -> None:
+        """Apply the selected color palette to the diagram and refresh colouring.
+
+        :param index: Selected combo index.
+        :return: None.
+        """
+        palette: palettes.Colormaps | None = self.palette_comboBox.itemData(index)
+        if palette is not None:
+            self.diagram.palette = palette
+            if self.results_combo.currentIndex() >= 0:
+                self.colour_diagram(allow_popups=False)
+            else:
+                pass
+        else:
+            pass
 
     def _study_selection_changed(self, index: int) -> None:
         """Notify the owner that this diagram selected a study.

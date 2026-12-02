@@ -3119,6 +3119,42 @@ def _solve_numeric_flat(lower_positions: np.ndarray, lower_values: np.ndarray,
     return result
 
 
+@numba.njit(cache=True, parallel=True)
+def _solve_numeric_many(lower_positions: np.ndarray, lower_values: np.ndarray, lower_offsets: np.ndarray,
+                        upper_columns: np.ndarray, upper_values: np.ndarray, upper_offsets: np.ndarray,
+                        diagonal: np.ndarray, pivot_rows: np.ndarray, column_order: np.ndarray,
+                        block_offsets: np.ndarray, upper_block_starts: np.ndarray, scales: np.ndarray,
+                        rhs_reciprocals: np.ndarray, all_rhs_reciprocals_safe: bool,
+                        rhs: np.ndarray) -> np.ndarray:
+    """Solve independent columns concurrently with immutable CLU factors.
+
+    :param lower_positions: Strict lower row positions.
+    :param lower_values: Strict lower values.
+    :param lower_offsets: Lower column offsets.
+    :param upper_columns: Strict upper positions.
+    :param upper_values: Strict upper values.
+    :param upper_offsets: Upper column offsets.
+    :param diagonal: Upper diagonal.
+    :param pivot_rows: Original rows in pivot order.
+    :param column_order: Original columns in factor order.
+    :param block_offsets: Block boundaries.
+    :param upper_block_starts: In-block upper starts.
+    :param scales: Original row scales.
+    :param rhs_reciprocals: Pivot-order reciprocal row scales.
+    :param all_rhs_reciprocals_safe: Whether all reciprocals are safe.
+    :param rhs: Real right-hand sides, one per column.
+    :return: Solutions in original column order.
+    """
+    solutions: np.ndarray = np.empty(rhs.shape, dtype=np.float64)
+    for column in numba.prange(rhs.shape[1]):
+        work: np.ndarray = np.empty(diagonal.size, dtype=np.float64)
+        solutions[:, column] = _solve_numeric_flat(
+            lower_positions, lower_values, lower_offsets, upper_columns, upper_values, upper_offsets,
+            diagonal, pivot_rows, column_order, block_offsets, upper_block_starts,
+            scales, rhs_reciprocals, all_rhs_reciprocals_safe, rhs[:, column], work)
+    return solutions
+
+
 def analyze(A: sp.spmatrix, options: Options, symbolic: Symbolic,
             statistics: Statistics) -> Status:
     """Analyze the CSC structure without touching numerical pivots.
@@ -3999,6 +4035,36 @@ class BasicFactorizer:
             return result
         else:
             return Status.NUMERICAL_FAILURE
+
+    def solve_many(self, b: np.ndarray) -> np.ndarray:
+        """Solve real right-hand-side columns in parallel using resident factors.
+
+        :param b: Finite matrix with one right-hand side per column.
+        :return: Solution matrix in original column order.
+        :raises ValueError: If factors or right-hand sides are invalid.
+        """
+        factors: _FactoredMatrix | None = self._numeric._factorizer
+        if factors is None or not factors._valid or np.iscomplexobj(b):
+            raise ValueError("Valid factors and real right-hand sides are required")
+        else:
+            rhs: np.ndarray = np.asarray(b, dtype=np.float64)
+        if rhs.ndim != 2 or rhs.shape[0] != factors._order or not np.all(np.isfinite(rhs)):
+            raise ValueError("Right-hand sides must be finite and match factor order")
+        elif factors._tiny_dense or factors._diagonal_pattern:
+            result: np.ndarray = np.empty_like(rhs)
+            for column in range(rhs.shape[1]):
+                result[:, column] = factors.solve(rhs[:, column])
+        else:
+            result = _solve_numeric_many(
+                factors._flat_lower_positions, factors._flat_lower_values, factors._flat_lower_offsets,
+                factors._flat_upper_columns, factors._flat_upper_values, factors._flat_upper_offsets,
+                factors._diagonal, factors._pivot_rows, factors._column_order, factors._block_offsets,
+                factors._upper_block_starts, factors._scales, factors._solve_rhs_reciprocals,
+                factors._all_solve_rhs_reciprocals_safe, rhs)
+        if not np.all(np.isfinite(result)):
+            raise ValueError("CLU produced non-finite solutions")
+        else:
+            return result
 
     def is_valid(self) -> bool:
         """Return whether a successful factorization is resident.

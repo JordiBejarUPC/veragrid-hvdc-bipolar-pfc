@@ -109,16 +109,19 @@ def set_bus_control_voltage(i: int,
 
     controlled_bus_idx = j if remote_control and j > -1 and j != i else i
 
+    # Controlled magnitudes are boundary conditions, while the stored angle
+    # remains a useful initial guess. Checking them also detects conflicts.
     if not bus_voltage_used[controlled_bus_idx]:
         existing_angle = np.angle(bus_data.Vbus[controlled_bus_idx])
         bus_data.Vbus[controlled_bus_idx] = rect(candidate_Vm, existing_angle)
         bus_voltage_used[controlled_bus_idx] = True
-
     elif not np.isclose(candidate_Vm, abs(bus_data.Vbus[controlled_bus_idx])):
         logger.add_error(msg='Different control voltage set points',
                          device=bus_name,
                          value=candidate_Vm,
                          expected_value=abs(bus_data.Vbus[controlled_bus_idx]))
+    else:
+        pass
 
 
 def normalize_upper_bound(lower: float,
@@ -432,37 +435,34 @@ def accumulate_load_like_reactive_injections(
 
 def _solve_boundary_terminal_power(
     vm_pu: float,
-    v_nom: float,
     s_base: float,
     p_load: float,
     q_load: float,
-    r_ohm: float,
-    x_ohm: float,
-    g_siemens: float,
-    b_siemens: float,
+    r_pu: float,
+    x_pu: float,
+    g_pu: float,
+    b_pu: float,
 ) -> complex:
     """
     Evaluate the exact 1-port complex power absorbed at the terminal bus of a
     pi-section boundary branch terminated by a constant-power boundary injection.
 
     :param vm_pu: Terminal bus voltage magnitude in p.u.
-    :param v_nom: Nominal voltage in kV.
     :param s_base: System base power in MVA.
     :param p_load: Boundary net active load in MW.
     :param q_load: Boundary net reactive load in MVAr.
-    :param r_ohm: Series resistance in Ohm.
-    :param x_ohm: Series reactance in Ohm.
-    :param g_siemens: Total shunt conductance in S.
-    :param b_siemens: Total shunt susceptance in S.
+    :param r_pu: Series resistance in p.u.
+    :param x_pu: Series reactance in p.u.
+    :param g_pu: Total shunt conductance in p.u.
+    :param b_pu: Total shunt susceptance in p.u.
     :return: Complex power absorbed at the terminal bus in MVA.
     """
-    z_base: float = (v_nom * v_nom) / s_base
-    z_pu: complex = complex(r_ohm, x_ohm) / z_base
-    y_sh_pu: complex = complex(g_siemens, b_siemens) * z_base
+    z_pu: complex = complex(r_pu, x_pu)
+    y_sh_pu: complex = complex(g_pu, b_pu)
     v_i: complex = complex(vm_pu, 0.0)
 
     if abs(z_pu) <= 1e-12:
-        return complex(p_load, q_load) + (vm_pu * vm_pu) * complex(g_siemens, -b_siemens) * (v_nom * v_nom)
+        return complex(p_load, q_load) + (vm_pu * vm_pu) * complex(g_pu, -b_pu) * s_base
     else:
         y_s: complex = 1.0 / z_pu
         y_kk: complex = y_s + 0.5 * y_sh_pu
@@ -485,63 +485,56 @@ def _solve_boundary_terminal_power(
         return v_i * np.conj(i_ik) * s_base
 
 
-def _compute_boundary_equivalent_zip(
-    elm: dev.BoundaryEquivalent,
+def _compute_dangling_line_zip(
+    elm: dev.ExternalGrid,
     s_base: float,
     t_idx: int | None,
     scn_idx: int,
 ) -> Tuple[complex, complex, complex]:
     """
-    Compute the ZIP representation ``(S, I, Y)`` for a ``BoundaryEquivalent``
-    so that its terminal-bus power injection matches the full boundary pi-line
-    plus boundary load across normal operating voltages without adding a bus.
+    Compute the ZIP representation ``(S, I, Y)`` for an ``ExternalGrid`` in PQ mode
+    with non-zero ``r`` or ``x`` so that its terminal-bus power injection matches
+    an IIDM DanglingLine (pi-line + boundary load) without adding a bus.
 
-    :param elm: BoundaryEquivalent device.
+    :param elm: ExternalGrid device.
     :param s_base: System base power in MVA.
     :param t_idx: Time index or None for snapshot.
     :param scn_idx: Scenario index.
     :return: Tuple ``(S, I, Y)`` matching ``LoadData`` sign conventions.
     """
     s_base_val: complex = elm.get_S_at(t_idx, scn_idx=scn_idx)
-    if elm.bus is None or elm.bus.Vnom <= 0.0 or (abs(elm.r) <= 1e-12 and abs(elm.x) <= 1e-12):
-        return s_base_val, 0.0 + 0.0j, complex(elm.G, -elm.B)
+    if elm.r == 0.0 and elm.x == 0.0:
+        return s_base_val, 0.0 + 0.0j, complex(elm.g * s_base, -elm.b * s_base)
     else:
-        v_nom: float = float(elm.bus.Vnom)
-        v2: float = v_nom * v_nom
-        g_s: float = elm.g if abs(elm.g) > 0.0 else (elm.G / v2)
-        b_s: float = elm.b if abs(elm.b) > 0.0 else (elm.B / v2)
         s_095: complex = _solve_boundary_terminal_power(
             vm_pu=0.95,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         s_100: complex = _solve_boundary_terminal_power(
             vm_pu=1.00,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         s_105: complex = _solve_boundary_terminal_power(
             vm_pu=1.05,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         v_mat: np.ndarray = np.array(
             [
@@ -931,8 +924,10 @@ def get_load_data(data: LoadData,
             data.scalable[ii] = elm.scalable
             data.original_idx[ii] = ii
 
+            is_norton: bool = elm.r != 0.0 or elm.x != 0.0
+
             # change stuff depending on the modes
-            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD and not is_norton:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -948,8 +943,9 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
-
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV and not is_norton:
+                # Only clamp the bus voltage in PV mode when there is no series impedance (r=0, x=0);
+                # when r != 0 or x != 0, PV mode acts as a Norton equivalent whose terminal voltage floats.
                 set_bus_control_voltage(i=i,
                                         j=-1,
                                         remote_control=False,
@@ -959,6 +955,8 @@ def get_load_data(data: LoadData,
                                         candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
+            else:
+                pass
 
             data.S[ii] += elm.get_S_at(t_idx, scn_idx=scn_idx)
 
@@ -983,6 +981,37 @@ def get_load_data(data: LoadData,
                 # pass kW to MW
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
+
+            if data.active[ii] and elm.bus.Vnom > 0.0:
+                if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
+                    # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
+                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                        elm=elm,
+                        s_base=circuit.Sbase,
+                        t_idx=t_idx,
+                        scn_idx=scn_idx,
+                    )
+                    data.S[ii] = s_eq
+                    data.I[ii] = i_eq
+                    data.Y[ii] = y_eq
+                elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
+                    # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
+                    z_pu_eg: complex = complex(elm.r, elm.x)
+                    y_pu_eg: complex = 1.0 / z_pu_eg
+                    vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
+                    va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
+                    e_eq: complex = vm_eq * np.exp(1j * va_eq)
+                    bus_data.Y_shunt[i] += y_pu_eg
+                    bus_data.I_norton[i] += e_eq * y_pu_eg
+                    if elm.g != 0.0 or elm.b != 0.0:
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b)
+                    else:
+                        pass
+                else:
+                    # Skip admittance when r=0 and x=0 (and g=0, b=0)
+                    pass
+            else:
+                pass
 
             accumulate_load_like_reactive_injections(
                 data=data, device_index=ii, bus_data=bus_data, bus_index=i)
@@ -1036,35 +1065,6 @@ def get_load_data(data: LoadData,
                 data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
-        ii += 1
-
-    for elm in circuit.get_boundary_equivalents():
-
-        if elm.bus is None:
-            data.bus_idx[ii] = -1
-            data.active[ii] = False
-        else:
-            i = bus_dict[elm.bus]
-            data.bus_idx[ii] = i
-            data.names[ii] = elm.name
-            data.idtag[ii] = elm.idtag
-            data.scalable[ii] = elm.scalable
-            data.original_idx[ii] = ii
-            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
-                elm=elm,
-                s_base=circuit.Sbase,
-                t_idx=t_idx,
-                scn_idx=scn_idx,
-            )
-            data.S[ii] = s_eq
-            data.I[ii] = i_eq
-            data.Y[ii] = y_eq
-            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
-            accumulate_load_like_reactive_injections(
-                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
-
         ii += 1
 
     data.rebuild_model_indices()
@@ -1760,7 +1760,8 @@ def get_battery_data(
         opf_results: VALID_OPF_RESULTS | None = None,
         time_series=False,
         control_remote_voltage: bool = True,
-        fill_three_phase: bool = False
+        fill_three_phase: bool = False,
+        use_stored_guess: bool = False
 ) -> None:
     """Compile batteries, including their energy bounds and OPF dispatch.
 
@@ -1776,6 +1777,7 @@ def get_battery_data(
     :param time_series: Select time-series slices from OPF results when available.
     :param control_remote_voltage: Allow remote voltage controls to set their target bus.
     :param fill_three_phase: Populate balanced phase-domain active-power values.
+    :param use_stored_guess: Preserve stored bus voltage guesses.
     :return: None.
     """
 
@@ -1790,6 +1792,7 @@ def get_battery_data(
                               logger=logger,
                               t_idx=t_idx,
                               scn_idx=scn_idx,
+                              use_stored_guess=use_stored_guess,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
 
@@ -3761,6 +3764,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         logger=logger,
         opf_results=opf_results,
         control_remote_voltage=control_remote_voltage,
+        use_stored_guess=use_stored_guess,
         fill_three_phase=fill_three_phase
     )
 
@@ -4035,6 +4039,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         logger=logger,
         opf_results=opf_results,
         control_remote_voltage=control_remote_voltage,
+        use_stored_guess=use_stored_guess,
         fill_three_phase=fill_three_phase
     )
 

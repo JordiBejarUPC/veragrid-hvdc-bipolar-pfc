@@ -76,6 +76,24 @@ def test_shared_remote_controller_retains_target_when_one_generator_saturates() 
     assert result.gen_q[2] > 5.0
 
 
+def test_complete_formulation_generator_q_includes_fixed_reactor_once() -> None:
+    """Reconstruct generator Q from branch flows, loads and reactor consumption.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = make_shared_control_grid(False)
+    grid.add_shunt(bus=grid.buses[0], api_obj=gce.Shunt(name="reference reactor", B=-20.0))
+    grid.add_shunt(bus=grid.buses[1], api_obj=gce.Shunt(name="source reactor", B=-40.0))
+    result: gce.PowerFlowResults = gce.power_flow(grid, gce.PowerFlowOptions(
+        solver_type=gce.SolverType.LM, retry_with_other_methods=False, control_q=False, tolerance=1e-9))
+    assert result.converged
+    source_q: float = float(result.St[0].imag + result.Sf[2].imag + 10.0
+                            + 40.0 * abs(result.voltage[1]) ** 2)
+    slack_q: float = float(result.Sf[0].imag + result.Sf[1].imag + 20.0 * abs(result.voltage[0]) ** 2)
+    assert result.gen_q[1] == pytest.approx(source_q, abs=1e-6)
+    assert result.gen_q[0] == pytest.approx(slack_q, abs=1e-6)
+
+
 def test_three_source_remote_voltage_sharing() -> None:
     """Share one remote target across three buses and repeat the reference row.
 

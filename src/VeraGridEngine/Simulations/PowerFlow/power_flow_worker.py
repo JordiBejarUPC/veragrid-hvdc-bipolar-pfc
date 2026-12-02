@@ -150,8 +150,8 @@ def __solve_island_complete_support(nc: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:
@@ -428,8 +428,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:
@@ -534,7 +534,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                           pv=indices.pv)
 
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = (solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:
@@ -573,7 +574,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                       vd=indices.vd,
                                       logger=logger)
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = -(solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:
@@ -1117,6 +1119,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         fixed_shunt_bus: CxVec = -results.voltage * np.conj(
             nc.shunt_data.get_injections_per_bus() * results.voltage
         )
+        # Complete-formulation Sbus sums branch flows and excludes fixed bus
+        # shunts, which are physical non-generator injections.
         fixed_non_generator_bus: CxVec = fixed_load_bus + fixed_shunt_bus
         fixed_non_generator_bus += 1j * droop_q
         # The complete solver reports branch-flow injection at each bus.

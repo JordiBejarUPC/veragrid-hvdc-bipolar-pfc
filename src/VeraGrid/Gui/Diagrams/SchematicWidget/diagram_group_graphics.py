@@ -79,6 +79,21 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
         self.label.setDefaultTextColor(text_color)
         self.resize_handle.setBrush(QBrush(text_color))
 
+    def set_result_colour(self, fill: QColor, tooltip: str) -> None:
+        """
+        Apply a simulation result fill color and tooltip while keeping the label legible.
+
+        :param fill: Result color for the group circle.
+        :param tooltip: Tooltip text summarizing group simulation results.
+        :return: None.
+        """
+        text_color: QColor = QColor('black') if fill.lightness() > 128 else QColor('white')
+        self.setPen(QPen(text_color, 2.0))
+        self.setBrush(QBrush(fill))
+        self.label.setDefaultTextColor(text_color)
+        self.resize_handle.setBrush(QBrush(text_color))
+        self.setToolTip(tooltip)
+
     def resize_circle(self, diameter: float) -> None:
         """
         Persist the diameter and update the circle and attached branches.

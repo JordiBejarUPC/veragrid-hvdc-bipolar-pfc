@@ -11,7 +11,7 @@ from collections import Counter
 import networkx as nx
 from scipy.spatial import cKDTree
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import earth_unit_point
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import earth_unit_point
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Substation.substation import Substation
 from VeraGridEngine.Devices.Substation.voltage_level import VoltageLevel
@@ -23,6 +23,8 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
 from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
+from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
@@ -259,7 +261,9 @@ def connection_distance(candidate: IslandConnection) -> float:
 def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition], max_distance_km: float,
                             include_inactive: bool, logger: Logger,
                             template: OverheadLineType | SequenceLineType | UndergroundLineType | None = None,
-                            include_controllable_links: bool = True
+                            include_controllable_links: bool = True,
+                            keep_compact_islands_independent: bool = False,
+                            min_island_buses: int = 10,
                             ) -> list[IslandConnection]:
     """Find a minimum-distance forest of compatible mapped bus connections.
 
@@ -273,8 +277,10 @@ def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition],
     :param logger: Receives counts and unsupported cases.
     :param template: Optional line or cable template used to filter candidates.
     :param include_controllable_links: Include HVDC and VSC links as connections.
+    :param keep_compact_islands_independent: Do not merge two components that both have at least ``min_island_buses`` buses.
+    :param min_island_buses: Bus-count threshold defining a compact independent power system.
     :return: Distance-ordered connections without redundant cycles.
-    :raises ValueError: If the distance or candidate count is invalid.
+    :raises ValueError: If the distance is invalid.
     """
     if not math.isfinite(max_distance_km) or max_distance_km <= 0.0 or max_distance_km > 20015.0:
         raise ValueError('Maximum connection distance must be between 0 and 20015 km')
@@ -283,6 +289,13 @@ def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition],
     components: nx.utils.UnionFind = active_topology(circuit, include_inactive, include_controllable_links)
     physical_components: nx.utils.UnionFind = (components if include_inactive
                                                  else active_topology(circuit, True, include_controllable_links))
+    component_bus_counts: dict[str, int] = dict()
+    for bus in circuit.buses:
+        if include_inactive or bus.active:
+            root: str = components[bus.idtag]
+            component_bus_counts[root] = component_bus_counts.get(root, 0) + 1
+        else:
+            pass
     eligible: list[BusPosition] = [position for position in positions
                                    if not position.bus.internal and (include_inactive or position.bus.active)
                                    and math.isfinite(position.bus.Vnom) and position.bus.Vnom > 0.0
@@ -293,25 +306,53 @@ def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition],
     ac_dc_pairs: int = 0
     dc_voltage_pairs: int = 0
     if len(eligible) > 1:
-        tree: cKDTree = cKDTree([earth_unit_point(item.longitude, item.latitude) for item in eligible])
+        coords: list[tuple[float, float, float]] = [earth_unit_point(item.longitude, item.latitude) for item in eligible]
+        tree: cKDTree = cKDTree(coords)
         radius: float = 2.0 * math.sin(max_distance_km / 12742.0)
         pair_count: int = (int(tree.count_neighbors(tree, radius)) - len(eligible)) // 2
-        if pair_count > 500000:
-            raise ValueError('Too many nearby bus pairs; reduce the maximum connection distance')
+        if pair_count <= 500000:
+            raw_pairs = tree.query_pairs(radius, output_type='ndarray')
         else:
-            pass
-        for first_idx, second_idx in tree.query_pairs(radius, output_type='ndarray'):
+            # For dense/wide searches, use bounded k-NN per bus so memory stays O(N).
+            k_neighbors: int = min(32, len(eligible))
+            _, neighbor_indices = tree.query(coords, k=k_neighbors, distance_upper_bound=radius)
+            seen_pairs: set[tuple[int, int]] = set()
+            pair_list: list[tuple[int, int]] = list()
+            for row_idx in range(len(eligible)):
+                for col_val in neighbor_indices[row_idx]:
+                    col_idx: int = int(col_val)
+                    if col_idx < len(eligible) and col_idx != row_idx:
+                        pair_key: tuple[int, int] = (row_idx, col_idx) if row_idx < col_idx else (col_idx, row_idx)
+                        if pair_key not in seen_pairs:
+                            seen_pairs.add(pair_key)
+                            pair_list.append(pair_key)
+                        else:
+                            pass
+                    else:
+                        pass
+            raw_pairs = pair_list
+        for first_idx, second_idx in raw_pairs:
             first: BusPosition = eligible[int(first_idx)]
             second: BusPosition = eligible[int(second_idx)]
-            if components[first.bus.idtag] != components[second.bus.idtag]:
-                if first.bus.is_dc != second.bus.is_dc:
+            root_first: str = components[first.bus.idtag]
+            root_second: str = components[second.bus.idtag]
+            if root_first != root_second:
+                if (keep_compact_islands_independent
+                        and component_bus_counts.get(root_first, 0) >= min_island_buses
+                        and component_bus_counts.get(root_second, 0) >= min_island_buses):
+                    continue_pair: bool = False
+                else:
+                    continue_pair = True
+                if not continue_pair:
+                    pass
+                elif first.bus.is_dc != second.bus.is_dc:
                     ac_dc_pairs += 1
                 elif first.bus.is_dc and not math.isclose(first.bus.Vnom, second.bus.Vnom, rel_tol=1e-6):
                     dc_voltage_pairs += 1
                 else:
                     pass
             else:
-                pass
+                continue_pair = False
             same_station_transformer: bool = (not first.bus.is_dc and not second.bus.is_dc
                                               and first.bus.substation is not None
                                               and first.bus.substation is second.bus.substation
@@ -320,7 +361,7 @@ def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition],
                                  (math.isclose(template.Vnom, max(first.bus.Vnom, second.bus.Vnom),
                                                rel_tol=0.001, abs_tol=0.001)
                                   and (not first.bus.is_dc or isinstance(template, UndergroundLineType))))
-            if (components[first.bus.idtag] != components[second.bus.idtag]
+            if (continue_pair
                     and (include_inactive or physical_components[first.bus.idtag] != physical_components[second.bus.idtag])
                     and first.bus.is_dc == second.bus.is_dc
                     and template_ok
@@ -338,9 +379,19 @@ def find_island_connections(circuit: MultiCircuit, positions: list[BusPosition],
     for candidate in sorted(candidates, key=connection_distance):
         first_id: str = candidate.first.bus.idtag
         second_id: str = candidate.second.bus.idtag
-        if components[first_id] != components[second_id]:
-            components.union(first_id, second_id)
-            chosen.append(candidate)
+        root1: str = components[first_id]
+        root2: str = components[second_id]
+        if root1 != root2:
+            if (keep_compact_islands_independent
+                    and component_bus_counts.get(root1, 0) >= min_island_buses
+                    and component_bus_counts.get(root2, 0) >= min_island_buses):
+                pass
+            else:
+                total_size: int = component_bus_counts.get(root1, 0) + component_bus_counts.get(root2, 0)
+                components.union(first_id, second_id)
+                new_root: str = components[first_id]
+                component_bus_counts[new_root] = total_size
+                chosen.append(candidate)
         else:
             pass
     after: int = len({components[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
@@ -899,4 +950,179 @@ def add_island_connections(circuit: MultiCircuit, connections: list[IslandConnec
         repair_generator_ratings(circuit, logger)
     except Exception as error:
         logger.add_error('Could not finish generator and line rating repairs', value=str(error))
+    return added
+
+
+def prune_small_islands(
+    circuit: MultiCircuit,
+    min_island_buses: int,
+    include_inactive: bool,
+    include_controllable_links: bool,
+    logger: Logger,
+) -> int:
+    """Remove remaining small disconnected islands while preserving compact systems.
+
+    Always preserves the largest connected component so small standalone circuits are never emptied.
+
+    :param circuit: Circuit to clean.
+    :param min_island_buses: Minimum number of eligible buses required to keep a component.
+    :param include_inactive: Include inactive equipment in topology.
+    :param include_controllable_links: Include HVDC and VSC links as connections.
+    :param logger: Receives removal summary.
+    :return: Number of removed buses.
+    """
+    if min_island_buses <= 1 or len(circuit.buses) == 0:
+        return 0
+    else:
+        pass
+
+    components: nx.utils.UnionFind = active_topology(circuit, include_inactive, include_controllable_links)
+    grouped: dict[str, list[Bus]] = dict()
+    for bus in circuit.buses:
+        if include_inactive or bus.active:
+            root: str = components[bus.idtag]
+            if root not in grouped:
+                grouped[root] = list()
+            else:
+                pass
+            grouped[root].append(bus)
+        else:
+            pass
+
+    if len(grouped) <= 1:
+        return 0
+    else:
+        pass
+
+    largest_root: str = ""
+    largest_size: int = -1
+    for root, comp_buses in grouped.items():
+        if len(comp_buses) > largest_size:
+            largest_size = len(comp_buses)
+            largest_root = root
+        else:
+            pass
+
+    buses_to_remove: list[Bus] = list()
+    removed_islands: int = 0
+    for root, comp_buses in grouped.items():
+        if root != largest_root and len(comp_buses) < min_island_buses:
+            buses_to_remove.extend(comp_buses)
+            removed_islands += 1
+        else:
+            pass
+
+    if not buses_to_remove:
+        return 0
+    else:
+        pass
+
+    candidate_levels: set[VoltageLevel] = {bus.voltage_level for bus in buses_to_remove if bus.voltage_level is not None}
+    candidate_substations: set[Substation] = {bus.substation for bus in buses_to_remove if bus.substation is not None}
+    circuit.delete_buses(buses_to_remove, delete_associated=True)
+
+    used_levels: set[VoltageLevel] = {bus.voltage_level for bus in circuit.buses if bus.voltage_level is not None}
+    removed_levels: int = 0
+    for level in candidate_levels:
+        if level not in used_levels:
+            if level.substation is not None:
+                candidate_substations.add(level.substation)
+            else:
+                pass
+            circuit.delete_voltage_level(level)
+            removed_levels += 1
+        else:
+            pass
+
+    used_substations: set[Substation] = (
+        {bus.substation for bus in circuit.buses if bus.substation is not None}
+        | {level.substation for level in circuit.voltage_levels if level.substation is not None}
+    )
+    removed_substations: int = 0
+    for substation in candidate_substations:
+        if substation not in used_substations:
+            circuit.delete_substation(substation)
+            removed_substations += 1
+        else:
+            pass
+
+    logger.add_info(
+        'Removed small disconnected islands',
+        value=f'{removed_islands} islands; {len(buses_to_remove)} buses; {removed_levels} voltage levels; {removed_substations} substations',
+    )
+    return len(buses_to_remove)
+
+
+def connect_circuit_islands(
+    circuit: MultiCircuit,
+    diagram: MapDiagram | None,
+    maximum: float,
+    include_inactive: bool,
+    include_links: bool,
+    template: OverheadLineType | SequenceLineType | UndergroundLineType | None,
+    logger: Logger,
+    remove_small_islands: bool = False,
+    min_island_buses: int = 10,
+    keep_compact_islands_independent: bool = False,
+) -> list[Line | DcLine]:
+    """Repair snapshot data and connect nearby geographic islands in a circuit.
+
+    :param circuit: Target circuit.
+    :param diagram: Optional map diagram providing substation coordinates.
+    :param maximum: Maximum connection distance in kilometres.
+    :param include_inactive: Include inactive equipment in topology.
+    :param include_links: Treat controllable links as connections.
+    :param template: Optional line catalogue entry.
+    :param logger: Receives repairs and warnings.
+    :param remove_small_islands: Remove remaining small disconnected islands after merging.
+    :param min_island_buses: Minimum number of buses required to keep a disconnected island.
+    :param keep_compact_islands_independent: Do not merge two components that both have at least ``min_island_buses`` buses.
+    :return: Newly added AC and DC lines.
+    """
+    added: list[Line | DcLine] = list()
+    repair_snapshot(circuit, include_inactive, logger)
+    positions: list[BusPosition] = list()
+    for bus in circuit.buses:
+        if not bus.internal:
+            location: MapLocation | None = None
+            if diagram is not None:
+                if bus.substation is not None:
+                    location = diagram.query_point(bus.substation)
+                else:
+                    location = diagram.query_point(bus)
+            else:
+                pass
+            if isinstance(location, MapLocation) and (location.latitude != 0.0 or location.longitude != 0.0):
+                positions.append(BusPosition(bus, location.latitude, location.longitude))
+            elif (bus.substation is not None
+                  and math.isfinite(bus.substation.latitude) and math.isfinite(bus.substation.longitude)
+                  and (bus.substation.latitude != 0.0 or bus.substation.longitude != 0.0)):
+                positions.append(BusPosition(bus, bus.substation.latitude, bus.substation.longitude))
+            elif (math.isfinite(bus.latitude) and math.isfinite(bus.longitude)
+                  and (bus.latitude != 0.0 or bus.longitude != 0.0)):
+                positions.append(BusPosition(bus, bus.latitude, bus.longitude))
+            else:
+                logger.add_warning('Bus has no mapped geographic position', device=bus.name)
+        else:
+            pass
+    connections: list[IslandConnection] = find_island_connections(
+        circuit,
+        positions,
+        maximum,
+        include_inactive,
+        logger,
+        template,
+        include_controllable_links=include_links,
+        keep_compact_islands_independent=keep_compact_islands_independent,
+        min_island_buses=min_island_buses,
+    )
+    added = add_island_connections(circuit, connections, template, logger)
+    if remove_small_islands:
+        prune_small_islands(circuit, min_island_buses, include_inactive, include_links, logger)
+    else:
+        pass
+    actual: dict[str, str] = active_topology(circuit, include_inactive, include_links)
+    remaining: int = len({actual[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
+    logger.add_info('Components after creating connections', value=remaining)
+    logger.add_warning('New lines and transformers are inactive and need electrical review')
     return added

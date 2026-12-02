@@ -260,6 +260,7 @@ class Bus(DynamicBusDevice):
             units='',
             tpe=DeviceType.BusBarDevice,
             definition='Busbar associated to the bus.',
+            reflexive=True,
             cat=[PrpCat.TP],
         ),
         GCProp(

@@ -255,6 +255,22 @@ def _implements_commit_boundary_api(boundary_updater: Any) -> bool:
     return False
 
 
+def _implements_prepare_interval_api(boundary_updater: Any) -> bool:
+    """Return whether an updater implements an incoming-interval preparation callback.
+
+    :param boundary_updater: Boundary updater instance.
+    :return: ``True`` when interval preparation is implemented.
+    """
+    updater_type: type = type(boundary_updater)
+    base_type: type
+    for base_type in updater_type.__mro__:
+        if "prepare_interval" in base_type.__dict__:
+            return True
+        else:
+            pass
+    return False
+
+
 class BoundaryUpdaterCapabilities:
     """
     Optional APIs of one boundary updater, resolved once per simulation.
@@ -264,7 +280,7 @@ class BoundaryUpdaterCapabilities:
     This relies on the optional APIs being defined by the updater's class, not added to an instance during a run.
     """
 
-    __slots__ = ("forced_event_time", "step_resolution", "commit_boundary")
+    __slots__ = ("forced_event_time", "step_resolution", "commit_boundary", "prepare_interval")
 
     def __init__(self, boundary_updater: Any) -> None:
         """
@@ -276,10 +292,12 @@ class BoundaryUpdaterCapabilities:
             self.forced_event_time: bool = False
             self.step_resolution: bool = False
             self.commit_boundary: bool = False
+            self.prepare_interval: bool = False
         else:
             self.forced_event_time = _implements_forced_event_time_api(boundary_updater)
             self.step_resolution = _implements_step_resolution_api(boundary_updater)
             self.commit_boundary = _implements_commit_boundary_api(boundary_updater)
+            self.prepare_interval = _implements_prepare_interval_api(boundary_updater)
 
 
 def _emt_event_spec_time_sort_key(event_spec: Dict[str, float | str | None]) -> float:
@@ -369,6 +387,7 @@ def get_solver_forced_event_time(
 def prepare_solver_boundary_interval(
         boundary_updater: EmtBoundaryUpdateProtocol, t: float, x: Vec, params: Vec,
         one_sided: bool,
+        capabilities: BoundaryUpdaterCapabilities | None = None,
 ) -> float | None:
     """Prepare an endpoint while preserving the modes of its incoming interval.
 
@@ -377,9 +396,19 @@ def prepare_solver_boundary_interval(
     :param t: Target endpoint time.
     :param x: Previous accepted solution.
     :param params: Full mutable runtime parameter vector.
+    :param capabilities: Capabilities of ``boundary_updater`` resolved once per simulation; inspected here when None.
     :return: Optional earlier retry time requested by an external provider.
     """
-    if one_sided and "prepare_interval" in dir(boundary_updater):
+    prepare_interval: bool
+    if one_sided:
+        if capabilities is None:
+            prepare_interval = _implements_prepare_interval_api(boundary_updater)
+        else:
+            prepare_interval = capabilities.prepare_interval
+    else:
+        prepare_interval = False
+
+    if prepare_interval:
         return boundary_updater.prepare_interval(t, x, params)
     else:
         # Existing external/FMU providers retain their transactional update API.

@@ -120,7 +120,6 @@ class Assets:
         '_loads',
         '_generators',
         '_external_grids',
-        '_boundary_equivalents',
         '_shunts',
         '_batteries',
         '_static_generators',
@@ -262,7 +261,6 @@ class Assets:
 
         # List of External Grids
         self._external_grids: List[dev.ExternalGrid] = list()
-        self._boundary_equivalents: List[dev.BoundaryEquivalent] = list()
 
         # List of shunts
         self._shunts: List[dev.Shunt] = list()
@@ -480,7 +478,6 @@ class Assets:
                 dev.Load(),
                 dev.StaticGenerator(),
                 dev.ExternalGrid(),
-                dev.BoundaryEquivalent(),
                 dev.Shunt(),
                 dev.ControllableShunt(),
                 dev.CurrentInjection()
@@ -3052,85 +3049,6 @@ class Assets:
             pass
 
     # ------------------------------------------------------------------------------------------------------------------
-    # Boundary equivalent
-    # ------------------------------------------------------------------------------------------------------------------
-
-    @property
-    def boundary_equivalents(self) -> List[dev.BoundaryEquivalent]:
-        """
-        Returns a list of :ref:`BoundaryEquivalent<boundary_equivalent>` objects in the grid.
-        """
-        return self._boundary_equivalents
-
-    @boundary_equivalents.setter
-    def boundary_equivalents(self, value: List[dev.BoundaryEquivalent]) -> None:
-        self._boundary_equivalents = value
-
-    def get_boundary_equivalents(self) -> List[dev.BoundaryEquivalent]:
-        """
-        Returns a list of :ref:`BoundaryEquivalent<boundary_equivalent>` objects in the grid.
-        """
-        return self._boundary_equivalents
-
-    def get_boundary_equivalents_number(self) -> int:
-        """
-        Returns the number of :ref:`BoundaryEquivalent<boundary_equivalent>` objects in the grid.
-        """
-        return len(self._boundary_equivalents)
-
-    def get_boundary_equivalent_names(self) -> StrVec:
-        """
-        Returns an array of :ref:`BoundaryEquivalent<boundary_equivalent>` names.
-        """
-        return np.array([elm.name for elm in self._boundary_equivalents])
-
-    def add_boundary_equivalent(
-        self,
-        bus: Union[None, dev.Bus] = None,
-        api_obj: Union[None, dev.BoundaryEquivalent] = None,
-    ) -> dev.BoundaryEquivalent:
-        """
-        Add a boundary equivalent.
-
-        :param bus: Bus object.
-        :param api_obj: BoundaryEquivalent object or None to create a new one.
-        :return: BoundaryEquivalent.
-        """
-        if api_obj is None:
-            api_obj = dev.BoundaryEquivalent()
-        else:
-            pass
-        api_obj.bus = bus
-
-        if self.time_profile is not None:
-            api_obj.ensure_profiles_exist(self.time_profile)
-        else:
-            pass
-
-        if api_obj.name == 'Boundary equivalent':
-            if bus is not None:
-                api_obj.name += '@' + bus.name
-            else:
-                pass
-        else:
-            pass
-
-        self._boundary_equivalents.append(api_obj)
-        api_obj.set_var_factory(self._var_factory)
-
-        return api_obj
-
-    def delete_boundary_equivalent(self, obj: dev.BoundaryEquivalent) -> None:
-        """
-        Delete a boundary equivalent.
-
-        :param obj: BoundaryEquivalent to remove.
-        """
-        try:
-            self._boundary_equivalents.remove(obj)
-        except ValueError:
-            pass
-
     # ------------------------------------------------------------------------------------------------------------------
     # Shunt
     # ------------------------------------------------------------------------------------------------------------------
@@ -8885,7 +8803,6 @@ class Assets:
                 DeviceType.BatteryDevice,
                 DeviceType.LoadDevice,
                 DeviceType.ExternalGridDevice,
-                DeviceType.BoundaryEquivalentDevice,
                 DeviceType.StaticGeneratorDevice,
                 DeviceType.ShuntDevice,
                 DeviceType.ControllableShuntDevice,
@@ -8902,7 +8819,6 @@ class Assets:
                 self.get_batteries(),
                 self.get_loads(),
                 self.get_external_grids(),
-                self.get_boundary_equivalents(),
                 self.get_static_generators(),
                 self.get_shunts(),
                 self.get_controllable_shunts(),
@@ -8954,8 +8870,7 @@ class Assets:
         return [self.loads,
                 self.static_generators,
                 self.external_grids,
-                self.current_injections,
-                self.boundary_equivalents]
+                self.current_injections]
 
     def get_load_like_devices(self) -> List[INJECTION_DEVICE_TYPES]:
         """
@@ -9194,9 +9109,6 @@ class Assets:
 
         elif device_type == DeviceType.ExternalGridDevice:
             return self._external_grids
-
-        elif device_type == DeviceType.BoundaryEquivalentDevice:
-            return self._boundary_equivalents
 
         elif device_type == DeviceType.CurrentInjectionDevice:
             return self._current_injections
@@ -9534,11 +9446,6 @@ class Assets:
             for d in devices:
                 d.set_var_factory(self._var_factory)
             self._external_grids = devices
-
-        elif device_type == DeviceType.BoundaryEquivalentDevice:
-            for d in devices:
-                d.set_var_factory(self._var_factory)
-            self._boundary_equivalents = devices
 
         elif device_type == DeviceType.CurrentInjectionDevice:
             for d in devices:
@@ -9917,9 +9824,6 @@ class Assets:
         elif obj.device_type == DeviceType.ExternalGridDevice:
             self.add_external_grid(api_obj=obj, bus=obj.bus)
 
-        elif obj.device_type == DeviceType.BoundaryEquivalentDevice:
-            self.add_boundary_equivalent(api_obj=obj, bus=obj.bus)
-
         elif obj.device_type == DeviceType.CurrentInjectionDevice:
             self.add_current_injection(api_obj=obj, bus=obj.bus)
 
@@ -10228,9 +10132,6 @@ class Assets:
 
         elif obj.device_type == DeviceType.ExternalGridDevice:
             self.delete_external_grid(obj)
-
-        elif obj.device_type == DeviceType.BoundaryEquivalentDevice:
-            self.delete_boundary_equivalent(obj)
 
         elif obj.device_type == DeviceType.CurrentInjectionDevice:
             self.delete_current_injection(obj)
@@ -10854,18 +10755,6 @@ class Assets:
 
         elif elm_type == DeviceType.ExternalGridDevice:
             elm = dev.ExternalGrid()
-            dictionary_of_lists = {
-                DeviceType.Technology: self.technologies,
-                DeviceType.Owner: self.owners,
-                DeviceType.ModellingAuthority: self.modelling_authorities,
-                DeviceType.FacilityDevice: self.facilities,
-                DeviceType.BusDevice: self.buses,
-                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
-                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
-            }
-
-        elif elm_type == DeviceType.BoundaryEquivalentDevice:
-            elm = dev.BoundaryEquivalent()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
                 DeviceType.Owner: self.owners,
