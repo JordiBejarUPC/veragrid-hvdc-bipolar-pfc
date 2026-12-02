@@ -349,7 +349,7 @@ def to_implicit(block: Block, vfactory: VarFactory) -> Block:
         state_eq = block.state_eqs[i]
 
         # Create a new algebraic variable for the derivative
-        if state_var.diff_var == None:
+        if state_var.diff_var is None:
             dt_var = vfactory.add_diff_var(f"dt_{state_var.name}", base_var=state_var)
             block.diff_vars.append(dt_var)
         else:

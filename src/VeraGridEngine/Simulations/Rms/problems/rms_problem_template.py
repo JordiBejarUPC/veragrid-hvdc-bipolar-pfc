@@ -1570,7 +1570,10 @@ class RmsProblemTemplate(ABC):
             visited.add(root)
             parent: Dict[int, Tuple[int, int]] = dict()
             order: List[int] = [root]
-            for bus_index in order:
+            order_idx: int = 0
+            while order_idx < len(order):
+                bus_index = order[order_idx]
+                order_idx += 1
                 for neighbor, edge_index in adjacency[bus_index]:
                     if neighbor in visited:
                         continue
@@ -1675,13 +1678,3 @@ class RmsProblemTemplate(ABC):
             self.progress_text.emit(text)
         else:
             pass
-
-    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
-        """
-        Optional hook for manufacturer-native boundary resolution at accepted steps.
-
-        :param t: Accepted simulation time.
-        :param x: Accepted state vector.
-        :return: None.
-        """
-        pass

@@ -238,7 +238,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_discrete_event_parameter_uids",
         "_continuous_runtime_events",
         "_scheduled_mode_events",
-        "_mode_event_cursor",
         "_active_events_group",
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",

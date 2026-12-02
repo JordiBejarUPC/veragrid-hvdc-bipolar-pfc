@@ -929,40 +929,6 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 title=str(result_type.value),
                                 units='(MW)')
 
-        elif result_type == ResultTypes.InterSpatialGroupingExchange:
-            return self._build_inter_spatial_grouping_exchange_table(
-                zone_names=[str(z) for z in self.zone_names],
-                bus_zone_indices=self.bus_zone_indices,
-                title=str(result_type.value),
-            )
-
-        elif result_type == ResultTypes.AncillaryServiceAllocation:
-            return ResultsTable(data=self.ancillary_service_allocation,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Allocation (MW)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(MW)')
-
-        elif result_type == ResultTypes.AncillaryServicePrices:
-            return ResultsTable(data=self.ancillary_service_prices,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Price (Currency/MWh)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(Currency/MWh)')
-
-        elif result_type == ResultTypes.AncillaryServiceShortage:
-            return ResultsTable(data=self.ancillary_service_shortage,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Shortage (MW)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(MW)')
-
         elif result_type == ResultTypes.BusVoltagePolarPlot:
             vm = np.abs(self.voltage)
             va = np.angle(self.voltage, deg=True)

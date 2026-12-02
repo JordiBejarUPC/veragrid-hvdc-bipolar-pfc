@@ -13,7 +13,7 @@ from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_pti_tap_selection
     build_pti_tap_selection_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
-from VeraGridEngine.Utils.procedural_logic import PeriodicSampleLogic, sampled_value
+from VeraGridEngine.Utils.procedural_logic import PeriodicSampleLogic
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
@@ -164,11 +164,11 @@ def build_pss_p_t_i_s_t1_template(
         controller_signal = vfactory.add_var(f'SampledControllerPu_{template_name}')
         model.block.mode_dict[controller_signal] = Const(0.0)
         model.block.init_eqs[controller_signal] = tap_table_output
-        model.block.procedural_logic.append(sampled_value(
-            output=controller_signal,
-            source=tap_table_output,
-            name=f'PssPTIST1.ControllerSample_{template_name}',
+        model.block.procedural_logic.append(PeriodicSampleLogic(
+            output_var_name=controller_signal.name,
+            source_expr=tap_table_output,
             sample_period=settings.dtc,
+            name=f'PssPTIST1.ControllerSample_{template_name}',
         ))
     else:
         pass

@@ -999,9 +999,9 @@ class BinOp(Expr):
                 new_den = den_factors.copy()
 
                 for f in num_factors:
-                    for g in new_den:
+                    for idx_g, g in enumerate(new_den):
                         if f.uid == g.uid:  # or f == g if structural equality
-                            new_den.remove(g)
+                            new_den.pop(idx_g)
                             break
                     else:
                         new_num.append(f)

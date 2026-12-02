@@ -763,7 +763,6 @@ class IoMain(ScenariosMain):
 
                 if not self._are_circuits_equal(circuit_a=baseline_circuit, circuit_b=latest_remote_circuit):
                     merge_dialogue = GridMergeDialogue(
-                        parent=self,
                         grid=latest_remote_circuit.copy(),
                         diff=merged_circuit,
                     )
@@ -1612,7 +1611,7 @@ class IoMain(ScenariosMain):
             if filename != "":
                 if not filename.endswith('.xlsx'):
                     filename += '.xlsx'
-                # TODO: correct this function
+
                 self.circuit.export_profiles(file_name=filename)
         else:
             warning_msg(self.tr('There are no profiles!'), self.tr('Export object profiles'))

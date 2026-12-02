@@ -43,28 +43,6 @@ def _get_current_reference(phase_label: str) -> VarPowerFlowReferenceType:
 
     return reference
 
-class ExponentialLoadEmtTemplate(TemplateDefinition):
-    __slots__ = ()
-
-    def __init__(self, vf):
-        super().__init__(vf, params=[
-            TemplateProp(name="phA", units="", descr="True when phase A is active.", tpe=bool),
-            TemplateProp(name="phB", units="", descr="True when phase B is active.", tpe=bool),
-            TemplateProp(name="phC", units="", descr="True when phase C is active.", tpe=bool),
-            TemplateProp(name="connection_type", units="", descr="Optional explicit star connection topology.", tpe=ShuntConnectionType | None),
-            TemplateProp(name="name", units="", descr="Name of the emt model.", tpe=str),
-        ])
-
-    def eval(self) -> EmtModelTemplate:
-        return get_exponential_load_emt(
-            self.vf,
-            self.get_value("phA"),
-            self.get_value("phB"),
-            self.get_value("phC"),
-            self.get_value("connection_type"),
-            self.get_value("name"),
-        )
-
 
 def _get_voltage_reference(phase_label: str) -> VarPowerFlowReferenceType:
     """Return the EMT voltage enum for one active phase.
