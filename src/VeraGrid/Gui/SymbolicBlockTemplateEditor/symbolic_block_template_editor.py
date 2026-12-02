@@ -17,15 +17,17 @@ from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
 from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor_ui import (
     Ui_SymbolicBlockTemplateEditor,
 )
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.IO.file_open import FileOpen
-from VeraGridEngine.IO.veragrid import convert_symbolic_template_domain
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    SymbolicTemplateCircuitImportDriver,
-    UserSymbolicTemplateImportDriver,
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
+    convert_symbolic_template_domain,
+    get_symbolic_templates,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
 )
 
 
@@ -310,41 +312,31 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         :param file_name: Selected ``.vgblock`` path.
         :return: None.
         """
-        preview_circuit: MultiCircuit = MultiCircuit(name="Symbolic block import preview")
-        preview_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
-            file_name=file_name,
-            circuit=preview_circuit,
-        )
-        preview_templates: list[RmsModelTemplate | EmtModelTemplate] = preview_driver.run()
+        # The engine opens and validates the archive. The returned archive
+        # circuit is staged directly: its block graph is copied only once, into
+        # the open circuit, when the user accepts the import.
+        archive_circuit: MultiCircuit | None
+        archive_logger: Logger
+        archive_circuit, archive_logger = open_user_symbolic_template_archive(file_name=file_name)
 
-        if preview_driver.logger.error_count() > 0 or preview_driver.logger.warning_count() > 0:
+        if archive_logger.error_count() > 0 or archive_logger.warning_count() > 0:
             logs_dialogue: LogsDialogue = LogsDialogue(
                 name=self.tr("Symbolic block archive"),
-                logger=preview_driver.logger,
+                logger=archive_logger,
                 parent=self,
             )
             exec_dialog_safely(dialog=logs_dialogue)
         else:
             pass
 
-        if len(preview_templates) == 1 and preview_driver.logger.error_count() == 0:
+        if archive_circuit is not None:
             self._stage_source(
                 file_name=file_name,
                 source_type_text=self.tr("VeraGrid symbolic template archive"),
-                source_circuit=preview_circuit,
-                source_templates=preview_templates,
+                source_circuit=archive_circuit,
+                source_templates=get_symbolic_templates(circuit=archive_circuit),
             )
         else:
-            if len(preview_templates) > 1 and preview_driver.logger.error_count() == 0:
-                warning_msg(
-                    text=self.tr(
-                        "The graphical importer requires one packaged root block per "
-                        ".vgblock file."
-                    ),
-                    title=self.tr("Symbolic template import"),
-                )
-            else:
-                pass
             self._clear_staged_source()
 
     def _load_veragrid_project(self, file_name: str) -> None:
@@ -376,16 +368,11 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         else:
             pass
 
-        source_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
+        source_templates: list[RmsModelTemplate | EmtModelTemplate]
         if source_circuit is not None and file_open.logger.error_count() == 0:
-            source_rms_template: RmsModelTemplate
-            for source_rms_template in source_circuit.rms_models:
-                source_templates.append(source_rms_template)
-            source_emt_template: EmtModelTemplate
-            for source_emt_template in source_circuit.emt_models:
-                source_templates.append(source_emt_template)
+            source_templates = get_symbolic_templates(circuit=source_circuit)
         else:
-            pass
+            source_templates = list()
 
         if source_circuit is not None and len(source_templates) > 0:
             self._stage_source(
@@ -583,7 +570,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         """Build typed template wrappers from the editable table rows.
 
         The source blocks remain in their isolated circuit factory. Conversion
-        changes only the wrapper domain; the import driver later performs the
+        changes only the wrapper domain; the final import later performs the
         single graph duplication into the open circuit.
 
         :return: Configured templates in row order, or ``None`` for invalid UI state.
@@ -701,24 +688,32 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
 
         # Both source formats are committed from their isolated staged circuit.
         # The configured typed wrappers carry the independent row selections.
-        import_driver: SymbolicTemplateCircuitImportDriver = SymbolicTemplateCircuitImportDriver(
-            source_circuit=self._source_circuit,
-            target_circuit=self._target_circuit,
-            source_templates=configured_templates,
-        )
+        import_logger: Logger = Logger()
+        imported_templates: list[RmsModelTemplate | EmtModelTemplate]
+        try:
+            imported_templates = import_symbolic_templates_from_circuit(
+                source_circuit=self._source_circuit,
+                target_circuit=self._target_circuit,
+                source_templates=configured_templates,
+            )
+        except (KeyError, RuntimeError, TypeError, ValueError) as error:
+            import_logger.add_error(
+                msg="The source circuit symbolic templates could not be imported",
+                value=str(error),
+            )
+            imported_templates = list()
 
-        imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-        if import_driver.logger.error_count() > 0 or import_driver.logger.warning_count() > 0:
+        if import_logger.error_count() > 0 or import_logger.warning_count() > 0:
             logs_dialogue: LogsDialogue = LogsDialogue(
                 name=self.tr("Symbolic template import"),
-                logger=import_driver.logger,
+                logger=import_logger,
                 parent=self,
             )
             exec_dialog_safely(dialog=logs_dialogue)
         else:
             pass
 
-        if len(imported_templates) > 0 and import_driver.logger.error_count() == 0:
+        if len(imported_templates) > 0 and import_logger.error_count() == 0:
             self._imported_templates = imported_templates
             self.accept()
         else:

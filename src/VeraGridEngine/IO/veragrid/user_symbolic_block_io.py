@@ -5,12 +5,15 @@
 
 from __future__ import annotations
 
+import zipfile
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DynamicSimulationMode, FileType
+from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.veragrid.zip_interface import save_veragrid_data_to_zip
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
@@ -49,6 +52,100 @@ def convert_symbolic_template_domain(
     return converted_template
 
 
+def open_user_symbolic_template_archive(file_name: str) -> tuple[MultiCircuit | None, Logger]:
+    """Open and validate one self-describing user symbolic template archive.
+
+    A ``.vgblock`` archive is a normal VeraGrid ZIP file whose circuit holds a
+    single RMS or EMT template and no network data. The archive circuit is
+    returned as-is, so its templates can be previewed and later copied into
+    another circuit with :func:`import_symbolic_templates_from_circuit`.
+
+    :param file_name: Source ``.vgblock`` archive path.
+    :return: Pair ``(circuit, logger)``. ``circuit`` is the archive circuit when
+        the archive is valid, otherwise ``None``; ``logger`` holds the opening
+        and validation diagnostics.
+    """
+    logger: Logger = Logger()
+    archive_circuit: MultiCircuit | None
+    try:
+        # The extension is intentionally not registered as a general project
+        # format, so the VeraGrid parser must be selected explicitly.
+        file_open: FileOpen = FileOpen(
+            file_name=file_name,
+            options=FileOpenOptions(file_type=FileType.VeraGrid),
+        )
+        archive_circuit = file_open.open()
+        logger += file_open.logger
+    except (KeyError, OSError, RuntimeError, TypeError, ValueError, zipfile.BadZipFile) as error:
+        logger.add_error(
+            msg="The user symbolic template archive could not be imported",
+            value=str(error),
+        )
+        archive_circuit = None
+
+    if archive_circuit is not None and logger.error_count() == 0:
+        # An archive is valid only when it packages exactly one reusable
+        # template and nothing that belongs to a network project.
+        template_count: int = (
+                len(archive_circuit.rms_models)
+                + len(archive_circuit.emt_models)
+        )
+        circuit_device_count: int = (
+                archive_circuit.get_all_elements_number()
+                - template_count
+                - archive_circuit.get_scenarios_number()
+        )
+        diagram_count: int = len(archive_circuit.diagrams)
+        if template_count != 1:
+            logger.add_error(
+                msg="A user symbolic template archive must contain exactly one template",
+                value=template_count,
+                expected_value=1,
+            )
+            archive_circuit = None
+        elif circuit_device_count != 0:
+            logger.add_error(
+                msg="A user symbolic template archive cannot contain circuit devices",
+                value=circuit_device_count,
+                expected_value=0,
+            )
+            archive_circuit = None
+        elif diagram_count != 0:
+            logger.add_error(
+                msg="A user symbolic template archive cannot contain circuit diagrams",
+                value=diagram_count,
+                expected_value=0,
+            )
+            archive_circuit = None
+        else:
+            pass
+    else:
+        # Opening failed or reported errors: nothing can be previewed.
+        archive_circuit = None
+
+    return archive_circuit, logger
+
+
+def get_symbolic_templates(circuit: MultiCircuit) -> list[RmsModelTemplate | EmtModelTemplate]:
+    """Collect every RMS and EMT symbolic template of one circuit.
+
+    The RMS templates come first and the EMT templates after them, each
+    collection in its own circuit order. This is the order used to preview
+    and to import the templates of a source circuit.
+
+    :param circuit: Circuit owning the RMS and EMT template collections.
+    :return: New list with the RMS templates followed by the EMT templates.
+    """
+    templates: list[RmsModelTemplate | EmtModelTemplate] = list()
+    rms_template: RmsModelTemplate
+    for rms_template in circuit.rms_models:
+        templates.append(rms_template)
+    emt_template: EmtModelTemplate
+    for emt_template in circuit.emt_models:
+        templates.append(emt_template)
+    return templates
+
+
 def import_symbolic_templates_from_circuit(
         source_circuit: MultiCircuit,
         target_circuit: MultiCircuit,
@@ -73,13 +170,7 @@ def import_symbolic_templates_from_circuit(
     # the same typed sequence from the two source-circuit collections.
     templates_to_import: list[RmsModelTemplate | EmtModelTemplate]
     if source_templates is None:
-        templates_to_import = list()
-        source_rms_template: RmsModelTemplate
-        for source_rms_template in source_circuit.rms_models:
-            templates_to_import.append(source_rms_template)
-        source_emt_template: EmtModelTemplate
-        for source_emt_template in source_circuit.emt_models:
-            templates_to_import.append(source_emt_template)
+        templates_to_import = get_symbolic_templates(circuit=source_circuit)
     else:
         templates_to_import = source_templates
 
