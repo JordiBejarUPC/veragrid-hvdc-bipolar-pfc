@@ -11,7 +11,7 @@ import pytest
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside, sin
-from VeraGridEngine.Utils.Symbolic.jit_compiler import _StructuralExpressionContext, _fingerprint_codegen_expr
+from VeraGridEngine.Utils.Symbolic.jit_compiler import StructuralExpressionContext, fingerprint_codegen_expr
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
@@ -142,8 +142,8 @@ def test_parameter_slots_give_namesake_devices_one_signature() -> None:
     parameter_uids = {a0.uid, a1.uid}
 
     def fingerprint(expr: Expr, slot_parameters: bool) -> Tuple[str, List[Var]]:
-        context = _StructuralExpressionContext(runtime_uids, parameter_uids, slot_parameters=slot_parameters)
-        return _fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context), context.parameter_variables
+        context = StructuralExpressionContext(runtime_uids, parameter_uids, slot_parameters=slot_parameters)
+        return fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context), context.parameter_variables
 
     assert fingerprint(-a0 * x0, False)[0] != fingerprint(-a1 * x1, False)[0]
     first, first_parameters = fingerprint(-a0 * x0, True)

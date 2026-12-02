@@ -33,7 +33,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     build_rms_single_equation_compiler,
     init_explicit_common,
 )
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     report_events_overridden_by_procedural_logic,
@@ -76,7 +76,7 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     initialize_rms_fmu_me_devices,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
@@ -517,7 +517,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                         configured_method=self.options.initialization_method,
                         mdl=elm.rms_model,
                         init_guess=self.init_guess,
@@ -750,7 +750,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             else:
 
                 # find init values for the variables of this model
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method,
                     mdl=elm.rms_model,
                     init_guess=self.init_guess,
@@ -967,7 +967,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                     bus_is_dc=elm.bus.is_dc,
                 )
 
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method,
                     mdl=elm.rms_model,
                     init_guess=self.init_guess,
@@ -2503,7 +2503,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         """
 
         if len(self._fmu_me_adapters) > 0:
-            return _prepare_rms_fmu_me_state_event_retry(
+            return prepare_rms_fmu_me_state_event_retry(
                 problem=self,
                 state_event_time_tolerance=self.options.fmi_state_event_time_tolerance,
                 state_event_max_iterations=self.options.fmi_state_event_max_iterations,

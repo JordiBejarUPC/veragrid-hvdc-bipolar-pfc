@@ -3,6 +3,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import numpy as np
 import scipy.sparse as sp
 import time
@@ -11,9 +15,11 @@ from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver,
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
+
+if TYPE_CHECKING:
+    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 
 
 class BackEulerImplicitTensygrid:

@@ -124,7 +124,7 @@ def _collect_block_tree_sequence(root_block: Block) -> List[Block]:
     return ordered_blocks
 
 
-def _collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
+def collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
     """
     Collect initialization equations from the full block hierarchy.
 
@@ -688,7 +688,7 @@ class EmtProblemTemplate(ABC):
         const_expr: Const
 
         if init_eqs_flat is None or diff_init_eqs_flat is None:
-            hierarchical_init_eqs, hierarchical_diff_init_eqs = _collect_hierarchical_init_equations(self.sys_block)
+            hierarchical_init_eqs, hierarchical_diff_init_eqs = collect_hierarchical_init_equations(self.sys_block)
             self._init_eqs_flat = hierarchical_init_eqs
             self._diff_init_eqs_flat = hierarchical_diff_init_eqs
         else:

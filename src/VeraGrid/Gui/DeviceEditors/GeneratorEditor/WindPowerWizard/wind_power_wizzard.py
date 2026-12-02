@@ -21,6 +21,16 @@ from VeraGrid.Gui.profile_wizard_utils import (
     get_longitude_time_offset,
 )
 
+try:
+    from windpowerlib import ModelChain, WindTurbine
+    from windpowerlib import data as wt
+    _WINDPOWERLIB_IMPORT_ERROR: Union[str, None] = None
+except ImportError as _windpowerlib_err:
+    ModelChain = None
+    WindTurbine = None
+    wt = None
+    _WINDPOWERLIB_IMPORT_ERROR = str(_windpowerlib_err)
+
 
 class WindTurbineParameterModel(QtCore.QAbstractTableModel):
     """
@@ -293,14 +303,14 @@ def load_windpowerlib_turbine_templates() -> Tuple[bool, pd.DataFrame]:
 
     :return: Success flag and turbine template table.
     """
-    try:
-        from windpowerlib import data as wt
-    except ImportError as err:
+    if wt is None:
         error_msg(QtCore.QCoreApplication.translate(
             "MainWindow",
             "windpowerlib is required to load turbine templates:\n{error_text}",
-        ).format(error_text=str(err)))
+        ).format(error_text=_WINDPOWERLIB_IMPORT_ERROR or "windpowerlib is not installed"))
         return False, pd.DataFrame()
+    else:
+        pass
 
     try:
         templates_df: pd.DataFrame = wt.get_turbine_types(print_out=False)
@@ -441,8 +451,6 @@ def create_windpowerlib_turbine(peak_power: float,
     :param turbine_type: windpowerlib turbine type or None for the generic turbine.
     :return: windpowerlib WindTurbine object.
     """
-    from windpowerlib import WindTurbine
-
     nominal_power_w: float = peak_power * 1e6
 
     if turbine_type is None:
@@ -472,14 +480,14 @@ def calculate_wind_power_with_windpowerlib(weather_df: pd.DataFrame,
     :param turbine_type: windpowerlib turbine type or None for the generic turbine.
     :return: Success flag and active power in W.
     """
-    try:
-        from windpowerlib import ModelChain
-    except ImportError as err:
+    if ModelChain is None:
         error_msg(QtCore.QCoreApplication.translate(
             "MainWindow",
             "windpowerlib is required to generate wind power profiles:\n{error_text}",
-        ).format(error_text=str(err)))
+        ).format(error_text=_WINDPOWERLIB_IMPORT_ERROR or "windpowerlib is not installed"))
         return False, pd.Series(dtype=float)
+    else:
+        pass
 
     nominal_power_w: float = peak_power * 1e6
     windpowerlib_weather_df: pd.DataFrame = build_windpowerlib_weather_df(weather_df=weather_df,

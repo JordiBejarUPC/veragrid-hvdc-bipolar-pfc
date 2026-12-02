@@ -10,7 +10,7 @@ import math
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import _anti_windup_state_derivative
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import anti_windup_state_derivative
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, Const
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
@@ -128,7 +128,7 @@ class ControlRealization:
             raise ValueError('Both differential-state bounds must be supplied together')
         elif lower is not None and upper is not None:
             # Suppress outward motion at a stop while allowing immediate recovery.
-            derivative = _anti_windup_state_derivative(state,derivative,lower,upper)
+            derivative = anti_windup_state_derivative(state,derivative,lower,upper)
         else:
             pass
         self.block.state_vars.append(state)

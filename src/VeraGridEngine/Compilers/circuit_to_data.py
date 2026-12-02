@@ -488,7 +488,7 @@ def _solve_boundary_terminal_power(
         return v_i * np.conj(i_ik) * s_base
 
 
-def _compute_dangling_line_zip(
+def compute_dangling_line_zip(
     elm: dev.ExternalGrid,
     s_base: float,
     t_idx: int | None,
@@ -981,7 +981,7 @@ def get_load_data(data: LoadData,
             if data.active[ii] and elm.bus.Vnom > 0.0:
                 if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
                     # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
-                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                    s_eq, i_eq, y_eq = compute_dangling_line_zip(
                         elm=elm,
                         s_base=circuit.Sbase,
                         t_idx=t_idx,
@@ -3515,7 +3515,7 @@ def get_fluid_path_data(data: FluidPathData,
     return data
 
 
-def _initialize_bus_angles_from_branch_shifts(
+def initialize_bus_angles_from_branch_shifts(
         bus_data: BusData,
         branch_data: PassiveBranchData,
         tap_data: ActiveBranchData,
@@ -3866,7 +3866,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
@@ -4152,7 +4152,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:

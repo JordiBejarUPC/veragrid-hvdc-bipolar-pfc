@@ -22,6 +22,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
 from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
 
 
 def _block_has_complete_explicit_initialization(mdl: Block,
@@ -86,7 +87,7 @@ def _block_has_complete_explicit_initialization(mdl: Block,
     return True
 
 
-def _select_rms_initialization_method(configured_method: RmsInitializationMethod,
+def select_rms_initialization_method(configured_method: RmsInitializationMethod,
                                       mdl: Block,
                                       init_guess: Dict[int, float | int | complex | None],
                                       uid2idx_vars: Dict[int, int]) -> RmsInitializationMethod:
@@ -300,7 +301,7 @@ def _infer_event_anchor_value_from_pf_equations(equations: list[Expr],
         if inferred_value is None:
             if _expression_contains_var_uid(expr=equation, var=event_var):
                 if _expression_contains_var_uid(expr=equation, var=pf_var):
-                    update_expr: Expr | None = _build_reference_update_from_residual(eq=equation, ref_var=event_var)
+                    update_expr: Expr | None = build_reference_update_from_residual(eq=equation, ref_var=event_var)
                     if update_expr is None:
                         pass
                     else:
@@ -486,7 +487,7 @@ def _split_affine_reference_expression(expr: Expr, ref_var: Var) -> tuple[Expr |
     return coefficient, remainder
 
 
-def _build_reference_update_from_residual(eq: Expr, ref_var: Var) -> Expr | None:
+def build_reference_update_from_residual(eq: Expr, ref_var: Var) -> Expr | None:
     """
     Build a reference update expression from a residual equation.
 
@@ -522,7 +523,7 @@ def _find_equilibrium_reference_update_eq(mdl: Block, ref_var: Var) -> Expr | No
     for eq in equations:
         if update_expr is None:
             if _expression_contains_var_uid(expr=eq, var=ref_var):
-                update_expr = _build_reference_update_from_residual(eq=eq, ref_var=ref_var)
+                update_expr = build_reference_update_from_residual(eq=eq, ref_var=ref_var)
             else:
                 pass
         else:
@@ -1429,7 +1430,6 @@ def init_pseudo_transient(mdl: Block,
     # Newton polish cannot borrow pseudo-transient factors or another device's state.
     polish_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(local_provider)
     # Import here to avoid circular imports
-    from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
 
     if pseudo_transient_options is None:
         pseudo_transient_options = PseudoTransientOptions(

@@ -344,6 +344,12 @@ from VeraGridEngine.Templates.Rms.excitation_limiters.mnlex3 import build_mnlex3
 from VeraGridEngine.Templates.Rms.excitation_systems.exst2 import build_exst2_template
 from VeraGridEngine.Templates.Rms.excitation_systems.exst2a import build_exst2a_template
 from VeraGridEngine.Templates.Rms.excitation_systems.esst2a import build_esst2a_template
+from VeraGridEngine.Templates.Rms.international_models import (
+get_international_model_builders as get_builders,
+)
+from VeraGridEngine.Templates.Rms.international_models import (
+get_international_model_builders,
+)
 
 
 def _build_python_identifier(source_name: str) -> str:
@@ -378,14 +384,11 @@ def get_international_model_builders() -> dict[str, object]:
 
     :return: International model names mapped to their template builders.
     """
-    from VeraGridEngine.Templates.Rms.international_models import (
-        get_international_model_builders as get_builders,
-    )
 
     return get_builders()
 
 
-def _normalize_imported_variable_names(
+def normalize_imported_variable_names(
         vf: VarFactory,
         existing_variable_uids: set[int],
 ) -> None:
@@ -839,9 +842,6 @@ def build_international_standard_template(
     elif model == InternationalStandardModel.EXST2:
         template = build_exst2_template(vf=vf, name=name)
     else:
-        from VeraGridEngine.Templates.Rms.international_models import (
-            get_international_model_builders,
-        )
 
         international_model_builders: dict[str, object] = get_international_model_builders()
         builder: object | None = international_model_builders.get(model.name, None)
@@ -852,7 +852,7 @@ def build_international_standard_template(
 
     # Imported Modelica names contain hierarchy and index punctuation that is
     # not valid in the editor's Python equation representation.
-    _normalize_imported_variable_names(
+    normalize_imported_variable_names(
         vf=vf,
         existing_variable_uids=existing_variable_uids,
     )

@@ -157,27 +157,14 @@ def test_no_private_problem_attribute_access() -> None:
 
 
 # Documented circular/lazy-driver imports inside functions in Simulations/
-IN_FUNCTION_IMPORT_ALLOWLIST: frozenset[str] = frozenset({
-    "VeraGridEngine/Simulations/EMT/initialization_emt.py",
-    "VeraGridEngine/Simulations/Rms/initialization.py",
-    "VeraGridEngine/Simulations/SigmaAnalysis/sigma_dpr.py",
-})
-
-
-def test_no_in_function_imports_in_engine_core() -> None:
+def test_no_in_function_imports() -> None:
     """
-    Forbid imports inside functions in ``Compilers``, ``DataStructures``, and ``Simulations``
-    (outside documented circular/lazy-driver imports).
+    Forbid imports inside functions across ``VeraGridEngine`` and ``VeraGrid``.
     """
-    core_roots: tuple[Path, ...] = (
-        ENGINE_ROOT / "Compilers",
-        ENGINE_ROOT / "DataStructures",
-        ENGINE_ROOT / "Simulations",
-    )
     violations: list[str] = list()
-    for _, rel, tree in _iter_python_files(core_roots):
-        if rel in IN_FUNCTION_IMPORT_ALLOWLIST:
-            continue
+    rel: str
+    tree: ast.AST
+    for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
         node: ast.AST
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -185,8 +172,41 @@ def test_no_in_function_imports_in_engine_core() -> None:
                 for child in ast.walk(node):
                     if isinstance(child, (ast.Import, ast.ImportFrom)):
                         violations.append(f"{rel}:{child.lineno}: import inside {node.name}()")
+                    else:
+                        pass
+            else:
+                pass
 
-    assert not violations, "In-function import found in engine core:\n" + "\n".join(violations)
+    assert not violations, "In-function import found:\n" + "\n".join(violations)
+
+
+def test_no_private_symbol_imports() -> None:
+    """
+    Forbid importing private symbols (starting with ``_``, excluding dunder names)
+    across ``VeraGridEngine`` and ``VeraGrid`` modules.
+    """
+    violations: list[str] = list()
+    rel: str
+    tree: ast.AST
+    for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module is not None:
+                if node.module.startswith(("VeraGridEngine", "VeraGrid")):
+                    alias: ast.alias
+                    for alias in node.names:
+                        if alias.name.startswith("_") and not alias.name.startswith("__"):
+                            violations.append(
+                                f"{rel}:{node.lineno}: private symbol import '{alias.name}' from '{node.module}'"
+                            )
+                        else:
+                            pass
+                else:
+                    pass
+            else:
+                pass
+
+    assert not violations, "Private symbol imports found:\n" + "\n".join(violations)
 
 
 def test_no_external_private_attribute_access_in_compilers_and_datastructures() -> None:

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import ast
 import builtins
+import subprocess
+import sys
 from pathlib import Path
 from typing import Iterator
 
@@ -939,3 +941,38 @@ def test_no_invalid_call_arguments() -> None:
         violations.extend(checker.get_violations())
 
     assert not violations, "Invalid function/method call arguments found:\n" + "\n".join(violations)
+
+
+def test_no_circular_import_failures() -> None:
+    """
+    Verify in a clean Python subprocess that importing ``VeraGridEngine`` and its
+    major subpackages succeeds without circular-import or ``NameError`` failures.
+    """
+    probe_code: str = (
+        "import importlib, sys\n"
+        f"sys.path.insert(0, {str(SRC_ROOT)!r})\n"
+        "import VeraGridEngine\n"
+        "assert VeraGridEngine.PROPERLY_LOADED_API is True, 'VeraGridEngine.PROPERLY_LOADED_API is False'\n"
+        "from VeraGridEngine import LinearAnalysis\n"
+        "assert LinearAnalysis is not None\n"
+        "for mod in (\n"
+        "    'VeraGridEngine.api',\n"
+        "    'VeraGridEngine.Compilers',\n"
+        "    'VeraGridEngine.Simulations',\n"
+        "    'VeraGridEngine.IO.sienna',\n"
+        "    'VeraGridEngine.Templates.Rms',\n"
+        "    'VeraGridEngine.Templates.Emt',\n"
+        "    'VeraGridEngine.Utils.Symbolic.templates_common_functions',\n"
+        "):\n"
+        "    importlib.import_module(mod)\n"
+    )
+    result: subprocess.CompletedProcess[str] = subprocess.run(
+        [sys.executable, "-c", probe_code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        "Circular/broken import detected during clean package load:\n"
+        f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+    )

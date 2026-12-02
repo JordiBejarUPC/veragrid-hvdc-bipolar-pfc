@@ -19,7 +19,6 @@ from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver,
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGridEngine.Simulations.options_template import OptionsTemplate
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
 from VeraGridEngine.Utils.Symbolic.symbolic import get_expression_vars, Var, Const, BinOp
@@ -27,6 +26,7 @@ from VeraGridEngine.basic_structures import Vec, Mat
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.EMT.initialization_emt import EmtPseudoTransientProblemAdapter
+    from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 
 class PseudoTransientOptions(OptionsTemplate):
     """
@@ -472,13 +472,13 @@ class PseudoTransient:
         return float(np.linalg.norm(w * v))
 
     def _get_problem_state_eqs(self):
-        if isinstance(self.problem, RmsProblemDae):
+        if isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem():
             return list(self.problem.state_eqs)
         else:
             return list(self.problem.get_state_eqs())
 
     def _get_problem_algebraic_eqs(self):
-        if isinstance(self.problem, RmsProblemDae):
+        if isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem():
             return list(self.problem.algebraic_eqs)
         else:
             return list(self.problem.get_algebraic_eqs())
@@ -540,7 +540,7 @@ class PseudoTransient:
             if 0 <= i < len(x):
                 return f"{var.name}={x[i]}(x_local[{i}])"
 
-        if isinstance(self.problem, RmsProblemTemplate) and not isinstance(self.problem, RmsProblemDae):
+        if isinstance(self.problem, RmsProblemTemplate) and not self.problem.is_dae_problem():
             return f"{var.name}=<unresolved>"
         else:
             pass
@@ -601,13 +601,13 @@ class PseudoTransient:
         return debug_items
 
     def _problem_algebraic_vars(self):
-        if isinstance(self.problem, RmsProblemDae):
+        if isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem():
             return list(self.problem.algebraic_vars)
         else:
             return list(self.problem.get_algebraic_vars())
 
     def _problem_state_vars(self):
-        if isinstance(self.problem, RmsProblemDae):
+        if isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem():
             return list(self.problem.state_vars)
         else:
             return list(self.problem.state_vars())
@@ -905,7 +905,7 @@ class PseudoTransient:
 
         # For initialization problems with numerical Jacobian, compute once and split.
         # This avoids recomputing 4 separate finite-difference Jacobians and mixing them.
-        if not isinstance(self.problem, RmsProblemDae):
+        if not (isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem()):
             j_full = self.problem.compute_numerical_jacobian(x, dx, h).tocsc()
             n_total = j_full.shape[0]
             n_alg = n_total - n_states
@@ -978,7 +978,7 @@ class PseudoTransient:
         return f_algeb
 
     def _jacobian_steady(self, x: Vec, dx: Vec) -> sp.csc_matrix:
-        if not isinstance(self.problem, RmsProblemDae):
+        if not (isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem()):
             return self.problem.compute_numerical_jacobian(x, dx, self.h).tocsc()
         else:
             pass

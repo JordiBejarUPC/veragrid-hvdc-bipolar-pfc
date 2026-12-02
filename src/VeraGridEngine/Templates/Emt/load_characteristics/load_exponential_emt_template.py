@@ -11,15 +11,15 @@ import numpy as np
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
-    _get_active_phases,
-    _get_delta_branch_specs,
-    _get_phase_count_name,
+    get_active_phases,
+    get_delta_branch_specs,
+    get_phase_count_name,
     wrap_delta_referenced_load_emt_template,
     wrap_ground_referenced_load_emt_template,
 )
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic import abs as symbolic_abs
 from VeraGridEngine.Utils.Symbolic.symbolic import exp as symbolic_exp
@@ -137,13 +137,13 @@ def get_exponential_load_emt(
     :param name: Symbolic block name.
     :return: Configured EMT template.
     """
-    bus_active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    bus_active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     core_ph_a: bool = phA
     core_ph_b: bool = phB
     core_ph_c: bool = phC
 
     if connection_type == ShuntConnectionType.Delta:
-        branch_specs = _get_delta_branch_specs(bus_active_phases)
+        branch_specs = get_delta_branch_specs(bus_active_phases)
         if len(branch_specs) == 0:
             raise ValueError("Delta EMT exponential loads require at least one active delta branch")
         else:
@@ -155,9 +155,9 @@ def get_exponential_load_emt(
     else:
         pass
 
-    active_phases: List[str] = _get_active_phases(phA=core_ph_a, phB=core_ph_b, phC=core_ph_c)
+    active_phases: List[str] = get_active_phases(phA=core_ph_a, phB=core_ph_b, phC=core_ph_c)
     phase_count: int = len(bus_active_phases)
-    resolved_name: str = _get_phase_count_name(base_name="EXP_Load_EMT", phase_count=phase_count, requested_name=name)
+    resolved_name: str = get_phase_count_name(base_name="EXP_Load_EMT", phase_count=phase_count, requested_name=name)
 
     templ: EmtModelTemplate = EmtModelTemplate()
     templ.tpe = DeviceType.LoadDevice

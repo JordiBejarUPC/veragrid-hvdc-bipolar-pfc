@@ -33,7 +33,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowRes
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
-    _evaluate_rms_runtime_parameter_value_from_events,
+    evaluate_rms_runtime_parameter_value_from_events,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
@@ -798,7 +798,7 @@ def test_current_balance_ramp_event_sequences(select_group: bool, reverse_order:
                 else:
                     pass
         else:
-            expected = _evaluate_rms_runtime_parameter_value_from_events(-0.1, expected_order, sample)
+            expected = evaluate_rms_runtime_parameter_value_from_events(-0.1, expected_order, sample)
             if history == 0:
                 if sample <= 0.1:
                     independent: float = -0.1
@@ -850,7 +850,7 @@ def test_current_balance_ramp_event_sequences(select_group: bool, reverse_order:
     warning_count: int = sum(entry.severity == LogSeverity.Warning and "Ramp" in entry.msg for entry in logger.entries)
     assert warning_count == (0 if history == 4 else (2 if select_group else 1))
     problem.reset_boundary_update_state(0.175)
-    reset_expected: float = _evaluate_rms_runtime_parameter_value_from_events(-0.1, expected_order, 0.175) if history != 4 else -0.08
+    reset_expected: float = evaluate_rms_runtime_parameter_value_from_events(-0.1, expected_order, 0.175) if history != 4 else -0.08
     assert problem._variable_parameters_values[p_index] == pytest.approx(reset_expected, abs=1e-12, rel=0.0)
     problem.reset_boundary_update_state(0.175)
     assert problem._variable_parameters_values[p_index] == pytest.approx(reset_expected, abs=1e-12, rel=0.0)
