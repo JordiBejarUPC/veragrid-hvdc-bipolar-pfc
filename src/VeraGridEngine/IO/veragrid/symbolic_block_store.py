@@ -14,13 +14,16 @@ The member is written as valid JSON with exactly one compact record per line::
 Any JSON reader can still decode it whole, which keeps older VeraGrid releases
 compatible. The streaming reader does not depend on that layout: the C JSON
 decoder finds the end of each record while decoding it, so indented tables
-from older archives and single-line tables are read the same way. Records are
-stored compactly in a temporary file indexed by block UID.
+from older archives and single-line tables are read the same way. Line breaks
+and the indentation after them are removed from each chunk as it is read, so
+indented records are decoded once, at about the cost of compact ones. Records
+are stored as read in a temporary file indexed by block UID.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import time
 import zipfile
@@ -189,9 +192,16 @@ class _BlockTableReader:
     one pass of the C decoder, so record boundaries are never searched in
     Python. The reader only keeps a bounded text window: consumed text is
     dropped whenever more input is read.
+
+    Line breaks and the indentation after them are removed from every chunk.
+    JSON strings cannot contain a raw line break, so this only touches the
+    whitespace between tokens, and tokens that need a separator always have
+    a comma, colon or bracket between them. Removing it lets a huge indented
+    record from an older archive fit in a buffer about ten times smaller,
+    so it is retried and decoded far fewer times.
     """
 
-    __slots__ = ("_stream", "_decoder", "_buffer", "_position", "_eof", "_chunk_size")
+    __slots__ = ("_stream", "_decoder", "_buffer", "_position", "_eof", "_chunk_size", "_line_indent")
 
     def __init__(self, stream: TextIOWrapper, chunk_size: int) -> None:
         """Prepare bounded text reads from one archive member.
@@ -206,6 +216,9 @@ class _BlockTableReader:
         self._position: int = 0
         self._eof: bool = False
         self._chunk_size: int = chunk_size
+        # A chunk may start in the middle of an indentation run; the spaces left
+        # there are ordinary JSON whitespace.
+        self._line_indent: re.Pattern[str] = re.compile(r"[\r\n]+[ \t]*")
 
     def _read_more(self) -> None:
         """Drop consumed text and append the next part of the member.
@@ -216,13 +229,22 @@ class _BlockTableReader:
 
         :return: None.
         """
-        size: int = max(self._chunk_size, len(self._buffer) - self._position)
-        chunk: str = self._stream.read(size)
-        if len(chunk) == 0:
-            self._eof = True
-        else:
-            self._buffer = self._buffer[self._position:] + chunk
-            self._position = 0
+        # The target counts text after the indentation is removed; otherwise an
+        # indented record would grow by a tenth of a read per retry and be
+        # decoded hundreds of times.
+        target: int = max(self._chunk_size, len(self._buffer) - self._position)
+        parts: list[str] = list()
+        added: int = 0
+        while added < target and not self._eof:
+            chunk: str = self._stream.read(self._chunk_size)
+            if len(chunk) == 0:
+                self._eof = True
+            else:
+                stripped: str = self._line_indent.sub("", chunk)
+                parts.append(stripped)
+                added += len(stripped)
+        self._buffer = self._buffer[self._position:] + "".join(parts)
+        self._position = 0
 
     def peek(self) -> str:
         """Find the next non-whitespace character without consuming it.
@@ -312,15 +334,8 @@ def read_symbolic_block_store(source: BinaryIO, chunk_size: int = 1 << 22) -> Sy
             record_text: str
             record, record_text = reader.decode_value()
             uid: int = _get_record_uid(record)
-            # Records of the current layout are already compact and are stored
-            # as read. Indented records from older archives are encoded compactly
-            # once here, so later reads do not decode the indentation again.
-            encoded: bytes
-            if "\n" in record_text:
-                encoded = json.dumps(record, separators=(",", ":")).encode("utf-8")
-            else:
-                encoded = record_text.encode("utf-8")
-            store.add_encoded(uid=uid, record=record, encoded=encoded)
+            # The text is already free of line breaks, so it is stored as read.
+            store.add_encoded(uid=uid, record=record, encoded=record_text.encode("utf-8"))
             # After a comma the next key is decoded; a trailing comma leaves "}"
             # there, which the decoder rejects.
             separator: str = reader.peek()
