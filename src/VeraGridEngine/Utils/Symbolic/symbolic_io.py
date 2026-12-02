@@ -2374,7 +2374,7 @@ class BlockParser:
             else:
                 return None
 
-    def parse(self, data: Dict[str, Any]) -> List[Block]:
+    def parse(self, data: Dict[str, Any], block_child_uids: set[int] | None = None) -> List[Block]:
         """Restore a complete symbolic section in dependency order.
 
         Variables and connections must be reconstructed before block expressions
@@ -2382,6 +2382,9 @@ class BlockParser:
         optional because historical VeraGrid files may not contain those fields.
 
         :param data: Complete symbolic section from a VeraGrid JSON payload.
+        :param block_child_uids: Every UID referenced as a child, when the reader
+            already indexed it. In that case data["blocks"] must be keyed by UID,
+            and records are then decoded only once, while parsing.
         :return: Restored root blocks.
         """
         references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
@@ -2404,10 +2407,12 @@ class BlockParser:
         # variables and connection aliases have reached their final state.
         self._rebuild_persisted_identity_lookups()
 
-        blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
-        return self._parse_blocks(blocks_data=blocks_data)
+        blocks_data: Mapping[int | str, Dict[str, Any]] = data["blocks"]
+        return self._parse_blocks(blocks_data=blocks_data, block_child_uids=block_child_uids)
 
-    def _parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
+    def _parse_blocks(self,
+                      blocks_data: Mapping[int | str, Dict[str, Any]],
+                      block_child_uids: set[int] | None) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2416,28 +2421,39 @@ class BlockParser:
         record instead of depending on the transport representation of that key.
 
         :param blocks_data: Flat persisted block table.
+        :param block_child_uids: Child UIDs indexed by the reader, or None to
+            derive them from the decoded records.
         :return: Parsed root blocks.
         """
-        blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
-        block_data: Dict[str, Any]
-        for block_data in blocks_data.values():
-            if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
-                block_uid: int = block_data["uid"]
-                blocks_by_uid[block_uid] = block_data
-            else:
-                self._add_warning(msg="Invalid dynamic block UID",
-                                  block_name="",
-                                  block_uid=0,
-                                  field_name="uid",
-                                  missing_uid=None)
-
-        # A root is the only structural block that no other block references as
-        # a child, so the flat table already contains the complete root index.
+        blocks_by_uid: Mapping[int, Dict[str, Any]]
         child_uids: set[int] = set()
-        child_uid: int
-        for block_data in blocks_by_uid.values():
-            for child_uid in block_data.get("children", list()):
-                child_uids.add(child_uid)
+        if block_child_uids is not None:
+            # The archive reader already indexed both the records and their
+            # child links. Find roots without decoding any record.
+            blocks_by_uid = blocks_data
+            child_uids = block_child_uids
+        else:
+            decoded_by_uid: Dict[int, Dict[str, Any]] = dict()
+            block_data: Dict[str, Any]
+            for block_data in blocks_data.values():
+                if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
+                    block_uid: int = block_data["uid"]
+                    decoded_by_uid[block_uid] = block_data
+                else:
+                    self._add_warning(msg="Invalid dynamic block UID",
+                                      block_name="",
+                                      block_uid=0,
+                                      field_name="uid",
+                                      missing_uid=None)
+
+            # A root is the only structural block that no other block references as
+            # a child, so the flat table already contains the complete root index.
+            child_uid: int
+            for block_data in decoded_by_uid.values():
+                for child_uid in block_data.get("children", list()):
+                    child_uids.add(child_uid)
+
+            blocks_by_uid = decoded_by_uid
 
         root_block_uids: List[int] = list()
         for block_uid in blocks_by_uid:
@@ -2468,7 +2484,7 @@ class BlockParser:
         return parsed_blocks
 
     def _parse_block_from_index(self,
-                                blocks_by_uid: Dict[int, Dict[str, Any]],
+                                blocks_by_uid: Mapping[int, Dict[str, Any]],
                                 block_uid: int,
                                 ancestor_uids: set[int]) -> Block:
         """

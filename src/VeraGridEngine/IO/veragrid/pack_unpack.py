@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+from collections.abc import MutableMapping
 from typing import Dict, Union, List, Tuple, Any, Callable, Set, Optional
 import pandas as pd
 import numpy as np
@@ -26,6 +27,7 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp, EditableDevic
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Profiles import AnyProfile
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, BlockParser, Block
+from VeraGridEngine.IO.veragrid.symbolic_block_store import SymbolicBlockStore, StoredBlockInfo
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
 from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType, TapModuleControl,
@@ -2138,6 +2140,53 @@ def handle_legacy_jsons(model_data: Dict[str, List],
 
 
 
+def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
+                               children: List[int]) -> set[int]:
+    """Find descendant parameter owners without decoding indexed equations.
+
+    :param blocks: Persisted block lookup, possibly backed by a temporary file.
+    :param children: First descendants of the wrapper being migrated.
+    :return: Parameter identities declared below that wrapper.
+    """
+    parameters: set[int] = set()
+    visited: set[int] = set()
+    pending: List[int] = list(children)
+    while len(pending) > 0:
+        uid: int = pending.pop()
+        if uid in visited:
+            pass
+        else:
+            visited.add(uid)
+            if isinstance(blocks, SymbolicBlockStore):
+                info: StoredBlockInfo | None = blocks.get_info(uid)
+                if info is not None:
+                    parameters.update(info.parameter_uids)
+                    pending.extend(info.children)
+                else:
+                    pass
+            else:
+                record: Dict[str, Any] | None = blocks.get(uid, None)
+                if record is not None:
+                    raw_parameters: Any = record.get("parameters", list())
+                    if isinstance(raw_parameters, list):
+                        parameter: Any
+                        for parameter in raw_parameters:
+                            if isinstance(parameter, dict):
+                                parameter_uid: int | None = parameter.get("var", None)
+                                if parameter_uid is not None:
+                                    parameters.add(parameter_uid)
+                                else:
+                                    pass
+                            else:
+                                pass
+                    else:
+                        pass
+                    pending.extend(record.get("children", list()))
+                else:
+                    pass
+    return parameters
+
+
 def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                              logger: Logger) -> Dict[str, Any] | None:
     """
@@ -2157,15 +2206,19 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
             # The record UID is the persistent identity. Build the local lookup
             # required by the semantic migrations without rewriting the original
             # JSON-keyed table consumed later by BlockParser.
-            persisted_blocks_data: Dict[int | str, Dict[str, Any]] = symbolic_data.get(
+            persisted_blocks_data: Dict[int | str, Dict[str, Any]] | SymbolicBlockStore = symbolic_data.get(
                 "blocks",
                 dict(),
             )
-            blocks_data: Dict[int, Dict[str, Any]] = dict()
+            blocks_data: MutableMapping[int, Dict[str, Any]]
             block_data: Dict[str, Any]
-            for block_data in persisted_blocks_data.values():
-                block_uid: int = block_data["uid"]
-                blocks_data[block_uid] = block_data
+            if isinstance(persisted_blocks_data, SymbolicBlockStore):
+                blocks_data = persisted_blocks_data
+            else:
+                blocks_data = dict()
+                for block_data in persisted_blocks_data.values():
+                    block_uid: int = block_data["uid"]
+                    blocks_data[block_uid] = block_data
 
             # Transformer static mappings written by the first dynamic editor used
             # transformer-specific names. Those enum members were later replaced by
@@ -2177,6 +2230,7 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
             converted_mapping_count: int = 0
 
             for block_uid, block_data in blocks_data.items():
+                record_conversion_count: int = converted_mapping_count
                 raw_api_obj_mapping: Any = block_data.get("api_obj_mapping", dict())
                 if isinstance(raw_api_obj_mapping, dict):
                     api_obj_mapping: Dict[str, Any] = raw_api_obj_mapping
@@ -2217,6 +2271,12 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                         device_class=f"Block:{block_uid}",
                     )
 
+                if isinstance(blocks_data, SymbolicBlockStore) and converted_mapping_count != record_conversion_count:
+                    # Indexed records are independent reads: explicitly persist migrations.
+                    blocks_data[block_uid] = block_data
+                else:
+                    pass
+
             if converted_mapping_count > 0:
                 logger.add_info(
                     msg="Converted legacy transformer dynamic static mappings",
@@ -2240,54 +2300,16 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
             for block_uid, block_data in blocks_data.items():
                 raw_api_obj_mapping = block_data.get("api_obj_mapping", dict())
                 raw_root_parameters: Any = block_data.get("parameters", list())
-                if isinstance(raw_api_obj_mapping, dict) and isinstance(raw_root_parameters, list):
+                if (isinstance(raw_api_obj_mapping, dict) and isinstance(raw_root_parameters, list)
+                        and any(name in raw_api_obj_mapping for name in legacy_static_mapping_names)):
                     api_obj_mapping = raw_api_obj_mapping
                     root_parameters: List[Any] = raw_root_parameters
 
                     # Gather parameter ownership from the complete descendant tree.
                     # This is intentionally iterative because nested functions are
                     # forbidden and historical templates can contain several levels.
-                    descendant_parameter_uids: set[int] = set()
-                    pending_child_uids: List[int] = list()
-                    visited_child_uids: set[int] = set()
-                    child_uid: int
-                    for child_uid in block_data.get("children", list()):
-                        pending_child_uids.append(child_uid)
-
-                    while len(pending_child_uids) > 0:
-                        child_uid = pending_child_uids.pop()
-                        if child_uid not in visited_child_uids:
-                            visited_child_uids.add(child_uid)
-                            child_block_data: Dict[str, Any] | None = blocks_data.get(child_uid, None)
-                            if child_block_data is not None:
-                                raw_child_parameters: Any = child_block_data.get("parameters", list())
-                                if isinstance(raw_child_parameters, list):
-                                    child_parameter_entry: Any
-                                    for child_parameter_entry in raw_child_parameters:
-                                        if isinstance(child_parameter_entry, dict):
-                                            child_parameter_uid: int | None = child_parameter_entry.get(
-                                                "var",
-                                                None,
-                                            )
-                                            if child_parameter_uid is not None:
-                                                descendant_parameter_uids.add(child_parameter_uid)
-                                            else:
-                                                pass
-                                        else:
-                                            pass
-                                else:
-                                    pass
-
-                                grandchild_uid: int
-                                for grandchild_uid in child_block_data.get("children", list()):
-                                    if grandchild_uid not in visited_child_uids:
-                                        pending_child_uids.append(grandchild_uid)
-                                    else:
-                                        pass
-                            else:
-                                pass
-                        else:
-                            pass
+                    descendant_parameter_uids: set[int] = _descendant_parameter_uids(
+                        blocks_data, block_data.get("children", list()))
 
                     duplicate_wrapper_parameter_uids: set[int] = set()
                     static_mapping_name: str
@@ -2318,6 +2340,10 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                                 filtered_root_parameters.append(root_parameter_entry)
 
                         block_data["parameters"] = filtered_root_parameters
+                        if isinstance(blocks_data, SymbolicBlockStore):
+                            blocks_data[block_uid] = block_data
+                        else:
+                            pass
                     else:
                         pass
                 else:
@@ -2601,8 +2627,14 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     if symbolic_data is not None:
         if len(symbolic_data) > 0:
             # BlockParser owns symbolic dependency ordering and compatibility
-            # with historical dynamics containers.
-            block_parser.parse(data=symbolic_data)
+            # with historical dynamics containers. A streamed table already
+            # knows its child links, so the parser can find roots without
+            # decoding every record an extra time.
+            streamed_blocks: Any = symbolic_data.get("blocks", None)
+            if isinstance(streamed_blocks, SymbolicBlockStore):
+                block_parser.parse(data=symbolic_data, block_child_uids=streamed_blocks.get_child_uids())
+            else:
+                block_parser.parse(data=symbolic_data)
         else:
             pass  # the symbolic data is empty
     else:
