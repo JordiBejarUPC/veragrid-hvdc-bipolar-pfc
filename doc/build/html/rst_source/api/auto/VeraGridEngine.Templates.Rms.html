@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -58,9 +59,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -78,7 +83,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGrid</a><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGridEngine</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="VeraGridEngine.html">VeraGridEngine package</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="VeraGridEngine.html#subpackages">Subpackages</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Compilers.html">VeraGridEngine.Compilers package</a></li>
@@ -95,7 +100,6 @@
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.basic_structures">VeraGridEngine.basic_structures module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.data_logger">VeraGridEngine.data_logger module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.enumerations">VeraGridEngine.enumerations module</a></li>
-<li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#veragridengine-setup-module">VeraGridEngine.setup module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine">Module contents</a></li>
 </ul>
 </li>
@@ -117,7 +121,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="modules.html">VeraGrid</a></li>
+          <li class="breadcrumb-item"><a href="modules.html">VeraGridEngine</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.html">VeraGridEngine package</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.Templates.html">VeraGridEngine.Templates package</a></li>
       <li class="breadcrumb-item active">VeraGridEngine.Templates.Rms package</li>
@@ -132,161 +136,28 @@
              
   <section id="veragridengine-templates-rms-package">
 <h1>VeraGridEngine.Templates.Rms package<a class="headerlink" href="#veragridengine-templates-rms-package" title="Link to this heading"></a></h1>
+<section id="subpackages">
+<h2>Subpackages<a class="headerlink" href="#subpackages" title="Link to this heading"></a></h2>
+<div class="toctree-wrapper compound">
+</div>
+</section>
 <section id="submodules">
 <h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
 </section>
-<section id="veragridengine-templates-rms-basic-devices-module">
-<h2>VeraGridEngine.Templates.Rms.basic_devices module<a class="headerlink" href="#veragridengine-templates-rms-basic-devices-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-bus-complex-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.bus_complex_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-bus-complex-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-bus-phasor-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.bus_phasor_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-bus-phasor-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-dc-voltage-source-module">
-<h2>VeraGridEngine.Templates.Rms.dc_voltage_source module<a class="headerlink" href="#veragridengine-templates-rms-dc-voltage-source-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-empty-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.empty_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-empty-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-esd1-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.esd1_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-esd1-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-esdc2a-exciter-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.esdc2a_exciter_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-esdc2a-exciter-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-gencls-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.gencls_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-gencls-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-generation-tensygrid-ml-module">
-<h2>VeraGridEngine.Templates.Rms.generation_tensygrid_ml module<a class="headerlink" href="#veragridengine-templates-rms-generation-tensygrid-ml-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genqec-exc-gov-sat-template-module">
-<h2>VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template module<a class="headerlink" href="#veragridengine-templates-rms-genqec-exc-gov-sat-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genqec-exc-gov-sat-template-references-module">
-<h2>VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_references module<a class="headerlink" href="#veragridengine-templates-rms-genqec-exc-gov-sat-template-references-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genqec-exc-gov-sat-template-v2-module">
-<h2>VeraGridEngine.Templates.Rms.genqec_exc_gov_sat_template_v2 module<a class="headerlink" href="#veragridengine-templates-rms-genqec-exc-gov-sat-template-v2-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genqec-phasor-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genqec_phasor_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genqec-phasor-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrou-exc-gov-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrou_exc_gov_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrou-exc-gov-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrow1-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrow1_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrow1-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrow2-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrow2_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrow2-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrow3-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrow3_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrow3-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrow4-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrow4_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrow4-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-genrow-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.genrow_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-genrow-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-hvdc-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.hvdc_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-hvdc-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-hvdc-vsc-gfl-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.hvdc_vsc_gfl_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-hvdc-vsc-gfl-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-ieeeg1-governor-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.ieeeg1_governor_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-ieeeg1-governor-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-ieeex1-ieeest-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.ieeex1_ieeest_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-ieeex1-ieeest-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-line-complex-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.line_complex_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-line-complex-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-line-phasor-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.line_phasor_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-line-phasor-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-line-rms-ml-template-module">
-<h2>VeraGridEngine.Templates.Rms.line_rms_ml_template module<a class="headerlink" href="#veragridengine-templates-rms-line-rms-ml-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-line-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.line_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-line-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load1-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.load1_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-load1-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load2-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.load2_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-load2-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-dynamic-tap-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_dynamic_tap_template module<a class="headerlink" href="#veragridengine-templates-rms-load-dynamic-tap-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-exponential-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_exponential_template module<a class="headerlink" href="#veragridengine-templates-rms-load-exponential-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-frequency-dependent-module">
-<h2>VeraGridEngine.Templates.Rms.load_frequency_dependent module<a class="headerlink" href="#veragridengine-templates-rms-load-frequency-dependent-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-motor-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_motor_template module<a class="headerlink" href="#veragridengine-templates-rms-load-motor-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-phasor-current-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_phasor_current_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-load-phasor-current-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-phasor-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_phasor_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-load-phasor-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-load-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-load-zip-template-module">
-<h2>VeraGridEngine.Templates.Rms.load_zip_template module<a class="headerlink" href="#veragridengine-templates-rms-load-zip-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-pv-load-template-module">
-<h2>VeraGridEngine.Templates.Rms.pv_load_template module<a class="headerlink" href="#veragridengine-templates-rms-pv-load-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-pvd1-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.pvd1_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-pvd1-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-pvd1-rms-template-procedural-module">
-<h2>VeraGridEngine.Templates.Rms.pvd1_rms_template_procedural module<a class="headerlink" href="#veragridengine-templates-rms-pvd1-rms-template-procedural-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-shunt-template-module">
-<h2>VeraGridEngine.Templates.Rms.shunt_template module<a class="headerlink" href="#veragridengine-templates-rms-shunt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-st2cut-stabilizer-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.st2cut_stabilizer_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-st2cut-stabilizer-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-transformer-rms-template-module">
-<h2>VeraGridEngine.Templates.Rms.transformer_rms_template module<a class="headerlink" href="#veragridengine-templates-rms-transformer-rms-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-transformer-rms-template-legacy-module">
-<h2>VeraGridEngine.Templates.Rms.transformer_rms_template_legacy module<a class="headerlink" href="#veragridengine-templates-rms-transformer-rms-template-legacy-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-voltage-source-template-module">
-<h2>VeraGridEngine.Templates.Rms.voltage_source_template module<a class="headerlink" href="#veragridengine-templates-rms-voltage-source-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-ac2ac-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_ac2ac module<a class="headerlink" href="#veragridengine-templates-rms-vsc-ac2ac-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-gfl-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_gfl module<a class="headerlink" href="#veragridengine-templates-rms-vsc-gfl-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-gfl-dclinked-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_gfl_dclinked module<a class="headerlink" href="#veragridengine-templates-rms-vsc-gfl-dclinked-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-gfl-new-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_gfl_new module<a class="headerlink" href="#veragridengine-templates-rms-vsc-gfl-new-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-gfm-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_gfm module<a class="headerlink" href="#veragridengine-templates-rms-vsc-gfm-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-rms-vsc-template-module">
-<h2>VeraGridEngine.Templates.Rms.vsc_template module<a class="headerlink" href="#veragridengine-templates-rms-vsc-template-module" title="Link to this heading"></a></h2>
+<section id="module-VeraGridEngine.Templates.Rms.international_models">
+<span id="veragridengine-templates-rms-international-models-module"></span><h2>VeraGridEngine.Templates.Rms.international_models module<a class="headerlink" href="#module-VeraGridEngine.Templates.Rms.international_models" title="Link to this heading"></a></h2>
+<p>Standalone equation blocks for CGMES dynamic models.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Templates.Rms.international_models.get_international_model_builders">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Templates.Rms.international_models.</span></span><span class="sig-name descname"><span class="pre">get_international_model_builders</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">object</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Templates/Rms/international_models.html#get_international_model_builders"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Templates.Rms.international_models.get_international_model_builders" title="Link to this definition"></a></dt>
+<dd><p>Return the canonical international RMS builder registry.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Canonical model names mapped to their statically imported builders.</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 <section id="module-VeraGridEngine.Templates.Rms">
 <span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-VeraGridEngine.Templates.Rms" title="Link to this heading"></a></h2>

@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="dq0-abc-power-variant-align-a-d">
-<span id="dq0-abc-power-variant--align-a-d"></span><h1>dq0-&gt;abc (power variant – align a-&gt;d)<a class="headerlink" href="#dq0-abc-power-variant-align-a-d" title="Link to this heading"></a></h1>
+<h1>dq0-&gt;abc (power variant – align a-&gt;d)<a class="headerlink" href="#dq0-abc-power-variant-align-a-d" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">550</span></code> (<code class="docutils literal notranslate"><span class="pre">dq0-&gt;abc</span> <span class="pre">(power</span> <span class="pre">variant</span> <span class="pre">--</span> <span class="pre">align</span> <span class="pre">a-&gt;d)</span></code>). It converts signals between the coordinate systems or units identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>dq0-&gt;abc (power variant – align a-&gt;d)</strong> is a coordinate-transformation block. In three-phase analysis, Clarke and Park transforms separate stationary or rotating components so sinusoidal phase quantities can be controlled as nearly constant d-q signals. The selected scaling determines whether amplitude or instantaneous power is preserved.</p>
@@ -157,13 +158,13 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/729205de92a09cef5c02463c376f0c46b1250c76.svg" alt="0 = (a - (\cos\left(theta\right) \cdot d - \sin\left(theta\right) \cdot q + zero))"/></p>
+<p><img src="../../../../_images/math/a9881cf8777a6bc63a99d7e3586c25379acba593.svg" alt="0 = (a - (\cos\left(theta\right) \cdot d - \sin\left(theta\right) \cdot q + zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/513d297ae04675cb1a2f23772bd7750521597a29.svg" alt="0 = (b - (\cos\left(theta - dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta - dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + zero))"/></p>
+<p><img src="../../../../_images/math/b425553cc786bd883849aad08908c25139957ed9.svg" alt="0 = (b - (\cos\left(theta - dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta - dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/9935e44003b38ff55b89de360314e196ee354233.svg" alt="0 = (c - (\cos\left(theta + dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta + dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + zero))"/></p>
+<p><img src="../../../../_images/math/7303bada68112e86e8246895d667bd1ec6248fc5.svg" alt="0 = (c - (\cos\left(theta + dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta + dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c0216662781d92fc24b961cf3dc577e5d7978bcd.svg" alt="dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}(t_0) = (\frac{6.28319}{3})"/></p>
+<p><img src="../../../../_images/math/1f0f33eec736c72aa52c796632f6fc3c80789008.svg" alt="dq0-&gt;abc (power variant -- align a-&gt;d)_{twopi\_3}(t_0) = (\frac{6.28319}{3})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

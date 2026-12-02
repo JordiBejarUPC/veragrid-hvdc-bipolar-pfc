@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -157,46 +158,50 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (yo - \lflooryi\rfloor)</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (yo - \lflooryi\rfloor)
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ...g \begin {split}0 = (yo - \lflooryi 
-                                                  \rfloor )\end {split}
-l.14 ...lit}0 = (yo - \lflooryi\rfloor)\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...g \begin {split}0 = (yo - \lflooryi 
-                                                  \rfloor )\end {split}
-l.14 ...lit}0 = (yo - \lflooryi\rfloor)\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-[1] (./math.aux) )
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ... \begin {split} 0 = (yo - \lflooryi 
+                                                  \rfloor ) \end {split}
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \begin {split} 0 = (yo - \lflooryi 
+                                                  \rfloor ) \end {split}
+l.16 \end{split}
+                
+
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 376 bytes).
 Transcript written on math.log.

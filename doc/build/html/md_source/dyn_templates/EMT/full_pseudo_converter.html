@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -151,10 +152,10 @@
 <h2>Characteristic behavior<a class="headerlink" href="#characteristic-behavior" title="Link to this heading"></a></h2>
 <p>The measured ABC quantities are transformed into the PLL-aligned dq0 frame. The equivalent filter-current states follow representative equations of the form</p>
 <div class="math">
-<p><img src="../../../_images/math/fd21b104bfd9698f32ed84294a41ecde3bd79cce.svg" alt="\frac{d i_d}{dt}=\frac{\omega_{base}}{L_{eq}}
+<p><img src="../../../_images/math/a64405902ae509313437916f42dfa5ff4fc5d60a.svg" alt="\frac{d i_d}{dt}=\frac{\omega_{base}}{L_{eq}}
 \left(v_d-v_{cmd,d}-R_{eq}i_d+\omega_rL_{eq}i_q\right),"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/4560f901e26ddd9072ad0c8a1b6d2de32513968a.svg" alt="\frac{d i_q}{dt}=\frac{\omega_{base}}{L_{eq}}
+<p><img src="../../../_images/math/f9720158cf6ea469f6d65667cfcf6d805acf656b.svg" alt="\frac{d i_q}{dt}=\frac{\omega_{base}}{L_{eq}}
 \left(v_q-v_{cmd,q}-R_{eq}i_q-\omega_rL_{eq}i_d\right)."/></p>
 </div><p>The outer controller converts active/reactive-power or DC-voltage error into current references. The inner controller converts current error into dq voltage commands, with current, modulation, and anti-windup limits. The dq currents are transformed back to ABC current injections. <code class="docutils literal notranslate"><span class="pre">Idc</span></code> is obtained from the AC/DC power balance and configured losses.</p>
 </section>

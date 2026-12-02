@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -136,9 +137,9 @@
 <h2>The mental model<a class="headerlink" href="#the-mental-model" title="Link to this heading"></a></h2>
 <p>A VeraGrid dynamic model is a hierarchy of symbolic blocks. Each primitive block contributes variables and equations to a global differential-algebraic equation (DAE) problem:</p>
 <div class="math">
-<p><img src="../_images/math/d22931407637421d2f94e9ce52ee0101b7a438b0.svg" alt="\dot{x} = f(x, y, p, r, t)"/></p>
+<p><img src="../_images/math/42aa9d88dc506b9c0a87395a7e6efb02c3e14ec0.svg" alt="\dot{x} = f(x, y, p, r, t)"/></p>
 </div><div class="math">
-<p><img src="../_images/math/8b894f61dee7e8fd9b1094f336defb90a7c4dc93.svg" alt="0 = g(x, y, p, r, t)"/></p>
+<p><img src="../_images/math/11f375380fe7436da7e74207e12f0732f7a634be.svg" alt="0 = g(x, y, p, r, t)"/></p>
 </div><p>where:</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> contains continuous state variables;</p></li>
@@ -297,7 +298,7 @@
 <h3>State equations<a class="headerlink" href="#state-equations" title="Link to this heading"></a></h3>
 <p>For the physical equation</p>
 <div class="math">
-<p><img src="../_images/math/20ac08c6f87f25bfb8efddb9c70f2560d5da11f7.svg" alt="T\dot{x}=u-x,"/></p>
+<p><img src="../_images/math/13c83d504c0bf4d210f5df804139392750b40dda.svg" alt="T\dot{x}=u-x,"/></p>
 </div><p>declare <code class="docutils literal notranslate"><span class="pre">x</span></code> in <code class="docutils literal notranslate"><span class="pre">state_vars</span></code> and store only the right-hand side in <code class="docutils literal notranslate"><span class="pre">state_eqs</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span><span class="o">.</span><span class="n">state_vars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">x</span><span class="p">])</span>
 <span class="n">block</span><span class="o">.</span><span class="n">state_eqs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([(</span><span class="n">u</span> <span class="o">-</span> <span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">time_constant</span> <span class="o">+</span> <span class="n">epsilon</span><span class="p">)])</span>
@@ -351,7 +352,7 @@
 <h2>Initialization<a class="headerlink" href="#initialization" title="Link to this heading"></a></h2>
 <p>A dynamic model must start from a point that satisfies its algebraic equations and is consistent with its states, parameters, and the solved network operating point.</p>
 <section id="init-eqs">
-<span id="init_eqs"></span><h3><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code><a class="headerlink" href="#init-eqs" title="Link to this heading"></a></h3>
+<h3><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code><a class="headerlink" href="#init-eqs" title="Link to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code> maps a target variable to the expression used to initialize it:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">({</span>
     <span class="n">state</span><span class="p">:</span> <span class="n">input_signal</span><span class="p">,</span>
@@ -371,11 +372,11 @@
 </ul>
 </section>
 <section id="init-values">
-<span id="init_values"></span><h3><code class="docutils literal notranslate"><span class="pre">init_values</span></code><a class="headerlink" href="#init-values" title="Link to this heading"></a></h3>
+<h3><code class="docutils literal notranslate"><span class="pre">init_values</span></code><a class="headerlink" href="#init-values" title="Link to this heading"></a></h3>
 <p>Use <code class="docutils literal notranslate"><span class="pre">init_values</span></code> for direct startup values or useful initial guesses when no symbolic relationship is needed. Prefer a meaningful physical expression in <code class="docutils literal notranslate"><span class="pre">init_eqs</span></code> when the value depends on the operating point.</p>
 </section>
 <section id="diff-init-eqs">
-<span id="diff_init_eqs"></span><h3><code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code><a class="headerlink" href="#diff-init-eqs" title="Link to this heading"></a></h3>
+<h3><code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code><a class="headerlink" href="#diff-init-eqs" title="Link to this heading"></a></h3>
 <p>When a formulation declares explicit derivative variables in <code class="docutils literal notranslate"><span class="pre">diff_vars</span></code>, <code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code> supplies their initial expressions. New state-space models normally use <code class="docutils literal notranslate"><span class="pre">state_vars</span></code> and <code class="docutils literal notranslate"><span class="pre">state_eqs</span></code>, so this field is often empty.</p>
 </section>
 <section id="validate-the-equilibrium">
@@ -697,7 +698,7 @@
 <li><p>Keep the automatically provided grid-connection blocks; they define the live bus-facing interface.</p></li>
 <li><p>Drag device templates or basic blocks from <strong>Dynamic library</strong> onto the canvas.</p></li>
 <li><p>Connect output ports to compatible input ports.</p></li>
-<li><p>Split a large model into named children such as plant, measurements, outer control, inner control, and protection.</p></li>
+<li><p>Split a large model into named children such as plant, measurements, outer control, inner control, and protection. The <strong>Tools</strong> branch of the library provides signal pairs, measurement blocks, generic blocks, and interconnections for this purpose; see <a class="reference internal" href="dynamic_editor.html#tools"><span class="std std-ref">Tools</span></a>.</p></li>
 <li><p>Use the workspace <strong>Validate</strong> action before saving the model.</p></li>
 <li><p>Use the editor’s apply/save button and confirm the <strong>Model saved</strong> notification. Until then, the editor is working on an isolated copy.</p></li>
 </ol>
@@ -712,6 +713,7 @@
 <li><p><strong>Runtime logic</strong>: retained runtime values and ordered procedural entries. Its two subpages are <strong>Procedural entries</strong> and <strong>Retained modes</strong>.</p></li>
 <li><p><strong>Special settings</strong>: structured builder data for blocks that need it, such as lookup tables.</p></li>
 </ul>
+<p>Blocks from the <strong>Basic</strong> library branch and procedural logic blocks have predefined behaviour. Their <strong>DAE model</strong> page is shown in grey: the equations can be inspected but not edited, because changing them would alter the meaning of the block. Their parameters and structural settings remain editable in <strong>General options</strong>. To implement a different behaviour, use a <strong>Generic device</strong> block or write a new block.</p>
 <p>Edits in the dialog are staged. <strong>Apply changes</strong> validates the complete draft and applies it atomically to the editor working copy; it does not by itself save the complete device model back to the grid.</p>
 </section>
 <section id="variables-and-mappings-in-the-gui">

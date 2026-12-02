@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,7 +119,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Sequence</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.multi_circuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiCircuit</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Branches.branch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Branch</span><span class="p">,</span> <span class="n">BranchType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">BRANCH_TYPES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">SimulationTypes</span>
@@ -138,42 +142,13 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_branch_type</span><span class="p">(</span><span class="n">branch</span><span class="p">:</span> <span class="n">BRANCH_TYPES</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BranchType</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Resolve the BranchType corresponding to a branch device.</span>
-
-<span class="sd">    :param branch: Branch device instance</span>
-<span class="sd">    :return: Matching BranchType enum member</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">branch</span><span class="p">,</span> <span class="n">Branch</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">branch</span><span class="o">.</span><span class="n">branch_type</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Line</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Transformer</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">SwitchDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Switch</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">DCLineDevice</span> <span class="ow">or</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">HVDCLineDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">DCLine</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">VSC</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">UpfcDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">UPFC</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">SeriesReactanceDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Reactance</span>
-    <span class="k">elif</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">WindingDevice</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Winding</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Branch</span>
-
-
 <div class="viewcode-block" id="select_branches_to_reduce">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.Topology.html#VeraGridEngine.Simulations.Topology.topology_reduction_driver.select_branches_to_reduce">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">select_branches_to_reduce</span><span class="p">(</span>
     <span class="n">circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
     <span class="n">rx_criteria</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">rx_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-5</span><span class="p">,</span>
-    <span class="n">selected_types</span><span class="p">:</span> <span class="n">BranchType</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">BranchType</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="n">BranchType</span><span class="p">]</span> <span class="o">=</span> <span class="n">BranchType</span><span class="o">.</span><span class="n">Branch</span><span class="p">,</span>
+    <span class="n">selected_types</span><span class="p">:</span> <span class="n">DeviceType</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">|</span> <span class="nb">set</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Find branches eligible for topology reduction.</span>
@@ -181,25 +156,24 @@
 <span class="sd">    :param circuit: Circuit to inspect</span>
 <span class="sd">    :param rx_criteria: Use the R + X threshold to select branches</span>
 <span class="sd">    :param rx_threshold: Maximum R + X threshold</span>
-<span class="sd">    :param selected_types: BranchType or collection of BranchType values to select</span>
+<span class="sd">    :param selected_types: DeviceType or collection of DeviceType values to select</span>
 <span class="sd">    :return: List of branch indices to remove</span>
 <span class="sd">    """</span>
     <span class="n">branches_to_remove_idx</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">branches</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BRANCH_TYPES</span><span class="p">]</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_branches</span><span class="p">()</span>
-    <span class="n">allowed_types</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">BranchType</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="p">{</span><span class="n">selected_types</span><span class="p">}</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">selected_types</span><span class="p">,</span> <span class="n">BranchType</span><span class="p">)</span> <span class="k">else</span> <span class="nb">set</span><span class="p">(</span><span class="n">selected_types</span><span class="p">)</span>
+    <span class="n">allowed_types</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">{</span><span class="n">selected_types</span><span class="p">}</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">selected_types</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">)</span> <span class="k">else</span> <span class="nb">set</span><span class="p">(</span><span class="n">selected_types</span><span class="p">)</span>
     <span class="p">)</span>
-    <span class="n">impedance_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BranchType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">BranchType</span><span class="o">.</span><span class="n">Branch</span><span class="p">,</span>
-        <span class="n">BranchType</span><span class="o">.</span><span class="n">Line</span><span class="p">,</span>
-        <span class="n">BranchType</span><span class="o">.</span><span class="n">Transformer</span><span class="p">,</span>
-        <span class="n">BranchType</span><span class="o">.</span><span class="n">Reactance</span><span class="p">,</span>
-        <span class="n">BranchType</span><span class="o">.</span><span class="n">Winding</span><span class="p">,</span>
+    <span class="n">impedance_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
+        <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">,</span>
+        <span class="n">DeviceType</span><span class="o">.</span><span class="n">SeriesReactanceDevice</span><span class="p">,</span>
+        <span class="n">DeviceType</span><span class="o">.</span><span class="n">WindingDevice</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">branches</span><span class="p">)):</span>
         <span class="n">branch</span><span class="p">:</span> <span class="n">BRANCH_TYPES</span> <span class="o">=</span> <span class="n">branches</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-        <span class="n">branch_type</span><span class="p">:</span> <span class="n">BranchType</span> <span class="o">=</span> <span class="n">_get_branch_type</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span>
+        <span class="n">branch_type</span><span class="p">:</span> <span class="n">DeviceType</span> <span class="o">=</span> <span class="n">branch</span><span class="o">.</span><span class="n">device_type</span>
 
         <span class="c1"># Check if this branch is of the selected type</span>
         <span class="k">if</span> <span class="n">branch_type</span> <span class="ow">in</span> <span class="n">allowed_types</span><span class="p">:</span>
@@ -404,7 +378,7 @@
         <span class="s2">"selected_type"</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rx_criteria</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">rx_threshold</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">selected_types</span><span class="o">=</span><span class="n">BranchType</span><span class="o">.</span><span class="n">Branch</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rx_criteria</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">rx_threshold</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">selected_types</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Topology reduction options</span>
 <span class="sd">        :param rx_criteria:</span>

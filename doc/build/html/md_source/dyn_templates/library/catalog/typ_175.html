@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="multiply-1-k1k2-parameter">
-<span id="multiply-1k1k2-parameter"></span><h1>Multiply 1/K1K2 (parameter)<a class="headerlink" href="#multiply-1-k1k2-parameter" title="Link to this heading"></a></h1>
+<h1>Multiply 1/K1K2 (parameter)<a class="headerlink" href="#multiply-1-k1k2-parameter" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">175</span></code> (<code class="docutils literal notranslate"><span class="pre">Multiply</span> <span class="pre">1/K1K2</span> <span class="pre">[p</span></code>). It evaluates the mathematical function identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Multiply 1/K1K2 (parameter)</strong> is a mathematical signal-processing primitive. It forms an algebraic relation between inputs, parameters, and outputs and is commonly combined with dynamic and nonlinear blocks to construct larger control equations without introducing an independent physical state.</p>
@@ -157,7 +158,7 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/57d4ae41e5555b015d4ef577cf9d31f0ff3a7906.svg" alt="0 = (yo - (y_{min} + (\frac{yi}{K1 \cdot K2} - y_{min}) \cdot \Theta\left(\frac{yi}{K1 \cdot K2} - y_{min}\right) - (\frac{yi}{K1 \cdot K2} - y_{max}) \cdot \Theta\left(\frac{yi}{K1 \cdot K2} - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/b489d437a426210f54f3b19698bcdee552bff948.svg" alt="0 = (yo - (y_{min} + (\frac{yi}{K1 \cdot K2} - y_{min}) \cdot \Theta\left(\frac{yi}{K1 \cdot K2} - y_{min}\right) - (\frac{yi}{K1 \cdot K2} - y_{max}) \cdot \Theta\left(\frac{yi}{K1 \cdot K2} - y_{max}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

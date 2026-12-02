@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -130,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="p-u-abs-par">
-<span id="pu---abs-par"></span><h1>p.u. -&gt; abs (par)<a class="headerlink" href="#p-u-abs-par" title="Link to this heading"></a></h1>
+<h1>p.u. -&gt; abs (par)<a class="headerlink" href="#p-u-abs-par" title="Link to this heading"></a></h1>
 <!-- veragrid-block-introduction:start -->
 <p><strong>p.u. -&gt; abs (par)</strong> converts an engineering quantity between unit systems or reference bases. These blocks do not add physical dynamics, but they make dimensional assumptions explicit and prevent gains or thresholds from silently mixing hertz, radians per second, rpm, degrees, absolute units, and per-unit values.</p>
 <section id="typical-use">
@@ -142,7 +143,7 @@
 <!-- veragrid-block-introduction:end -->
 <p>p.u. -&gt; abs (par) converts a per-unit signal to an absolute-value signal using a configured base parameter. Use it when the output scaling is fixed for the block instance.</p>
 <div class="math">
-<p><img src="../../../_images/math/7b24a48a16b3685688a3168d1255ebb750714da2.svg" alt="yo = yi \cdot base"/></p>
+<p><img src="../../../_images/math/ed5813123ed7323f3def75931f2bcd3c6a8d084c.svg" alt="yo = yi \cdot base"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

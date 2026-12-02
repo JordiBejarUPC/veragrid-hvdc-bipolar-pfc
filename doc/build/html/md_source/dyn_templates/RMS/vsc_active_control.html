@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -202,7 +203,7 @@
 <section id="equations-and-parameters">
 <h2>Equations and parameters<a class="headerlink" href="#equations-and-parameters" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/8cda3643466b1adea16026f604c49a1f020948cb.svg" alt="\dot{\xi}=e,\qquad i_{q,ref}=K_p e+K_i\xi."/></p>
+<p><img src="../../../_images/math/66fd75dd230fec92fa870401044265dee6172ab2.svg" alt="\dot{\xi}=e,\qquad i_{q,ref}=K_p e+K_i\xi."/></p>
 </div><p>The gains and reference listed above belong to <code class="docutils literal notranslate"><span class="pre">event_dict</span></code>. At the power-flow operating point the reference initializes to <code class="docutils literal notranslate"><span class="pre">Vdc_state</span></code> in <code class="docutils literal notranslate"><span class="pre">Vm_dc</span></code> mode, <code class="docutils literal notranslate"><span class="pre">Pf_vsc</span></code> in <code class="docutils literal notranslate"><span class="pre">Pdc</span></code> mode, and <code class="docutils literal notranslate"><span class="pre">-Pt_vsc</span></code> in <code class="docutils literal notranslate"><span class="pre">Pac</span></code> mode. It does not continuously track the feedback after initialization. A dynamic event can subsequently change it.</p>
 <p>For example, changing <code class="docutils literal notranslate"><span class="pre">Vdc_ref</span></code> perturbs DC-voltage regulation, while changing <code class="docutils literal notranslate"><span class="pre">P_ref</span></code> perturbs the selected terminal-power target. These are dynamic-model references, distinct from the static VSC’s power-flow control configuration.</p>
 </section>
@@ -210,7 +211,7 @@
 <h2>Initialization and connections<a class="headerlink" href="#initialization-and-connections" title="Link to this heading"></a></h2>
 <p>The initial output is <code class="docutils literal notranslate"><span class="pre">i_q_ref0</span> <span class="pre">=</span> <span class="pre">i_q0</span></code>, and:</p>
 <div class="math">
-<p><img src="../../../_images/math/f379c36500a42fb74a23a2800fbe3bf2e36f8e35.svg" alt="\xi_0=\frac{i_{q0}-K_p e_0}{K_i}."/></p>
+<p><img src="../../../_images/math/e9522fbd44c8a9b3797930e7f2b719d3ca0a2474.svg" alt="\xi_0=\frac{i_{q0}-K_p e_0}{K_i}."/></p>
 </div><p>With the default reference initialization, <code class="docutils literal notranslate"><span class="pre">e0</span> <span class="pre">=</span> <span class="pre">0</span></code>. The nonzero current bias must still be retained.</p>
 <p>Feed the output to the second input of the <a class="reference internal" href="vsc_current_limiter.html"><span class="std std-doc">current limiter</span></a>. After changing <code class="docutils literal notranslate"><span class="pre">control1</span></code>, check the first-input connection and the active reference/gain names. Voltage-control and power-control modes have different feedback meanings and different error signs; the editor does not select the appropriate measurement on the user’s behalf.</p>
 </section>

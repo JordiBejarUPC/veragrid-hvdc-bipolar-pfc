@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -143,7 +144,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="continuation-power-flow">
-<span id="-continuation-power-flow"></span><h1>➿ Continuation power flow<a class="headerlink" href="#continuation-power-flow" title="Link to this heading"></a></h1>
+<h1>➿ Continuation power flow<a class="headerlink" href="#continuation-power-flow" title="Link to this heading"></a></h1>
 <p>VeraGrid can run continuation power flows (voltage collapse studies)</p>
 <p><img alt="" src="../_images/settings-cpf.png" /></p>
 <p>Max. Iterations
@@ -164,10 +165,10 @@ This allows that the base and the final situations to have non even relationship
 from the base situation to the target situation.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-continuation-power-flow-cpf">
-<span id="0-zero-to-hero-guide-continuation-power-flow-cpf"></span><h2>0. Zero-to-Hero Guide: Continuation Power Flow (CPF)<a class="headerlink" href="#zero-to-hero-guide-continuation-power-flow-cpf" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Continuation Power Flow (CPF)<a class="headerlink" href="#zero-to-hero-guide-continuation-power-flow-cpf" title="Link to this heading"></a></h2>
 <p>This section takes you from the saddle-node bifurcation physics of voltage collapse to tracing complete P-V curves with predictor-corrector continuation and adaptive step control in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-standard-power-flow-fails-near-voltage-collapse">
 <h4>Level 1 — Why Standard Power Flow Fails Near Voltage Collapse<a class="headerlink" href="#level-1-why-standard-power-flow-fails-near-voltage-collapse" title="Link to this heading"></a></h4>
 <p>As grid loading increases toward its maximum transfer limit, bus voltages drop and the power-flow Jacobian <img class="math" src="../_images/math/32c06f8c59d4bd3d13eedea7765a8a74a11f2383.svg" alt="J"/> becomes increasingly ill-conditioned until it turns <strong>singular</strong> at the <strong>voltage collapse point</strong> (the “nose” of the P-V curve, <img class="math" src="../_images/math/4cb3474e029e20bc406f6cff7d95a5489b2852d5.svg" alt="\lambda_{\max}"/>). Standard Newton-Raphson diverges near this nose point and cannot trace the unstable lower branch of the equilibrium curve. <strong>Continuation Power Flow (CPF)</strong> overcomes this singularity by treating the loading factor <img class="math" src="../_images/math/cefc603e5658facb747581f9567192993f21c7ab.svg" alt="\lambda"/> as an additional unknown alongside <img class="math" src="../_images/math/b0d2816b97e623859c85df04c606f586bd70bb4f.svg" alt="(\theta, V)"/>, allowing the solver to smoothly round the nose point and quantify the exact <strong>loadability margin</strong> to collapse.</p>
@@ -176,18 +177,18 @@ from the base situation to the target situation.</p>
 <h4>Level 2 — Parameterized Power Flow &amp; Predictor-Corrector Scheme<a class="headerlink" href="#level-2-parameterized-power-flow-predictor-corrector-scheme" title="Link to this heading"></a></h4>
 <p>Starting from a solved base operating point <img class="math" src="../_images/math/b9261b63ebbc2589e0898be0a8de50c8b9e16eea.svg" alt="(S_{\text{base}}, V_{\text{base}})"/> at <img class="math" src="../_images/math/b7f64e9ab248446570184871d1b4298f08820b2b.svg" alt="\lambda = 0"/>, bus power injections are parameterized toward a target direction <img class="math" src="../_images/math/527a54060be71460efadd9298771ea6d31ac8b6b.svg" alt="S_{\text{target}}"/> (for example, <img class="math" src="../_images/math/581754ffb9a6cc46e9a9ffe026ec255974ea4563.svg" alt="S_{\text{target}} = \alpha S_{\text{base}}"/>):</p>
 <div class="math">
-<p><img src="../_images/math/71c45add4af7f875c09562c54679bec70c2a7217.svg" alt="S(\lambda) = S_{\text{base}} + \lambda \, (S_{\text{target}} - S_{\text{base}})"/></p>
+<p><img src="../_images/math/c9f04e145c08f5d09dee3ec613a80f53778e1707.svg" alt="S(\lambda) = S_{\text{base}} + \lambda \, (S_{\text{target}} - S_{\text{base}})"/></p>
 </div><p>Each continuation step alternates two stages:</p>
 <ol class="arabic simple">
 <li><p><strong>Predictor Step:</strong> Computes a tangent vector using the augmented Jacobian (with step size <img class="math" src="../_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.svg" alt="\sigma"/>) to estimate the next point along the solution manifold:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/ec490a80f2fbaf1c8076aa0751fce61e07b665ce.svg" alt="\begin{bmatrix} \theta \\ V \\ \lambda \end{bmatrix}^{\text{predicted}} = \begin{bmatrix} \theta \\ V \\ \lambda \end{bmatrix}^{i} + \sigma \begin{bmatrix} J_{11} &amp; J_{12} &amp; P_{\text{base}} \\ J_{21} &amp; J_{22} &amp; Q_{\text{base}} \\ 0 &amp; 0 &amp; 1 \end{bmatrix}^{-1} \begin{bmatrix} \hat{0} \\ \hat{0} \\ 1 \end{bmatrix}"/></p>
+<p><img src="../_images/math/6e8454f5cd237f1f6a83140674c0e4e4a14ed1cb.svg" alt="\begin{bmatrix} \theta \\ V \\ \lambda \end{bmatrix}^{\text{predicted}} = \begin{bmatrix} \theta \\ V \\ \lambda \end{bmatrix}^{i} + \sigma \begin{bmatrix} J_{11} &amp; J_{12} &amp; P_{\text{base}} \\ J_{21} &amp; J_{22} &amp; Q_{\text{base}} \\ 0 &amp; 0 &amp; 1 \end{bmatrix}^{-1} \begin{bmatrix} \hat{0} \\ \hat{0} \\ 1 \end{bmatrix}"/></p>
 </div><ol class="arabic simple" start="2">
 <li><p><strong>Corrector Step:</strong> Solves the augmented power-flow equations plus a parametrization constraint (such as <strong>Arc-Length</strong>, <code class="docutils literal notranslate"><span class="pre">CpfParametrization.ArcLength</span></code>) so the augmented matrix remains non-singular even right at the nose point where <img class="math" src="../_images/math/32c06f8c59d4bd3d13eedea7765a8a74a11f2383.svg" alt="J"/> itself is singular:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/1626e839b362d6d1c84c115c81a9668066044dbc.svg" alt="\begin{bmatrix} d\theta \\ dV \\ d\lambda \end{bmatrix} = \begin{bmatrix} d\theta_0 \\ dV_0 \\ d\lambda_0 \end{bmatrix} + \sigma \begin{bmatrix} J_{11} &amp; J_{12} &amp; P_{\text{base}} \\ J_{21} &amp; J_{22} &amp; Q_{\text{base}} \\ 0 &amp; -1 &amp; 0 \end{bmatrix}^{-1} \begin{bmatrix} \hat{0} \\ \hat{0} \\ 1 \end{bmatrix}"/></p>
+<p><img src="../_images/math/52095cec6316ba8bb6308c9015bf957a0779cca1.svg" alt="\begin{bmatrix} d\theta \\ dV \\ d\lambda \end{bmatrix} = \begin{bmatrix} d\theta_0 \\ dV_0 \\ d\lambda_0 \end{bmatrix} + \sigma \begin{bmatrix} J_{11} &amp; J_{12} &amp; P_{\text{base}} \\ J_{21} &amp; J_{22} &amp; Q_{\text{base}} \\ 0 &amp; -1 &amp; 0 \end{bmatrix}^{-1} \begin{bmatrix} \hat{0} \\ \hat{0} \\ 1 \end{bmatrix}"/></p>
 </div></section>
 <section id="level-3-veragrid-options-step-adaptation-stopping-modes">
 <h4>Level 3 — VeraGrid Options, Step Adaptation &amp; Stopping Modes<a class="headerlink" href="#level-3-veragrid-options-step-adaptation-stopping-modes" title="Link to this heading"></a></h4>
@@ -231,7 +232,7 @@ from the base situation to the target situation.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running CPF, ensure your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>
@@ -531,7 +532,7 @@ until the Jacobian is singular, tracing the voltage collapse curve.</p>
 <section id="predictor-step">
 <h3>Predictor step<a class="headerlink" href="#predictor-step" title="Link to this heading"></a></h3>
 <div class="math">
-<p><img src="../_images/math/663bfa043238c2420b0d72846bf81d7fdb4ba879.svg" alt="\begin{bmatrix}
+<p><img src="../_images/math/7edc5bd5c946b2e9b63ffcb7b415765630b9a985.svg" alt="\begin{bmatrix}
         \theta \\
         V \\
         \lambda \\

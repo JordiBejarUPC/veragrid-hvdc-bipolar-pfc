@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="timer-reset-hold-reset-t0-reset-incfw">
-<span id="timer-resethold-resett0-reset-incfw"></span><h1>Timer (reset/hold reset/t0) (reset) incfw<a class="headerlink" href="#timer-reset-hold-reset-t0-reset-incfw" title="Link to this heading"></a></h1>
+<h1>Timer (reset/hold reset/t0) (reset) incfw<a class="headerlink" href="#timer-reset-hold-reset-t0-reset-incfw" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">532</span></code> (<code class="docutils literal notranslate"><span class="pre">Timer</span> <span class="pre">(reset/hold</span> <span class="pre">reset/t0)</span> <span class="pre">_reset_incfw</span></code>). It generates or evaluates a time-dependent waveform.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Timer (reset/hold reset/t0) (reset) incfw</strong> belongs to the hybrid/event layer of a dynamic model. It selects, stores, delays, or switches signals according to conditions, so its result depends on discrete mode or accepted simulation history in addition to the instantaneous continuous variables.</p>
@@ -157,25 +158,25 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/69428f07d17a2a9fea4a5dfa1e5b1b5bee882ecf.svg" alt="\frac{d x}{dt} = (proc_{select\_2} \cdot 1 + (1 - proc_{select\_2}) \cdot 0)"/></p>
+<p><img src="../../../../_images/math/8713ba4f9e6b7e92cbd4c7dae3c8c5d286a0c90a.svg" alt="\frac{d x}{dt} = (proc_{select\_2} \cdot 1 + (1 - proc_{select\_2}) \cdot 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c96aab4fa831a9f4c304eb2e6f7160b1498fa291.svg" alt="0 = (Timer (reset/hold reset/t0) _{reset\_incfw\_dir} - (proc_{selfix\_1} \cdot rst + (1 - proc_{selfix\_1}) \cdot (-rst + 1)))"/></p>
+<p><img src="../../../../_images/math/2f8048f114628bb52274fd1d2f1cffaa1eb1c47f.svg" alt="0 = (Timer (reset/hold reset/t0) _{reset\_incfw\_dir} - (proc_{selfix\_1} \cdot rst + (1 - proc_{selfix\_1}) \cdot (-rst + 1)))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/461a643c5c94358a6a17e5a54978c8325253dbe3.svg" alt="0 = (Timer (reset/hold reset/t0) _{reset\_incfw\_tx} - (proc_{select\_4} \cdot x + (1 - proc_{select\_4}) \cdot proc_{lastvalue\_3}))"/></p>
+<p><img src="../../../../_images/math/77b5dce7546b663fd184a147857176ea49702235.svg" alt="0 = (Timer (reset/hold reset/t0) _{reset\_incfw\_tx} - (proc_{select\_4} \cdot x + (1 - proc_{select\_4}) \cdot proc_{lastvalue\_3}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/64fcbd1c6534637244305e7a9d758b8a64e812ee.svg" alt="0 = (yo - (x - Timer (reset/hold reset/t0) _{reset\_incfw\_tx} + Timer (reset/hold reset/t0) _{reset\_incfw\_tinc}))"/></p>
+<p><img src="../../../../_images/math/2004e3e3c6adb68e5fe14627a7183366a05382d5.svg" alt="0 = (yo - (x - Timer (reset/hold reset/t0) _{reset\_incfw\_tx} + Timer (reset/hold reset/t0) _{reset\_incfw\_tinc}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/21294ec53561bd8f99df1c7726c1a1fa745df057.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_dir}(t_0) = (proc_{selfix\_0} \cdot rst + (1 - proc_{selfix\_0}) \cdot (-rst + 1))"/></p>
+<p><img src="../../../../_images/math/2b4c82139b59fc59ca6d80b41a30c086b5acdfda.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_dir}(t_0) = (proc_{selfix\_0} \cdot rst + (1 - proc_{selfix\_0}) \cdot (-rst + 1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a4e3dde3d32fe2adcc675e65949c5d581b09d586.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tldf}(t_0) = glob_{time}"/></p>
+<p><img src="../../../../_images/math/26cad56f081466c7b7389076a7c7cfb70abf4c5f.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tldf}(t_0) = glob_{time}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/62552a3843731a4e6ae08a68526c6a533e9d74f9.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tx}(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/e690661fa471eef7fb9984720b77d56a4f623637.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tx}(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c4762545ed38e7e40c0e1aedbd3db4c7172efa88.svg" alt="x(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/08cc6aaab04f01c856f8658b353c85f8c9250b04.svg" alt="x(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/95ffa324adb7b823f48c32af592336d64fa350fb.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tinc}(t_0) = t0"/></p>
+<p><img src="../../../../_images/math/deab2c96ac809445a9b3145398785076439c3df4.svg" alt="Timer (reset/hold reset/t0) _{reset\_incfw\_tinc}(t_0) = t0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/32df0cfea7bce04537e205d309a60548baf639da.svg" alt="yo(t_0) = t0"/></p>
+<p><img src="../../../../_images/math/6bf9f5d4a3efbdc3ac43e9c5d0c8d06efca417db.svg" alt="yo(t_0) = t0"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

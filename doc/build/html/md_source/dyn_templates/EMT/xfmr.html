@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -158,12 +159,12 @@
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <p>The leakage branch follows the coupled matrix relation</p>
 <div class="math">
-<p><img src="../../../_images/math/beb3aa2a4ca3f0a7284b16e52f66b1cbc52f187b.svg" alt="\frac{d\boldsymbol{i}_{leak}}{dt}
+<p><img src="../../../_images/math/b8ddfca5e32cd5477c666901c751b2ca33edbea9.svg" alt="\frac{d\boldsymbol{i}_{leak}}{dt}
 =\boldsymbol{L}_{leak}^{-1}
 \left(\boldsymbol{v}_{leak}-R_{sc}\boldsymbol{i}_{leak}\right)."/></p>
 </div><p>Core leg flux is obtained by integrating the core voltage,</p>
 <div class="math">
-<p><img src="../../../_images/math/8d4d007cef1369fbe2ddf8fc2081a910ec4ba219.svg" alt="\frac{d\lambda_k}{dt}=\omega_{base}v_{core,k},"/></p>
+<p><img src="../../../_images/math/e5d9bf0b17cbe21f140e58d59b82515f4348182a.svg" alt="\frac{d\lambda_k}{dt}=\omega_{base}v_{core,k},"/></p>
 </div><p>and the terminal capacitances retain charge states whose derivatives are the capacitor currents. The iron-loss conductance is derived from open-circuit loss data, while leakage resistance and inductance are derived from short-circuit data.</p>
 </section>
 <section id="core-and-connection-options">

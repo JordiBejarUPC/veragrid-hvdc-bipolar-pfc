@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -130,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="hz-p-u">
-<span id="hz---pu"></span><h1>Hz -&gt; p.u.<a class="headerlink" href="#hz-p-u" title="Link to this heading"></a></h1>
+<h1>Hz -&gt; p.u.<a class="headerlink" href="#hz-p-u" title="Link to this heading"></a></h1>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Hz -&gt; p.u.</strong> converts an engineering quantity between unit systems or reference bases. These blocks do not add physical dynamics, but they make dimensional assumptions explicit and prevent gains or thresholds from silently mixing hertz, radians per second, rpm, degrees, absolute units, and per-unit values.</p>
 <section id="typical-use">
@@ -142,7 +143,7 @@
 <!-- veragrid-block-introduction:end -->
 <p>Hz -&gt; p.u. converts frequency in hertz to per-unit frequency using the configured base frequency. Use it when control logic expects normalized frequency.</p>
 <div class="math">
-<p><img src="../../../_images/math/9986d52c5db0ba7d4e45341013ccf707d1f8e587.svg" alt="fpu = \frac{Freq}{freqbase}"/></p>
+<p><img src="../../../_images/math/120c0aa152e9e32c7243bbe169392fc00c43d5ef.svg" alt="fpu = \frac{Freq}{freqbase}"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

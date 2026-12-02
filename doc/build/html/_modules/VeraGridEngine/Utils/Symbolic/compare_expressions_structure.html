@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -192,7 +197,31 @@
 
 <div class="viewcode-block" id="canonical">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.compare_expressions_structure.canonical">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">canonical</span><span class="p">(</span><span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">canonical</span><span class="p">(</span><span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+              <span class="n">memory</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Canonicalize shared nodes once while preserving depth-dependent rules.</span>
+
+<span class="sd">    :param expr: Source expression retained throughout this traversal.</span>
+<span class="sd">    :param depth: Existing recursion-depth limit context.</span>
+<span class="sd">    :param memory: Optional traversal-local node and depth lookup.</span>
+<span class="sd">    :return: Canonical expression with shared operands retained.</span>
+<span class="sd">    """</span>
+    <span class="n">cache</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">memory</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">memory</span>
+    <span class="n">key</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">expr</span><span class="p">),</span> <span class="n">depth</span><span class="p">)</span>
+    <span class="n">result</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Depth belongs in the key because the legacy cutoff changes which</span>
+        <span class="c1"># transformations are allowed on a node reached through a longer path.</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">_canonical_expression</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">depth</span><span class="p">,</span> <span class="n">cache</span><span class="p">)</span>
+        <span class="n">cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_canonical_expression</span><span class="p">(</span><span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                          <span class="n">memory</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Expr</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Transform an expression into canonical form.</span>
 <span class="sd">    </span>
@@ -207,6 +236,7 @@
 <span class="sd">    </span>
 <span class="sd">    :param expr: Expression to canonicalize</span>
 <span class="sd">    :param depth: Current recursion depth for cycle detection</span>
+<span class="sd">    :param memory: Shared canonicalization results for this traversal.</span>
 <span class="sd">    :return: New canonical expression</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">depth</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">:</span>
@@ -228,7 +258,7 @@
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">):</span>
-        <span class="n">canonical_operand</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">canonical_operand</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">expr</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">"-"</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">canonical_operand</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
                 <span class="k">return</span> <span class="n">Const</span><span class="p">(</span><span class="o">-</span><span class="n">canonical_operand</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -238,8 +268,8 @@
         <span class="k">return</span> <span class="n">UnOp</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span> <span class="n">canonical_operand</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">):</span>
-        <span class="n">left</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">right</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
+        <span class="n">right</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">expr</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">"+"</span><span class="p">:</span>
             <span class="n">terms</span> <span class="o">=</span> <span class="n">_flatten_assoc</span><span class="p">(</span><span class="n">BinOp</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="s2">"+"</span><span class="p">,</span> <span class="n">right</span><span class="p">),</span> <span class="s2">"+"</span><span class="p">)</span>
@@ -310,7 +340,7 @@
         <span class="k">return</span> <span class="n">BinOp</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span> <span class="n">right</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">):</span>
-        <span class="n">arg_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">)</span>
+        <span class="n">arg_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg_canon</span><span class="p">,</span> <span class="n">Const</span><span class="p">)</span> <span class="ow">and</span> <span class="n">arg_canon</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">result</span> <span class="o">=</span> <span class="n">_eval_func</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span> <span class="n">arg_canon</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
@@ -320,12 +350,11 @@
         <span class="k">return</span> <span class="n">Func</span><span class="p">(</span><span class="n">arg_canon</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func2</span><span class="p">):</span>
-        <span class="n">arg1_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg1</span><span class="p">)</span>
-        <span class="n">arg2_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg2</span><span class="p">)</span>
+        <span class="n">arg1_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
+        <span class="n">arg2_canon</span> <span class="o">=</span> <span class="n">canonical</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">arg2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">memory</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Func2</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">arg1_canon</span><span class="p">,</span> <span class="n">arg2_canon</span><span class="p">)</span>
 
-    <span class="k">return</span> <span class="n">expr</span></div>
-
+    <span class="k">return</span> <span class="n">expr</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_sum</span><span class="p">(</span><span class="n">terms</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>

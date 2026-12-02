@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -139,17 +140,17 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="nodal-hosting-capacity">
-<span id="-nodal-hosting-capacity"></span><h1>🏭 Nodal hosting capacity<a class="headerlink" href="#nodal-hosting-capacity" title="Link to this heading"></a></h1>
+<h1>🏭 Nodal hosting capacity<a class="headerlink" href="#nodal-hosting-capacity" title="Link to this heading"></a></h1>
 <p>The hosting capacity on VeraGrid is just a modification that lives in the respective
 linear and non-linear optimal power flow routines.</p>
 <p><img alt="" src="../_images/settings-opf.png" />
 <img alt="" src="../_images/settings-nhc.png" /></p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-nodal-hosting-capacity">
-<span id="0-zero-to-hero-guide-nodal-hosting-capacity"></span><h2>0. Zero-to-Hero Guide: Nodal Hosting Capacity<a class="headerlink" href="#zero-to-hero-guide-nodal-hosting-capacity" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Nodal Hosting Capacity<a class="headerlink" href="#zero-to-hero-guide-nodal-hosting-capacity" title="Link to this heading"></a></h2>
 <p>This guide explains how VeraGrid embeds nodal hosting capacity optimization directly inside its linear and non-linear Optimal Power Flow (OPF) routines to quantify maximum grid connection headroom.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-optimization-beats-trial-and-error-sweeps">
 <h4>Level 1 — Intuition &amp; Why Optimization Beats Trial-and-Error Sweeps<a class="headerlink" href="#level-1-intuition-why-optimization-beats-trial-and-error-sweeps" title="Link to this heading"></a></h4>
 <p>Grid planners and connection engineers frequently need to know how much additional generation (e.g., renewables) or load (e.g., data centers, EV hubs) can connect at a set of candidate buses without overloading branches or violating bus voltage limits. Running repeated power-flow sweeps across combinations of buses is slow and misses optimal redispatch of existing generators. <strong>Nodal hosting capacity</strong> formulates this directly as an Optimal Power Flow problem that maximizes additional nodal capacity subject to all network physics and security limits.</p>
@@ -158,7 +159,7 @@ linear and non-linear optimal power flow routines.</p>
 <h4>Level 2 — Core Mathematical Formulation (OPF with Nodal Capacity Variables)<a class="headerlink" href="#level-2-core-mathematical-formulation-opf-with-nodal-capacity-variables" title="Link to this heading"></a></h4>
 <p>Given a subset of candidate bus indices <img class="math" src="../_images/math/32a3d6ececc1b56ec736c5ed3d7a39307006e29c.svg" alt="\mathcal{K}"/> (<code class="docutils literal notranslate"><span class="pre">capacity_nodes_idx</span></code>) and a directional sign <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/> (<code class="docutils literal notranslate"><span class="pre">nodal_capacity_sign</span></code>, where <img class="math" src="../_images/math/726177ebd1ece59b05436c96b834bf381095b1ed.svg" alt="s &gt; 0"/> maximizes <strong>generation</strong> hosting and <img class="math" src="../_images/math/36ff09cb42ee817dfbb1f732d72015821c071eca.svg" alt="s &lt; 0"/> maximizes <strong>load</strong> hosting), VeraGrid introduces a nodal capacity variable <img class="math" src="../_images/math/2670f72f83808057bc8a263eddef8629670ca3b8.svg" alt="P_{\text{hc}, i}"/> at each bus <img class="math" src="../_images/math/5e28fb2df3181f943fccbed417cd4d663866f2c0.svg" alt="i \in \mathcal{K}"/> inside the nodal active-power balance and maximizes the aggregate hosted power:</p>
 <div class="math">
-<p><img src="../_images/math/527d78c68300114ff01f083487cf166e2f1532ba.svg" alt="\max_{x,\, P_{\text{hc}}} \sum_{i \in \mathcal{K}} s \cdot P_{\text{hc}, i} \quad \text{s.t.} \quad \mathbf{g}(x, P_{\text{hc}}) = \mathbf{0}, \qquad \underline{h} \le \mathbf{h}(x) \le \overline{h}"/></p>
+<p><img src="../_images/math/5d91db1754225e5165b97433a42a8725c646cad0.svg" alt="\max_{x,\, P_{\text{hc}}} \sum_{i \in \mathcal{K}} s \cdot P_{\text{hc}, i} \quad \text{s.t.} \quad \mathbf{g}(x, P_{\text{hc}}) = \mathbf{0}, \qquad \underline{h} \le \mathbf{h}(x) \le \overline{h}"/></p>
 </div><p>Here <img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> collects the network state and dispatch variables (voltages, angles, generator outputs), <img class="math" src="../_images/math/21d7040229fc088c25cd26dd067cdef6da4feafe.svg" alt="\mathbf{g}(x, P_{\text{hc}}) = \mathbf{0}"/> enforces nodal power balance and power-flow equations, and <img class="math" src="../_images/math/6e366162372f8e9769b15ef9052d0937f84b823c.svg" alt="\underline{h} \le \mathbf{h}(x) \le \overline{h}"/> enforces branch thermal ratings, generator limits, and (in AC-OPF) bus voltage magnitude bounds.</p>
 <p>In the <strong>linear DC-OPF</strong> formulation, <img class="math" src="../_images/math/e269bee59d9979487e48b56b99e3e49dd6ebc093.svg" alt="\mathbf{g}"/> and <img class="math" src="../_images/math/af1e4a867cd59fdae3003477b80e6cf8f8f7d161.svg" alt="\mathbf{h}"/> reduce to linear DC power-flow equations and thermal branch limits, yielding a fast Linear Program (LP). In the <strong>non-linear AC-OPF</strong> (<code class="docutils literal notranslate"><span class="pre">AcOpfMode.ACOPFstd</span></code>), full AC power-flow equations, reactive power limits, losses, and bus voltage magnitude bounds are enforced simultaneously via an interior-point solver (<code class="docutils literal notranslate"><span class="pre">SolverType.NONLINEAR_OPF</span></code>).</p>
 </section>
@@ -181,7 +182,7 @@ linear and non-linear optimal power flow routines.</p>
 </section>
 </section>
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-inputs">
 <h4>Step 1 — Checklist of Required Inputs<a class="headerlink" href="#step-1-checklist-of-required-inputs" title="Link to this heading"></a></h4>
 <p>Before running a nodal hosting capacity study, verify:</p>

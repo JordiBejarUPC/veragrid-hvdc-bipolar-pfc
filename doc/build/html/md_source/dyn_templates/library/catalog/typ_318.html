@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -157,942 +158,962 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/3bab4b8c93ca62d19dd0df611b997bac78295842.svg" alt="0 = (Limit [ppp_{iXref\_prio} - (proc_{select\_0} \cdot d + (1 - proc_{select\_0}) \cdot q))"/></p>
+<p><img src="../../../../_images/math/9eaa8dff375044b827dc12f189c1f22373ab0c29.svg" alt="0 = (Limit [ppp_{iXref\_prio} - (proc_{select\_0} \cdot d + (1 - proc_{select\_0}) \cdot q))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d5fdd9e348c46786414990ae052d8dc80380a68e.svg" alt="0 = (Limit [ppp_{iXref\_nonprio} - (proc_{select\_1} \cdot q + (1 - proc_{select\_1}) \cdot d))"/></p>
+<p><img src="../../../../_images/math/a1ee790dac7151e1ac7edfa2ce49cc0947cc2751.svg" alt="0 = (Limit [ppp_{iXref\_nonprio} - (proc_{select\_1} \cdot q + (1 - proc_{select\_1}) \cdot d))"/></p>
 </div><aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (Limit [ppp_{max\_prio} - ((proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert)\right))))</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (Limit [ppp_{max\_prio} - ((proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_2} \cdot \lvertD_{MAX}\rvert + (1 - proc_{select\_2}) \cdot \lvertQ_{MAX}\rvert)\right))))
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert )\right ))))\...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
-                                                  _{MAX}\rvert )\right ))))\...
-l.14 ... \lvertQ_{MAX}\rvert)\right))))\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-Overfull \hbox (608.63858pt too wide) detected at line 15
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert )\right )))) ...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_2} \cdot \lvertD 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_2}) \cdot \lvertQ 
+                                                  _{MAX}\rvert )\right )))) ...
+l.16 \end{split}
+                
+
+Overfull \hbox (608.63858pt too wide) detected at line 17
 []
 
-[1] (./math.aux) )
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 1124 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (Limit [ppp_{min\_prio} - ((proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert)\right))))</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (Limit [ppp_{min\_prio} - ((proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_3} \cdot \lvertD_{MIN}\rvert + (1 - proc_{select\_3}) \cdot \lvertQ_{MIN}\rvert)\right))))
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert )\right ))))\...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
-                                                  _{MIN}\rvert )\right ))))\...
-l.14 ... \lvertQ_{MIN}\rvert)\right))))\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-Overfull \hbox (594.94833pt too wide) detected at line 15
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert )\right )))) ...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_3} \cdot \lvertD 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_3}) \cdot \lvertQ 
+                                                  _{MIN}\rvert )\right )))) ...
+l.16 \end{split}
+                
+
+Overfull \hbox (594.94833pt too wide) detected at line 17
 []
 
-[1] (./math.aux) )
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 1148 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <div class="math">
-<p><img src="../../../../_images/math/17b7733b4b092770d02da27043fefe146d54bac8.svg" alt="0 = (Limit [ppp_{y\_prio} - (-Limit [ppp_{min\_prio} + (Limit [ppp_{iXref\_prio} - -Limit [ppp_{min\_prio}) \cdot \Theta\left(Limit [ppp_{iXref\_prio} - -Limit [ppp_{min\_prio}\right) - (Limit [ppp_{iXref\_prio} - Limit [ppp_{max\_prio}) \cdot \Theta\left(Limit [ppp_{iXref\_prio} - Limit [ppp_{max\_prio}\right)))"/></p>
+<p><img src="../../../../_images/math/a76ef88433f41ec87411515fbe5866e638dd1491.svg" alt="0 = (Limit [ppp_{y\_prio} - (-Limit [ppp_{min\_prio} + (Limit [ppp_{iXref\_prio} - -Limit [ppp_{min\_prio}) \cdot \Theta\left(Limit [ppp_{iXref\_prio} - -Limit [ppp_{min\_prio}\right) - (Limit [ppp_{iXref\_prio} - Limit [ppp_{max\_prio}) \cdot \Theta\left(Limit [ppp_{iXref\_prio} - Limit [ppp_{max\_prio}\right)))"/></p>
 </div><aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (Limit [ppp_{remainder} - \sqrt{\lvertMAG_{MAX} \cdot MAG_{MAX} - Limit [ppp_{y\_prio} \cdot Limit [ppp_{y\_prio}\rvert})</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (Limit [ppp_{remainder} - \sqrt{\lvertMAG_{MAX} \cdot MAG_{MAX} - Limit [ppp_{y\_prio} \cdot Limit [ppp_{y\_prio}\rvert})
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ...[ppp_{remainder} - \sqrt {\lvertMAG 
-                                                  _{MAX} \cdot MAG_{MAX} - L...
-l.14 ...ot Limit [ppp_{y\_prio}\rvert})\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...[ppp_{remainder} - \sqrt {\lvertMAG 
-                                                  _{MAX} \cdot MAG_{MAX} - L...
-l.14 ...ot Limit [ppp_{y\_prio}\rvert})\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-Overfull \hbox (22.76411pt too wide) detected at line 15
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ...[ppp_{remainder} - \sqrt {\lvertMAG 
+                                                  _{MAX} \cdot MAG_{MAX} - L...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...[ppp_{remainder} - \sqrt {\lvertMAG 
+                                                  _{MAX} \cdot MAG_{MAX} - L...
+l.16 \end{split}
+                
+
+Overfull \hbox (22.76411pt too wide) detected at line 17
 []
 
-[1] (./math.aux) )
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 700 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (Limit [ppp_{max\_nonprio} - (((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right))) \cdot \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right)))\right) + Limit [ppp_{remainder} \cdot (1 - \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right)))\right))))</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (Limit [ppp_{max\_nonprio} - (((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right))) \cdot \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right)))\right) + Limit [ppp_{remainder} \cdot (1 - \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_4} \cdot \lvertQ_{MAX}\rvert + (1 - proc_{select\_4}) \cdot \lvertD_{MAX}\rvert)\right)))\right))))
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ...- (((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ))) \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right )))\r...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right )))\r...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...- (((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ))) \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right )))\r...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert ) \cdot \Thet...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right ) + \...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
-                                                  _{MAX}\rvert + (1 - proc_{...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
-                                                  _{MAX}\rvert )\right )))\r...
-l.14 ...{MAX}\rvert)\right)))\right))))\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-Overfull \hbox (2772.87044pt too wide) detected at line 15
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ...- (((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ))) \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...- (((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ))) \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MAX}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_4} \cdot \lvertQ 
+                                                  _{MAX}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_4}) \cdot \lvertD 
+                                                  _{MAX}\rvert )\right )))\r...
+l.16 \end{split}
+                
+
+Overfull \hbox (2772.87044pt too wide) detected at line 17
 []
 
-[1] (./math.aux) )
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 2536 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">0 = (Limit [ppp_{min\_nonprio} - (((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right))) \cdot \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right)))\right) + Limit [ppp_{remainder} \cdot (1 - \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right)))\right))))</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
+0 = (Limit [ppp_{min\_nonprio} - (((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right))) \cdot \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right)))\right) + Limit [ppp_{remainder} \cdot (1 - \Theta\left(Limit [ppp_{remainder} - ((proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert) \cdot \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right) + \lvertMAG_{MAX}\rvert \cdot (1 - \Theta\left(\lvertMAG_{MAX}\rvert - (proc_{select\_5} \cdot \lvertQ_{MIN}\rvert + (1 - proc_{select\_5}) \cdot \lvertD_{MIN}\rvert)\right)))\right))))
+</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
  restricted \write18 enabled.
 entering extended mode
-(./math.tex
-LaTeX2e &lt;2024-11-01&gt; patch level 2
-L3 programming layer &lt;2025-01-18&gt;
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
-Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+(math.tex
+LaTeX2e &lt;2025-06-01&gt; patch level 1
+L3 programming layer &lt;2025-09-02&gt;
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
 For additional information on amsmath, use the `?' option.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
-No file math.aux.
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
-! Undefined control sequence.
-&lt;argument&gt; ...- (((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ))) \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right )))\r...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right )))\r...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...- (((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ))) \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right )))\r...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert ) \cdot \Thet...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right ) + \...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
-                                                  _{MAX}\rvert \cdot (1 - \T...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
-                                                  _{MAX}\rvert - (proc_{sele...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
-                                                  _{MIN}\rvert + (1 - proc_{...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
-! Undefined control sequence.
-&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
-                                                  _{MIN}\rvert )\right )))\r...
-l.14 ...{MIN}\rvert)\right)))\right))))\end{split}
-                                                  
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
 
-Overfull \hbox (2734.29616pt too wide) detected at line 15
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
+.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
+ps.def)
+No file math.aux.
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+! Undefined control sequence.
+&lt;argument&gt; ...- (((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ))) \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...- (((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ))) \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right )))\r...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... - ((proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert ) \cdot \Thet...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...ert ) \cdot \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right ) + \...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... _{MIN}\rvert )\right ) + \lvertMAG 
+                                                  _{MAX}\rvert \cdot (1 - \T...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ... \cdot (1 - \Theta \left (\lvertMAG 
+                                                  _{MAX}\rvert - (proc_{sele...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...t - (proc_{select\_5} \cdot \lvertQ 
+                                                  _{MIN}\rvert + (1 - proc_{...
+l.16 \end{split}
+                
+! Undefined control sequence.
+&lt;argument&gt; ...1 - proc_{select\_5}) \cdot \lvertD 
+                                                  _{MIN}\rvert )\right )))\r...
+l.16 \end{split}
+                
+
+Overfull \hbox (2734.29616pt too wide) detected at line 17
 []
 
-[1] (./math.aux) )
+[1] (math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 2608 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <div class="math">
-<p><img src="../../../../_images/math/9cd5caeb422186aba9762da09b37e053b49fb3a2.svg" alt="0 = (Limit [ppp_{y\_nonprio} - (-Limit [ppp_{min\_nonprio} + (Limit [ppp_{iXref\_nonprio} - -Limit [ppp_{min\_nonprio}) \cdot \Theta\left(Limit [ppp_{iXref\_nonprio} - -Limit [ppp_{min\_nonprio}\right) - (Limit [ppp_{iXref\_nonprio} - Limit [ppp_{max\_nonprio}) \cdot \Theta\left(Limit [ppp_{iXref\_nonprio} - Limit [ppp_{max\_nonprio}\right)))"/></p>
+<p><img src="../../../../_images/math/b01ed6330ec6a060ac12b4c4802faf361422d189.svg" alt="0 = (Limit [ppp_{y\_nonprio} - (-Limit [ppp_{min\_nonprio} + (Limit [ppp_{iXref\_nonprio} - -Limit [ppp_{min\_nonprio}) \cdot \Theta\left(Limit [ppp_{iXref\_nonprio} - -Limit [ppp_{min\_nonprio}\right) - (Limit [ppp_{iXref\_nonprio} - Limit [ppp_{max\_nonprio}) \cdot \Theta\left(Limit [ppp_{iXref\_nonprio} - Limit [ppp_{max\_nonprio}\right)))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/401302a084aa72d6b34926ef5cea74c5d61e9e3c.svg" alt="0 = (yo_{d} - (proc_{select\_6} \cdot Limit [ppp_{y\_prio} + (1 - proc_{select\_6}) \cdot Limit [ppp_{y\_nonprio}))"/></p>
+<p><img src="../../../../_images/math/3945da958b990944417e3e5d88cf1d7497a756e2.svg" alt="0 = (yo_{d} - (proc_{select\_6} \cdot Limit [ppp_{y\_prio} + (1 - proc_{select\_6}) \cdot Limit [ppp_{y\_nonprio}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/752ff855503264a112d670940eb9fcde49ea2f8e.svg" alt="0 = (yo_{q} - (proc_{select\_7} \cdot Limit [ppp_{y\_nonprio} + (1 - proc_{select\_7}) \cdot Limit [ppp_{y\_prio}))"/></p>
+<p><img src="../../../../_images/math/ef9f6a72cdff50f283c0db59e0f81e46543515ef.svg" alt="0 = (yo_{q} - (proc_{select\_7} \cdot Limit [ppp_{y\_nonprio} + (1 - proc_{select\_7}) \cdot Limit [ppp_{y\_prio}))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

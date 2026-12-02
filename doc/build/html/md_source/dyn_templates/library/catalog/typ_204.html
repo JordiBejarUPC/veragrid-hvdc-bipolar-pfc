@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="e-std-1-st1-1-st1">
-<span id="e-std1st11st1"></span><h1>e(-sTd)/((1+sT1)(1+sT1))<a class="headerlink" href="#e-std-1-st1-1-st1" title="Link to this heading"></a></h1>
+<h1>e(-sTd)/((1+sT1)(1+sT1))<a class="headerlink" href="#e-std-1-st1-1-st1" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">204</span></code> (<code class="docutils literal notranslate"><span class="pre">e(-sTd)/((1+sT1)(1+sT1))</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>e(-sTd)/((1+sT1)(1+sT1))</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/9bb66063e95a87de3f8795dbebd249ff02bad78a.svg" alt="\frac{d x1}{dt} = x2"/></p>
+<p><img src="../../../../_images/math/bd7324ccd156d1cc45e35cdc65580a230a2850e3.svg" alt="\frac{d x1}{dt} = x2"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/646ed23fff214e4f222cc76fd0f0f2bdb46fb495.svg" alt="\frac{d x2}{dt} = (\frac{yi - x1 - (T1 + T2) \cdot x2}{T1 \cdot T2})"/></p>
+<p><img src="../../../../_images/math/44d2ab3880e6a8a711ca4be0ff2f66445d75677c.svg" alt="\frac{d x2}{dt} = (\frac{yi - x1 - (T1 + T2) \cdot x2}{T1 \cdot T2})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/91fe51eb8966c7258f03278aed2b2f9e83a1be30.svg" alt="0 = (yo - proc_{delay\_0})"/></p>
+<p><img src="../../../../_images/math/f8d4895215e43fb7e48ff5a91535a68fe0f4b76d.svg" alt="0 = (yo - proc_{delay\_0})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

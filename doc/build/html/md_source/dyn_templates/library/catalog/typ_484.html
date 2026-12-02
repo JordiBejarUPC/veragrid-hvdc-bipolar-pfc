@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="sine-wave-generator-t-t0">
-<span id="sine-wave-generator-tt0"></span><h1>Sine Wave Generator (t&gt;t0)<a class="headerlink" href="#sine-wave-generator-t-t0" title="Link to this heading"></a></h1>
+<h1>Sine Wave Generator (t&gt;t0)<a class="headerlink" href="#sine-wave-generator-t-t0" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">484</span></code> (<code class="docutils literal notranslate"><span class="pre">Sine</span> <span class="pre">Wave</span> <span class="pre">Generator</span> <span class="pre">(t&gt;t0)</span></code>). It generates or evaluates a time-dependent waveform.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Sine Wave Generator (t&gt;t0)</strong> belongs to an electromechanical machine or prime-mover model. It links electrical torque and flux with rotor speed, angle, mechanical power, or actuator dynamics, making it central to frequency, voltage, and rotor-angle stability studies.</p>
@@ -157,15 +158,15 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/30a45b97ea7374fb80ac9d565c2cf39dfe852b4f.svg" alt="0 = (Sine Wave Generator (t&gt;t0)_{t} - glob_{time})"/></p>
+<p><img src="../../../../_images/math/bf8ddd3b2c5ba64cdd97c4adc9c365b00312a99f.svg" alt="0 = (Sine Wave Generator (t&gt;t0)_{t} - glob_{time})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/9def4ca553397cf76fca96e152ab203ab618322d.svg" alt="0 = (yo - (proc_{select\_1} \cdot a \cdot \sin\left(Sine Wave Generator (t&gt;t0)_{two\_pi} \cdot f \cdot (Sine Wave Generator (t&gt;t0)_{t} - t0) + \frac{phi}{Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}}\right) + (1 - proc_{select\_1}) \cdot 0))"/></p>
+<p><img src="../../../../_images/math/2f61ee96603ca6095677e05d653e735e9f170a4b.svg" alt="0 = (yo - (proc_{select\_1} \cdot a \cdot \sin\left(Sine Wave Generator (t&gt;t0)_{two\_pi} \cdot f \cdot (Sine Wave Generator (t&gt;t0)_{t} - t0) + \frac{phi}{Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}}\right) + (1 - proc_{select\_1}) \cdot 0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/f8e862d54fa732c5f0d4634b11c3b304b51f32a8.svg" alt="Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}(t_0) = (\frac{180}{3.14159})"/></p>
+<p><img src="../../../../_images/math/b62316adf09df373c045e15e771249fb317ea0d1.svg" alt="Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}(t_0) = (\frac{180}{3.14159})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a21e1e69eddd2986d61b72bd52ceb6005528b4ed.svg" alt="Sine Wave Generator (t&gt;t0)_{two\_pi}(t_0) = (2 \cdot 3.14159)"/></p>
+<p><img src="../../../../_images/math/8f6ff6984653fce244ae0be63b0d01af8d624227.svg" alt="Sine Wave Generator (t&gt;t0)_{two\_pi}(t_0) = (2 \cdot 3.14159)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/33971d29315c3505f5a1cd24099cf7e9cdd80ef4.svg" alt="yo(t_0) = (proc_{selfix\_0} \cdot a \cdot \sin\left(Sine Wave Generator (t&gt;t0)_{two\_pi} \cdot f \cdot (Sine Wave Generator (t&gt;t0)_{t} - t0) + \frac{phi}{Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}}\right) + (1 - proc_{selfix\_0}) \cdot 0)"/></p>
+<p><img src="../../../../_images/math/24852a79e52944789376b156776a63215fe4a1a3.svg" alt="yo(t_0) = (proc_{selfix\_0} \cdot a \cdot \sin\left(Sine Wave Generator (t&gt;t0)_{two\_pi} \cdot f \cdot (Sine Wave Generator (t&gt;t0)_{t} - t0) + \frac{phi}{Sine Wave Generator (t&gt;t0)_{deg\_to\_rad}}\right) + (1 - proc_{selfix\_0}) \cdot 0)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

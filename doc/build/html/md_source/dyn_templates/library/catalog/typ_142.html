@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="k-t1-t2-1-1-1-st2">
-<span id="1kt1t2-111st2"></span><h1>1/K(T1/T2-1)(1/(1+sT2))<a class="headerlink" href="#k-t1-t2-1-1-1-st2" title="Link to this heading"></a></h1>
+<h1>1/K(T1/T2-1)(1/(1+sT2))<a class="headerlink" href="#k-t1-t2-1-1-1-st2" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">142</span></code> (<code class="docutils literal notranslate"><span class="pre">1/K(T1/T2-1)(1/(1+sT2))</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/K(T1/T2-1)(1/(1+sT2))</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/7529028ee73c314a3c471879d0f1358c64269934.svg" alt="\frac{d x}{dt} = (\frac{yi - x}{T2})"/></p>
+<p><img src="../../../../_images/math/8a9711c728ab01dd7a5a0a1c0f0c5bfc820762e2.svg" alt="\frac{d x}{dt} = (\frac{yi - x}{T2})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/12c5c5be2d029a640f694af123ebd0a16b52df0e.svg" alt="0 = (yo - \frac{x \cdot (\frac{T1}{T2} - 1)}{K})"/></p>
+<p><img src="../../../../_images/math/ee282f303c1afce99d8f605caea5a35564c9096c.svg" alt="0 = (yo - \frac{x \cdot (\frac{T1}{T2} - 1)}{K})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

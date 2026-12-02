@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -159,7 +160,7 @@
 <h2>Startup and procedural handover<a class="headerlink" href="#startup-and-procedural-handover" title="Link to this heading"></a></h2>
 <p>The model starts with an averaged bridge so that the initialized operating point is not immediately disturbed by an arbitrary carrier state. At <code class="docutils literal notranslate"><span class="pre">t_enable_sw</span></code>, the <code class="docutils literal notranslate"><span class="pre">startup_handover</span></code> procedural event changes <code class="docutils literal notranslate"><span class="pre">switching_enabled_mode</span></code> from 0 to 1. The effective switching frequency is</p>
 <div class="math">
-<p><img src="../../../_images/math/6719065d935795f558d5b26d3767b4d32b533ca7.svg" alt="\omega_{sw,eff}=m_{sw}\omega_{sw},"/></p>
+<p><img src="../../../_images/math/860b11cca9e77540ebfb137e7e2c50e735d8a2ac.svg" alt="\omega_{sw,eff}=m_{sw}\omega_{sw},"/></p>
 </div><p>where <img class="math" src="../../../_images/math/2509b6de1e737606c54bd1bbbec63fc0a6895766.svg" alt="m_{sw}"/> is the mode flag. Before handover, the converter voltage follows the continuous modulation reference. Afterwards, the phase bridge voltages follow the discrete PWM gate states. The mode is retained after the event; it is not an ordinary continuously solved parameter.</p>
 </section>
 <section id="electrical-and-control-behavior">

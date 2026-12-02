@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,7 +119,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">BusGraphicType</span><span class="p">,</span> <span class="n">BuildStatus</span><span class="p">,</span> <span class="n">PrpCat</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Area</span><span class="p">,</span> <span class="n">Zone</span><span class="p">,</span> <span class="n">Country</span><span class="p">,</span> <span class="n">Community</span><span class="p">,</span> <span class="n">Region</span><span class="p">,</span> <span class="n">Municipality</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Area</span><span class="p">,</span> <span class="n">Zone</span><span class="p">,</span> <span class="n">BiddingZone</span><span class="p">,</span> <span class="n">Country</span><span class="p">,</span> <span class="n">Community</span><span class="p">,</span> <span class="n">Region</span><span class="p">,</span> <span class="n">Municipality</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.substation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Substation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.busbar</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusBar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Substation.voltage_level</span><span class="w"> </span><span class="kn">import</span> <span class="n">VoltageLevel</span>
@@ -150,6 +155,7 @@
         <span class="s1">'country'</span><span class="p">,</span>
         <span class="s1">'area'</span><span class="p">,</span>
         <span class="s1">'zone'</span><span class="p">,</span>
+        <span class="s1">'bidding_zone'</span><span class="p">,</span>
         <span class="s1">'substation'</span><span class="p">,</span>
         <span class="s1">'_voltage_level'</span><span class="p">,</span>
         <span class="s1">'_bus_type'</span><span class="p">,</span>
@@ -340,6 +346,14 @@
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
         <span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span>
+            <span class="n">prop_name</span><span class="o">=</span><span class="s1">'bidding_zone'</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
+            <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BiddingZoneDevice</span><span class="p">,</span>
+            <span class="n">definition</span><span class="o">=</span><span class="s1">'Market bidding zone of the bus'</span><span class="p">,</span>
+            <span class="n">profile_name</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">TP</span><span class="p">],</span>
+        <span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">'substation'</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">SubstationDevice</span><span class="p">,</span>
@@ -405,6 +419,7 @@
                  <span class="n">is_grounded</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                  <span class="n">area</span><span class="p">:</span> <span class="n">Area</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">zone</span><span class="p">:</span> <span class="n">Zone</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">bidding_zone</span><span class="p">:</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">voltage_level</span><span class="p">:</span> <span class="n">VoltageLevel</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">country</span><span class="p">:</span> <span class="n">Country</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -441,13 +456,17 @@
 <span class="sd">        :param is_grounded: Is this bus grounded, i.e., at V=0? Sometimes used for DC buses connected to a VSC</span>
 <span class="sd">        :param area: Area object</span>
 <span class="sd">        :param zone: Zone object</span>
+<span class="sd">        :param bidding_zone: BiddingZone object</span>
 <span class="sd">        :param substation: Substation object</span>
+<span class="sd">        :param voltage_level: VoltageLevel object</span>
 <span class="sd">        :param country: Country object</span>
 <span class="sd">        :param longitude: longitude (deg)</span>
 <span class="sd">        :param latitude: latitude (deg)</span>
 <span class="sd">        :param Vm0: initial solution for the voltage module (p.u.)</span>
 <span class="sd">        :param Va0: initial solution for the voltage angle (rad)</span>
 <span class="sd">        :param graphic_type: BusGraphicType to represent the bus in the schematic</span>
+<span class="sd">        :param bus_bar: BusBar object</span>
+<span class="sd">        :param build_status: BuildStatus enum</span>
 <span class="sd">        :param color: Bus color mark</span>
 <span class="sd">        """</span>
 
@@ -497,6 +516,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">area</span><span class="p">:</span> <span class="n">Area</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">area</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">:</span> <span class="n">Zone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">zone</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span><span class="p">:</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">bidding_zone</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">substation</span>
 
@@ -802,6 +823,27 @@
             <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_substation</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">substation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">substation</span><span class="o">.</span><span class="n">zone</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Bus.get_bidding_zone">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Substation.html#VeraGridEngine.Devices.Substation.bus.Bus.get_bidding_zone">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_bidding_zone</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BiddingZone</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the bidding zone associated to this bus.</span>
+
+<span class="sd">        The bus-level reference has priority; if it is not set, falls back</span>
+<span class="sd">        to the parent substation's bidding zone.</span>
+
+<span class="sd">        :return: BiddingZone object or ``None``</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">bidding_zone</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">substation</span><span class="p">:</span> <span class="n">Substation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_substation</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">substation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">substation</span><span class="o">.</span><span class="n">bidding_zone</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">None</span></div>
 

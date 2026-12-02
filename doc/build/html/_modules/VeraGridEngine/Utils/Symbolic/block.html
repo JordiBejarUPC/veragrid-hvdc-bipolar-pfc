@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -111,9 +116,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracebackType</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">,</span> <span class="n">_expr_to_dict</span><span class="p">,</span> <span class="n">Comparison</span>
@@ -130,12 +137,10 @@
                                                                      <span class="n">DynamicConnectionIntentOrigin</span><span class="p">,</span>
                                                                      <span class="n">dynamic_connection_intent_to_dict</span><span class="p">,</span>
                                                                      <span class="n">reconcile_dynamic_connection_intent_target</span><span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.variable_alignment_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">align_variables</span><span class="p">,</span> <span class="n">VariableAlignmentData</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.variable_alignment_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">align_variables</span><span class="p">,</span> <span class="n">align_variables_by_position</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic_contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProceduralLogicData</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiFitBundle</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiRuntimeData</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.procedural_logic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProceduralLogicBase</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="k">pass</span>
@@ -1099,8 +1104,299 @@
 
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">_BlockContentList</span><span class="p">(</span><span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""List that invalidates its owning block after structural changes."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_owner"</span><span class="p">,</span> <span class="s2">"_is_children_collection"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">owner</span><span class="p">:</span> <span class="s2">"Block"</span><span class="p">,</span>
+                 <span class="n">is_children_collection</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a block-owned list from the supplied values.</span>
+
+<span class="sd">        :param values: Initial values retained by the list.</span>
+<span class="sd">        :param owner: Block whose cached content hash depends on these values.</span>
+<span class="sd">        :param is_children_collection: Whether values are nested blocks needing parent tracking.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">owner</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_is_children_collection</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">is_children_collection</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_notify_owner</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Invalidate the owner and refresh ancestry after one list mutation.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_children_collection</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">synchronize_content_hash_children</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">append</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Append one value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param value: Value appended to the block-owned collection.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">extend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Extend the list and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param values: Values appended to the block-owned collection.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Insert one value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param index: Destination index for the value.</span>
+<span class="sd">        :param value: Value inserted into the block-owned collection.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">slice</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Replace list contents and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param index: Single index or slice being replaced.</span>
+<span class="sd">        :param value: Replacement value or iterable of replacement values.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">slice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Delete list contents and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param index: Single index or slice being removed.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__delitem__</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Clear the list and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove one value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param index: Index of the value being removed.</span>
+<span class="sd">        :return: Removed value.</span>
+<span class="sd">        """</span>
+        <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove one matching value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param value: Value removed from the block-owned collection.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">reverse</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Reverse the list and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">reverse</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">sort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reverse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Sort the list and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param key: Optional ordering function accepted by ``list.sort``.</span>
+<span class="sd">        :param reverse: Whether to order values in descending order.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iadd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"_BlockContentList"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Append values in place and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param values: Values appended to the block-owned collection.</span>
+<span class="sd">        :return: This updated list.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__iadd__</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__imul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_BlockContentList"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Repeat values in place and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param count: Number of repetitions retained by the list.</span>
+<span class="sd">        :return: This updated list.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__imul__</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_notify_owner</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__deepcopy__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">memo</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Copy values without retaining the source block as the new owner.</span>
+
+<span class="sd">        :param memo: Deep-copy identity map.</span>
+<span class="sd">        :return: Plain copied values, wrapped by the destination block assignment.</span>
+<span class="sd">        """</span>
+        <span class="n">copied_values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">memo</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">copied_values</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">_BlockContentDict</span><span class="p">(</span><span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""Dictionary that invalidates its owning block after structural changes."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_owner"</span><span class="p">,)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">owner</span><span class="p">:</span> <span class="s2">"Block"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a block-owned dictionary from the supplied values.</span>
+
+<span class="sd">        :param values: Initial values retained by the dictionary.</span>
+<span class="sd">        :param owner: Block whose cached content hash depends on these values.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">owner</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set one value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param key: Dictionary key being assigned.</span>
+<span class="sd">        :param value: Value stored for ``key``.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__setitem__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Delete one value and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param key: Dictionary key being removed.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__delitem__</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Clear the dictionary and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove one value and invalidate the owner's cached hash on success.</span>
+
+<span class="sd">        :param key: Dictionary key being removed.</span>
+<span class="sd">        :param default: Value returned when ``key`` is absent.</span>
+<span class="sd">        :return: Removed or default value.</span>
+<span class="sd">        """</span>
+        <span class="n">exists</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span>
+        <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">exists</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">popitem</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Remove one pair and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :return: Removed key-value pair.</span>
+<span class="sd">        """</span>
+        <span class="n">item</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">popitem</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">item</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setdefault</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set a default value and invalidate when a key is introduced.</span>
+
+<span class="sd">        :param key: Dictionary key inspected or introduced.</span>
+<span class="sd">        :param default: Value stored when ``key`` is absent.</span>
+<span class="sd">        :return: Existing or default value.</span>
+<span class="sd">        """</span>
+        <span class="n">exists</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span>
+        <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">exists</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Update values and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param values: Key-value pairs applied to the dictionary.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__ior__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">"_BlockContentDict"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Merge values in place and invalidate the owner's cached hash.</span>
+
+<span class="sd">        :param values: Key-value pairs merged into the dictionary.</span>
+<span class="sd">        :return: This updated dictionary.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__ior__</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__deepcopy__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">memo</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Copy values without retaining the source block as the new owner.</span>
+
+<span class="sd">        :param memo: Deep-copy identity map.</span>
+<span class="sd">        :return: Plain copied values, wrapped by the destination block assignment.</span>
+<span class="sd">        """</span>
+        <span class="n">copied_values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">memo</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">copied_values</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_BlockContentEdit</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Scope block mutations so structural hashing occurs once on exit."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_block"</span><span class="p">,)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s2">"Block"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create one edit scope for a block.</span>
+
+<span class="sd">        :param block: Block whose structural changes are batched.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">block</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Block"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Begin the batched block edit.</span>
+
+<span class="sd">        :return: Block accepting the scoped mutations.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="o">.</span><span class="n">begin_content_edit</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_block</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exception_type</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="ne">BaseException</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">exception_value</span><span class="p">:</span> <span class="ne">BaseException</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">traceback</span><span class="p">:</span> <span class="n">TracebackType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Finish the batched block edit even when its body raises.</span>
+
+<span class="sd">        :param exception_type: Exception class raised by the body, if any.</span>
+<span class="sd">        :param exception_value: Exception raised by the body, if any.</span>
+<span class="sd">        :param traceback: Traceback raised by the body, if any.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_block</span><span class="o">.</span><span class="n">end_content_edit</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="Block">
@@ -1144,9 +1440,110 @@
         <span class="s1">'var_mapping'</span><span class="p">,</span>
         <span class="s1">'_diagram'</span><span class="p">,</span>
         <span class="s1">'dynamic_model_contract'</span><span class="p">,</span>
-        <span class="s1">'_jmarti_fit_bundle'</span><span class="p">,</span>
-        <span class="s1">'_jmarti_runtime_data'</span><span class="p">,</span>
+        <span class="s1">'_content_hash'</span><span class="p">,</span>
+        <span class="s1">'_content_hash_dirty'</span><span class="p">,</span>
+        <span class="s1">'_content_edit_depth'</span><span class="p">,</span>
+        <span class="s1">'_content_hash_parents'</span><span class="p">,</span>
+        <span class="s1">'_content_hash_children'</span><span class="p">,</span>
     <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Store block state while wrapping structural collections for invalidation.</span>
+
+<span class="sd">        :param name: Block attribute being assigned.</span>
+<span class="sd">        :param value: Value assigned to ``name``.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">list_field_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"state_vars"</span><span class="p">,</span> <span class="s2">"state_eqs"</span><span class="p">,</span> <span class="s2">"algebraic_vars"</span><span class="p">,</span> <span class="s2">"algebraic_eqs"</span><span class="p">,</span>
+            <span class="s2">"inequalities"</span><span class="p">,</span> <span class="s2">"diff_vars"</span><span class="p">,</span> <span class="s2">"reformulated_vars"</span><span class="p">,</span> <span class="s2">"differential_eqs"</span><span class="p">,</span>
+            <span class="s2">"children"</span><span class="p">,</span> <span class="s2">"in_vars"</span><span class="p">,</span> <span class="s2">"out_vars"</span><span class="p">,</span> <span class="s2">"procedural_logic"</span><span class="p">,</span> <span class="s2">"connection_intents"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">dict_field_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"parameters"</span><span class="p">,</span> <span class="s2">"init_values"</span><span class="p">,</span> <span class="s2">"init_eqs"</span><span class="p">,</span> <span class="s2">"diff_init_eqs"</span><span class="p">,</span> <span class="s2">"discrete_eqs"</span><span class="p">,</span>
+            <span class="s2">"post_init_seed_eqs"</span><span class="p">,</span> <span class="s2">"external_mapping"</span><span class="p">,</span> <span class="s2">"api_obj_mapping"</span><span class="p">,</span> <span class="s2">"var_mapping"</span><span class="p">,</span>
+            <span class="s2">"event_dict"</span><span class="p">,</span> <span class="s2">"mode_dict"</span><span class="p">,</span> <span class="s2">"boolean_guards"</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Wrapping at assignment covers both constructor inputs and later replacement.</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">list_field_names</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+            <span class="n">stored_value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">_BlockContentList</span><span class="p">(</span>
+                <span class="n">value</span><span class="p">,</span>
+                <span class="bp">self</span><span class="p">,</span>
+                <span class="n">is_children_collection</span><span class="o">=</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"children"</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dict_field_names</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">stored_value</span> <span class="o">=</span> <span class="n">_BlockContentDict</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">stored_value</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">stored_value</span><span class="p">)</span>
+
+        <span class="c1"># Assigning a structural collection replaces source-generation input.</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">list_field_names</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dict_field_names</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"children"</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">synchronize_content_hash_children</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__getstate__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Serialize plain block state without owner-bound collection wrappers.</span>
+
+<span class="sd">        :return: Slot state safe for multiprocessing pickle transport.</span>
+<span class="sd">        """</span>
+        <span class="n">state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">slot_name</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="k">for</span> <span class="n">slot_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__slots__</span><span class="p">:</span>
+            <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="nb">object</span><span class="o">.</span><span class="fm">__getattribute__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">slot_name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">_BlockContentList</span><span class="p">):</span>
+                <span class="n">state</span><span class="p">[</span><span class="n">slot_name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">_BlockContentDict</span><span class="p">):</span>
+                <span class="n">state</span><span class="p">[</span><span class="n">slot_name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">slot_name</span> <span class="o">==</span> <span class="s2">"_content_hash_parents"</span> <span class="ow">or</span> <span class="n">slot_name</span> <span class="o">==</span> <span class="s2">"_content_hash_children"</span><span class="p">:</span>
+                <span class="c1"># Parent links are reconstructed from ``children`` after every</span>
+                <span class="c1"># block has been restored; serializing them creates stale cycles.</span>
+                <span class="n">state</span><span class="p">[</span><span class="n">slot_name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">state</span><span class="p">[</span><span class="n">slot_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">return</span> <span class="n">state</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__setstate__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Restore pickle state after preparing hash tracking and child links.</span>
+
+<span class="sd">        :param state: Plain state emitted by :meth:`__getstate__`.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Prepare these fields first because assigning structural collections</span>
+        <span class="c1"># invokes the mutation hooks that maintain content-hash validity.</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_content_hash"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_content_hash_dirty"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_content_edit_depth"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_content_hash_parents"</span><span class="p">,</span> <span class="nb">list</span><span class="p">())</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_content_hash_children"</span><span class="p">,</span> <span class="nb">list</span><span class="p">())</span>
+
+        <span class="n">lifecycle_slots</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">((</span>
+            <span class="s2">"_content_hash"</span><span class="p">,</span>
+            <span class="s2">"_content_hash_dirty"</span><span class="p">,</span>
+            <span class="s2">"_content_edit_depth"</span><span class="p">,</span>
+            <span class="s2">"_content_hash_parents"</span><span class="p">,</span>
+            <span class="s2">"_content_hash_children"</span><span class="p">,</span>
+        <span class="p">))</span>
+        <span class="n">slot_name</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="k">for</span> <span class="n">slot_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__slots__</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">slot_name</span> <span class="ow">in</span> <span class="n">lifecycle_slots</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">slot_name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">slot_name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+        <span class="n">stored_hash</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_content_hash"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">stored_hash_is_clean</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_content_hash_dirty"</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stored_hash</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">stored_hash_is_clean</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">restore_content_hash</span><span class="p">(</span><span class="n">stored_hash</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
                  <span class="n">state_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1211,6 +1608,12 @@
 <span class="sd">        :param model_family_name: Optional user-facing family shared by structurally equivalent root models.</span>
 <span class="sd">        """</span>
 
+        <span class="c1"># ``None`` marks the fingerprint dirty until a compiler requests it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_children</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">name</span>
         <span class="c1"># This semantic label identifies a complete model family without</span>
         <span class="c1"># changing the names of the root block or any of its children. Empty</span>
@@ -1227,7 +1630,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">state_eqs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">state_eqs</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">algebraic_vars</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">algebraic_vars</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">algebraic_eqs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">algebraic_eqs</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">algebraic_eqs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">algebraic_eqs</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">inequalities</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">inequalities</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">inequalities</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">diff_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span> <span class="k">if</span> <span class="n">diff_vars</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">diff_vars</span>
@@ -1268,25 +1671,23 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">event_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">event_dict</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">event_dict</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">mode_dict</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">mode_dict</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">boolean_guards</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">boolean_guards</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">boolean_guards</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="s2">"ProceduralLogicBase"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">list</span><span class="p">()</span>
-                                                              <span class="k">if</span> <span class="n">procedural_logic</span> <span class="ow">is</span> <span class="kc">None</span>
-                                                              <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">procedural_logic</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="s2">"ProceduralLogicBase"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">list</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">procedural_logic</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">procedural_logic</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="c1"># Root-interface intents are current semantic connection states. They</span>
         <span class="c1"># are independent of the graphical wires that happen to be visible</span>
         <span class="c1"># under the current network topology.</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">connection_intents</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DynamicConnectionIntent</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">list</span><span class="p">()</span>
-                                                                  <span class="k">if</span> <span class="n">connection_intents</span> <span class="ow">is</span> <span class="kc">None</span>
-                                                                  <span class="k">else</span> <span class="n">connection_intents</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">connection_intents</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DynamicConnectionIntent</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">list</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">connection_intents</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">connection_intents</span>
+        <span class="p">)</span>
 
         <span class="c1"># Runtime identity belongs to the canonical block and stores only</span>
         <span class="c1"># scalar flags or UIDs into this block's symbolic variables.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dynamic_model_contract</span><span class="p">:</span> <span class="n">DynamicModelContract</span> <span class="o">=</span> <span class="n">DynamicModelContract</span><span class="p">()</span>
-
-        <span class="c1"># TODO: What is this J-marti stuff doing here?,</span>
-        <span class="c1">#  are we going to particularize this stuff in the block? sounds bad</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span><span class="p">:</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span><span class="p">:</span> <span class="n">JMartiRuntimeData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_diagram</span><span class="p">:</span> <span class="n">BlockDiagram</span> <span class="o">=</span> <span class="n">BlockDiagram</span><span class="p">()</span>
 
@@ -1294,6 +1695,238 @@
         <span class="c1"># created. Boundary normalization remains necessary for legacy objects</span>
         <span class="c1"># whose dictionaries are assigned after construction or deserialized.</span>
         <span class="n">normalize_event_parameter_initialization</span><span class="p">(</span><span class="n">block</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Block.invalidate_content_hash">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.invalidate_content_hash">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">invalidate_content_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Mark this block's local compilation fingerprint as stale.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Mutation-aware collections call this after changing compiler-relevant state.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="c1"># Slot-based pickle restoration assigns structural collections before all</span>
+        <span class="c1"># hash-lifecycle slots exist. Mark the local hash dirty now, then defer</span>
+        <span class="c1"># parent propagation until the complete block state has been restored.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">content_edit_depth</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span>
+        <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="k">if</span> <span class="n">content_edit_depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_notify_content_hash_parents</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="Block.begin_content_edit">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.begin_content_edit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">begin_content_edit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Begin a nested batch of structural block changes.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="c1"># The outermost scope defers parent invalidation until every local edit is complete.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span> <span class="o">+=</span> <span class="mi">1</span></div>
+
+
+<div class="viewcode-block" id="Block.end_content_edit">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.end_content_edit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">end_content_edit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Finish a structural edit batch and compute its fingerprint once.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_edit_depth</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span><span class="p">:</span>
+                <span class="c1"># The final stable state, not every intermediate mutation, receives a hash.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">content_hash</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_notify_content_hash_parents</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="Block.content_edit">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.content_edit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">content_edit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_BlockContentEdit</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a context manager that batches structural hash updates.</span>
+
+<span class="sd">        :return: Context manager for one scoped block edit.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_BlockContentEdit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Block.restore_content_hash">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.restore_content_hash">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">restore_content_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content_hash</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Restore a persisted version-two content fingerprint without recomputing it.</span>
+
+<span class="sd">        :param content_hash: Persisted SHA-256 digest generated by this block version.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">hash_is_valid</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">content_hash</span><span class="p">)</span> <span class="o">==</span> <span class="mi">64</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">character</span> <span class="ow">in</span> <span class="s2">"0123456789abcdef"</span> <span class="k">for</span> <span class="n">character</span> <span class="ow">in</span> <span class="n">content_hash</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">hash_is_valid</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash</span> <span class="o">=</span> <span class="n">content_hash</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_notify_content_hash_parents</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Mark every direct parent dirty after this block's final edit state.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">parent</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="k">for</span> <span class="n">parent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span><span class="p">:</span>
+            <span class="n">parent</span><span class="o">.</span><span class="n">invalidate_content_hash</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_add_content_hash_parent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="s2">"Block"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Register one parent whose fingerprint includes this child.</span>
+
+<span class="sd">        :param parent: Block containing this block in its child collection.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">known_parent</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="n">parent_is_known</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">known_parent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">known_parent</span> <span class="ow">is</span> <span class="n">parent</span><span class="p">:</span>
+                <span class="n">parent_is_known</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">parent_is_known</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remove_content_hash_parent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="s2">"Block"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Remove one parent no longer containing this block.</span>
+
+<span class="sd">        :param parent: Block no longer containing this block.</span>
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">retained_parents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">known_parent</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="k">for</span> <span class="n">known_parent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">known_parent</span> <span class="ow">is</span> <span class="n">parent</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">retained_parents</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">known_parent</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_parents</span> <span class="o">=</span> <span class="n">retained_parents</span>
+
+<div class="viewcode-block" id="Block.synchronize_content_hash_children">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.synchronize_content_hash_children">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">synchronize_content_hash_children</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Synchronize child-to-parent links after the child collection changes.</span>
+
+<span class="sd">        :return: Nothing.</span>
+<span class="sd">        """</span>
+        <span class="n">previous_child</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="k">for</span> <span class="n">previous_child</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_children</span><span class="p">:</span>
+            <span class="n">previous_child</span><span class="o">.</span><span class="n">_remove_content_hash_parent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+        <span class="n">current_children</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">)</span>
+        <span class="n">current_child</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="k">for</span> <span class="n">current_child</span> <span class="ow">in</span> <span class="n">current_children</span><span class="p">:</span>
+            <span class="n">current_child</span><span class="o">.</span><span class="n">_add_content_hash_parent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_children</span> <span class="o">=</span> <span class="n">current_children</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">content_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the cached deterministic fingerprint of local compilation content.</span>
+
+<span class="sd">        :return: SHA-256 digest for local variables, equations, and parameter declarations.</span>
+<span class="sd">        """</span>
+        <span class="n">cached_hash</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash</span>
+        <span class="k">if</span> <span class="n">cached_hash</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">cached_hash</span>
+
+        <span class="c1"># Group labels preserve the role and order used by source generation.</span>
+        <span class="n">digest</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
+        <span class="n">variable_groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"state_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">state_vars</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"algebraic_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"diff_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_vars</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"reformulated_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reformulated_vars</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"in_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">in_vars</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"out_vars"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">out_vars</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">group_name</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="n">variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">variables</span> <span class="ow">in</span> <span class="n">variable_groups</span><span class="p">:</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">group_name</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+            <span class="n">variable</span><span class="p">:</span> <span class="n">Var</span>
+            <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">:</span>
+                <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">structural_hash</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+
+        <span class="n">equation_groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Expr</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"state_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"algebraic_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"differential_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">differential_eqs</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">equations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">equations</span> <span class="ow">in</span> <span class="n">equation_groups</span><span class="p">:</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">group_name</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+            <span class="n">equation</span><span class="p">:</span> <span class="n">Expr</span>
+            <span class="k">for</span> <span class="n">equation</span> <span class="ow">in</span> <span class="n">equations</span><span class="p">:</span>
+                <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">structural_hash</span><span class="p">(</span><span class="n">equation</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+
+        <span class="c1"># Child fingerprints make a dynamic-model root change whenever a nested block changes.</span>
+        <span class="n">child</span><span class="p">:</span> <span class="n">Block</span>
+        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">children</span><span class="p">:</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">child</span><span class="o">.</span><span class="n">content_hash</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+
+        <span class="c1"># Declarative equation maps can produce separate initialization and event kernels.</span>
+        <span class="n">mapping_groups</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"init_values"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_values</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"init_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"diff_init_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"discrete_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">discrete_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"post_init_seed_eqs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">post_init_seed_eqs</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"event_dict"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">event_dict</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"mode_dict"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode_dict</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">mapping</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">group_name</span><span class="p">,</span> <span class="n">mapping</span> <span class="ow">in</span> <span class="n">mapping_groups</span><span class="p">:</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">group_name</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+            <span class="n">mapping_pairs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="n">mapping_key</span><span class="p">:</span> <span class="n">Any</span>
+            <span class="n">mapping_value</span><span class="p">:</span> <span class="n">Any</span>
+            <span class="k">for</span> <span class="n">mapping_key</span><span class="p">,</span> <span class="n">mapping_value</span> <span class="ow">in</span> <span class="n">mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">mapping_pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
+                    <span class="n">structural_hash</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">),</span>
+                    <span class="n">structural_hash</span><span class="p">(</span><span class="n">mapping_value</span><span class="p">),</span>
+                <span class="p">))</span>
+            <span class="n">mapping_pairs</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+            <span class="n">key_hash</span><span class="p">:</span> <span class="nb">str</span>
+            <span class="n">value_hash</span><span class="p">:</span> <span class="nb">str</span>
+            <span class="k">for</span> <span class="n">key_hash</span><span class="p">,</span> <span class="n">value_hash</span> <span class="ow">in</span> <span class="n">mapping_pairs</span><span class="p">:</span>
+                <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">key_hash</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+                <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">value_hash</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+
+        <span class="c1"># Parameter values are runtime inputs; their declarations affect source,</span>
+        <span class="c1"># while their changing constants must retain the same compiled-source key.</span>
+        <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s2">"parameters"</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+        <span class="n">parameter_hashes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">parameter</span><span class="p">:</span> <span class="n">Var</span>
+        <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span><span class="p">:</span>
+            <span class="n">parameter_hashes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">structural_hash</span><span class="p">(</span><span class="n">parameter</span><span class="p">))</span>
+        <span class="n">parameter_hashes</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+        <span class="n">parameter_hash</span><span class="p">:</span> <span class="nb">str</span>
+        <span class="k">for</span> <span class="n">parameter_hash</span> <span class="ow">in</span> <span class="n">parameter_hashes</span><span class="p">:</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">parameter_hash</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span>
+
+        <span class="n">computed_hash</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">digest</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash</span> <span class="o">=</span> <span class="n">computed_hash</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_content_hash_dirty</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">computed_hash</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">diagram</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BlockDiagram</span><span class="p">:</span>
@@ -1387,40 +2020,6 @@
             <span class="n">stored_config</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dynamic_model_contract</span><span class="o">.</span><span class="n">modal_template_config</span> <span class="o">=</span> <span class="n">stored_config</span>
 
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">jmarti_fit_bundle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the optional JMARTI fit bundle attached to this block.</span>
-
-<span class="sd">        :return: Attached fit bundle or ``None``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span>
-
-    <span class="nd">@jmarti_fit_bundle</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">jmarti_fit_bundle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_bundle</span><span class="p">:</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the optional JMARTI fit bundle.</span>
-
-<span class="sd">        :param fit_bundle: Fit bundle, or ``None`` to clear it.</span>
-<span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span> <span class="o">=</span> <span class="n">fit_bundle</span>
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">jmarti_runtime_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiRuntimeData</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return optional JMARTI runtime data attached to this block.</span>
-
-<span class="sd">        :return: Attached runtime data or ``None``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span>
-
-    <span class="nd">@jmarti_runtime_data</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">jmarti_runtime_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">runtime_data</span><span class="p">:</span> <span class="n">JMartiRuntimeData</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store optional JMARTI runtime data.</span>
-
-<span class="sd">        :param runtime_data: Runtime data, or ``None`` to clear it.</span>
-<span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span> <span class="o">=</span> <span class="n">runtime_data</span>
-
 <div class="viewcode-block" id="Block.to_dict">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block.to_dict">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
@@ -1438,6 +2037,8 @@
             <span class="s2">"name"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="s2">"model_family_name"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_family_name</span><span class="p">,</span>
             <span class="s2">"uid"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+            <span class="s2">"content_hash_version"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="s2">"content_hash"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_hash</span><span class="p">,</span>
 
             <span class="s2">"state_vars"</span><span class="p">:</span> <span class="p">[</span><span class="n">_expr_to_dict</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">state_vars</span><span class="p">],</span>
             <span class="s2">"algebraic_vars"</span><span class="p">:</span> <span class="p">[</span><span class="n">_expr_to_dict</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_vars</span><span class="p">],</span>
@@ -1578,6 +2179,13 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">result</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">Block</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="n">Block</span><span class="p">)</span>
             <span class="n">memo</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="bp">self</span><span class="p">)]</span> <span class="o">=</span> <span class="n">result</span>
+            <span class="c1"># ``__new__`` bypasses ``__init__``; prepare hash tracking before</span>
+            <span class="c1"># assigning the mutation-aware collections copied below.</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"_content_hash"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"_content_hash_dirty"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"_content_edit_depth"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"_content_hash_parents"</span><span class="p">,</span> <span class="nb">list</span><span class="p">())</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"_content_hash_children"</span><span class="p">,</span> <span class="nb">list</span><span class="p">())</span>
 
             <span class="n">result</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
             <span class="n">result</span><span class="o">.</span><span class="n">model_family_name</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_family_name</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
@@ -1611,8 +2219,6 @@
             <span class="n">result</span><span class="o">.</span><span class="n">procedural_logic</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
             <span class="n">result</span><span class="o">.</span><span class="n">connection_intents</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">connection_intents</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
             <span class="n">result</span><span class="o">.</span><span class="n">dynamic_model_contract</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dynamic_model_contract</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">result</span><span class="o">.</span><span class="n">_diagram</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_diagram</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
 
             <span class="k">return</span> <span class="n">result</span>
@@ -2118,10 +2724,11 @@
                 <span class="k">pass</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span><span class="p">:</span>
-            <span class="n">procedural_var_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span>
-                <span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">),</span>
-                <span class="p">(</span><span class="n">old</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">new</span><span class="p">),</span>
-            <span class="p">))</span>
+            <span class="c1"># Identity only: models built from graphical macros hold many</span>
+            <span class="c1"># variables with the same port name, so a name key would rewire</span>
+            <span class="c1"># procedural logic that reads an unrelated namesake. Stored output</span>
+            <span class="c1"># names still follow the Var pair (old.name -&gt; new.name).</span>
+            <span class="n">procedural_var_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(((</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">),))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
                 <span class="n">entry</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="n">procedural_var_mapping</span><span class="p">)</span>
                 <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">procedural_logic</span>
@@ -2204,56 +2811,64 @@
         <span class="n">eq</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span>
         <span class="n">var</span><span class="p">:</span> <span class="n">Var</span>
         <span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span>
+        <span class="n">comp</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span>
         <span class="n">new_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
         <span class="n">var_pf_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
         <span class="n">mdl_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
 
+        <span class="c1"># Identity only, as in update_equations: a name key would also rewire</span>
+        <span class="c1"># unrelated namesakes read by procedural logic.</span>
+        <span class="n">substitutions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">old_var</span><span class="p">,</span> <span class="n">new_var</span> <span class="ow">in</span> <span class="n">var_mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">substitutions</span><span class="p">[</span><span class="n">old_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_var</span>
+
         <span class="k">for</span> <span class="n">old_var</span><span class="p">,</span> <span class="n">replacement_var</span> <span class="ow">in</span> <span class="n">var_mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="c1"># Keep procedural expressions under the same identity-based</span>
+            <span class="c1"># substitution rules as the ordinary symbolic equations.</span>
             <span class="n">procedural_var_mapping</span><span class="p">[</span><span class="n">old_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">replacement_var</span>
-            <span class="n">procedural_var_mapping</span><span class="p">[</span><span class="n">old_var</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">replacement_var</span>
 
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">inequalities</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">inequalities</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">inequalities</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">eq</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">differential_eqs</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">differential_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">differential_eqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">init_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="n">init_eqs_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="n">init_eqs_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">init_eqs</span> <span class="o">=</span> <span class="n">init_eqs_new</span>
 
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="n">diff_init_eqs_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="n">diff_init_eqs_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">diff_init_eqs</span> <span class="o">=</span> <span class="n">diff_init_eqs_new</span>
 
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">post_init_seed_eqs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="n">post_init_seed_eqs_new</span><span class="p">[</span>
                 <span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span>
-            <span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">post_init_seed_eqs</span> <span class="o">=</span> <span class="n">post_init_seed_eqs_new</span>
 
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">event_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="n">event_dict_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="n">event_dict_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">event_dict</span> <span class="o">=</span> <span class="n">event_dict_new</span>
 
         <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="n">mode_dict_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="n">mode_dict_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mode_dict</span> <span class="o">=</span> <span class="n">mode_dict_new</span>
 
-        <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">expr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">boolean_guards</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">var</span><span class="p">,</span> <span class="n">comp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">boolean_guards</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">new_var</span> <span class="o">=</span> <span class="n">uid_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-            <span class="n">boolean_guards_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">expr</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span>
+            <span class="n">boolean_guards_new</span><span class="p">[</span><span class="n">var</span> <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">new_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">subs</span><span class="p">(</span><span class="n">substitutions</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">boolean_guards</span> <span class="o">=</span> <span class="n">boolean_guards_new</span>
 
         <span class="k">for</span> <span class="n">var_pf_ref</span><span class="p">,</span> <span class="n">mdl_var</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -2610,7 +3225,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">_BlockClassificationData</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Prepare a read-only flat model view once per classification invocation."""</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_equations"</span><span class="p">,</span> <span class="s2">"_attributes"</span><span class="p">,</span> <span class="s2">"_equation_key"</span><span class="p">,</span> <span class="s2">"_alignment_data"</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_equations"</span><span class="p">,</span> <span class="s2">"_sections"</span><span class="p">,</span> <span class="s2">"_attributes"</span><span class="p">,</span> <span class="s2">"_equation_key"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Collect the same equations and variable roles as copy/unify did.</span>
@@ -2635,12 +3250,15 @@
         <span class="c1"># unify_blocks retained the root inputs rather than collecting child inputs.</span>
         <span class="n">flat</span><span class="o">.</span><span class="n">in_vars</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">in_vars</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_equations</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="n">flat</span><span class="o">.</span><span class="n">get_all_equations_list</span><span class="p">()</span>
+        <span class="c1"># The vectorized problems place member rows per section in this same pre-order.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">flat</span><span class="o">.</span><span class="n">state_eqs</span><span class="p">,</span> <span class="n">flat</span><span class="o">.</span><span class="n">algebraic_eqs</span><span class="p">,</span> <span class="n">flat</span><span class="o">.</span><span class="n">differential_eqs</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_attributes</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">_get_var_attribute_mapping</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span>
         <span class="n">equation</span><span class="p">:</span> <span class="n">Expr</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_equation_key</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span>
             <span class="n">structural_hash</span><span class="p">(</span><span class="n">equation</span><span class="p">)</span> <span class="k">for</span> <span class="n">equation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_equations</span>
         <span class="p">))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_alignment_data</span><span class="p">:</span> <span class="n">VariableAlignmentData</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_equation_key</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Expose the exact sorted-hash key used by equivalent_systems.</span>
@@ -2650,23 +3268,26 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_equation_key</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">align_with</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"_BlockClassificationData"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Match same-key models while preserving the existing attribute checks.</span>
+<span class="w">        </span><span class="sd">"""Match same-key models equation by equation, preserving the existing attribute checks.</span>
+
+<span class="sd">        Representative equation k must be candidate equation k in every section, because the</span>
+<span class="sd">        vectorized problems scatter representative row k to member row k. A mapping that leaves</span>
+<span class="sd">        a variable of either model unpaired is rejected, so the candidate forms its own class.</span>
 
 <span class="sd">        :param other: Candidate model prepared for the same classification run.</span>
 <span class="sd">        :return: Accepted variable mapping, or an empty lookup on rejection.</span>
 <span class="sd">        """</span>
-        <span class="c1"># Signatures are only needed when an equation-compatible pair is encountered.</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_alignment_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_alignment_data</span> <span class="o">=</span> <span class="n">VariableAlignmentData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_equations</span><span class="p">)</span>
+        <span class="n">alignment</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
+        <span class="n">candidate_vars</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+        <span class="n">alignment</span><span class="p">,</span> <span class="n">candidate_vars</span> <span class="o">=</span> <span class="n">align_variables_by_position</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">_sections</span><span class="p">)</span>
+        <span class="c1"># A class must be exact: the per-variable equivalence lists need every variable of both models paired.</span>
+        <span class="c1"># The walk visits every variable of both models, so the pairs are complete; one-to-one pairing remains.</span>
+        <span class="c1"># A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its</span>
+        <span class="c1"># own speed) pairs more representative than candidate variables and stays apart.</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">alignment</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">alignment</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidate_vars</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
-        <span class="k">if</span> <span class="n">other</span><span class="o">.</span><span class="n">_alignment_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">other</span><span class="o">.</span><span class="n">_alignment_data</span> <span class="o">=</span> <span class="n">VariableAlignmentData</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">_equations</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
-        <span class="n">alignment</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">align_variables</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_equations</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">_equations</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_alignment_data</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">_alignment_data</span><span class="p">,</span>
-        <span class="p">)</span>
         <span class="n">source_uid</span><span class="p">:</span> <span class="nb">int</span>
         <span class="n">target_uid</span><span class="p">:</span> <span class="nb">int</span>
         <span class="k">for</span> <span class="n">source_uid</span><span class="p">,</span> <span class="n">target_uid</span> <span class="ow">in</span> <span class="n">alignment</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -2675,87 +3296,6 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">return</span> <span class="n">alignment</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_compare_n_blocks_structurally_by_class</span><span class="p">(</span><span class="n">blocks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Block</span><span class="p">]):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Compare n blocks structurally and group equivalent blocks by their uid.</span>
-
-<span class="sd">    Two blocks are considered structurally equivalent if:</span>
-<span class="sd">    1. Their unified equation systems are equivalent</span>
-<span class="sd">    2. Variables can be aligned between them</span>
-<span class="sd">    3. Corresponding variables are located in corresponding attributes</span>
-
-<span class="sd">    :param blocks: List of n blocks to compare</span>
-<span class="sd">    :param by_class: Keep variable alignments under their representative block UID.</span>
-<span class="sd">        This is required when distinct groups share an external variable UID.</span>
-<span class="sd">    :return: Tuple of:</span>
-<span class="sd">        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values</span>
-<span class="sd">        - Dict with variable uid as keys and lists of equivalent variable uids as values,</span>
-<span class="sd">          or a dict of those mappings keyed by representative UID when by_class is true</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">{},</span> <span class="p">{}</span>
-
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">uid</span><span class="p">:</span> <span class="p">[]},</span> <span class="p">{}</span>
-
-    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span>
-    <span class="n">equivalence_classes</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">equivalence_alignments</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">processed</span> <span class="o">=</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">*</span> <span class="n">n</span>
-
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">processed</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
-            <span class="n">current_group</span> <span class="o">=</span> <span class="p">[</span><span class="n">blocks</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span>
-            <span class="n">processed</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="n">current_alignments</span> <span class="o">=</span> <span class="p">{}</span>
-
-            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">processed</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span>
-
-                    <span class="n">block_i_copy</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-                    <span class="n">block_i_copy</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
-                    <span class="n">block_j_copy</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-                    <span class="n">block_j_copy</span><span class="o">.</span><span class="n">unify_blocks</span><span class="p">()</span>
-
-                    <span class="n">block_i_eqs</span> <span class="o">=</span> <span class="n">block_i_copy</span><span class="o">.</span><span class="n">get_all_equations_list</span><span class="p">()</span>
-                    <span class="n">block_j_eqs</span> <span class="o">=</span> <span class="n">block_j_copy</span><span class="o">.</span><span class="n">get_all_equations_list</span><span class="p">()</span>
-
-                    <span class="k">if</span> <span class="n">equivalent_systems</span><span class="p">(</span><span class="n">block_i_eqs</span><span class="p">,</span> <span class="n">block_j_eqs</span><span class="p">):</span>
-
-                        <span class="n">variables_alignment</span> <span class="o">=</span> <span class="n">align_variables</span><span class="p">(</span><span class="n">block_i_eqs</span><span class="p">,</span> <span class="n">block_j_eqs</span><span class="p">)</span>
-                        <span class="k">if</span> <span class="n">variables_alignment</span><span class="p">:</span>
-
-                            <span class="n">variables_mappings</span> <span class="o">=</span> <span class="p">[</span><span class="n">variables_alignment</span><span class="p">]</span>
-                            <span class="k">if</span> <span class="n">variables_in_corresponding_attributes</span><span class="p">([</span><span class="n">block_i_copy</span><span class="p">,</span> <span class="n">block_j_copy</span><span class="p">],</span> <span class="n">variables_mappings</span><span class="p">):</span>
-                                <span class="n">current_group</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
-                                <span class="n">processed</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-                                <span class="n">current_alignments</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">variables_alignment</span>
-
-            <span class="n">equivalence_classes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_group</span><span class="p">)</span>
-            <span class="n">equivalence_alignments</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span><span class="p">,</span> <span class="n">current_alignments</span><span class="p">))</span>
-
-    <span class="n">model_result</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">eq_class</span> <span class="ow">in</span> <span class="n">equivalence_classes</span><span class="p">:</span>
-        <span class="n">model_result</span><span class="p">[</span><span class="n">eq_class</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="n">eq_class</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
-
-    <span class="n">var_result</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">var_result_by_class</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">ref_idx</span><span class="p">,</span> <span class="n">alignments</span> <span class="ow">in</span> <span class="n">equivalence_alignments</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">alignments</span><span class="p">:</span>
-            <span class="k">continue</span>
-        <span class="n">first_alignment</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">alignments</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
-        <span class="n">class_vars</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">ref_var_uid</span> <span class="ow">in</span> <span class="n">first_alignment</span><span class="p">:</span>
-            <span class="n">equivalent_uids</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">alignment</span> <span class="ow">in</span> <span class="n">alignments</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-                <span class="n">equivalent_uids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">alignment</span><span class="p">[</span><span class="n">ref_var_uid</span><span class="p">])</span>
-            <span class="n">var_result</span><span class="p">[</span><span class="n">ref_var_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">equivalent_uids</span>
-            <span class="n">class_vars</span><span class="p">[</span><span class="n">ref_var_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">equivalent_uids</span>
-        <span class="n">var_result_by_class</span><span class="p">[</span><span class="n">blocks</span><span class="p">[</span><span class="n">ref_idx</span><span class="p">]</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_vars</span>
-
-    <span class="k">return</span> <span class="n">model_result</span><span class="p">,</span> <span class="n">var_result_by_class</span>
 
 
 <div class="viewcode-block" id="compare_n_blocks_structurally">
@@ -2770,12 +3310,12 @@
 <span class="sd">    3. Corresponding variables are located in corresponding attributes</span>
 
 <span class="sd">    :param blocks: Ordered model roots; the first accepted root remains representative.</span>
+<span class="sd">    :param by_class: Keep variable alignments under their representative block UID.</span>
+<span class="sd">        This is required when distinct groups share an external variable UID.</span>
 <span class="sd">    :return: Representative block UIDs mapped to equivalent block UIDs, followed</span>
-<span class="sd">        by representative variable UIDs mapped to equivalent variable UIDs.</span>
+<span class="sd">        by representative variable UIDs mapped to equivalent variable UIDs</span>
+<span class="sd">        (keyed by representative block UID when by_class is true).</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">by_class</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">_compare_n_blocks_structurally_by_class</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span>
-
     <span class="n">model_result</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">var_result</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">var_result_by_class</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -3086,7 +3626,6 @@
         <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">flat_block</span><span class="o">.</span><span class="n">algebraic_vars</span> <span class="o">+</span> <span class="n">flat_block</span><span class="o">.</span><span class="n">state_vars</span> <span class="o">+</span> <span class="n">flat_block</span><span class="o">.</span><span class="n">diff_vars</span>
     <span class="p">}</span>
     <span class="k">return</span> <span class="n">flat_block</span></div>
-
 
 </pre></div>
 

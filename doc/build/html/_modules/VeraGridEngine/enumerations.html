@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -109,6 +114,16 @@
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">IntEnum</span>
+
+
+<div class="viewcode-block" id="IslandReferencePolicy">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.IslandReferencePolicy">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IslandReferencePolicy</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Choose whether an AC island needs a reference declared by the case."""</span>
+
+    <span class="n">PromotePv</span> <span class="o">=</span> <span class="s2">"PromotePv"</span>
+    <span class="n">DeclaredReference</span> <span class="o">=</span> <span class="s2">"DeclaredReference"</span></div>
+
 
 
 <div class="viewcode-block" id="BusMode">
@@ -466,6 +481,28 @@
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">s</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="SynchronousMachineModelType">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.SynchronousMachineModelType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SynchronousMachineModelType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Electrical state representation selected by a native machine type."""</span>
+
+    <span class="n">Detailed</span> <span class="o">=</span> <span class="s1">'det'</span>
+    <span class="n">Classical</span> <span class="o">=</span> <span class="s1">'cls'</span></div>
+
+
+
+<div class="viewcode-block" id="SynchronousMachineSaturationType">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.SynchronousMachineSaturationType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SynchronousMachineSaturationType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Native PowerFactory RMS main-flux saturation selector (TypSym.isat)."""</span>
+
+    <span class="n">NoneSelected</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">Quadratic</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">Tabular</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">Exponential</span> <span class="o">=</span> <span class="mi">3</span></div>
 
 
 
@@ -2330,8 +2367,36 @@
 <span class="sd">    Zonal groupings enumeration</span>
 <span class="sd">    """</span>
     <span class="n">NoGrouping</span> <span class="o">=</span> <span class="s1">'No grouping'</span>
+    <span class="n">BiddingZone</span> <span class="o">=</span> <span class="s1">'Bidding zone'</span>
     <span class="n">Area</span> <span class="o">=</span> <span class="s1">'Area'</span>
+    <span class="n">Zone</span> <span class="o">=</span> <span class="s1">'Zone'</span>
+    <span class="n">Country</span> <span class="o">=</span> <span class="s1">'Country'</span>
+    <span class="n">Region</span> <span class="o">=</span> <span class="s1">'Region'</span>
+    <span class="n">Community</span> <span class="o">=</span> <span class="s1">'Community'</span>
+    <span class="n">Municipality</span> <span class="o">=</span> <span class="s1">'Municipality'</span>
+    <span class="n">Substation</span> <span class="o">=</span> <span class="s1">'Substation'</span>
+    <span class="n">VoltageLevel</span> <span class="o">=</span> <span class="s1">'Voltage level'</span>
     <span class="n">All</span> <span class="o">=</span> <span class="s1">'All (copper plate)'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="AncillaryServiceDirection">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.AncillaryServiceDirection">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AncillaryServiceDirection</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Direction of an ancillary service reserve product.</span>
+<span class="sd">    """</span>
+    <span class="n">Up</span> <span class="o">=</span> <span class="s1">'Up'</span>
+    <span class="n">Down</span> <span class="o">=</span> <span class="s1">'Down'</span>
+    <span class="n">Symmetric</span> <span class="o">=</span> <span class="s1">'Symmetric'</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -2341,8 +2406,8 @@
 <span class="w">        </span><span class="sd">"""Return the enum value representation."""</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
-<div class="viewcode-block" id="ZonalGrouping.argparse">
-<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ZonalGrouping.argparse">[docs]</a>
+<div class="viewcode-block" id="AncillaryServiceDirection.argparse">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.AncillaryServiceDirection.argparse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">argparse</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -2832,6 +2897,211 @@
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">enum_item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">enum_item</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">)</span></div>
 </div>
+
+
+
+<div class="viewcode-block" id="UpfcControlMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.UpfcControlMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">UpfcControlMode</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Steady-state series control mode for a UPFC."""</span>
+
+    <span class="n">PowerFlow</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Power flow"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">SeriesVoltage</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Series voltage"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"UpfcControlMode"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a named control mode with a stable numerical compiler code.</span>
+
+<span class="sd">        :param value: Display and serialization name.</span>
+<span class="sd">        :param code: Numerical control code.</span>
+<span class="sd">        :return: Enum member.</span>
+<span class="sd">        """</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_code</span> <span class="o">=</span> <span class="n">code</span>
+        <span class="k">return</span> <span class="n">obj</span>
+
+<div class="viewcode-block" id="UpfcControlMode.idx">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.UpfcControlMode.idx">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the numerical compiler code for this control mode."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_code</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+<div class="viewcode-block" id="UpfcControlMode.list">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.UpfcControlMode.list">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">]</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="TcscControlMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.TcscControlMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TcscControlMode</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Steady-state control mode for a TCSC."""</span>
+
+    <span class="n">ActivePower</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Active power"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">FixedReactance</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Fixed reactance"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TcscControlMode"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a named control mode with a stable numerical compiler code.</span>
+
+<span class="sd">        :param value: Display and serialization name.</span>
+<span class="sd">        :param code: Numerical control code.</span>
+<span class="sd">        :return: Enum member.</span>
+<span class="sd">        """</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_code</span> <span class="o">=</span> <span class="n">code</span>
+        <span class="k">return</span> <span class="n">obj</span>
+
+<div class="viewcode-block" id="TcscControlMode.idx">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.TcscControlMode.idx">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the numerical compiler code for this control mode."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_code</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+<div class="viewcode-block" id="TcscControlMode.list">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.TcscControlMode.list">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">]</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="LccControlType">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccControlType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LccControlType</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Steady-state control applied to an LCC station."""</span>
+
+    <span class="n">DcVoltage</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"DC voltage"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">DcCurrent</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"DC current"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">DcPower</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"DC power"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">FiringAngle</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Firing angle"</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="n">ExtinctionAngle</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Extinction angle"</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+    <span class="n">DcPowerAngleDroop</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"DC power angle droop"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"LccControlType"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a named control with a stable numerical compiler code.</span>
+
+<span class="sd">        :param value: Display and serialization name.</span>
+<span class="sd">        :param code: Numerical control code.</span>
+<span class="sd">        :return: Enum member.</span>
+<span class="sd">        """</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">code</span> <span class="o">=</span> <span class="n">code</span>
+        <span class="k">return</span> <span class="n">obj</span>
+
+<div class="viewcode-block" id="LccControlType.idx">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccControlType.idx">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the numerical control code.</span>
+
+<span class="sd">        :return: Stable compiler code.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">code</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the user-facing control name.</span>
+
+<span class="sd">        :return: Control name.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span></div>
+
+
+
+<div class="viewcode-block" id="LccOperatingMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccOperatingMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LccOperatingMode</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Converter bridge orientation relative to the DC grid."""</span>
+
+    <span class="n">Rectifier</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Rectifier"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">Inverter</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Inverter"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"LccOperatingMode"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create an operation mode with its bridge-voltage orientation.</span>
+
+<span class="sd">        :param value: Display and serialization name.</span>
+<span class="sd">        :param code: Bridge orientation.</span>
+<span class="sd">        :return: Enum member.</span>
+<span class="sd">        """</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">code</span> <span class="o">=</span> <span class="n">code</span>
+        <span class="k">return</span> <span class="n">obj</span>
+
+<div class="viewcode-block" id="LccOperatingMode.idx">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccOperatingMode.idx">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the bridge-voltage orientation.</span>
+
+<span class="sd">        :return: One for rectifier or minus one for inverter.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">code</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the user-facing operation name.</span>
+
+<span class="sd">        :return: Operation name.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span></div>
+
+
+
+<div class="viewcode-block" id="LccPole">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccPole">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LccPole</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""DC pole connected to the active LCC bridge terminal."""</span>
+
+    <span class="n">Positive</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Positive"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">Negative</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Negative"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"LccPole"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create a named pole with its voltage sign.</span>
+
+<span class="sd">        :param value: Display and serialization name.</span>
+<span class="sd">        :param code: Pole sign.</span>
+<span class="sd">        :return: Enum member.</span>
+<span class="sd">        """</span>
+        <span class="n">obj</span> <span class="o">=</span> <span class="nb">str</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">_value_</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="n">obj</span><span class="o">.</span><span class="n">code</span> <span class="o">=</span> <span class="n">code</span>
+        <span class="k">return</span> <span class="n">obj</span>
+
+<div class="viewcode-block" id="LccPole.idx">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LccPole.idx">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">idx</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the pole sign.</span>
+
+<span class="sd">        :return: One for positive or minus one for negative.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">code</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the user-facing pole name.</span>
+
+<span class="sd">        :return: Pole name.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span></div>
 
 
 
@@ -3574,6 +3844,117 @@
 
 
 
+<div class="viewcode-block" id="RlcTopology">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.RlcTopology">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RlcTopology</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Arrangement of the resistor, inductor and capacitor of one EMT impedance branch.</span>
+
+<span class="sd">    ``Parallel`` connects every selected component between the same two nodes.</span>
+<span class="sd">    ``Series`` connects the selected components one after the other.</span>
+<span class="sd">    """</span>
+    <span class="n">Parallel</span> <span class="o">=</span> <span class="s2">"Parallel"</span>
+    <span class="n">Series</span> <span class="o">=</span> <span class="s2">"Series"</span></div>
+
+
+
+<div class="viewcode-block" id="LoadModelType">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.LoadModelType">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">LoadModelType</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Static load voltage-dependency model.</span>
+<span class="sd">    """</span>
+    <span class="n">ZIP</span> <span class="o">=</span> <span class="s2">"ZIP"</span>
+    <span class="n">EXPONENTIAL</span> <span class="o">=</span> <span class="s2">"Exponential"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the enum value as text.</span>
+
+<span class="sd">        :return: String representation.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="EmtImpedanceEquivalent">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.EmtImpedanceEquivalent">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">EmtImpedanceEquivalent</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    EMT model source of a static Load, Shunt or ControllableShunt.</span>
+
+<span class="sd">    ``Template`` uses the EMT template assigned to the device. The constant</span>
+<span class="sd">    impedance options derive the EMT model from the device's own static data</span>
+<span class="sd">    (Load P/Q at the PF voltage, shunt G/B), connection and PF operating point</span>
+<span class="sd">    at every EMT problem build, like the built-in EMT models of two-interface</span>
+<span class="sd">    programs such as PowerFactory ElmLod and ElmShnt. The value strings are</span>
+<span class="sd">    persisted, so they must not change.</span>
+<span class="sd">    """</span>
+    <span class="n">Template</span> <span class="o">=</span> <span class="s2">"Template"</span>
+    <span class="n">ConstantZParallel</span> <span class="o">=</span> <span class="s2">"Constant Z parallel"</span>
+    <span class="n">ConstantZSeries</span> <span class="o">=</span> <span class="s2">"Constant Z series"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the enum value as text.</span>
+
+<span class="sd">        Required by the native archive: enum device properties are written</span>
+<span class="sd">        with ``str(value)`` and read back with ``EmtImpedanceEquivalent(text)``.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ShuntFilterLayout">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ShuntFilterLayout">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ShuntFilterLayout</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Passive network of one branch of a fixed shunt, like the layouts of PowerFactory ElmShnt.</span>
+
+<span class="sd">    ``NoLayout`` keeps the directly entered G/B. ``RL`` is a series R-L</span>
+<span class="sd">    reactor, ``C`` a capacitor, ``RLC`` a series tuned filter and ``RLCRp``</span>
+<span class="sd">    the series filter with ``Rp`` in parallel to its R-L part. With a layout,</span>
+<span class="sd">    G/B are derived from the layout at fnom. The value strings are persisted,</span>
+<span class="sd">    so they must not change.</span>
+<span class="sd">    """</span>
+    <span class="n">NoLayout</span> <span class="o">=</span> <span class="s2">"None"</span>
+    <span class="n">RL</span> <span class="o">=</span> <span class="s2">"R-L"</span>
+    <span class="n">C</span> <span class="o">=</span> <span class="s2">"C"</span>
+    <span class="n">RLC</span> <span class="o">=</span> <span class="s2">"R-L-C"</span>
+    <span class="n">RLCRp</span> <span class="o">=</span> <span class="s2">"R-L-C-Rp"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the enum value as text, as the native archive writes it.</span>
+
+<span class="sd">        :return: Persisted value string.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ShuntFilterInput">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ShuntFilterInput">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ShuntFilterInput</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Input data that sizes a shunt filter layout, like the input modes of PowerFactory ElmShnt.</span>
+
+<span class="sd">    ``Design`` uses the rated reactive power at Unom, the tuning order and the</span>
+<span class="sd">    quality factor at fnom. ``Layout`` uses the branch R, X and B at fnom.</span>
+<span class="sd">    The value strings are persisted, so they must not change.</span>
+<span class="sd">    """</span>
+    <span class="n">Design</span> <span class="o">=</span> <span class="s2">"Design"</span>
+    <span class="n">Layout</span> <span class="o">=</span> <span class="s2">"Layout"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the enum value as text, as the native archive writes it.</span>
+
+<span class="sd">        :return: Persisted value string.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="ActionType">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ActionType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ActionType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -3632,6 +4013,7 @@
     <span class="n">TP</span> <span class="o">=</span> <span class="s1">'Topology'</span>
     <span class="n">PF</span> <span class="o">=</span> <span class="s1">'Power flow'</span>
     <span class="n">PF3</span> <span class="o">=</span> <span class="s1">'Power flow (unbalanced)'</span>
+    <span class="n">Harmonics</span> <span class="o">=</span> <span class="s1">'Harmonics'</span>
     <span class="n">SC</span> <span class="o">=</span> <span class="s2">"Short Circuit"</span>
     <span class="n">OPF</span> <span class="o">=</span> <span class="s1">'Optimal Power flow'</span>
     <span class="n">CON</span> <span class="o">=</span> <span class="s2">"Contingencies"</span>
@@ -3793,6 +4175,7 @@
     <span class="n">HVDCLineDevice</span> <span class="o">=</span> <span class="s1">'HVDC Line'</span>
     <span class="n">DCLineDevice</span> <span class="o">=</span> <span class="s1">'DC line'</span>
     <span class="n">VscDevice</span> <span class="o">=</span> <span class="s1">'VSC'</span>
+    <span class="n">LccDevice</span> <span class="o">=</span> <span class="s1">'LCC'</span>
     <span class="n">BatteryDevice</span> <span class="o">=</span> <span class="s1">'Battery'</span>
     <span class="n">LoadDevice</span> <span class="o">=</span> <span class="s1">'Load'</span>
     <span class="n">CurrentInjectionDevice</span> <span class="o">=</span> <span class="s1">'Current injection'</span>
@@ -3802,7 +4185,14 @@
     <span class="n">ShuntDevice</span> <span class="o">=</span> <span class="s1">'Shunt'</span>
     <span class="n">ShuntLikeDevice</span> <span class="o">=</span> <span class="s1">'Shunt like devices'</span>
     <span class="n">UpfcDevice</span> <span class="o">=</span> <span class="s1">'UPFC'</span>  <span class="c1"># unified power flow controller</span>
+    <span class="n">StatcomDevice</span> <span class="o">=</span> <span class="s1">'STATCOM'</span>  <span class="c1"># static synchronous compensator</span>
+    <span class="n">SvcDevice</span> <span class="o">=</span> <span class="s1">'SVC'</span>  <span class="c1"># static var compensator</span>
+    <span class="n">SynchronousCompensatorDevice</span> <span class="o">=</span> <span class="s1">'Synchronous compensator'</span>  <span class="c1"># rotating synchronous condenser</span>
+    <span class="n">TcscDevice</span> <span class="o">=</span> <span class="s1">'TCSC'</span>  <span class="c1"># thyristor-controlled series capacitor</span>
+    <span class="n">SsscDevice</span> <span class="o">=</span> <span class="s1">'SSSC'</span>  <span class="c1"># static synchronous series compensator</span>
+    <span class="n">IpfcDevice</span> <span class="o">=</span> <span class="s1">'IPFC'</span>  <span class="c1"># interline power flow controller</span>
     <span class="n">ExternalGridDevice</span> <span class="o">=</span> <span class="s1">'External grid'</span>
+    <span class="n">BoundaryEquivalentDevice</span> <span class="o">=</span> <span class="s1">'Boundary equivalent'</span>
     <span class="n">LoadLikeDevice</span> <span class="o">=</span> <span class="s1">'Load like'</span>
     <span class="n">BranchGroupDevice</span> <span class="o">=</span> <span class="s1">'Branch group'</span>
     <span class="n">LambdaDevice</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"Loading from the base situation ($\lambda$)"</span>
@@ -3823,6 +4213,7 @@
     <span class="n">IfMeasurementDevice</span> <span class="o">=</span> <span class="s1">'If Measurement'</span>
     <span class="n">ItMeasurementDevice</span> <span class="o">=</span> <span class="s1">'It Measurement'</span>
 
+    <span class="n">HarmonicSpectrumDevice</span> <span class="o">=</span> <span class="s1">'Harmonic spectrum'</span>
     <span class="n">WireDevice</span> <span class="o">=</span> <span class="s1">'Wire'</span>
     <span class="n">UndergroundCableTypeDevice</span> <span class="o">=</span> <span class="s1">'Underground cable'</span>
     <span class="n">DcCableTypeDevice</span> <span class="o">=</span> <span class="s1">'DC cable type'</span>
@@ -3837,6 +4228,7 @@
     <span class="n">SubstationDevice</span> <span class="o">=</span> <span class="s1">'Substation'</span>
     <span class="n">AreaDevice</span> <span class="o">=</span> <span class="s1">'Area'</span>
     <span class="n">ZoneDevice</span> <span class="o">=</span> <span class="s1">'Zone'</span>
+    <span class="n">BiddingZoneDevice</span> <span class="o">=</span> <span class="s1">'Bidding zone'</span>
     <span class="n">CountryDevice</span> <span class="o">=</span> <span class="s1">'Country'</span>
     <span class="n">CommunityDevice</span> <span class="o">=</span> <span class="s1">'Community'</span>
     <span class="n">RegionDevice</span> <span class="o">=</span> <span class="s1">'Region'</span>
@@ -3848,6 +4240,8 @@
     <span class="n">Technology</span> <span class="o">=</span> <span class="s1">'Technology'</span>
     <span class="n">TechnologyGroup</span> <span class="o">=</span> <span class="s1">'Technology Group'</span>
     <span class="n">TechnologyCategory</span> <span class="o">=</span> <span class="s1">'Technology Category'</span>
+    <span class="n">AncillaryServiceDevice</span> <span class="o">=</span> <span class="s1">'Ancillary service'</span>
+    <span class="n">AncillaryServiceOfferDevice</span> <span class="o">=</span> <span class="s1">'Ancillary service offer'</span>
     <span class="n">Owner</span> <span class="o">=</span> <span class="s1">'Owner'</span>
 
     <span class="n">ContingencyDevice</span> <span class="o">=</span> <span class="s1">'Contingency'</span>
@@ -3857,6 +4251,13 @@
     <span class="n">RemedialActionGroupDevice</span> <span class="o">=</span> <span class="s1">'Remedial action Group'</span>
 
     <span class="n">ShortCircuitEvent</span> <span class="o">=</span> <span class="s1">'Short circuit event'</span>
+    <span class="n">OvercurrentRelayDevice</span> <span class="o">=</span> <span class="s1">'Overcurrent relay'</span>
+    <span class="n">FuseDevice</span> <span class="o">=</span> <span class="s1">'Fuse'</span>
+    <span class="n">RecloserDevice</span> <span class="o">=</span> <span class="s1">'Recloser'</span>
+    <span class="n">ProtectionCoordinationPairDevice</span> <span class="o">=</span> <span class="s1">'Protection coordination pair'</span>
+    <span class="n">ProtectionSequenceCaseDevice</span> <span class="o">=</span> <span class="s1">'Protection sequence case'</span>
+    <span class="n">ProtectionDeviceGroupDevice</span> <span class="o">=</span> <span class="s1">'Protection device group'</span>
+    <span class="n">ProtectionGroupMemberDevice</span> <span class="o">=</span> <span class="s1">'Protection group member'</span>
 
     <span class="n">InvestmentDevice</span> <span class="o">=</span> <span class="s1">'Investment'</span>
     <span class="n">InvestmentsGroupDevice</span> <span class="o">=</span> <span class="s1">'Investments Group'</span>
@@ -3948,6 +4349,93 @@
 
 
 
+<div class="viewcode-block" id="ProtectionTimeMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ProtectionTimeMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ProtectionTimeMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Time characteristic used by an overcurrent element."""</span>
+    <span class="n">Definite</span> <span class="o">=</span> <span class="s1">'Definite time'</span>
+    <span class="n">Inverse</span> <span class="o">=</span> <span class="s1">'Inverse time'</span>
+    <span class="n">IECStandard</span> <span class="o">=</span> <span class="s1">'IEC standard inverse'</span>
+    <span class="n">IECVery</span> <span class="o">=</span> <span class="s1">'IEC very inverse'</span>
+    <span class="n">IECExtreme</span> <span class="o">=</span> <span class="s1">'IEC extremely inverse'</span>
+    <span class="n">IECLong</span> <span class="o">=</span> <span class="s1">'IEC long-time inverse'</span>
+    <span class="n">IECShort</span> <span class="o">=</span> <span class="s1">'IEC short-time inverse'</span>
+    <span class="n">IEEEModerate</span> <span class="o">=</span> <span class="s1">'IEEE moderately inverse'</span>
+    <span class="n">IEEEVery</span> <span class="o">=</span> <span class="s1">'IEEE very inverse'</span>
+    <span class="n">IEEEExtreme</span> <span class="o">=</span> <span class="s1">'IEEE extremely inverse'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the serialized timing mode.</span>
+
+<span class="sd">        :return: Mode value.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ProtectionResetMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ProtectionResetMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ProtectionResetMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Reset behavior of an inverse-time overcurrent element."""</span>
+    <span class="n">Instantaneous</span> <span class="o">=</span> <span class="s1">'Instantaneous reset'</span>
+    <span class="n">Electromechanical</span> <span class="o">=</span> <span class="s1">'Electromechanical reset'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the serialized reset mode.</span>
+
+<span class="sd">        :return: Reset mode value.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="RecloseVoltageMode">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.RecloseVoltageMode">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RecloseVoltageMode</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Phase-voltage criterion for voltage-supervised reclosing."""</span>
+    <span class="n">AnyPhase</span> <span class="o">=</span> <span class="s1">'Any phase'</span>
+    <span class="n">AllPhases</span> <span class="o">=</span> <span class="s1">'All phases'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the serialized voltage criterion.</span>
+
+<span class="sd">        :return: Criterion value.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="DistanceCharacteristic">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.DistanceCharacteristic">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DistanceCharacteristic</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Distance relay operating characteristic."""</span>
+    <span class="n">Rectangle</span> <span class="o">=</span> <span class="s1">'Rectangular'</span>
+    <span class="n">Mho</span> <span class="o">=</span> <span class="s1">'Mho'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the serialized characteristic.</span>
+
+<span class="sd">        :return: Characteristic value.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ProtectionCurvePreset">
+<a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.ProtectionCurvePreset">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ProtectionCurvePreset</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Tabulated time-current curves available in protection editors."""</span>
+    <span class="n">Fast</span> <span class="o">=</span> <span class="s1">'Fast (A)'</span>
+    <span class="n">Delayed</span> <span class="o">=</span> <span class="s1">'Delayed (D)'</span>
+    <span class="n">FuseT</span> <span class="o">=</span> <span class="s1">'T-link fuse'</span>
+    <span class="n">FuseK</span> <span class="o">=</span> <span class="s1">'K-link fuse'</span>
+    <span class="n">ModerateInverse</span> <span class="o">=</span> <span class="s1">'Moderately inverse'</span>
+    <span class="n">VeryInverse</span> <span class="o">=</span> <span class="s1">'Very inverse'</span>
+    <span class="n">ExtremelyInverse</span> <span class="o">=</span> <span class="s1">'Extremely inverse'</span>
+    <span class="n">Definite</span> <span class="o">=</span> <span class="s1">'Definite time (tabulated)'</span></div>
+
+
+
 <div class="viewcode-block" id="SubObjectType">
 <a class="viewcode-back" href="../../rst_source/api/auto/VeraGridEngine.html#VeraGridEngine.enumerations.SubObjectType">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SubObjectType</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
@@ -3956,6 +4444,8 @@
 <span class="sd">    """</span>
     <span class="n">Profile</span> <span class="o">=</span> <span class="s2">"Profile"</span>
     <span class="n">GeneratorQCurve</span> <span class="o">=</span> <span class="s1">'Generator Q curve'</span>
+    <span class="n">TimeCurrentCurve</span> <span class="o">=</span> <span class="s1">'Time current curve'</span>
+    <span class="n">TimeVoltageCurve</span> <span class="o">=</span> <span class="s1">'Time voltage curve'</span>
     <span class="n">LineLocations</span> <span class="o">=</span> <span class="s1">'Line locations'</span>
     <span class="n">TapChanger</span> <span class="o">=</span> <span class="s1">'Tap changer'</span>
     <span class="n">Array</span> <span class="o">=</span> <span class="s2">"Array"</span>
@@ -4109,10 +4599,13 @@
 <span class="sd">    Types of simulation results</span>
 <span class="sd">    """</span>
     <span class="n">PowerFlow</span> <span class="o">=</span> <span class="s1">'PowerFlow'</span>
+    <span class="n">Harmonics3phase</span> <span class="o">=</span> <span class="s1">'Harmonics3phase'</span>
     <span class="n">PowerFlowTimeSeries</span> <span class="o">=</span> <span class="s1">'PowerFlowTimeSeries'</span>
     <span class="n">OptimalPowerFlow</span> <span class="o">=</span> <span class="s1">'PowerFlow'</span>
     <span class="n">OptimalPowerFlowTimeSeries</span> <span class="o">=</span> <span class="s1">'PowerFlowTimeSeries'</span>
     <span class="n">ShortCircuit</span> <span class="o">=</span> <span class="s1">'ShortCircuit'</span>
+    <span class="n">ProtectionCoordination</span> <span class="o">=</span> <span class="s1">'ProtectionCoordination'</span>
+    <span class="n">ProtectionSequence</span> <span class="o">=</span> <span class="s1">'ProtectionSequence'</span>
     <span class="n">ContinuationPowerFlow</span> <span class="o">=</span> <span class="s1">'ContinuationPowerFlow'</span>
     <span class="n">ContingencyAnalysis</span> <span class="o">=</span> <span class="s1">'ContingencyAnalysis'</span>
     <span class="n">ContingencyAnalysisTimeSeries</span> <span class="o">=</span> <span class="s1">'ContingencyAnalysisTimeSeries'</span>
@@ -4132,6 +4625,7 @@
     <span class="n">RmsSimulation</span> <span class="o">=</span> <span class="s2">"RmsSimulation"</span>
     <span class="n">EmtSimulation</span> <span class="o">=</span> <span class="s2">"EmtSimulation"</span>
     <span class="n">SmallSignalStability</span> <span class="o">=</span> <span class="s2">"SmallSignalStability"</span>
+    <span class="n">Sddp</span> <span class="o">=</span> <span class="s2">"Sddp"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the enum value as text."""</span>
@@ -4762,6 +5256,50 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    ResultTypes</span>
 <span class="sd">    """</span>
+    <span class="n">HarmonicVoltageMagnitude</span> <span class="o">=</span> <span class="s1">'Harmonic voltage magnitude'</span>
+    <span class="n">HarmonicVoltageAngle</span> <span class="o">=</span> <span class="s1">'Harmonic voltage angle'</span>
+    <span class="n">HarmonicCurrentFromMagnitude</span> <span class="o">=</span> <span class="s1">'Harmonic branch current from'</span>
+    <span class="n">HarmonicCurrentToMagnitude</span> <span class="o">=</span> <span class="s1">'Harmonic branch current to'</span>
+    <span class="n">HarmonicCurrentFromAngle</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle from'</span>
+    <span class="n">HarmonicCurrentToAngle</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle to'</span>
+    <span class="n">HarmonicCurrentFromTHD</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD from'</span>
+    <span class="n">HarmonicCurrentToTHD</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD to'</span>
+    <span class="n">HarmonicVoltageTHD</span> <span class="o">=</span> <span class="s1">'Harmonic voltage THD'</span>
+    <span class="n">HarmonicVoltageMagnitudeN</span> <span class="o">=</span> <span class="s1">'Harmonic voltage magnitude (N)'</span>
+    <span class="n">HarmonicVoltageMagnitudeA</span> <span class="o">=</span> <span class="s1">'Harmonic voltage magnitude (A)'</span>
+    <span class="n">HarmonicVoltageMagnitudeB</span> <span class="o">=</span> <span class="s1">'Harmonic voltage magnitude (B)'</span>
+    <span class="n">HarmonicVoltageMagnitudeC</span> <span class="o">=</span> <span class="s1">'Harmonic voltage magnitude (C)'</span>
+    <span class="n">HarmonicVoltageAngleN</span> <span class="o">=</span> <span class="s1">'Harmonic voltage angle (N)'</span>
+    <span class="n">HarmonicVoltageAngleA</span> <span class="o">=</span> <span class="s1">'Harmonic voltage angle (A)'</span>
+    <span class="n">HarmonicVoltageAngleB</span> <span class="o">=</span> <span class="s1">'Harmonic voltage angle (B)'</span>
+    <span class="n">HarmonicVoltageAngleC</span> <span class="o">=</span> <span class="s1">'Harmonic voltage angle (C)'</span>
+    <span class="n">HarmonicCurrentFromMagnitudeN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current from (N)'</span>
+    <span class="n">HarmonicCurrentFromMagnitudeA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current from (A)'</span>
+    <span class="n">HarmonicCurrentFromMagnitudeB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current from (B)'</span>
+    <span class="n">HarmonicCurrentFromMagnitudeC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current from (C)'</span>
+    <span class="n">HarmonicCurrentToMagnitudeN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current to (N)'</span>
+    <span class="n">HarmonicCurrentToMagnitudeA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current to (A)'</span>
+    <span class="n">HarmonicCurrentToMagnitudeB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current to (B)'</span>
+    <span class="n">HarmonicCurrentToMagnitudeC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current to (C)'</span>
+    <span class="n">HarmonicCurrentFromAngleN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle from (N)'</span>
+    <span class="n">HarmonicCurrentFromAngleA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle from (A)'</span>
+    <span class="n">HarmonicCurrentFromAngleB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle from (B)'</span>
+    <span class="n">HarmonicCurrentFromAngleC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle from (C)'</span>
+    <span class="n">HarmonicCurrentToAngleN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle to (N)'</span>
+    <span class="n">HarmonicCurrentToAngleA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle to (A)'</span>
+    <span class="n">HarmonicCurrentToAngleB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle to (B)'</span>
+    <span class="n">HarmonicCurrentToAngleC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current angle to (C)'</span>
+    <span class="n">HarmonicCurrentFromTHDN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD from (N)'</span>
+    <span class="n">HarmonicCurrentFromTHDA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD from (A)'</span>
+    <span class="n">HarmonicCurrentFromTHDB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD from (B)'</span>
+    <span class="n">HarmonicCurrentFromTHDC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD from (C)'</span>
+    <span class="n">HarmonicCurrentToTHDN</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD to (N)'</span>
+    <span class="n">HarmonicCurrentToTHDA</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD to (A)'</span>
+    <span class="n">HarmonicCurrentToTHDB</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD to (B)'</span>
+    <span class="n">HarmonicCurrentToTHDC</span> <span class="o">=</span> <span class="s1">'Harmonic branch current THD to (C)'</span>
+    <span class="n">HarmonicVoltageTHDA</span> <span class="o">=</span> <span class="s1">'Harmonic voltage THD (A)'</span>
+    <span class="n">HarmonicVoltageTHDB</span> <span class="o">=</span> <span class="s1">'Harmonic voltage THD (B)'</span>
+    <span class="n">HarmonicVoltageTHDC</span> <span class="o">=</span> <span class="s1">'Harmonic voltage THD (C)'</span>
     <span class="c1"># Power flow</span>
     <span class="n">BusActivePower</span> <span class="o">=</span> <span class="s1">'P: Active power'</span>
 
@@ -4876,6 +5414,17 @@
     <span class="n">VscPdc</span> <span class="o">=</span> <span class="s1">'Vsc Pdc'</span>
     <span class="n">VscVdc</span> <span class="o">=</span> <span class="s1">'Vsc Vdc'</span>
     <span class="n">VscLoading</span> <span class="o">=</span> <span class="s1">'Vsc loading'</span>
+    <span class="n">LccLosses</span> <span class="o">=</span> <span class="s1">'LCC losses'</span>
+    <span class="n">LccPowerFromPositive</span> <span class="o">=</span> <span class="s1">'LCC power "from" positive pole'</span>
+    <span class="n">LccPowerFromNegative</span> <span class="o">=</span> <span class="s1">'LCC power "from" negative pole'</span>
+    <span class="n">LccPdc</span> <span class="o">=</span> <span class="s1">'LCC Pdc'</span>
+    <span class="n">LccVdc</span> <span class="o">=</span> <span class="s1">'LCC Vdc'</span>
+    <span class="n">LccPowerTo</span> <span class="o">=</span> <span class="s1">'LCC power "to"'</span>
+    <span class="n">LccLoading</span> <span class="o">=</span> <span class="s1">'LCC loading'</span>
+    <span class="n">LccFiringAngle</span> <span class="o">=</span> <span class="s1">'LCC firing angle'</span>
+    <span class="n">LccOverlapAngle</span> <span class="o">=</span> <span class="s1">'LCC overlap angle'</span>
+    <span class="n">LccExtinctionAngle</span> <span class="o">=</span> <span class="s1">'LCC extinction angle'</span>
+    <span class="n">LccTransformerTap</span> <span class="o">=</span> <span class="s1">'LCC transformer tap'</span>
 
     <span class="n">VscPowerTo</span> <span class="o">=</span> <span class="s1">'Vsc power "to"'</span>
     <span class="n">VscPowerToA</span> <span class="o">=</span> <span class="s1">'Vsc power "to" A'</span>
@@ -4944,6 +5493,7 @@
     <span class="n">BatteryReactivePowerC</span> <span class="o">=</span> <span class="s1">'Battery reactive power C'</span>
 
     <span class="n">BatteryInvested</span> <span class="o">=</span> <span class="s1">'Battery invested'</span>
+    <span class="n">BatteryEnergyValue</span> <span class="o">=</span> <span class="s1">'Battery energy value'</span>
 
     <span class="n">ShuntReactivePower</span> <span class="o">=</span> <span class="s1">'Shunt reactive power'</span>
     <span class="n">ShuntReactivePowerA</span> <span class="o">=</span> <span class="s1">'Shunt reactive power A'</span>
@@ -4960,6 +5510,10 @@
     <span class="n">GenerationDelta</span> <span class="o">=</span> <span class="s1">'Generation deltas'</span>
     <span class="n">GenerationDeltaSlacks</span> <span class="o">=</span> <span class="s1">'Generation delta slacks'</span>
     <span class="n">InterAreaExchange</span> <span class="o">=</span> <span class="s1">'Inter-Area exchange'</span>
+    <span class="n">InterSpatialGroupingExchange</span> <span class="o">=</span> <span class="s1">'Inter-Spatial grouping exchange'</span>
+    <span class="n">AncillaryServiceAllocation</span> <span class="o">=</span> <span class="s1">'Ancillary service allocation'</span>
+    <span class="n">AncillaryServicePrices</span> <span class="o">=</span> <span class="s1">'Ancillary service prices'</span>
+    <span class="n">AncillaryServiceShortage</span> <span class="o">=</span> <span class="s1">'Ancillary service shortage'</span>
     <span class="n">LossesPercentPerArea</span> <span class="o">=</span> <span class="s1">'Losses % per area'</span>
     <span class="n">LossesPerArea</span> <span class="o">=</span> <span class="s1">'Losses per area'</span>
     <span class="n">ActivePowerFlowPerArea</span> <span class="o">=</span> <span class="s1">'Active power flow per area'</span>
@@ -5041,6 +5595,25 @@
 
     <span class="n">FluidFlowPath</span> <span class="o">=</span> <span class="s1">'Flow in the river'</span>
     <span class="n">FluidFlowInjection</span> <span class="o">=</span> <span class="s1">'Flow circulating in the device'</span>
+
+    <span class="c1"># SDDP</span>
+    <span class="n">SddpBendersCuts</span> <span class="o">=</span> <span class="s1">'SDDP Benders cuts'</span>
+    <span class="n">SddpConvergence</span> <span class="o">=</span> <span class="s1">'SDDP convergence'</span>
+    <span class="n">SddpStageWaterValue</span> <span class="o">=</span> <span class="s1">'SDDP stage water value'</span>
+    <span class="n">SddpStageBatteryValue</span> <span class="o">=</span> <span class="s1">'SDDP stage battery value'</span>
+    <span class="n">SddpBidCurves</span> <span class="o">=</span> <span class="s1">'SDDP bid curves'</span>
+    <span class="n">SddpScenarioFluidLevelP10</span> <span class="o">=</span> <span class="s1">'SDDP scenario fluid level P10'</span>
+    <span class="n">SddpScenarioFluidLevelP50</span> <span class="o">=</span> <span class="s1">'SDDP scenario fluid level P50'</span>
+    <span class="n">SddpScenarioFluidLevelP90</span> <span class="o">=</span> <span class="s1">'SDDP scenario fluid level P90'</span>
+    <span class="n">SddpScenarioFluidLevelMean</span> <span class="o">=</span> <span class="s1">'SDDP scenario fluid level Mean'</span>
+    <span class="n">SddpScenarioWaterValueP10</span> <span class="o">=</span> <span class="s1">'SDDP scenario water value P10'</span>
+    <span class="n">SddpScenarioWaterValueP50</span> <span class="o">=</span> <span class="s1">'SDDP scenario water value P50'</span>
+    <span class="n">SddpScenarioWaterValueP90</span> <span class="o">=</span> <span class="s1">'SDDP scenario water value P90'</span>
+    <span class="n">SddpScenarioWaterValueMean</span> <span class="o">=</span> <span class="s1">'SDDP scenario water value Mean'</span>
+    <span class="n">SddpScenarioBatteryEnergyP10</span> <span class="o">=</span> <span class="s1">'SDDP scenario battery energy P10'</span>
+    <span class="n">SddpScenarioBatteryEnergyP50</span> <span class="o">=</span> <span class="s1">'SDDP scenario battery energy P50'</span>
+    <span class="n">SddpScenarioBatteryEnergyP90</span> <span class="o">=</span> <span class="s1">'SDDP scenario battery energy P90'</span>
+    <span class="n">SddpScenarioBatteryEnergyMean</span> <span class="o">=</span> <span class="s1">'SDDP scenario battery energy Mean'</span>
 
     <span class="c1"># OPF plots</span>
     <span class="n">OpfBalancePlot</span> <span class="o">=</span> <span class="s2">"Balance plot"</span>
@@ -5215,6 +5788,22 @@
     <span class="c1"># BranchReactiveLossesC = 'Branch reactive losses (C)'</span>
 
     <span class="n">ShortCircuitInfo</span> <span class="o">=</span> <span class="s1">'Short-circuit information'</span>
+    <span class="n">ProtectionCoordinationCasesReport</span> <span class="o">=</span> <span class="s1">'Protection coordination cases'</span>
+    <span class="n">ProtectionCoordinationReport</span> <span class="o">=</span> <span class="s1">'Protection coordination report'</span>
+    <span class="n">ProtectionFusePhaseReport</span> <span class="o">=</span> <span class="s1">'Fuse phase predictions (unchanged fault)'</span>
+    <span class="n">ProtectionFusePairReport</span> <span class="o">=</span> <span class="s1">'Fuse-pair phase coordination'</span>
+    <span class="n">ProtectionNegativeSequenceReport</span> <span class="o">=</span> <span class="s1">'Negative-sequence protection'</span>
+    <span class="n">ProtectionVoltageReport</span> <span class="o">=</span> <span class="s1">'Voltage protection'</span>
+    <span class="n">ProtectionPowerReport</span> <span class="o">=</span> <span class="s1">'Reverse power protection'</span>
+    <span class="n">ProtectionNegativeVoltageReport</span> <span class="o">=</span> <span class="s1">'Negative-sequence voltage protection'</span>
+    <span class="n">ProtectionDirectionalReport</span> <span class="o">=</span> <span class="s1">'Directional overcurrent protection'</span>
+    <span class="n">ProtectionDistanceReport</span> <span class="o">=</span> <span class="s1">'Distance protection'</span>
+    <span class="n">ProtectionDistanceZonesReport</span> <span class="o">=</span> <span class="s1">'Distance zone operation'</span>
+    <span class="n">ProtectionSensitivityReport</span> <span class="o">=</span> <span class="s1">'Protection pickup assessment'</span>
+    <span class="n">ProtectionSequenceCasesReport</span> <span class="o">=</span> <span class="s1">'Protection sequence cases'</span>
+    <span class="n">ProtectionSequenceReport</span> <span class="o">=</span> <span class="s1">'Protection operation sequence'</span>
+    <span class="n">ProtectionSequenceFinalState</span> <span class="o">=</span> <span class="s1">'Protection sequence final fault state'</span>
+    <span class="n">ProtectionSequenceSwitchStates</span> <span class="o">=</span> <span class="s1">'Protection sequence final switch states'</span>
 
     <span class="c1"># classifiers</span>
     <span class="n">SystemResults</span> <span class="o">=</span> <span class="s1">'System'</span>
@@ -5222,6 +5811,7 @@
     <span class="n">BranchResults</span> <span class="o">=</span> <span class="s1">'Branch'</span>
     <span class="n">HvdcResults</span> <span class="o">=</span> <span class="s1">'Hvdc'</span>
     <span class="n">VscResults</span> <span class="o">=</span> <span class="s1">'Vsc'</span>
+    <span class="n">LccResults</span> <span class="o">=</span> <span class="s1">'LCC'</span>
     <span class="n">AreaResults</span> <span class="o">=</span> <span class="s1">'Area'</span>
     <span class="n">ZoneResults</span> <span class="o">=</span> <span class="s1">'Zone'</span>
     <span class="n">SubstationResults</span> <span class="o">=</span> <span class="s1">'Substation'</span>
@@ -5315,9 +5905,12 @@
     <span class="n">TemplateDriver</span> <span class="o">=</span> <span class="s1">'Template'</span>
     <span class="n">PowerFlow_run</span> <span class="o">=</span> <span class="s1">'Power flow'</span>
     <span class="n">PowerFlow3ph_run</span> <span class="o">=</span> <span class="s1">'Power flow 3ph'</span>
+    <span class="n">Harmonics3phase_run</span> <span class="o">=</span> <span class="s1">'Harmonics 3ph'</span>
     <span class="n">PowerFlowTimeSeries3ph_run</span> <span class="o">=</span> <span class="s1">'Power flow time series 3ph'</span>
     <span class="n">StateEstimation_run</span> <span class="o">=</span> <span class="s1">'State estimation'</span>
     <span class="n">ShortCircuit_run</span> <span class="o">=</span> <span class="s1">'Short circuit'</span>
+    <span class="n">ProtectionCoordination_run</span> <span class="o">=</span> <span class="s1">'Protection coordination'</span>
+    <span class="n">ProtectionSequence_run</span> <span class="o">=</span> <span class="s1">'Protection operation sequence'</span>
     <span class="n">MonteCarlo_run</span> <span class="o">=</span> <span class="s1">'Monte Carlo'</span>
     <span class="n">PowerFlowTimeSeries_run</span> <span class="o">=</span> <span class="s1">'Power flow time series'</span>
     <span class="n">ClusteringAnalysis_run</span> <span class="o">=</span> <span class="s1">'Clustering Analysis'</span>
@@ -5355,6 +5948,7 @@
     <span class="n">RmsSmallSignal_run</span> <span class="o">=</span> <span class="s2">"RMS Small Signal stability"</span>
     <span class="n">EmtDynamic_run</span> <span class="o">=</span> <span class="s2">"EMT Dynamic"</span>
     <span class="n">EmtSmallSignal_run</span> <span class="o">=</span> <span class="s2">"EMT Small Signal stability"</span>
+    <span class="n">SDDP_run</span> <span class="o">=</span> <span class="s2">"Stochastic Dual Dynamic Programming"</span>
 
     <span class="n">FileOpen</span> <span class="o">=</span> <span class="s2">"file open"</span>
     <span class="n">FileSave</span> <span class="o">=</span> <span class="s2">"file save"</span>
@@ -6317,6 +6911,9 @@
 <span class="sd">    """</span>
     <span class="n">switch_closed_mode</span> <span class="o">=</span> <span class="s2">"switch_closed_mode"</span>
     <span class="n">switch_seed_from_pf</span> <span class="o">=</span> <span class="s2">"switch_seed_from_pf"</span>
+    <span class="c1"># Ideal AC connector membership in the active topology forest. It differs</span>
+    <span class="c1"># from conduction: a redundant closed chord conducts but is not a tree edge.</span>
+    <span class="n">topology_constraint_status</span> <span class="o">=</span> <span class="s2">"topology_constraint_status"</span>
     <span class="c1"># Physical per-phase components exposed by passive EMT load models.</span>
     <span class="c1"># Publishing any of these declares the model's complete R/L/C interface.</span>
     <span class="n">R_A</span> <span class="o">=</span> <span class="s2">"R_A"</span>
@@ -6700,6 +7297,7 @@
     <span class="n">transformer_winding1_rated_voltage_ll_kv</span> <span class="o">=</span> <span class="s2">"transformer_winding1_rated_voltage_ll_kv"</span>
     <span class="n">transformer_winding2_rated_voltage_ll_kv</span> <span class="o">=</span> <span class="s2">"transformer_winding2_rated_voltage_ll_kv"</span>
     <span class="n">transformer_connection_clock</span> <span class="o">=</span> <span class="s2">"transformer_connection_clock"</span>
+    <span class="n">transformer_clock_phase</span> <span class="o">=</span> <span class="s2">"transformer_clock_phase"</span>
     <span class="n">transformer_open_circuit_current_pct</span> <span class="o">=</span> <span class="s2">"transformer_open_circuit_current_pct"</span>
     <span class="n">transformer_open_circuit_loss_kw</span> <span class="o">=</span> <span class="s2">"transformer_open_circuit_loss_kw"</span>
     <span class="n">transformer_short_circuit_voltage_pct</span> <span class="o">=</span> <span class="s2">"transformer_short_circuit_voltage_pct"</span>
@@ -7929,6 +8527,7 @@
     <span class="n">EXCITER_RMS</span> <span class="o">=</span> <span class="s2">"EXCITER_RMS"</span>
     <span class="n">LINE_RMS</span> <span class="o">=</span> <span class="s2">"Line_RMS"</span>
     <span class="n">LOAD_RMS</span> <span class="o">=</span> <span class="s2">"Load_RMS"</span>
+    <span class="n">CONSTANT_IMPEDANCE_LOAD_RMS</span> <span class="o">=</span> <span class="s2">"Constant_impedance_load_RMS"</span>
     <span class="n">GFL_VSC_RMS</span> <span class="o">=</span> <span class="s2">"GFL_VSC_RMS"</span>
     <span class="n">DC_PV_SOURCE_RMS</span> <span class="o">=</span> <span class="s2">"DC_PV_SOURCE_RMS"</span>
     <span class="n">PLL_TRANSFORM_RMS</span> <span class="o">=</span> <span class="s2">"Pll_transform_rms"</span>
@@ -8099,6 +8698,8 @@
     <span class="n">MEASUREMENTS_CURRENT_FROM_DC</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_CURRENT_FROM_DC"</span>
     <span class="n">MEASUREMENTS_CURRENT_PARK</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_CURRENT_PARK"</span>
     <span class="n">INTERCONNECTION</span> <span class="o">=</span> <span class="s2">"INTERCONNECTION"</span>
+    <span class="n">INTERCONNECTION_IN</span> <span class="o">=</span> <span class="s2">"INTERCONNECTION_IN"</span>
+    <span class="n">INTERCONNECTION_OUT</span> <span class="o">=</span> <span class="s2">"INTERCONNECTION_OUT"</span>
     <span class="n">MEASUREMENTS_PLL</span> <span class="o">=</span> <span class="s2">"MEASUREMENTS_PLL"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -8424,6 +9025,7 @@
     <span class="n">SampledValue</span> <span class="o">=</span> <span class="s2">"sampled_value"</span>
     <span class="n">PeriodicSample</span> <span class="o">=</span> <span class="s2">"periodic_sample"</span>
     <span class="n">SampledPiLimiter</span> <span class="o">=</span> <span class="s2">"sampled_pi_limiter"</span>
+    <span class="n">DelayedStepControl</span> <span class="o">=</span> <span class="s2">"delayed_step_control"</span>
     <span class="n">PssPTIST3SampledOutput</span> <span class="o">=</span> <span class="s2">"pss_ptist3_sampled_output"</span>
     <span class="n">HardSaturation</span> <span class="o">=</span> <span class="s2">"hard_saturation"</span>
     <span class="n">FlipFlop</span> <span class="o">=</span> <span class="s2">"flipflop"</span>

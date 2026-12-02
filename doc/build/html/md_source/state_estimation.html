@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -144,7 +145,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="state-estimation">
-<span id="-state-estimation"></span><h1>🌀 State estimation<a class="headerlink" href="#state-estimation" title="Link to this heading"></a></h1>
+<h1>🌀 State estimation<a class="headerlink" href="#state-estimation" title="Link to this heading"></a></h1>
 <p>State estimation in VeraGrid reconstructs the electrical state of the network from measurements instead of assuming
 that all bus injections and branch conditions are perfectly known.</p>
 <p>Its objective is to infer the most likely bus voltages, angles, flows, and injections that best fit the available
@@ -154,10 +155,10 @@ observed through telemetry.</p>
 <p><img alt="se_settings.png" src="../_images/se_settings.png" /></p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-state-estimation">
-<span id="0-zero-to-hero-guide-state-estimation"></span><h2>0. Zero-to-Hero Guide: State Estimation<a class="headerlink" href="#zero-to-hero-guide-state-estimation" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: State Estimation<a class="headerlink" href="#zero-to-hero-guide-state-estimation" title="Link to this heading"></a></h2>
 <p>This guide connects Weighted Least Squares (WLS) state-estimation theory with VeraGrid’s observability analysis, pseudo-measurement injection, bad-data handling, and solver options.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-telemetry-requires-statistical-estimation">
 <h4>Level 1 — Intuition &amp; Why Telemetry Requires Statistical Estimation<a class="headerlink" href="#level-1-intuition-why-telemetry-requires-statistical-estimation" title="Link to this heading"></a></h4>
 <p>In real-time grid operations, SCADA/PMU telemetry is noisy, incomplete, and occasionally corrupted by faulty meters. Unlike a power flow—which assumes exact, deterministic bus injections—<strong>state estimation</strong> infers the most likely complex bus voltages across the network from redundant measurements weighted by their confidence (inverse variance).</p>
@@ -166,10 +167,10 @@ observed through telemetry.</p>
 <h4>Level 2 — Core Mathematical Formulation (Weighted Least Squares &amp; Observability)<a class="headerlink" href="#level-2-core-mathematical-formulation-weighted-least-squares-observability" title="Link to this heading"></a></h4>
 <p>Let <img class="math" src="../_images/math/53b5cfdd5977ef647694216d2f2ed3ddd285ed2b.svg" alt="x = [V_m, V_a]^\top"/> be the unknown bus voltage magnitude and angle state vector, and let <img class="math" src="../_images/math/c0d0f97cd9bb4e6571e2689163f9f2989b304f55.svg" alt="z_i"/> be the <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>-th measurement with standard deviation <img class="math" src="../_images/math/e08876b8d4da4e902c0c1f892d0cd3181c9cf25e.svg" alt="\sigma_i"/> and nonlinear measurement model <img class="math" src="../_images/math/5a934ffb950481cd1544948b65618eca70d0a25c.svg" alt="h_i(x)"/> (<img class="math" src="../_images/math/20bac0155fa425593d219d7336c32d7722134bbc.svg" alt="i = 1, \dots, m"/>). The WLS estimator minimizes the sum of squared normalized residuals:</p>
 <div class="math">
-<p><img src="../_images/math/27f373c016d81c801ec899c7ac99f81edff88988.svg" alt="\min_{x} \; J(x) = \sum_{i=1}^{m} \left( \frac{z_i - h_i(x)}{\sigma_i} \right)^2 = \big(\mathbf{z} - \mathbf{h}(x)\big)^\top \mathbf{W} \big(\mathbf{z} - \mathbf{h}(x)\big)"/></p>
+<p><img src="../_images/math/6f714d824bd9929122c0b4cc7b652fb25be12edd.svg" alt="\min_{x} \; J(x) = \sum_{i=1}^{m} \left( \frac{z_i - h_i(x)}{\sigma_i} \right)^2 = \big(\mathbf{z} - \mathbf{h}(x)\big)^\top \mathbf{W} \big(\mathbf{z} - \mathbf{h}(x)\big)"/></p>
 </div><p>where <img class="math" src="../_images/math/297449a35de3843d893ed44e1c9f6ec29b2429ee.svg" alt="\mathbf{W} = \text{diag}(\sigma_1^{-2}, \dots, \sigma_m^{-2})"/>. At each iteration, the normal equations linearize around the Jacobian <img class="math" src="../_images/math/d4a99ace8bc30ce0226765c27ab1f62c3ff2dfdc.svg" alt="\mathbf{H}(x) = \partial \mathbf{h} / \partial x"/>:</p>
 <div class="math">
-<p><img src="../_images/math/2e579d292544f7feb6a828893182924141a2e07b.svg" alt="\big(\mathbf{H}^\top \mathbf{W} \mathbf{H}\big) \Delta x = \mathbf{H}^\top \mathbf{W} \big(\mathbf{z} - \mathbf{h}(x)\big)"/></p>
+<p><img src="../_images/math/af7894f6ca9fe4f58a408cc3e462fcfc64faaa90.svg" alt="\big(\mathbf{H}^\top \mathbf{W} \mathbf{H}\big) \Delta x = \mathbf{H}^\top \mathbf{W} \big(\mathbf{z} - \mathbf{h}(x)\big)"/></p>
 </div><p>If <img class="math" src="../_images/math/501dc81ae1746b01a31617b3e54c2112cea8a0c8.svg" alt="\mathbf{H}(x)"/> lacks full column rank, the system is <strong>unobservable</strong>: infinitely many voltage profiles fit the telemetry, requiring either additional measurements or high-uncertainty pseudo-measurements.</p>
 </section>
 <section id="level-3-veragrid-algorithm-solver-mechanics">
@@ -193,7 +194,7 @@ observed through telemetry.</p>
 </section>
 </section>
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-inputs">
 <h4>Step 1 — Checklist of Required Inputs<a class="headerlink" href="#step-1-checklist-of-required-inputs" title="Link to this heading"></a></h4>
 <p>Before running State Estimation, ensure your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>

@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,6 +119,8 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">la</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiModeDelayEstimate</span><span class="p">,</span> <span class="n">JMartiSampleSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiFitOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiFrequencySamples</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_jmarti_frequency_subset</span>
@@ -145,6 +152,7 @@
         <span class="s1">'_decoupling_error_z'</span><span class="p">,</span>
         <span class="s1">'_decoupling_error_y'</span><span class="p">,</span>
         <span class="s1">'_reference_frequency_hz'</span><span class="p">,</span>
+        <span class="s1">'_sample_source'</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -161,7 +169,8 @@
                  <span class="n">yc_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                  <span class="n">decoupling_error_z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
                  <span class="n">decoupling_error_y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">reference_frequency_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">reference_frequency_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+                 <span class="n">sample_source</span><span class="p">:</span> <span class="n">JMartiSampleSource</span> <span class="o">=</span> <span class="n">JMartiSampleSource</span><span class="o">.</span><span class="n">Unspecified</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Store one modalized JMARTI sample set.</span>
 
@@ -179,6 +188,7 @@
 <span class="sd">        :param decoupling_error_z: Off-diagonal Z decoupling errors.</span>
 <span class="sd">        :param decoupling_error_y: Off-diagonal Y decoupling errors.</span>
 <span class="sd">        :param reference_frequency_hz: Frequency used to freeze the modal basis.</span>
+<span class="sd">        :param sample_source: Acquisition route of the input samples, not their validation status.</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_frequency_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -195,6 +205,17 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_decoupling_error_z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">decoupling_error_z</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_decoupling_error_y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">decoupling_error_y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_reference_frequency_hz</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">reference_frequency_hz</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sample_source</span><span class="p">:</span> <span class="n">JMartiSampleSource</span> <span class="o">=</span> <span class="n">sample_source</span>
+
+<div class="viewcode-block" id="JMartiModalSamples.get_sample_source">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModalSamples.get_sample_source">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sample_source</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiSampleSource</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the acquisition route retained from the selected frequency samples.</span>
+
+<span class="sd">        :return: Effective sample-source category.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sample_source</span></div>
+
 
 <div class="viewcode-block" id="JMartiModalSamples.get_frequency_hz">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModalSamples.get_frequency_hz">[docs]</a>
@@ -244,7 +265,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModalSamples.get_modal_transform">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_modal_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the common modal transform.</span>
+<span class="sd">        Return Tv, the map from modal to phase voltages.</span>
 
 <span class="sd">        :return: Complex modal transform.</span>
 <span class="sd">        """</span>
@@ -255,7 +276,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModalSamples.get_modal_transform_inv">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_modal_transform_inv</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the inverse common modal transform.</span>
+<span class="sd">        Return Tv^-1; its transpose maps modal currents to phase currents.</span>
 
 <span class="sd">        :return: Inverse modal transform.</span>
 <span class="sd">        """</span>
@@ -374,67 +395,6 @@
 
 
 
-<div class="viewcode-block" id="JMartiModeDelayEstimate">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModeDelayEstimate">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">JMartiModeDelayEstimate</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Delay estimate of one modal propagation channel.</span>
-<span class="sd">    """</span>
-
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'_mode_index'</span><span class="p">,</span>
-        <span class="s1">'_tau_s'</span><span class="p">,</span>
-        <span class="s1">'_rms_phase_error_rad'</span><span class="p">,</span>
-    <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">tau_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rms_phase_error_rad</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Store one modal delay estimate.</span>
-
-<span class="sd">        :param mode_index: Modal channel index.</span>
-<span class="sd">        :param tau_s: Estimated pure delay in seconds.</span>
-<span class="sd">        :param rms_phase_error_rad: RMS residual of the affine phase fit.</span>
-<span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">mode_index</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_tau_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">tau_s</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_rms_phase_error_rad</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">rms_phase_error_rad</span><span class="p">)</span>
-
-<div class="viewcode-block" id="JMartiModeDelayEstimate.get_mode_index">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModeDelayEstimate.get_mode_index">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_index</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the modal channel index.</span>
-
-<span class="sd">        :return: Modal channel index.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeDelayEstimate.get_tau_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModeDelayEstimate.get_tau_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_tau_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the estimated delay in seconds.</span>
-
-<span class="sd">        :return: Delay in seconds.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tau_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeDelayEstimate.get_rms_phase_error_rad">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.JMartiModeDelayEstimate.get_rms_phase_error_rad">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_rms_phase_error_rad</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the RMS residual of the affine phase fit.</span>
-
-<span class="sd">        :return: RMS residual in radians.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rms_phase_error_rad</span></div>
-</div>
-
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_reference_frequency_hz</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Resolve the reference frequency used to freeze the modal basis.</span>
@@ -464,14 +424,16 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_reference_modal_transform</span><span class="p">(</span><span class="n">z_per_length_at_reference</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                                     <span class="n">y_per_length_at_reference</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+                                     <span class="n">y_per_length_at_reference</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                     <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build the constant modal transform used by the first JMARTI version.</span>
 
 <span class="sd">    :param z_per_length_at_reference: Series impedance matrix at the reference frequency.</span>
 <span class="sd">    :param y_per_length_at_reference: Shunt admittance matrix at the reference frequency.</span>
-<span class="sd">    :return: Tuple ``(T0, T0_inv)``.</span>
-<span class="sd">    :raises ValueError: If the modal transform is singular.</span>
+<span class="sd">    :param real_model: Rotate and retain real current modes for the physical time-domain model.</span>
+<span class="sd">    :return: Tuple ``(Tv, Tv_inv)``; complex mathematical modes remain the default.</span>
+<span class="sd">    :raises ValueError: If the selected modal transform is singular.</span>
 <span class="sd">    """</span>
     <span class="n">product_matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">z_per_length_at_reference</span> <span class="o">@</span> <span class="n">y_per_length_at_reference</span>
     <span class="n">eigenvalues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -493,6 +455,54 @@
         <span class="n">modal_transform_inv</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">modal_transform</span><span class="p">)</span>
     <span class="k">except</span> <span class="n">la</span><span class="o">.</span><span class="n">LinAlgError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI modal transform is singular at the reference frequency"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+
+    <span class="k">if</span> <span class="n">real_model</span><span class="p">:</span>
+        <span class="c1"># FD time-domain models require one real current basis. Rotate the</span>
+        <span class="c1"># complex current columns so Cmodal is real: this avoids artificial</span>
+        <span class="c1"># modal conductance when phase G is zero (EMTP FD rotation criterion).</span>
+        <span class="n">current_transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">modal_transform_inv</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">current_transform</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">current_transform</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">voltage_transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">current_transform</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+        <span class="n">modal_capacitance</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span>
+            <span class="n">voltage_transform</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">y_per_length_at_reference</span><span class="o">.</span><span class="n">imag</span> <span class="o">@</span> <span class="n">voltage_transform</span><span class="p">)</span>
+        <span class="n">mode_index</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">rotation</span><span class="p">:</span> <span class="nb">float</span>
+        <span class="k">for</span> <span class="n">mode_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">current_transform</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="k">if</span> <span class="n">modal_capacitance</span><span class="p">[</span><span class="n">mode_index</span><span class="p">]</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">rotation</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">modal_capacitance</span><span class="p">[</span><span class="n">mode_index</span><span class="p">]))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># With Cmodal=0 the conductance criterion is vacuous. The</span>
+                <span class="c1"># Euclidean minimum-imaginary rotation fixes that free phase.</span>
+                <span class="n">rotation</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">current_transform</span><span class="p">[:,</span> <span class="n">mode_index</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)))</span>
+            <span class="n">current_transform</span><span class="p">[:,</span> <span class="n">mode_index</span><span class="p">]</span> <span class="o">*=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">rotation</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">modal_transform</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">current_transform</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+            <span class="c1"># Keep the established unit-column voltage-map convention; real</span>
+            <span class="c1"># column scaling does not change the reciprocal phase-port model.</span>
+            <span class="n">modal_transform</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">modal_transform</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="c1"># Equal eigenvalues (transposed/balanced lines) leave their eigenvectors</span>
+            <span class="c1"># free inside the degenerate subspace. Any orthonormal basis of it</span>
+            <span class="c1"># decouples the line exactly (as Clarke's transform does), while an</span>
+            <span class="c1"># arbitrary non-orthogonal one does not; orthonormalize each cluster.</span>
+            <span class="n">sorted_eigenvalues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">eigenvalues</span><span class="p">[</span><span class="n">order_index</span><span class="p">]</span>
+            <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">sorted_eigenvalues</span><span class="p">)))</span>
+            <span class="n">start</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">stop</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="k">while</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">sorted_eigenvalues</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                <span class="n">stop</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="k">while</span> <span class="p">(</span><span class="n">stop</span> <span class="o">&lt;</span> <span class="n">sorted_eigenvalues</span><span class="o">.</span><span class="n">size</span> <span class="ow">and</span>
+                       <span class="nb">abs</span><span class="p">(</span><span class="n">sorted_eigenvalues</span><span class="p">[</span><span class="n">stop</span><span class="p">]</span> <span class="o">-</span> <span class="n">sorted_eigenvalues</span><span class="p">[</span><span class="n">start</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="mf">1.0e-6</span> <span class="o">*</span> <span class="n">scale</span><span class="p">):</span>
+                    <span class="n">stop</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">stop</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="n">modal_transform</span><span class="p">[:,</span> <span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">]</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">qr</span><span class="p">(</span><span class="n">modal_transform</span><span class="p">[:,</span> <span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">],</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'economic'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">stop</span>
+            <span class="n">modal_transform_inv</span> <span class="o">=</span> <span class="n">la</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">modal_transform</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">la</span><span class="o">.</span><span class="n">LinAlgError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"JMARTI real modal transform is singular at the reference frequency"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="k">return</span> <span class="n">modal_transform</span><span class="p">,</span> <span class="n">modal_transform_inv</span>
 
@@ -540,7 +550,8 @@
 <div class="viewcode-block" id="build_jmarti_modal_samples">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.build_jmarti_modal_samples">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_jmarti_modal_samples</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="n">JMartiFrequencySamples</span><span class="p">,</span>
-                               <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiModalSamples</span><span class="p">:</span>
+                               <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                               <span class="n">real_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiModalSamples</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build modal JMARTI samples from one frequency-domain line dataset.</span>
 
@@ -551,6 +562,7 @@
 
 <span class="sd">    :param samples: Frequency-domain line dataset.</span>
 <span class="sd">    :param options: Optional user-configurable JMARTI fitting options.</span>
+<span class="sd">    :param real_model: Use real constant current modes; False preserves complex mathematical preprocessing.</span>
 <span class="sd">    :return: Modalized sample set.</span>
 <span class="sd">    """</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
@@ -578,20 +590,22 @@
     <span class="n">modal_transform</span><span class="p">,</span> <span class="n">modal_transform_inv</span> <span class="o">=</span> <span class="n">_build_reference_modal_transform</span><span class="p">(</span>
         <span class="n">z_per_length_at_reference</span><span class="o">=</span><span class="n">z_per_length</span><span class="p">[</span><span class="n">reference_index</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
         <span class="n">y_per_length_at_reference</span><span class="o">=</span><span class="n">y_per_length</span><span class="p">[</span><span class="n">reference_index</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span>
+        <span class="n">real_model</span><span class="o">=</span><span class="n">real_model</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="c1"># Stage 1: project every frequency sample into the frozen modal basis using</span>
-    <span class="c1"># tensor contractions so the whole band is transformed with one vectorized pass.</span>
+    <span class="c1"># ZY eigenvectors map modal voltages to phase voltages (Tv). Preserving</span>
+    <span class="c1"># the reciprocal voltage/current pairing gives Ti = Tv^-T, so the two</span>
+    <span class="c1"># projections use ordinary transposes, not common similarity or adjoints.</span>
     <span class="n">z_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
         <span class="s1">'ij,fjk,kl-&gt;fil'</span><span class="p">,</span>
         <span class="n">modal_transform_inv</span><span class="p">,</span>
         <span class="n">z_per_length</span><span class="p">,</span>
-        <span class="n">modal_transform</span><span class="p">,</span>
+        <span class="n">modal_transform_inv</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
         <span class="n">optimize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">y_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
         <span class="s1">'ij,fjk,kl-&gt;fil'</span><span class="p">,</span>
-        <span class="n">modal_transform_inv</span><span class="p">,</span>
+        <span class="n">modal_transform</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
         <span class="n">y_per_length</span><span class="p">,</span>
         <span class="n">modal_transform</span><span class="p">,</span>
         <span class="n">optimize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -599,10 +613,21 @@
     <span class="n">z_modal_diag</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">z_modal</span><span class="p">,</span> <span class="n">axis1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">axis2</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">y_modal_diag</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">y_modal</span><span class="p">,</span> <span class="n">axis1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">axis2</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
-    <span class="c1"># Stage 2: derive the scalar modal quantities that the canonical JMARTI</span>
-    <span class="c1"># formulation fits independently per mode.</span>
+    <span class="c1"># Stage 2: retain the forward propagation root. For a finite nonzero</span>
+    <span class="c1"># mode, Zm*Yc is either gamma or -gamma. Align their phases without</span>
+    <span class="c1"># forming another potentially unrepresentable product or quotient.</span>
     <span class="n">gamma_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">z_modal_diag</span> <span class="o">*</span> <span class="n">y_modal_diag</span><span class="p">)</span>
     <span class="n">yc_modal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">y_modal_diag</span> <span class="o">/</span> <span class="n">z_modal_diag</span><span class="p">)</span>
+    <span class="c1"># Zero or undefined roots have no branch to align; retain their existing</span>
+    <span class="c1"># values and diagnostics rather than fabricating a characteristic admittance.</span>
+    <span class="n">regular</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">z_modal_diag</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">z_modal_diag</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">)</span>
+                          <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">gamma_modal</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">gamma_modal</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">)</span>
+                          <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">yc_modal</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">yc_modal</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">))</span>
+    <span class="n">phase_difference</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">z_modal_diag</span><span class="p">[</span><span class="n">regular</span><span class="p">])</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">yc_modal</span><span class="p">[</span><span class="n">regular</span><span class="p">])</span>
+                                    <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">gamma_modal</span><span class="p">[</span><span class="n">regular</span><span class="p">]))</span>
+    <span class="n">opposite_branch</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">regular</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">opposite_branch</span><span class="p">[</span><span class="n">regular</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">phase_difference</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.0</span>
+    <span class="n">yc_modal</span><span class="p">[</span><span class="n">opposite_branch</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">yc_modal</span><span class="p">[</span><span class="n">opposite_branch</span><span class="p">]</span>
 
     <span class="c1"># Stage 3: quantify how far the common modal basis is from exact diagonalization.</span>
     <span class="n">decoupling_error_z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">_compute_modal_decoupling_errors</span><span class="p">(</span><span class="n">z_modal</span><span class="p">)</span>
@@ -623,6 +648,7 @@
         <span class="n">decoupling_error_z</span><span class="o">=</span><span class="n">decoupling_error_z</span><span class="p">,</span>
         <span class="n">decoupling_error_y</span><span class="o">=</span><span class="n">decoupling_error_y</span><span class="p">,</span>
         <span class="n">reference_frequency_hz</span><span class="o">=</span><span class="n">reference_frequency_hz</span><span class="p">,</span>
+        <span class="n">sample_source</span><span class="o">=</span><span class="n">working_samples</span><span class="o">.</span><span class="n">get_sample_source</span><span class="p">(),</span>
     <span class="p">)</span></div>
 
 
@@ -630,7 +656,8 @@
 <div class="viewcode-block" id="estimate_jmarti_mode_delays">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing.estimate_jmarti_mode_delays">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">estimate_jmarti_mode_delays</span><span class="p">(</span><span class="n">modal_samples</span><span class="p">:</span> <span class="n">JMartiModalSamples</span><span class="p">,</span>
-                                <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">JMartiModeDelayEstimate</span><span class="p">]:</span>
+                                <span class="n">options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                                <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">JMartiModeDelayEstimate</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Estimate one pure propagation delay for each JMARTI mode.</span>
 
@@ -641,6 +668,7 @@
 
 <span class="sd">    :param modal_samples: Modalized JMARTI sample set.</span>
 <span class="sd">    :param options: Optional user-configurable JMARTI fitting options.</span>
+<span class="sd">    :param logger: Optional caller-owned log for the existing full-band fallback.</span>
 <span class="sd">    :return: Delay estimates for every modal channel.</span>
 <span class="sd">    """</span>
     <span class="n">resolved_options</span><span class="p">:</span> <span class="n">JMartiFitOptions</span> <span class="o">=</span> <span class="n">JMartiFitOptions</span><span class="p">()</span> <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">options</span>
@@ -670,9 +698,22 @@
 
     <span class="c1"># Stage 2: fall back to the whole band if the requested window is too small</span>
     <span class="c1"># to sustain a meaningful slope estimate.</span>
-    <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">selected_mask</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
+    <span class="n">selected_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">selected_mask</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">selected_count</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Report the change of fitting band without replacing the established fallback.</span>
+        <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">add_warning</span><span class="p">(</span>
+                <span class="s2">"JMARTI delay-fit window contains fewer than two samples; using full fitted band"</span><span class="p">,</span>
+                <span class="n">device_class</span><span class="o">=</span><span class="s2">"JMARTI fitting"</span><span class="p">,</span> <span class="n">device_property</span><span class="o">=</span><span class="s2">"delay_window"</span><span class="p">,</span>
+                <span class="n">value</span><span class="o">=</span><span class="p">(</span><span class="sa">f</span><span class="s2">"requested_low_hz=</span><span class="si">{</span><span class="n">resolved_options</span><span class="o">.</span><span class="n">get_delay_fit_low_hz</span><span class="p">()</span><span class="si">}</span><span class="s2">; "</span>
+                       <span class="sa">f</span><span class="s2">"requested_high_hz=</span><span class="si">{</span><span class="n">resolved_options</span><span class="o">.</span><span class="n">get_delay_fit_high_hz</span><span class="p">()</span><span class="si">}</span><span class="s2">; selected_count=</span><span class="si">{</span><span class="n">selected_count</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+                <span class="n">expected_value</span><span class="o">=</span><span class="p">(</span><span class="sa">f</span><span class="s2">"effective_low_hz=</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">; "</span>
+                                <span class="sa">f</span><span class="s2">"effective_high_hz=</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">frequency_hz</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2">; sample_count=</span><span class="si">{</span><span class="n">frequency_hz</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="n">selected_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">frequency_hz</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
 
     <span class="n">mode_index</span> <span class="o">=</span> <span class="mi">0</span>

@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -111,433 +116,14 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
-
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiFitBundle</span>
-
-
-<div class="viewcode-block" id="JMartiDiscretization">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiDiscretization">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">JMartiDiscretization</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Convention used by stored modal coefficients and direct terms."""</span>
-
-    <span class="n">ZeroOrderHold</span> <span class="o">=</span> <span class="s2">"Zero-order hold"</span>
-    <span class="n">Trapezoidal</span> <span class="o">=</span> <span class="s2">"Trapezoidal"</span></div>
-
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">JMartiModeRuntimeData</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Discrete-time runtime coefficients of one scalar JMARTI modal channel.</span>
-
-<span class="sd">    The EMT runtime will later consume these coefficients directly instead of</span>
-<span class="sd">    re-discretizing every pole on the fly. This keeps the time-stepping loop as</span>
-<span class="sd">    lean as possible.</span>
-<span class="sd">    """</span>
-
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'_mode_index'</span><span class="p">,</span>
-        <span class="s1">'_tau_s'</span><span class="p">,</span>
-        <span class="s1">'_delay_step_count'</span><span class="p">,</span>
-        <span class="s1">'_residual_delay_s'</span><span class="p">,</span>
-        <span class="s1">'_yc_poles_s'</span><span class="p">,</span>
-        <span class="s1">'_yc_residues'</span><span class="p">,</span>
-        <span class="s1">'_yc_constant_term'</span><span class="p">,</span>
-        <span class="s1">'_yc_proportional_term'</span><span class="p">,</span>
-        <span class="s1">'_hres_poles_s'</span><span class="p">,</span>
-        <span class="s1">'_hres_residues'</span><span class="p">,</span>
-        <span class="s1">'_hres_constant_term'</span><span class="p">,</span>
-        <span class="s1">'_hres_proportional_term'</span><span class="p">,</span>
-        <span class="s1">'_yc_alpha'</span><span class="p">,</span>
-        <span class="s1">'_yc_beta'</span><span class="p">,</span>
-        <span class="s1">'_hres_alpha'</span><span class="p">,</span>
-        <span class="s1">'_hres_beta'</span><span class="p">,</span>
-    <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                 <span class="n">mode_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-                 <span class="n">tau_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">delay_step_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-                 <span class="n">residual_delay_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">yc_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">yc_residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">yc_constant_term</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
-                 <span class="n">yc_proportional_term</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
-                 <span class="n">hres_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">hres_residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">hres_constant_term</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
-                 <span class="n">hres_proportional_term</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span>
-                 <span class="n">yc_alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">yc_beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">hres_alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">hres_beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Store one discretized modal runtime record.</span>
-
-<span class="sd">        :param mode_index: Modal channel index.</span>
-<span class="sd">        :param tau_s: Estimated pure delay in seconds.</span>
-<span class="sd">        :param delay_step_count: Integer delay in EMT steps.</span>
-<span class="sd">        :param residual_delay_s: Remaining sub-step delay in seconds.</span>
-<span class="sd">        :param yc_poles_s: Continuous-time poles of ``Yc``.</span>
-<span class="sd">        :param yc_residues: Residues of ``Yc``.</span>
-<span class="sd">        :param yc_constant_term: Constant term of ``Yc``.</span>
-<span class="sd">        :param yc_proportional_term: Proportional term of ``Yc``.</span>
-<span class="sd">        :param hres_poles_s: Continuous-time poles of ``Hres``.</span>
-<span class="sd">        :param hres_residues: Residues of ``Hres``.</span>
-<span class="sd">        :param hres_constant_term: Constant term of ``Hres``.</span>
-<span class="sd">        :param hres_proportional_term: Proportional term of ``Hres``.</span>
-<span class="sd">        :param yc_alpha: Trapezoidal discrete state-transition multipliers of ``Yc``.</span>
-<span class="sd">        :param yc_beta: Trapezoidal discrete input gains of ``Yc``.</span>
-<span class="sd">        :param hres_alpha: Trapezoidal discrete state-transition multipliers of ``Hres``.</span>
-<span class="sd">        :param hres_beta: Trapezoidal discrete input gains of ``Hres``.</span>
-<span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">mode_index</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_tau_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">tau_s</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_delay_step_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">delay_step_count</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_residual_delay_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">residual_delay_s</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">yc_poles_s</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">yc_residues</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_constant_term</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">yc_constant_term</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_proportional_term</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">yc_proportional_term</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">hres_poles_s</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_residues</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">hres_residues</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_constant_term</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">hres_constant_term</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_proportional_term</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="n">hres_proportional_term</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">yc_alpha</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yc_beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">yc_beta</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">hres_alpha</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_hres_beta</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">hres_beta</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_mode_index">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_mode_index">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_index</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the modal channel index.</span>
-
-<span class="sd">        :return: Modal channel index.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_index</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_tau_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_tau_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_tau_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the pure delay in seconds.</span>
-
-<span class="sd">        :return: Pure delay in seconds.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tau_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_delay_step_count">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_delay_step_count">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_delay_step_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the integer delay in EMT steps.</span>
-
-<span class="sd">        :return: Integer delay in EMT steps.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_delay_step_count</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_residual_delay_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_residual_delay_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_residual_delay_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the unresolved sub-step delay in seconds.</span>
-
-<span class="sd">        :return: Residual delay in seconds.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_residual_delay_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_poles_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_poles_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_poles_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the continuous-time poles of ``Yc``.</span>
-
-<span class="sd">        :return: Complex pole vector of ``Yc``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_poles_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_residues">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_residues">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_residues</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the residues of ``Yc``.</span>
-
-<span class="sd">        :return: Complex residue vector of ``Yc``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_residues</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_constant_term">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_constant_term">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_constant_term</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the constant term of ``Yc``.</span>
-
-<span class="sd">        :return: Complex constant term of ``Yc``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_constant_term</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_proportional_term">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_proportional_term">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_proportional_term</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the proportional term of ``Yc``.</span>
-
-<span class="sd">        :return: Complex proportional term of ``Yc``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_proportional_term</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_poles_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_poles_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_poles_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the continuous-time poles of ``Hres``.</span>
-
-<span class="sd">        :return: Complex pole vector of ``Hres``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_poles_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_residues">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_residues">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_residues</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the residues of ``Hres``.</span>
-
-<span class="sd">        :return: Complex residue vector of ``Hres``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_residues</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_constant_term">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_constant_term">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_constant_term</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the constant term of ``Hres``.</span>
-
-<span class="sd">        :return: Complex constant term of ``Hres``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_constant_term</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_proportional_term">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_proportional_term">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_proportional_term</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the proportional term of ``Hres``.</span>
-
-<span class="sd">        :return: Complex proportional term of ``Hres``.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_proportional_term</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_alpha">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_alpha">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_alpha</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the stored discrete state-transition multipliers of ``Yc``.</span>
-
-<span class="sd">        :return: Complex transition multipliers.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_alpha</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_yc_beta">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_yc_beta">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_yc_beta</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the stored discrete input gains of ``Yc``.</span>
-
-<span class="sd">        :return: Complex input gains.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yc_beta</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_alpha">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_alpha">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_alpha</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the stored discrete state-transition multipliers of ``Hres``.</span>
-
-<span class="sd">        :return: Complex transition multipliers.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_alpha</span></div>
-
-
-<div class="viewcode-block" id="JMartiModeRuntimeData.get_hres_beta">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiModeRuntimeData.get_hres_beta">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_hres_beta</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the stored discrete input gains of ``Hres``.</span>
-
-<span class="sd">        :return: Complex input gains.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hres_beta</span></div>
-</div>
-
-
-
-<div class="viewcode-block" id="JMartiRuntimeData">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">JMartiRuntimeData</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Runtime-ready discrete JMARTI data built from one offline fit bundle.</span>
-<span class="sd">    """</span>
-
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s1">'_time_step_s'</span><span class="p">,</span>
-        <span class="s1">'_line_length_m'</span><span class="p">,</span>
-        <span class="s1">'_phase_labels'</span><span class="p">,</span>
-        <span class="s1">'_modal_transform'</span><span class="p">,</span>
-        <span class="s1">'_modal_transform_inv'</span><span class="p">,</span>
-        <span class="s1">'_reference_frequency_hz'</span><span class="p">,</span>
-        <span class="s1">'_mode_data'</span><span class="p">,</span>
-        <span class="s1">'_discretization'</span><span class="p">,</span>
-    <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                 <span class="n">time_step_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">line_length_m</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">phase_labels</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
-                 <span class="n">modal_transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">modal_transform_inv</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-                 <span class="n">reference_frequency_hz</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-                 <span class="n">mode_data</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">JMartiModeRuntimeData</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
-                 <span class="n">discretization</span><span class="p">:</span> <span class="n">JMartiDiscretization</span> <span class="o">=</span> <span class="n">JMartiDiscretization</span><span class="o">.</span><span class="n">ZeroOrderHold</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Store one runtime-ready JMARTI dataset.</span>
-
-<span class="sd">        :param time_step_s: EMT time step in seconds.</span>
-<span class="sd">        :param line_length_m: Line length in meters.</span>
-<span class="sd">        :param phase_labels: Ordered phase labels.</span>
-<span class="sd">        :param modal_transform: Frozen modal transform.</span>
-<span class="sd">        :param modal_transform_inv: Inverse frozen modal transform.</span>
-<span class="sd">        :param reference_frequency_hz: Frequency used to freeze the modal basis.</span>
-<span class="sd">        :param mode_data: Discrete modal runtime data.</span>
-<span class="sd">        :param discretization: Stored coefficient convention; legacy records use ZOH.</span>
-<span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_time_step_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">time_step_s</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_line_length_m</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">line_length_m</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_phase_labels</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">phase_labels</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_modal_transform</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">modal_transform</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_modal_transform_inv</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">modal_transform_inv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_reference_frequency_hz</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">reference_frequency_hz</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_mode_data</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">JMartiModeRuntimeData</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">mode_data</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_discretization</span><span class="p">:</span> <span class="n">JMartiDiscretization</span> <span class="o">=</span> <span class="n">discretization</span>
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_discretization">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_discretization">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_discretization</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JMartiDiscretization</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the stored coefficient convention.</span>
-
-<span class="sd">        :return: Discretization used for the modal coefficients and direct terms.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_discretization</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_time_step_s">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_time_step_s">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_time_step_s</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the EMT time step in seconds.</span>
-
-<span class="sd">        :return: EMT time step in seconds.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_time_step_s</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_mode_data">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_mode_data">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">JMartiModeRuntimeData</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the discrete modal runtime records.</span>
-
-<span class="sd">        :return: Modal runtime tuple.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_data</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_modal_transform">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_modal_transform">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_modal_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the frozen modal transform.</span>
-
-<span class="sd">        :return: Complex modal transform.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modal_transform</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_modal_transform_inv">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_modal_transform_inv">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_modal_transform_inv</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the inverse frozen modal transform.</span>
-
-<span class="sd">        :return: Inverse modal transform.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_modal_transform_inv</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_line_length_m">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_line_length_m">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_line_length_m</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the line length in meters.</span>
-
-<span class="sd">        :return: Line length in meters.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_line_length_m</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_phase_labels">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_phase_labels">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_phase_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the ordered phase labels.</span>
-
-<span class="sd">        :return: Ordered phase-label tuple.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_phase_labels</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_reference_frequency_hz">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_reference_frequency_hz">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_reference_frequency_hz</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the modal-reference frequency.</span>
-
-<span class="sd">        :return: Reference frequency in Hz.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reference_frequency_hz</span></div>
-
-
-<div class="viewcode-block" id="JMartiRuntimeData.get_mode_count">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.EMT.JMARTI_Sim.html#VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data.JMartiRuntimeData.get_mode_count">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_mode_count</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the number of modes.</span>
-
-<span class="sd">        :return: Number of modes.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mode_data</span><span class="p">))</span></div>
-</div>
-
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">JMartiDiscretization</span><span class="p">,</span>
+    <span class="n">JMartiFitBundle</span><span class="p">,</span>
+    <span class="n">JMartiModeRuntimeData</span><span class="p">,</span>
+    <span class="n">JMartiRuntimeData</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_trapezoidal_discrete_coefficients</span><span class="p">(</span><span class="n">poles_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -932,10 +518,17 @@
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">matches</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="n">compatible</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">matches</span>
-    <span class="k">if</span> <span class="nb">bool</span><span class="p">(</span><span class="n">compatible</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">compatible</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])):</span>
+    <span class="c1"># Identical real modal kernels cancel Tv in voltage propagation, but not</span>
+    <span class="c1"># in current transport. An exactly transpose-orthogonal basis preserves</span>
+    <span class="c1"># that shortcut for admittance and current-resolved singular waves too.</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">compatible</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">compatible</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">inverse</span><span class="p">,</span> <span class="n">transform</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">transform</span> <span class="o">@</span> <span class="n">transform</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">count</span><span class="p">))):</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
+    <span class="c1"># Otherwise a conjugate permutation of Tv's columns induces the same</span>
+    <span class="c1"># permutation on the dual current map and on the rows of Tv^-1. Matching</span>
+    <span class="c1"># conjugate filters therefore makes both sets of phase kernels real.</span>
     <span class="n">partners</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
         <span class="n">found</span> <span class="o">=</span> <span class="kc">False</span>

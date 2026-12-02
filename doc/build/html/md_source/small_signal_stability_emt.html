@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -130,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="emt-small-signal-stability-floquet-analysis">
-<span id="-emt-small-signal-stability-floquet-analysis"></span><h1>🧬 EMT Small-Signal stability: Floquet analysis<a class="headerlink" href="#emt-small-signal-stability-floquet-analysis" title="Link to this heading"></a></h1>
+<h1>🧬 EMT Small-Signal stability: Floquet analysis<a class="headerlink" href="#emt-small-signal-stability-floquet-analysis" title="Link to this heading"></a></h1>
 <p>EMT Small-Signal stability analysis studies whether small perturbations grow or decay around a <strong>periodic steady-state trajectory</strong>. VeraGrid performs this assessment with Floquet theory.</p>
 <p>This distinction is fundamental. In RMS Small-Signal analysis, the operating point is normally a constant equilibrium in phasor or rotating-frame variables. In phase-domain EMT simulation, a healthy AC steady state is not constant: the instantaneous voltages, currents, fluxes, and many controller signals repeat in time. The object being linearized is therefore a closed periodic orbit, also called a limit cycle, rather than one fixed point.</p>
 <p>An intuitive way to view the method is:</p>
@@ -150,14 +151,14 @@
 <h2>Why ordinary eigenvalue analysis is not enough<a class="headerlink" href="#why-ordinary-eigenvalue-analysis-is-not-enough" title="Link to this heading"></a></h2>
 <p>For an autonomous or time-invariant model at an equilibrium <img class="math" src="../_images/math/925772f900ec788197f113f9bc8e42e656e5ccb3.svg" alt="x^*"/>, Small-Signal analysis linearizes once:</p>
 <div class="math">
-<p><img src="../_images/math/1a9ec770548efa8c0f47b3021474319f91e54cbe.svg" alt="\dot{\delta x}=A\delta x."/></p>
+<p><img src="../_images/math/6c016dacfb27c624f51d145a4f59aa600d56379e.svg" alt="\dot{\delta x}=A\delta x."/></p>
 </div><p>The eigenvalues of the constant matrix <img class="math" src="../_images/math/211284f68205c3e66773eaf026f32a0acdd3dfb3.svg" alt="A"/> determine local stability. This is the familiar RMS picture.</p>
 <p>For an EMT model in instantaneous phase coordinates, the steady-state trajectory <img class="math" src="../_images/math/82fcd31f28303413a987249e02305ec5dbabe449.svg" alt="x^*(t)"/> normally satisfies</p>
 <div class="math">
-<p><img src="../_images/math/1507cbc798179732d68a7edb4db67936a837420e.svg" alt="x^*(t+T)=x^*(t),"/></p>
+<p><img src="../_images/math/f92997a54733fdf35e0521b2d15c039fe7137ef6.svg" alt="x^*(t+T)=x^*(t),"/></p>
 </div><p>and the linearized matrix changes along the waveform:</p>
 <div class="math">
-<p><img src="../_images/math/9359b25f3219d57e05f788555d4b22c6584935f1.svg" alt="\dot{\delta x}=A(t)\delta x,
+<p><img src="../_images/math/f6ae3d8639cfd72848c15200d77b7cb69c89a0df.svg" alt="\dot{\delta x}=A(t)\delta x,
 \qquad A(t+T)=A(t)."/></p>
 </div><p>A Jacobian evaluated at one arbitrary waveform sample describes only that instant. It does not include what the perturbation experiences during the remaining phase angles, switching configurations, saturations, or periodically varying control conditions. Floquet analysis resolves this by propagating the perturbation around the <strong>whole period</strong>.</p>
 </section>
@@ -198,7 +199,7 @@
 <li><p>simulates the EMT DAE from <img class="math" src="../_images/math/34656d3b192f255d26caf50b0ed5476d5d789d11.svg" alt="t=0"/> to <code class="docutils literal notranslate"><span class="pre">ss_assessment_time</span></code> with <code class="docutils literal notranslate"><span class="pre">StructuralVectorizedSolver</span></code>;</p></li>
 <li><p>computes the number of samples as</p>
 <div class="math">
-<p><img src="../_images/math/deebcc4f00bfcbd5a93b582d80e0d6c21359fd20.svg" alt="N_T=\operatorname{int}\left(\frac{T}{h}\right);"/></p>
+<p><img src="../_images/math/8b4bacfec7e40436ac3c5be113ce9a0e12511585.svg" alt="N_T=\operatorname{int}\left(\frac{T}{h}\right);"/></p>
 </div></li>
 <li><p>extracts the final <img class="math" src="../_images/math/27434183f1b6d9f88cbf861f8bbb0b680a3a345e.svg" alt="N_T"/> trajectory samples; and</p></li>
 <li><p>builds the one-period perturbation operator along that captured segment.</p></li>
@@ -210,10 +211,10 @@
 <h3>How to verify periodic steady state<a class="headerlink" href="#how-to-verify-periodic-steady-state" title="Link to this heading"></a></h3>
 <p>Before running Floquet analysis, use an ordinary EMT simulation and compare at least the final two complete periods. At matching phase instants, verify that</p>
 <div class="math">
-<p><img src="../_images/math/66a709aab8f833523736ca6039631f88ae8e5ebb.svg" alt="x(t+T)\approx x(t)"/></p>
+<p><img src="../_images/math/bf7747fb83bf6f53339754b4aed3af2a1d7e118a.svg" alt="x(t+T)\approx x(t)"/></p>
 </div><p>for all relevant states, and that terminal waveforms also repeat. A useful normalized closure measure for one signal is</p>
 <div class="math">
-<p><img src="../_images/math/d06c48d8efb41d75dcbe8dd5256cb5052f6074b8.svg" alt="e_x=
+<p><img src="../_images/math/39aa86ceb42e90fa2ad8d6fe735110331c517fe8.svg" alt="e_x=
 \frac{\max_{t\in[t_0,t_0+T]}|x(t+T)-x(t)|}
 {\max_{t\in[t_0,t_0+T]}|x(t)|+\varepsilon}."/></p>
 </div><p>There is no universal acceptable value for <img class="math" src="../_images/math/6002f986108c036f719552e6ff62e23cfd17e364.svg" alt="e_x"/>; it must be small compared with the perturbations and modal growth rates being studied. At minimum, check:</p>
@@ -236,7 +237,7 @@
 <h3>Choosing the correct period<a class="headerlink" href="#choosing-the-correct-period" title="Link to this heading"></a></h3>
 <p>For a waveform whose complete state repeats once per fundamental cycle,</p>
 <div class="math">
-<p><img src="../_images/math/832fb103f18a235045f9a9d12e71f46e1b43e79a.svg" alt="T=\frac{1}{f_{base}}."/></p>
+<p><img src="../_images/math/22d461c57a441797177f6846b4700c56015ec0c8.svg" alt="T=\frac{1}{f_{base}}."/></p>
 </div><p>This gives <img class="math" src="../_images/math/512869ac8647b79a3849e13920b3be1fccb34064.svg" alt="T=0.02"/> s at 50 Hz and approximately <img class="math" src="../_images/math/00bffd26acc6a0fce81893a11308e2beec4b8628.svg" alt="T=0.0166667"/> s at 60 Hz.</p>
 <p>The fundamental electrical period is not always the full system period:</p>
 <ul class="simple">
@@ -253,7 +254,7 @@
 <h3>Period and time-step consistency<a class="headerlink" href="#period-and-time-step-consistency" title="Link to this heading"></a></h3>
 <p>Select an integer number of EMT steps per period:</p>
 <div class="math">
-<p><img src="../_images/math/c361b421dcb9fbbfea2af3337234282bd1cdfd98.svg" alt="h=\frac{T}{N_T}."/></p>
+<p><img src="../_images/math/fbbcb59616c929afb3d4d7993bdd4223cfabb74d.svg" alt="h=\frac{T}{N_T}."/></p>
 </div><p>For example, <img class="math" src="../_images/math/96950fa8339754da862863ddcc60d47792a1f454.svg" alt="T/200"/> or <img class="math" src="../_images/math/3a6b9ab3eed937d2a11a673f3cab8f62d070568c.svg" alt="T/400"/> gives exactly 200 or 400 steps per period. Because the current implementation uses integer truncation when calculating <code class="docutils literal notranslate"><span class="pre">target_period</span> <span class="pre">/</span> <span class="pre">time_step</span></code>, a non-integer ratio means that the represented window is shorter than the requested period. This creates a phase-closure error in the monodromy map.</p>
 <p>Repeat important studies with a smaller <img class="math" src="../_images/math/4c120f773ab4e1c59ad2bd44aae969ce24dd190a.svg" alt="h"/> and proportionally more steps per period. A physical critical multiplier should converge as the EMT discretization is refined.</p>
 </section>
@@ -384,23 +385,23 @@
 <h3>Periodic nonlinear DAE<a class="headerlink" href="#periodic-nonlinear-dae" title="Link to this heading"></a></h3>
 <p>Let the EMT model be written as</p>
 <div class="math">
-<p><img src="../_images/math/c2e6527effc253add7cdaea6019c4686d56a5290.svg" alt="\dot{x}=f(x,y,t),"/></p>
+<p><img src="../_images/math/b3c44bf6c169eee7dd0a24d31228f588bbeeac91.svg" alt="\dot{x}=f(x,y,t),"/></p>
 </div><div class="math">
-<p><img src="../_images/math/ed0ae39510911fd2c6e1c9c60aac4814ab884b59.svg" alt="0=g(x,y,t),"/></p>
+<p><img src="../_images/math/bc01cbad77af52cee9b751a68853f7b316eae0af.svg" alt="0=g(x,y,t),"/></p>
 </div><p>where <img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> contains differential states and <img class="math" src="../_images/math/1b5e577d6216dca3af7d87aa122a0b9b360d6cb3.svg" alt="y"/> algebraic variables. Let <img class="math" src="../_images/math/c4c41293569a8771fb070a79e106fc1cd4555f9d.svg" alt="(x^*(t),y^*(t))"/> be the captured <img class="math" src="../_images/math/e8dea8254118f111b5fb20895b03528c17566f06.svg" alt="T"/>-periodic solution.</p>
 <p>Linearizing along the orbit gives</p>
 <div class="math">
-<p><img src="../_images/math/87e4f6b8161e55ed88595db1f55f789af59ec7ac.svg" alt="\dot{\delta x}=f_x(t)\delta x+f_y(t)\delta y,"/></p>
+<p><img src="../_images/math/000683b988aa6a1f28a6276c6f16794abc4b24ea.svg" alt="\dot{\delta x}=f_x(t)\delta x+f_y(t)\delta y,"/></p>
 </div><div class="math">
-<p><img src="../_images/math/ad24b2892b80ce13aa5342e5243b6ceae04e53e7.svg" alt="0=g_x(t)\delta x+g_y(t)\delta y."/></p>
+<p><img src="../_images/math/ad653dabbb2bc31ff52da5c6b83ee9d07d33f821.svg" alt="0=g_x(t)\delta x+g_y(t)\delta y."/></p>
 </div><p>When <img class="math" src="../_images/math/e038f412844eea3be0c5f5c533e35c8e62063043.svg" alt="g_y(t)"/> is nonsingular, the algebraic perturbation can be eliminated:</p>
 <div class="math">
-<p><img src="../_images/math/ed796a51b110ab1898811e586ac8559576af2ca3.svg" alt="\delta y=-g_y(t)^{-1}g_x(t)\delta x,"/></p>
+<p><img src="../_images/math/d2507ced2df7bd68aaf8a4ee61f8ed2f3e9b600b.svg" alt="\delta y=-g_y(t)^{-1}g_x(t)\delta x,"/></p>
 </div><p>which produces the reduced linear time-periodic system</p>
 <div class="math">
-<p><img src="../_images/math/4f6e887e40a38df1eba546bd31955e8461a9d8a8.svg" alt="\dot{\delta x}=A(t)\delta x,"/></p>
+<p><img src="../_images/math/a237f13dd96912c1adaa7eeab78de23baf9f45bc.svg" alt="\dot{\delta x}=A(t)\delta x,"/></p>
 </div><div class="math">
-<p><img src="../_images/math/b43bdd3aae31219be2e6463ce60edfcf2ca75651.svg" alt="A(t)=f_x(t)-f_y(t)g_y(t)^{-1}g_x(t),
+<p><img src="../_images/math/cc7b5d178760661c84fbdb9256691a0d4765055b.svg" alt="A(t)=f_x(t)-f_y(t)g_y(t)^{-1}g_x(t),
 \qquad A(t+T)=A(t)."/></p>
 </div><p>VeraGrid applies the equivalent DAE perturbation propagation without requiring the dense reduced matrix to be formed at every sample.</p>
 </section>
@@ -408,24 +409,24 @@
 <h3>Fundamental and monodromy matrices<a class="headerlink" href="#fundamental-and-monodromy-matrices" title="Link to this heading"></a></h3>
 <p>The fundamental matrix <img class="math" src="../_images/math/132f9aea693398b6bd13b0037cf668ebd407ec95.svg" alt="\Phi(t,t_0)"/> maps an initial perturbation to a later perturbation:</p>
 <div class="math">
-<p><img src="../_images/math/a052ba19dc6f9b2ce2ee48381be56714d756212c.svg" alt="\delta x(t)=\Phi(t,t_0)\delta x(t_0)."/></p>
+<p><img src="../_images/math/d12507306f2a7f0648340d2757071e86e662fa1e.svg" alt="\delta x(t)=\Phi(t,t_0)\delta x(t_0)."/></p>
 </div><p>It satisfies</p>
 <div class="math">
-<p><img src="../_images/math/7d8bfb4ffd3284fa939e37e2e3399fbdf7d9f499.svg" alt="\frac{d\Phi}{dt}=A(t)\Phi,
+<p><img src="../_images/math/2295ea033233f42d7714ab87e9db3ed9b1c1e873.svg" alt="\frac{d\Phi}{dt}=A(t)\Phi,
 \qquad \Phi(t_0,t_0)=I."/></p>
 </div><p>The transition over one complete period is the monodromy matrix</p>
 <div class="math">
-<p><img src="../_images/math/da7db6baf734d3cc52bb7fbb5c63d69a1d7c3728.svg" alt="M=\Phi(t_0+T,t_0)."/></p>
+<p><img src="../_images/math/275b85f08704740d3bb209400d95cbfa888bc83a.svg" alt="M=\Phi(t_0+T,t_0)."/></p>
 </div><p>Changing <img class="math" src="../_images/math/ec0f4b5ec85f2c2005b5f78c12cf51c1cb2bb167.svg" alt="t_0"/> moves the reference point around the same periodic orbit. The matrix representation changes, but its Floquet multipliers do not.</p>
 </section>
 <section id="floquet-multipliers">
 <h3>Floquet multipliers<a class="headerlink" href="#floquet-multipliers" title="Link to this heading"></a></h3>
 <p>The Floquet multipliers are the eigenvalues of the monodromy map:</p>
 <div class="math">
-<p><img src="../_images/math/43ffdad084a0098453107675ff9e83a09eb90b5a.svg" alt="Mr_i=\mu_i r_i."/></p>
+<p><img src="../_images/math/386700e8697b2854df74f7b49671969a7d599371.svg" alt="Mr_i=\mu_i r_i."/></p>
 </div><p>If a perturbation is aligned with mode <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>, its amplitude after successive periods behaves approximately as</p>
 <div class="math">
-<p><img src="../_images/math/a60b03278f096559e2e40454627b79974db86c9e.svg" alt="\delta x(t_0+nT)\propto \mu_i^n."/></p>
+<p><img src="../_images/math/e1581a55e03ec01b0734d0f6356cd929ef0712b3.svg" alt="\delta x(t_0+nT)\propto \mu_i^n."/></p>
 </div><p>Therefore:</p>
 <table class="docutils align-default">
 <thead>
@@ -447,24 +448,24 @@
 </table>
 <p>The spectral radius is</p>
 <div class="math">
-<p><img src="../_images/math/807714df8f8111b2dd580f028c98d1c8ccc5d315.svg" alt="\rho(M)=\max_i|\mu_i|."/></p>
+<p><img src="../_images/math/ac0ddfab87c983cf17fb862a705217ed36ff7c6f.svg" alt="\rho(M)=\max_i|\mu_i|."/></p>
 </div><p>For an autonomous continuous-time system, a periodic orbit normally has one trivial multiplier at <img class="math" src="../_images/math/a99279d0856ae65b416d7b3dadc469a94f82ab2c.svg" alt="\mu=1"/> associated with shifting the phase along the orbit. A grid-forced, sampled, or explicitly time-periodic EMT model does not necessarily have the same autonomous symmetry. Do not discard a near-unit multiplier automatically; identify its participating states and verify the model timing and reference conditions first.</p>
 </section>
 <section id="floquet-exponents-damping-and-frequency">
 <h3>Floquet exponents, damping, and frequency<a class="headerlink" href="#floquet-exponents-damping-and-frequency" title="Link to this heading"></a></h3>
 <p>VeraGrid maps each multiplier to a continuous-time Floquet exponent:</p>
 <div class="math">
-<p><img src="../_images/math/1936fe85c11e6dd60294b7e2d8bdfd1328f81099.svg" alt="\lambda_i=\frac{1}{T}\log(\mu_i)
+<p><img src="../_images/math/6f346a9e739a5fc75928ae477ab80ca5c36bb993.svg" alt="\lambda_i=\frac{1}{T}\log(\mu_i)
 =\alpha_i+j\beta_i."/></p>
 </div><p>It then reports</p>
 <div class="math">
-<p><img src="../_images/math/90e5f4a37c5ab0bed9613529719d2aaf88d5c440.svg" alt="\zeta_i=-\frac{\alpha_i}{\sqrt{\alpha_i^2+\beta_i^2}},"/></p>
+<p><img src="../_images/math/1144e83adcfd4d3c0e801f75fbdd8eb4ba134fbc.svg" alt="\zeta_i=-\frac{\alpha_i}{\sqrt{\alpha_i^2+\beta_i^2}},"/></p>
 </div><div class="math">
-<p><img src="../_images/math/0f293820d724a32b8b9bf3d3ba314da33bc06296.svg" alt="f_i=\frac{|\beta_i|}{2\pi}."/></p>
+<p><img src="../_images/math/2bb47fa3a4257aaf8c46cb4a109678518fa888bb.svg" alt="f_i=\frac{|\beta_i|}{2\pi}."/></p>
 </div><p>The complex logarithm is multi-valued. Consequently, exponent frequencies are defined modulo <img class="math" src="../_images/math/8044029ffd248040856390b747df19d74d355da9.svg" alt="1/T"/> unless a branch is selected from additional physical information. A mode at frequency <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> and another at <img class="math" src="../_images/math/0afa2d62284d6e2b08aafeacb5c4843f416ce47b.svg" alt="f+m/T"/> can map to the same multiplier. Interpret high-frequency modes together with the EMT sampling rate, expected controller or network bandwidth, and the selected target frequency.</p>
 </section>
 <section id="relation-to-the-poincare-map">
-<span id="relation-to-the-poincaré-map"></span><h3>Relation to the Poincaré map<a class="headerlink" href="#relation-to-the-poincare-map" title="Link to this heading"></a></h3>
+<h3>Relation to the Poincaré map<a class="headerlink" href="#relation-to-the-poincare-map" title="Link to this heading"></a></h3>
 <p>Imagine observing the EMT system once per period at exactly the same waveform phase. The periodic orbit appears as a fixed point of this sampled return map. The monodromy matrix is the local derivative of that return map, and the Floquet multipliers are its eigenvalues. This is why stability is judged with the unit circle: the analysis asks whether the perturbation shrinks at each return.</p>
 </section>
 </section>
@@ -494,7 +495,7 @@
 </table>
 <p>Conceptually, if the discrete perturbation map of step <img class="math" src="../_images/math/e3fc28292267f066fee7718c64f4bbfece521f24.svg" alt="j"/> is <img class="math" src="../_images/math/7897dc8f542a8255a10ef6d51e0b83b2c62d9107.svg" alt="A_j"/>, the monodromy action is</p>
 <div class="math">
-<p><img src="../_images/math/3e4fde8e8f9dd68ca727614c86193994010d845b.svg" alt="M=A_{N_T-1}A_{N_T-2}\cdots A_1A_0."/></p>
+<p><img src="../_images/math/58dae85789027fddf7950eaee0f174b7dfb85ff8.svg" alt="M=A_{N_T-1}A_{N_T-2}\cdots A_1A_0."/></p>
 </div><p>The order matters: a perturbation must traverse every step in chronological order around the complete cycle.</p>
 </section>
 <section id="arnoldi">
@@ -506,7 +507,7 @@
 <li><p>Without a target frequency, the retained modes are those with the largest multiplier magnitude and are therefore closest to instability.</p></li>
 <li><p>With <code class="docutils literal notranslate"><span class="pre">target_frequency_hz</span></code>, the driver targets multipliers close to</p>
 <div class="math">
-<p><img src="../_images/math/208b98bc35866e9bfef5c6b75bffc1bf9b173e30.svg" alt="\sigma=e^{j2\pi f_{target}T}"/></p>
+<p><img src="../_images/math/5d1f868e8841cf7025ecf2e5d8cc94ab6f42d7d3.svg" alt="\sigma=e^{j2\pi f_{target}T}"/></p>
 </div><p>and its conjugate.</p>
 </li>
 </ul>
@@ -554,7 +555,7 @@
 <h3>Participation factors<a class="headerlink" href="#participation-factors" title="Link to this heading"></a></h3>
 <p>VeraGrid forms left and right modal vectors, bi-orthonormalizes them, and computes normalized magnitudes of</p>
 <div class="math">
-<p><img src="../_images/math/8aa9a4b87eca286466b6a5f88f063c5a9a4c6c96.svg" alt="p_{ki}\propto |r_{ki}l_{ki}|."/></p>
+<p><img src="../_images/math/b4286d56fc6b32a41a935b37571724498bcffdb1.svg" alt="p_{ki}\propto |r_{ki}l_{ki}|."/></p>
 </div><p>Rows correspond to EMT state variables and columns to retained Floquet modes. Participation factors help identify which states dominate a critical mode, but they are referenced to the selected point on the periodic orbit and summarize the one-period map. They are not a time-resolved participation waveform.</p>
 <p>Closely spaced, repeated, or poorly converged multipliers can make individual eigenvectors and participation factors sensitive. Use grouped physical interpretation when the spectral gap is small.</p>
 </section>
@@ -769,7 +770,7 @@
 <p>When an EMT model is an exact periodic realization of an RMS model, corresponding slow modes can be compared after mapping multipliers to exponents. Agreement is not automatic: the models may have different states, reference frames, bandwidth, switching detail, or initialization assumptions.</p>
 </section>
 <section id="floquet-versus-era-matrix-pencil">
-<span id="floquet-versus-eramatrix-pencil"></span><h2>Floquet versus ERA/Matrix Pencil<a class="headerlink" href="#floquet-versus-era-matrix-pencil" title="Link to this heading"></a></h2>
+<h2>Floquet versus ERA/Matrix Pencil<a class="headerlink" href="#floquet-versus-era-matrix-pencil" title="Link to this heading"></a></h2>
 <p>VeraGrid also contains an EMT ERA/Matrix Pencil workflow. The methods answer different questions.</p>
 <table class="docutils align-default">
 <thead>

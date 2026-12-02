@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">🏁 Optimal power flow</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#zero-to-hero-guide-optimal-power-flow-opf">0. Zero-to-Hero Guide: Optimal Power Flow (OPF)</a><ul>
@@ -74,6 +75,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#step-2-path-a-running-opf-via-the-veragrid-gui">Step 2 — Path A: Running OPF via the VeraGrid GUI</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#step-3-path-b-complete-python-api-workflow">Step 3 — Path B: Complete Python API Workflow</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#step-4-interpreting-opf-results">Step 4 — Interpreting OPF Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-5-tutorial-market-grouping-ancillary-services-co-optimization">Step 5 — Tutorial: Market Grouping &amp; Ancillary Services Co-Optimization</a></li>
 </ul>
 </li>
 </ul>
@@ -109,6 +111,18 @@
 <li class="toctree-l3"><a class="reference internal" href="#linear-optimal-power-flow-considering-hydro-plants">Linear optimal power flow considering hydro plants</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#fluid-models">1  Fluid models</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#optimization-adaptation">2  Optimization adaptation</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#modelling-markets">Modelling markets</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#spatial-grouping-modes">Spatial grouping modes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#mathematical-formulation-of-zonal-market-clearing">Mathematical formulation of zonal market clearing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#inter-zonal-exchange-results-and-python-example">Inter-zonal exchange results and Python example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#modelling-ancillary-services">Modelling ancillary services</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#the-ancillaryservice-device-and-resource-associations">The <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> device and resource associations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#mathematical-formulation">Mathematical formulation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#results-and-python-example">Results and Python example</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#ac-optimal-power-flow-using-an-interior-point-solver">AC - Optimal Power Flow using an Interior-Point Solver</a><ul>
@@ -171,7 +185,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="optimal-power-flow">
-<span id="-optimal-power-flow"></span><h1>🏁 Optimal power flow<a class="headerlink" href="#optimal-power-flow" title="Link to this heading"></a></h1>
+<h1>🏁 Optimal power flow<a class="headerlink" href="#optimal-power-flow" title="Link to this heading"></a></h1>
 <p><img alt="" src="../_images/settings-opf.png" /></p>
 <p>Solver
 Optimal power flow solver to use</p>
@@ -192,10 +206,10 @@ Control the batteries state of charge when running the optimization in time seri
 <p>🎥 <a class="reference external" href="https://www.youtube.com/watch?v=o6oXBJ1Efqc">Watch the OPF video on YouTube</a></p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-optimal-power-flow-opf">
-<span id="0-zero-to-hero-guide-optimal-power-flow-opf"></span><h2>0. Zero-to-Hero Guide: Optimal Power Flow (OPF)<a class="headerlink" href="#zero-to-hero-guide-optimal-power-flow-opf" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Optimal Power Flow (OPF)<a class="headerlink" href="#zero-to-hero-guide-optimal-power-flow-opf" title="Link to this heading"></a></h2>
 <p>This section takes you from the economic-dispatch intuition of Optimal Power Flow (OPF) and its linear DC / interior-point AC formulations to co-optimizing batteries, hydro networks, unit commitment, and AC power-flow verification in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-power-flow-needs-optimization">
 <h4>Level 1 — Why Power Flow Needs Optimization<a class="headerlink" href="#level-1-why-power-flow-needs-optimization" title="Link to this heading"></a></h4>
 <p>A standard power flow simulates a <em>fixed</em> generator dispatch—you tell the solver what each generator produces, and it checks voltages and flows. <strong>Optimal Power Flow (OPF)</strong> flips the question: given generator cost curves, technical limits, and network constraints, what is the <strong>least-cost dispatch</strong> of generators, batteries, and flexible assets that balances demand while respecting branch thermal ratings and (in AC OPF) voltage bounds?</p>
@@ -204,18 +218,18 @@ Control the batteries state of charge when running the optimization in time seri
 <h4>Level 2 — Linear (DC) OPF Mathematical Formulation<a class="headerlink" href="#level-2-linear-dc-opf-mathematical-formulation" title="Link to this heading"></a></h4>
 <p>In VeraGrid’s linear OPF, the solver minimizes total generation cost plus soft-constraint slack penalties (load shedding <img class="math" src="../_images/math/036e5dbd9529eb58f572a0449e0dcc4aa2ac44b6.svg" alt="L_{\text{slack}}"/>, branch overload slacks <img class="math" src="../_images/math/e5b7a2c9a23aa9a771a386183242413e8ba40ecd.svg" alt="F_{\text{slack1}}, F_{\text{slack2}}"/>, and generation/spillage slacks):</p>
 <div class="math">
-<p><img src="../_images/math/e184c0d6905dac08b727216851db23c2900be977.svg" alt="\min \; f = \sum_{g} \text{cost}_g \, Pg_g + \sum_{b} \text{cost}_b \, Pb_b + \sum_{l} \text{cost}_l \, L_{\text{slack}, l} + \sum_{k} \left( F_{\text{slack1}, k} + F_{\text{slack2}, k} \right)"/></p>
+<p><img src="../_images/math/976833ffc800ef93b912771bad3eaa1b0cdcd450.svg" alt="\min \; f = \sum_{g} \text{cost}_g \, Pg_g + \sum_{b} \text{cost}_b \, Pb_b + \sum_{l} \text{cost}_l \, L_{\text{slack}, l} + \sum_{k} \left( F_{\text{slack1}, k} + F_{\text{slack2}, k} \right)"/></p>
 </div><p>Subject to:</p>
 <ol class="arabic simple">
 <li><p><strong>Nodal Power Balance</strong> (split into non-slack buses <img class="math" src="../_images/math/f52dfec90112eb4fe535e93eb36c48b8ba930961.svg" alt="pqpv"/> and slack buses <img class="math" src="../_images/math/a3dacd14b6bb65a84b497ed80629a7115e99cc31.svg" alt="vd"/>):</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/c037d77737b0dd122d4e4c3b9147abd28a50d124.svg" alt="P = C_{\text{bus\_gen}} Pg + C_{\text{bus\_bat}} Pb - C_{\text{bus\_load}} (L_{\text{slack}} + \text{Load}), \qquad B_{pqpv, pqpv} \theta_{pqpv} = P_{pqpv}, \qquad B_{vd, :} \theta = P_{vd}"/></p>
+<p><img src="../_images/math/3145ee2db78d9413d607900659fabb14977f03b8.svg" alt="P = C_{\text{bus\_gen}} Pg + C_{\text{bus\_bat}} Pb - C_{\text{bus\_load}} (L_{\text{slack}} + \text{Load}), \qquad B_{pqpv, pqpv} \theta_{pqpv} = P_{pqpv}, \qquad B_{vd, :} \theta = P_{vd}"/></p>
 </div><ol class="arabic simple" start="2">
 <li><p><strong>Bidirectional Branch Thermal Limits</strong> (with series susceptance <img class="math" src="../_images/math/df6416bf65eb1f5d03d2eb3edf294938d40aa5da.svg" alt="B_{\text{series}} = \operatorname{Im}(1/(r + jx))"/>):</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/d37e3a57af3365216a2a1711cac0c1cadee95b6a.svg" alt="B_{\text{series}} (\theta_{\text{from}} - \theta_{\text{to}}) \le F_{\max} + F_{\text{slack1}}, \qquad B_{\text{series}} (\theta_{\text{to}} - \theta_{\text{from}}) \le F_{\max} + F_{\text{slack2}}, \qquad F_{\text{slack1}} = F_{\text{slack2}}"/></p>
+<p><img src="../_images/math/943123810d5567e3ab57758ddefe88a5493582b6.svg" alt="B_{\text{series}} (\theta_{\text{from}} - \theta_{\text{to}}) \le F_{\max} + F_{\text{slack1}}, \qquad B_{\text{series}} (\theta_{\text{to}} - \theta_{\text{from}}) \le F_{\max} + F_{\text{slack2}}, \qquad F_{\text{slack1}} = F_{\text{slack2}}"/></p>
 </div><ol class="arabic simple" start="3">
 <li><p><strong>Device &amp; Inter-Temporal Bounds</strong>: Generator <img class="math" src="../_images/math/5d2093dee7853eaa132d9296031c0436ff28046d.svg" alt="P_{\min} \le Pg \le P_{\max}"/> (plus optional unit commitment binaries), battery state-of-charge continuity (<strong>Control batteries</strong>), and coupled hydro reservoir balances (<code class="docutils literal notranslate"><span class="pre">FluidNode</span></code>, <code class="docutils literal notranslate"><span class="pre">FluidPath</span></code>, <code class="docutils literal notranslate"><span class="pre">FluidTurbine</span></code>, <code class="docutils literal notranslate"><span class="pre">FluidPump</span></code>, <code class="docutils literal notranslate"><span class="pre">FluidP2x</span></code>).</p></li>
 </ol>
@@ -261,7 +275,7 @@ Control the batteries state of charge when running the optimization in time seri
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running OPF, verify your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>
@@ -269,6 +283,7 @@ Control the batteries state of charge when running the optimization in time seri
 <li><p><strong>Generators</strong>: Active limits <code class="docutils literal notranslate"><span class="pre">Pmin</span> <span class="pre">&lt;</span> <span class="pre">Pmax</span></code>, marginal <code class="docutils literal notranslate"><span class="pre">Cost</span></code> (and <code class="docutils literal notranslate"><span class="pre">Qmin</span></code>/<code class="docutils literal notranslate"><span class="pre">Qmax</span></code> for AC OPF).</p></li>
 <li><p><strong>Loads &amp; Branches</strong>: Bus demands (<code class="docutils literal notranslate"><span class="pre">Load</span></code>) and branch thermal <code class="docutils literal notranslate"><span class="pre">rates</span></code> (<img class="math" src="../_images/math/04bf01d58ace2b6386018e9ec3d25dae13d943ae.svg" alt="F_{\max} &gt; 0"/>) so congestion and nodal prices are meaningful.</p></li>
 <li><p><strong>Time-Series &amp; Storage (Optional)</strong>: A <code class="docutils literal notranslate"><span class="pre">time_profile</span></code> on the grid for <code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowTimeSeriesDriver</span></code>, <code class="docutils literal notranslate"><span class="pre">Battery</span></code> assets (when <strong>Control batteries</strong> is enabled), and/or <code class="docutils literal notranslate"><span class="pre">FluidNode</span></code> / <code class="docutils literal notranslate"><span class="pre">FluidTurbine</span></code> / <code class="docutils literal notranslate"><span class="pre">FluidPump</span></code> / <code class="docutils literal notranslate"><span class="pre">FluidPath</span></code> elements for hydro co-optimization.</p></li>
+<li><p><strong>Markets &amp; Ancillary Services (Optional)</strong>: <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code> (or <code class="docutils literal notranslate"><span class="pre">Area</span></code> / <code class="docutils literal notranslate"><span class="pre">Zone</span></code> / <code class="docutils literal notranslate"><span class="pre">Country</span></code>) assignments on substations/buses for zonal market clearing (<code class="docutils literal notranslate"><span class="pre">zonal_grouping</span></code>), plus <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> products and <code class="docutils literal notranslate"><span class="pre">AncillaryServiceOffer</span></code> bids linking <code class="docutils literal notranslate"><span class="pre">Generator</span></code>/<code class="docutils literal notranslate"><span class="pre">Battery</span></code> units when <code class="docutils literal notranslate"><span class="pre">consider_ancillary_services=True</span></code>.</p></li>
 </ol>
 </section>
 <section id="step-2-path-a-running-opf-via-the-veragrid-gui">
@@ -276,14 +291,16 @@ Control the batteries state of charge when running the optimization in time seri
 <ol class="arabic simple">
 <li><p><strong>Open OPF Settings</strong>: Go to the <strong>Optimal power flow</strong> settings page (<code class="docutils literal notranslate"><span class="pre">Settings</span></code> <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <code class="docutils literal notranslate"><span class="pre">Optimal</span> <span class="pre">power</span> <span class="pre">flow</span></code>).</p></li>
 <li><p><strong>Select Solver</strong>: Choose <strong>DC OPF</strong> (linear/MILP) or <strong>AC OPF</strong> (non-linear interior point).</p></li>
-<li><p><strong>Configure Slacks &amp; Storage</strong>:</p>
+<li><p><strong>Configure Slacks, Storage, Markets &amp; Reserves</strong>:</p>
 <ul class="simple">
 <li><p>Enable <strong>Load shedding</strong> and/or <strong>Generation shedding</strong> with appropriate penalty weights so infeasible cases remain diagnostic-friendly.</p></li>
 <li><p>Enable <strong>Control batteries</strong> for multi-period state-of-charge optimization in time series.</p></li>
+<li><p>Select <strong>Zonal grouping</strong> (e.g., <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code>) to switch from nodal OPF to zonal market clearing.</p></li>
+<li><p>Enable <strong>Consider ancillary services</strong> to co-optimize energy with <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> and <code class="docutils literal notranslate"><span class="pre">AncillaryServiceOffer</span></code> objects defined under <strong>Market</strong> in the model tree.</p></li>
 <li><p>Optionally check <strong>Show the real associated values</strong> to automatically run a post-OPF AC power flow.</p></li>
 </ul>
 </li>
-<li><p><strong>Run &amp; Inspect</strong>: Run <strong>Optimal Power Flow</strong> (snapshot or time series) from the toolbar and inspect generator dispatch, branch loading, and <code class="docutils literal notranslate"><span class="pre">bus_shadow_prices</span></code>.</p></li>
+<li><p><strong>Run &amp; Inspect</strong>: Run <strong>Optimal Power Flow</strong> (snapshot or time series) from the toolbar and inspect generator dispatch, branch loading, <code class="docutils literal notranslate"><span class="pre">bus_shadow_prices</span></code>, and (if enabled) <code class="docutils literal notranslate"><span class="pre">Ancillary</span> <span class="pre">service</span> <span class="pre">allocation</span></code>, <code class="docutils literal notranslate"><span class="pre">Ancillary</span> <span class="pre">service</span> <span class="pre">prices</span></code>, and <code class="docutils literal notranslate"><span class="pre">Ancillary</span> <span class="pre">service</span> <span class="pre">shortage</span></code>.</p></li>
 </ol>
 </section>
 <section id="step-3-path-b-complete-python-api-workflow">
@@ -332,7 +349,18 @@ Control the batteries state of charge when running the optimization in time seri
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">generator_power</span></code>, <code class="docutils literal notranslate"><span class="pre">generator_reactive_power</span></code>, <code class="docutils literal notranslate"><span class="pre">battery_power</span></code></strong>: Optimal active/reactive dispatch of generators and batteries (and <code class="docutils literal notranslate"><span class="pre">battery_energy</span></code> in <code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowTimeSeriesResults</span></code>).</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">bus_shadow_prices</span></code></strong>: Marginal cost of serving one additional MW at each bus (LMP). Differences across buses indicate active branch congestion.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">load_shedding</span></code>, <code class="docutils literal notranslate"><span class="pre">generator_shedding</span></code>, <code class="docutils literal notranslate"><span class="pre">overloads</span></code></strong>: Non-zero values highlight capacity bottlenecks or infeasibilities that required slack activation.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">ancillary_service_allocation</span></code>, <code class="docutils literal notranslate"><span class="pre">ancillary_service_prices</span></code>, <code class="docutils literal notranslate"><span class="pre">ancillary_service_shortage</span></code></strong>: Procured reserve (MW), marginal clearing price (Currency/MWh, including energy opportunity cost), and any unmet reserve slack when <code class="docutils literal notranslate"><span class="pre">consider_ancillary_services=True</span></code>.</p></li>
 </ul>
+</section>
+<section id="step-5-tutorial-market-grouping-ancillary-services-co-optimization">
+<h4>Step 5 — Tutorial: Market Grouping &amp; Ancillary Services Co-Optimization<a class="headerlink" href="#step-5-tutorial-market-grouping-ancillary-services-co-optimization" title="Link to this heading"></a></h4>
+<p>You can open <a class="reference download internal" download="" href="../_downloads/592d2b73d95d57769c1407fefdea2a44/ancillary_services_opf_example.veragrid"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">Grids_and_profiles/grids/ancillary_services_opf_example.veragrid</span></code></span></a> directly in the GUI or run <a class="reference internal" href="#../../examples/ancillary_services_opf_example.py"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">examples/ancillary_services_opf_example.py</span></code></span></a> to explore a 40-bus, 168-hour Iberian grid (<code class="docutils literal notranslate"><span class="pre">ES</span></code> and <code class="docutils literal notranslate"><span class="pre">PT</span></code> bidding zones):</p>
+<ol class="arabic simple">
+<li><p><strong>Open or load the grid</strong>: Load <code class="docutils literal notranslate"><span class="pre">ancillary_services_opf_example.veragrid</span></code> (40 buses, <code class="docutils literal notranslate"><span class="pre">ES</span></code>/<code class="docutils literal notranslate"><span class="pre">PT</span></code> bidding zones, dispatchable thermal/hydro/nuclear generators, and grid-scale batteries).</p></li>
+<li><p><strong>Inspect Market objects</strong>: Under <strong>Market</strong> in the tree, review <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> (<code class="docutils literal notranslate"><span class="pre">aFRR_Up</span></code>, <code class="docutils literal notranslate"><span class="pre">aFRR_Down</span></code>, <code class="docutils literal notranslate"><span class="pre">mFRR_Up_ES</span></code>) and <code class="docutils literal notranslate"><span class="pre">AncillaryServiceOffer</span></code> (with 168-hour peak/off-peak <code class="docutils literal notranslate"><span class="pre">offer_price_prof</span></code> profiles).</p></li>
+<li><p><strong>Configure OPF Settings</strong>: Set <strong>Dispatch mode</strong> to <code class="docutils literal notranslate"><span class="pre">Unit</span> <span class="pre">commitment</span></code>, <strong>Zonal grouping</strong> to <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code>, and check <strong>Consider ancillary services</strong>.</p></li>
+<li><p><strong>Run Time-Series OPF</strong>: Inspect <code class="docutils literal notranslate"><span class="pre">Ancillary</span> <span class="pre">service</span> <span class="pre">allocation</span></code>, <code class="docutils literal notranslate"><span class="pre">Ancillary</span> <span class="pre">service</span> <span class="pre">prices</span></code>, and <code class="docutils literal notranslate"><span class="pre">Bus</span> <span class="pre">shadow</span> <span class="pre">prices</span></code> across the 168 hours.</p></li>
+</ol>
 <hr class="docutils" />
 <!-- BEGIN RESULTS REGISTERED PROPERTIES -->
 </section>
@@ -1479,7 +1507,7 @@ time                | f1         | f2  | f3  | f4
 <h4>Objective function<a class="headerlink" href="#objective-function" title="Link to this heading"></a></h4>
 <p>The objective function minimizes the cost of generation plus all the slack variables set in the problem.</p>
 <div class="math">
-<p><img src="../_images/math/c2973da185de2e7aa8d797eec8e9081e08555589.svg" alt="\min\; f = \sum_g cost_g \cdot Pg_g \\
+<p><img src="../_images/math/eeae8b3595a6078fc0fb870019371ea96e27e398.svg" alt="\min\; f = \sum_g cost_g \cdot Pg_g \\
          + \sum_b cost_b \cdot Pb_b \\
          + \sum_l cost_l \cdot LSlack_l \\
          + \sum_b Fslack1_b + Fslack2_b"/></p>
@@ -1490,7 +1518,7 @@ time                | f1         | f2  | f3  | f4
 (fixed and LP variables) that are injected per node, such that the vector <img class="math" src="../_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.svg" alt="P"/>
 is dimensionally coherent with the number of buses.</p>
 <div class="math">
-<p><img src="../_images/math/0681e3d9e8b23cf113a91e27865da837f1290d41.svg" alt="P = C_{bus\_gen} \times Pg + C_{bus\_bat} \times Pb - C_{bus\_load} \times (LSlack + Load)"/></p>
+<p><img src="../_images/math/029b68c343d561645f24b17c4f134219d56e8918.svg" alt="P = C_{bus\_gen} \times Pg + C_{bus\_bat} \times Pb - C_{bus\_load} \times (LSlack + Load)"/></p>
 </div><table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Variable</p></th>
@@ -1560,10 +1588,10 @@ from the non-slack nodes. This is faithful to the original DC power-flow formula
 which allows for implicit losses computation.</p>
 <p><strong>Equilibrium at the non-slack nodes</strong></p>
 <div class="math">
-<p><img src="../_images/math/af97ebb7d976cafe93b3a55a2e0f7c6ab1cece6e.svg" alt="B_{pqpv, pqpv} \times \theta_{pqpv} = P_{pqpv}"/></p>
+<p><img src="../_images/math/2c4f64505a34c07763fa31fa9327d6b730190a81.svg" alt="B_{pqpv, pqpv} \times \theta_{pqpv} = P_{pqpv}"/></p>
 </div><p><strong>Equilibrium at the slack nodes</strong></p>
 <div class="math">
-<p><img src="../_images/math/5c99e2b7a00048065be1df0cad96f59574d3e308.svg" alt="B_{vd, :} \times \theta = P_{vd}"/></p>
+<p><img src="../_images/math/d73e583d9880bee4e2230d8ea591f77beca008b2.svg" alt="B_{vd, :} \times \theta = P_{vd}"/></p>
 </div><table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Variable</p></th>
@@ -1603,17 +1631,17 @@ active power might actually be dangerous for the grid. That is why a real
 power flow should counter-check the OPF solution.</p>
 <p>First we compute the arrays of nodal voltage angles for each of the <strong>from</strong> and <strong>to</strong> sides of each branch (a helper calculation):</p>
 <div class="math">
-<p><img src="../_images/math/ce04983212a4c44eb5020052549f14585099da02.svg" alt="\theta_{from} = C_{branch\_bus\_{from}} \times \theta"/></p>
+<p><img src="../_images/math/ee58ea941a22ff439ddc64a7f70062ce51b44fee.svg" alt="\theta_{from} = C_{branch\_bus\_{from}} \times \theta"/></p>
 </div><div class="math">
-<p><img src="../_images/math/157f261cc1e83507741abad3da37da44a14f4fe8.svg" alt="\theta_{to} = C_{branch\_bus\_{to}} \times \theta"/></p>
+<p><img src="../_images/math/318592dd0b026b88d3d749f7033ad4ee0e60a4f9.svg" alt="\theta_{to} = C_{branch\_bus\_{to}} \times \theta"/></p>
 </div><p>The branch flow must respect the rating in both directions:</p>
 <div class="math">
-<p><img src="../_images/math/9508f090744ceb750fed981666054dd97b3155dc.svg" alt="B_{series}\, (\theta_{from} - \theta_{to}) \leq F_{max} + F_{slack1}"/></p>
+<p><img src="../_images/math/4137a7309c5b0ed72e25eacbc30dfebd92ac8464.svg" alt="B_{series}\, (\theta_{from} - \theta_{to}) \leq F_{max} + F_{slack1}"/></p>
 </div><div class="math">
-<p><img src="../_images/math/4160fb6a5f856280173d48fceb23fe1c8185b5be.svg" alt="B_{series}\, (\theta_{to} - \theta_{from}) \leq F_{max} + F_{slack2}"/></p>
+<p><img src="../_images/math/e6d87fc03c002bdd5007b8da32a3428c6ac9eec0.svg" alt="B_{series}\, (\theta_{to} - \theta_{from}) \leq F_{max} + F_{slack2}"/></p>
 </div><p>We may also impose that the loading slacks are equal because they represent the extra capacity needed in either direction:</p>
 <div class="math">
-<p><img src="../_images/math/ac72d96b1150f8848293c5112bcaa12976a2d32d.svg" alt="F_{slack1} = F_{slack2}"/></p>
+<p><img src="../_images/math/f85c1cb807c4807a6a9cd72dfcf10233b8ecbeab.svg" alt="F_{slack1} = F_{slack2}"/></p>
 </div><table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Variable</p></th>
@@ -2016,7 +2044,7 @@ The corresponding generator limits and cost signs must obey:</p>
 <h5>2.1  Objective function<a class="headerlink" href="#id1" title="Link to this heading"></a></h5>
 <p>The general objective already includes the generators linked to turbines, pumps and P2Xs.  A single extra term must be added for spillage costs:</p>
 <div class="math">
-<p><img src="../_images/math/ac79a826e7ea56740c4182a2b6ca2c8c265e60e7.svg" alt="f_{obj} \;+= \sum_{m}^{n_{m}} cost\_{spill}[m] \sum_{t}^{n_{t}} spill[t,m]"/></p>
+<p><img src="../_images/math/633cc75011742ccb9f23b9e0560c99a1cd9d8b32.svg" alt="f_{obj} \;+= \sum_{m}^{n_{m}} cost\_{spill}[m] \sum_{t}^{n_{t}} spill[t,m]"/></p>
 </div><p>where</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/ae6e45e6cd923c4a3e19d8ef4881582fa7c7e22e.svg" alt="f_{obj}"/> is the current objective value,</p></li>
@@ -2028,7 +2056,7 @@ The corresponding generator limits and cost signs must obey:</p>
 <h5>2.2  Balance constraint<a class="headerlink" href="#balance-constraint" title="Link to this heading"></a></h5>
 <p>For each node <img class="math" src="../_images/math/e9bc7da808d33a16a8347f27a519bd067186aa66.svg" alt="m"/> and time <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/> the water‑balance reads</p>
 <div class="math">
-<p><img src="../_images/math/5a21ba802b69ff51eb7b712ee9eb3aaa4f138ffb.svg" alt="\begin{aligned}
+<p><img src="../_images/math/8391c6fcadaba6b382ffe99c0b3173cb45f7c035.svg" alt="\begin{aligned}
 level[t,m] &amp;= level[t-1,m] \\
            &amp;\quad + dt\,inflow[m] \\
            &amp;\quad + dt\,flow\_{in}[t,m] \\
@@ -2041,13 +2069,13 @@ level[t,m] &amp;= level[t-1,m] \\
 <h6>Coupling with injection devices<a class="headerlink" href="#coupling-with-injection-devices" title="Link to this heading"></a></h6>
 <p>Turbines draw water:</p>
 <div class="math">
-<p><img src="../_images/math/365327695b2b1916df57782bb0844faa8627eb2a.svg" alt="flow\_{out}[t,m] \;+=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]}{p\_{max}[g]\;turb\_eff[i]}"/></p>
+<p><img src="../_images/math/779edf2d4780a855e1842e0d1166f4dc75e9a038.svg" alt="flow\_{out}[t,m] \;+=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]}{p\_{max}[g]\;turb\_eff[i]}"/></p>
 </div><p>Pumps inject water:</p>
 <div class="math">
-<p><img src="../_images/math/9160453efee5e1896fbd5b1c79a85a9e7f9e3575.svg" alt="flow\_{in}[t,m] \;-=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]\;pump\_eff[i]}{|p\_{min}[g]|}"/></p>
+<p><img src="../_images/math/f7306e9249f41a263efa22ad3b8a514e99b7f3cb.svg" alt="flow\_{in}[t,m] \;-=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]\;pump\_eff[i]}{|p\_{min}[g]|}"/></p>
 </div><p>P2X behaves like a pump:</p>
 <div class="math">
-<p><img src="../_images/math/aab4c2fa6a38e710ce30cfc54c3f521ca075d73a.svg" alt="flow\_{p2x}[t,m] \;+=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]\;p2x\_eff[i]}{|p\_{min}[g]|}"/></p>
+<p><img src="../_images/math/779a69da262f7aeed28051cbdd4b15c698ea24d0.svg" alt="flow\_{p2x}[t,m] \;+=\; \sum\_{i \in m}^{n_i} \frac{p[t,g]\;flow\_{max}[i]\;p2x\_eff[i]}{|p\_{min}[g]|}"/></p>
 </div></section>
 </section>
 <section id="output-results">
@@ -2132,8 +2160,244 @@ level[t,m] &amp;= level[t-1,m] \\
 </section>
 </section>
 </section>
+<section id="modelling-markets">
+<h3>Modelling markets<a class="headerlink" href="#modelling-markets" title="Link to this heading"></a></h3>
+<p>In European-style electricity markets and regional market studies, wholesale energy clearing is often solved on a <strong>zonal</strong> (bidding-zone) basis rather than with full nodal DC/AC transmission constraints. VeraGrid’s Linear OPF supports both <strong>nodal</strong> and <strong>zonal market</strong> formulations through <code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowOptions.zonal_grouping</span></code> (<code class="docutils literal notranslate"><span class="pre">ZonalGrouping</span></code>).</p>
+<section id="spatial-grouping-modes">
+<h4>Spatial grouping modes<a class="headerlink" href="#spatial-grouping-modes" title="Link to this heading"></a></h4>
+<p>Each <code class="docutils literal notranslate"><span class="pre">Bus</span></code> can belong to a hierarchy of spatial/market containers (directly or inherited via its parent <code class="docutils literal notranslate"><span class="pre">Substation</span></code>):</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping</span></code> value</p></th>
+<th class="head text-left"><p>Market / Spatial Scope</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.NoGrouping</span></code></p></td>
+<td class="text-left"><p>Nodal OPF</p></td>
+<td class="text-left"><p>Full nodal power balance and DC/linear-AC branch constraints at every bus.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.BiddingZone</span></code></p></td>
+<td class="text-left"><p>Bidding-zone market</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code>; intra-zone lines are copper-plate, inter-zone ties use NTC limits.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Area</span></code></p></td>
+<td class="text-left"><p>Control / balancing area</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Area</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Zone</span></code></p></td>
+<td class="text-left"><p>Grid zone</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Zone</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Country</span></code></p></td>
+<td class="text-left"><p>National market</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Country</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Region</span></code></p></td>
+<td class="text-left"><p>Region</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Region</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Community</span></code></p></td>
+<td class="text-left"><p>Community / state</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Community</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Municipality</span></code></p></td>
+<td class="text-left"><p>Municipality</p></td>
+<td class="text-left"><p>Aggregates buses by <code class="docutils literal notranslate"><span class="pre">Municipality</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.Substation</span></code></p></td>
+<td class="text-left"><p>Substation</p></td>
+<td class="text-left"><p>Aggregates buses sharing the same <code class="docutils literal notranslate"><span class="pre">Substation</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.VoltageLevel</span></code></p></td>
+<td class="text-left"><p>Voltage level</p></td>
+<td class="text-left"><p>Aggregates buses sharing the same <code class="docutils literal notranslate"><span class="pre">VoltageLevel</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ZonalGrouping.All</span></code></p></td>
+<td class="text-left"><p>Single-node copper plate</p></td>
+<td class="text-left"><p>Collapses the entire network into one system-wide energy balance.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Any bus without an assigned container for the selected criterion is placed in an <code class="docutils literal notranslate"><span class="pre">&quot;Ungrouped&quot;</span></code> zone (with a warning in the simulation logger).</p>
+</section>
+<section id="mathematical-formulation-of-zonal-market-clearing">
+<h4>Mathematical formulation of zonal market clearing<a class="headerlink" href="#mathematical-formulation-of-zonal-market-clearing" title="Link to this heading"></a></h4>
+<p>When a spatial grouping is active (<img class="math" src="../_images/math/5b8c5c37402e4662e2e7d2c67896b3936951a3fd.svg" alt="z \in \{1, \dots, N_Z\}"/>), VeraGrid keeps <strong>individual generator, battery, and load decision variables unaggregated</strong> so unit-level costs, ramp limits, unit commitment, and shedding remain exact, while replacing nodal Kirchhoff constraints with zonal power balances:</p>
+<ol class="arabic simple">
+<li><p><strong>Intra-zone copper plate</strong>: Passive AC branches whose <code class="docutils literal notranslate"><span class="pre">from</span></code> and <code class="docutils literal notranslate"><span class="pre">to</span></code> buses belong to the same zone (<img class="math" src="../_images/math/7569e4a396885b1a56713f53c706d17376e36c04.svg" alt="z_f = z_t"/>) are collapsed (<img class="math" src="../_images/math/674d9318b9a5373966197e92ac6a8292c275aedf.svg" alt="F_m = 0"/>).</p></li>
+<li><p><strong>Inter-zone transfer corridors (NTC model)</strong>: Active AC branches, HVDC links, and VSC converters crossing zone boundaries (<img class="math" src="../_images/math/9d3a59c3945650fc02ce88ff83cd508f010bdc60.svg" alt="z_f \ne z_t"/>) are represented by bounded transfer flow variables:</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/187e73ee5a75cd0dea6fe124b94f1ecb29b57385.svg" alt="-F_m^{\max} \le F_m \le F_m^{\max}"/></p>
+</div><ol class="arabic simple" start="3">
+<li><p><strong>Zonal power balance</strong>: For each zone <img class="math" src="../_images/math/8d051150f8669295ecdbe92367941012175a824d.svg" alt="z"/>, net injections from all buses <img class="math" src="../_images/math/00ae90dd9d4f1fdc5350cf5407b969581dd37895.svg" alt="k \in \mathcal{B}_z"/> must balance net inter-zone exports/imports:</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/b8532f1aed463239b23e650b7888fbc7ab029e90.svg" alt="\sum_{k \in \mathcal{B}_z} P_{\text{bal}, k} - \sum_{m : z_f(m) = z} F_m + \sum_{m : z_t(m) = z} F_m = 0"/></p>
+</div><p>The dual multiplier of each zonal balance equation yields the <strong>zonal market clearing price</strong>, which is broadcast to every bus in that zone in <code class="docutils literal notranslate"><span class="pre">bus_shadow_prices</span></code>.</p>
+</section>
+<section id="inter-zonal-exchange-results-and-python-example">
+<h4>Inter-zonal exchange results and Python example<a class="headerlink" href="#inter-zonal-exchange-results-and-python-example" title="Link to this heading"></a></h4>
+<p>After solving an OPF (nodal or zonal), inter-zonal power exchanges can be extracted with <code class="docutils literal notranslate"><span class="pre">results.get_inter_spatial_grouping_exchange_by_grouping(grid=grid,</span> <span class="pre">grouping=ZonalGrouping.BiddingZone)</span></code>. See <a class="reference download internal" download="" href="../_downloads/6460687f71ac942cd0b2cc050df4c4bd/bidding_zone_opf_example.py"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">examples/bidding_zone_opf_example.py</span></code></span></a> for a complete runnable comparison between nodal OPF (<code class="docutils literal notranslate"><span class="pre">ZonalGrouping.NoGrouping</span></code>) and bidding-zone market OPF (<code class="docutils literal notranslate"><span class="pre">ZonalGrouping.BiddingZone</span></code>).</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="modelling-ancillary-services">
+<h3>Modelling ancillary services<a class="headerlink" href="#modelling-ancillary-services" title="Link to this heading"></a></h3>
+<p>VeraGrid’s Linear OPF supports <strong>co-optimization of energy and ancillary services (reserves)</strong> in both snapshot (<code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowDriver</span></code>) and time-series (<code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowTimeSeriesDriver</span></code>) simulations when <code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowOptions.consider_ancillary_services</span> <span class="pre">=</span> <span class="pre">True</span></code> (or <strong>Consider ancillary services</strong> in the OPF GUI settings).</p>
+<section id="the-ancillaryservice-device-and-resource-associations">
+<h4>The <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> device and resource associations<a class="headerlink" href="#the-ancillaryservice-device-and-resource-associations" title="Link to this heading"></a></h4>
+<p>An <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> device (under <strong>Market</strong> in the model tree) defines a reserve product:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Property</p></th>
+<th class="head text-left"><p>Type</p></th>
+<th class="head text-left"><p>Unit</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">name</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td class="text-left"><p>—</p></td>
+<td class="text-left"><p>Reserve product name (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;Spinning_Up&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Reg_Down&quot;</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">direction</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">AncillaryServiceDirection</span></code></p></td>
+<td class="text-left"><p>—</p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">Up</span></code>, <code class="docutils literal notranslate"><span class="pre">Down</span></code>, or <code class="docutils literal notranslate"><span class="pre">Symmetric</span></code> (consumes both upward and downward headroom).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">response_time_min</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td class="text-left"><p>min</p></td>
+<td class="text-left"><p>Maximum deployment window; caps generator reserve by ramp capability.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">duration_hours</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td class="text-left"><p>h</p></td>
+<td class="text-left"><p>Required sustained delivery duration; couples battery reserve to SoC headroom.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">requirement</span></code> / <code class="docutils literal notranslate"><span class="pre">requirement_prof</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td class="text-left"><p>MW</p></td>
+<td class="text-left"><p>Static or time-varying system/zonal reserve requirement.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">shortage_cost</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td class="text-left"><p>Currency/MWh</p></td>
+<td class="text-left"><p>Penalty cost for unmet reserve requirement (soft slack).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">area</span></code> / <code class="docutils literal notranslate"><span class="pre">bidding_zone</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">Area</span></code> / <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code></p></td>
+<td class="text-left"><p>—</p></td>
+<td class="text-left"><p>Optional spatial scope; if set, only resources in that <code class="docutils literal notranslate"><span class="pre">Area</span></code> or <code class="docutils literal notranslate"><span class="pre">BiddingZone</span></code> may participate.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Dispatchable <code class="docutils literal notranslate"><span class="pre">Generator</span></code> and <code class="docutils literal notranslate"><span class="pre">Battery</span></code> units participate in an <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> through <strong><code class="docutils literal notranslate"><span class="pre">AncillaryServiceOffer</span></code></strong> devices (inheriting <code class="docutils literal notranslate"><span class="pre">PointerDeviceParent</span></code>, under <strong>Market</strong> in the model tree), which support both a static <code class="docutils literal notranslate"><span class="pre">offer_price</span></code> (<code class="docutils literal notranslate"><span class="pre">Currency/MWh</span></code>) and a time-varying <code class="docutils literal notranslate"><span class="pre">offer_price_prof</span></code> profile:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Property</p></th>
+<th class="head text-left"><p>Type</p></th>
+<th class="head text-left"><p>Unit</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">device</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">Generator</span></code> / <code class="docutils literal notranslate"><span class="pre">Battery</span></code></p></td>
+<td class="text-left"><p>—</p></td>
+<td class="text-left"><p>Participating dispatchable injection unit (<code class="docutils literal notranslate"><span class="pre">PointerDeviceParent</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">ancillary_service</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code></p></td>
+<td class="text-left"><p>—</p></td>
+<td class="text-left"><p>Target ancillary service product.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">offer_price</span></code> / <code class="docutils literal notranslate"><span class="pre">offer_price_prof</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td class="text-left"><p>Currency/MWh</p></td>
+<td class="text-left"><p>Static or time-varying reserve offer price <img class="math" src="../_images/math/ae6a9d3953f6baa07234794e1460323fd4527a0d.svg" alt="c_{g,s,t}^{\text{offer}}"/>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">offer_gen</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">AncillaryServiceOffer</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"Offer_G1_SpinUp"</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="n">gen</span><span class="p">,</span>
+    <span class="n">ancillary_service</span><span class="o">=</span><span class="n">spin_up</span><span class="p">,</span>
+    <span class="n">offer_price</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">offer_gen</span><span class="o">.</span><span class="n">offer_price_prof</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])</span>
+<span class="n">grid</span><span class="o">.</span><span class="n">add_ancillary_service_offer</span><span class="p">(</span><span class="n">offer_gen</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For quick static associations in scripts, <code class="docutils literal notranslate"><span class="pre">gen.associate_ancillary_service(service=spin_up,</span> <span class="pre">offer_price=2.0)</span></code> is also supported (if both exist for a <code class="docutils literal notranslate"><span class="pre">(device,</span> <span class="pre">service)</span></code> pair, <code class="docutils literal notranslate"><span class="pre">AncillaryServiceOffer</span></code> takes precedence).</p>
+</section>
+<section id="mathematical-formulation">
+<h4>Mathematical formulation<a class="headerlink" href="#mathematical-formulation" title="Link to this heading"></a></h4>
+<p>For each time step <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/> and ancillary service <img class="math" src="../_images/math/9d3857d51ec2edc9d5f202cdcb0918b184845573.svg" alt="s \in \mathcal{S}"/>:</p>
+<ol class="arabic simple">
+<li><p><strong>Objective contribution</strong>: Minimize reserve procurement offers plus shortage penalties alongside energy dispatch costs:</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/2cc1206d6fbc58e493cbcf3e948b484c72852971.svg" alt="f_{\text{AS}, t} = \sum_{s \in \mathcal{S}} \left( c_s^{\text{short}} \, \sigma_{t, s} + \sum_{g \in \mathcal{G}_s} c_{g, s}^{\text{offer}} \, r_{t, s, g}^{\text{gen}} + \sum_{b \in \mathcal{B}_s} c_{b, s}^{\text{offer}} \, r_{t, s, b}^{\text{batt}} \right)"/></p>
+</div><ol class="arabic simple" start="2">
+<li><p><strong>Reserve requirement balance</strong> (whose dual multiplier gives the reserve clearing price <code class="docutils literal notranslate"><span class="pre">ancillary_service_prices</span></code>):</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/ef4da3e1bbd4330cbbbc8612d985e330cf5e1a8a.svg" alt="\sum_{g \in \mathcal{G}_s} r_{t, s, g}^{\text{gen}} + \sum_{b \in \mathcal{B}_s} r_{t, s, b}^{\text{batt}} + \sigma_{t, s} \ge R_{t, s}, \qquad \sigma_{t, s} \ge 0"/></p>
+</div><ol class="arabic simple" start="3">
+<li><p><strong>Generator headroom and ramp-rate coupling</strong>: Across all upward (<img class="math" src="../_images/math/5252ebf09af391c35163351a6471189b699cf1e7.svg" alt="s \in \mathcal{S}^{\uparrow} \cup \mathcal{S}^{\updownarrow}"/>) and downward (<img class="math" src="../_images/math/c753ccefdfc35704d8627869198c7177b28a0cb7.svg" alt="s \in \mathcal{S}^{\downarrow} \cup \mathcal{S}^{\updownarrow}"/>) services, energy dispatch <img class="math" src="../_images/math/8a9e3445f7fa8f24616ca7aede611f5a7cc71a57.svg" alt="P_{t, g}"/> and reserve awards are jointly bounded by committed capacity (<img class="math" src="../_images/math/eb303cce8f4d6092b67b661101356bda3f5aef2a.svg" alt="u_{t, g} \in \{0, 1\}"/> when unit commitment is active, else <img class="math" src="../_images/math/ec830c85a5fbb48028fe797044da6bdfb924c2fa.svg" alt="1"/>):</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/1f2ceefcd886cc37d4a55dc8efe63edb98b0d768.svg" alt="P_{t, g} + \sum_{s \in \mathcal{S}^{\uparrow} \cup \mathcal{S}^{\updownarrow}} r_{t, s, g}^{\text{gen}} \le P_{\max, g} \, u_{t, g}, \qquad
+P_{t, g} - \sum_{s \in \mathcal{S}^{\downarrow} \cup \mathcal{S}^{\updownarrow}} r_{t, s, g}^{\text{gen}} \ge P_{\min, g} \, u_{t, g}"/></p>
+</div><p>Each individual generator reserve variable is additionally capped by its ramp rate (<img class="math" src="../_images/math/5b876450b7c86919fe843ed71ebbdbad6fb2ab6e.svg" alt="\text{ramp}_g"/> in MW/h) over the service response time <img class="math" src="../_images/math/9b61d198b22ad2c6035cbfa1c556e21cdbd4d7ab.svg" alt="T_s^{\text{resp}}"/> (min):</p>
+<div class="math">
+<p><img src="../_images/math/00bfe14b7dae46d04dc54c104feb8adee71295f6.svg" alt="0 \le r_{t, s, g}^{\text{gen}} \le \text{ramp}_g \cdot \frac{T_s^{\text{resp}}}{60}"/></p>
+</div><ol class="arabic simple" start="4">
+<li><p><strong>Battery power headroom and SoC sustainability</strong>: Battery reserve awards respect active power limits (<img class="math" src="../_images/math/f8f6663ce3ab03933cd5fd51b5e4e6843824cd3f.svg" alt="P_{\min, b} \le P_{t, b} \le P_{\max, b}"/>) and end-of-interval energy state <img class="math" src="../_images/math/f8962a9cbe44ac88a5fb348f6fd0eaecb001fd92.svg" alt="E_{t, b}"/> over the sustained duration <img class="math" src="../_images/math/2ec9fe5f5e6818e6d470056098eee343d3e95b32.svg" alt="D_s"/> (<code class="docutils literal notranslate"><span class="pre">duration_hours</span></code>):</p></li>
+</ol>
+<div class="math">
+<p><img src="../_images/math/a1a4adf4f6e7b5f6f688f90b0bb0cc14cba434c1.svg" alt="P_{t, b} + \sum_{s \in \mathcal{S}^{\uparrow} \cup \mathcal{S}^{\updownarrow}} r_{t, s, b}^{\text{batt}} \le P_{\max, b}, \qquad
+P_{t, b} - \sum_{s \in \mathcal{S}^{\downarrow} \cup \mathcal{S}^{\updownarrow}} r_{t, s, b}^{\text{batt}} \ge P_{\min, b}"/></p>
+</div><div class="math">
+<p><img src="../_images/math/0166ed0c01a6fd421447a477cc6d4313adc7b9cb.svg" alt="E_{t, b} - \sum_{s \in \mathcal{S}^{\uparrow} \cup \mathcal{S}^{\updownarrow}} \frac{D_s}{\eta_{\text{dis}, b}} \, r_{t, s, b}^{\text{batt}} \ge E_{\min, b}, \qquad
+E_{t, b} + \sum_{s \in \mathcal{S}^{\downarrow} \cup \mathcal{S}^{\updownarrow}} D_s \, \eta_{\text{chg}, b} \, r_{t, s, b}^{\text{batt}} \le E_{\max, b}"/></p>
+</div><p>When unit commitment binaries are active (MILP), VeraGrid performs a fixed-commitment LP re-solve (<code class="docutils literal notranslate"><span class="pre">recover_fixed_direction_prices</span></code>) so that both nodal energy prices (<code class="docutils literal notranslate"><span class="pre">bus_shadow_prices</span></code>) and ancillary service clearing prices (<code class="docutils literal notranslate"><span class="pre">ancillary_service_prices</span></code>) are recovered accurately, including <strong>opportunity-cost coupling</strong> between energy and reserves.</p>
+</section>
+<section id="results-and-python-example">
+<h4>Results and Python example<a class="headerlink" href="#results-and-python-example" title="Link to this heading"></a></h4>
+<p>When <code class="docutils literal notranslate"><span class="pre">consider_ancillary_services=True</span></code>, OPF results expose:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_names</span></code>: Names of all <code class="docutils literal notranslate"><span class="pre">AncillaryService</span></code> products.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_allocation</span></code>: Total procured reserve per <code class="docutils literal notranslate"><span class="pre">(time,</span> <span class="pre">service)</span></code> in MW (<code class="docutils literal notranslate"><span class="pre">ResultTypes.AncillaryServiceAllocation</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_prices</span></code>: Marginal clearing price per <code class="docutils literal notranslate"><span class="pre">(time,</span> <span class="pre">service)</span></code> in Currency/MWh (<code class="docutils literal notranslate"><span class="pre">ResultTypes.AncillaryServicePrices</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_shortage</span></code>: Unmet reserve slack per <code class="docutils literal notranslate"><span class="pre">(time,</span> <span class="pre">service)</span></code> in MW (<code class="docutils literal notranslate"><span class="pre">ResultTypes.AncillaryServiceShortage</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_gen_allocation</span></code>: Per-generator reserve awards <code class="docutils literal notranslate"><span class="pre">(time,</span> <span class="pre">service,</span> <span class="pre">gen)</span></code> in MW.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ancillary_service_batt_allocation</span></code>: Per-battery reserve awards <code class="docutils literal notranslate"><span class="pre">(time,</span> <span class="pre">service,</span> <span class="pre">batt)</span></code> in MW.</p></li>
+</ul>
+<p>See <a class="reference internal" href="#../../examples/ancillary_services_opf_example.py"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">examples/ancillary_services_opf_example.py</span></code></span></a> for a complete runnable script co-optimizing energy, system-wide upward spinning reserve, and bidding-zone downward regulation across generators and a battery.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
+
+<span class="n">opts</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">OptimalPowerFlowOptions</span><span class="p">(</span>
+    <span class="n">mip_solver</span><span class="o">=</span><span class="n">gce</span><span class="o">.</span><span class="n">MIPSolvers</span><span class="o">.</span><span class="n">HIGHS</span><span class="p">,</span>
+    <span class="n">zonal_grouping</span><span class="o">=</span><span class="n">gce</span><span class="o">.</span><span class="n">ZonalGrouping</span><span class="o">.</span><span class="n">BiddingZone</span><span class="p">,</span>
+    <span class="n">consider_ancillary_services</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">drv</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">OptimalPowerFlowTimeSeriesDriver</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
+<span class="n">drv</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"AS Allocation (MW):</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">drv</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">ancillary_service_allocation</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"AS Prices (Currency/MWh):</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">drv</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">ancillary_service_prices</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
 <section id="ac-optimal-power-flow-using-an-interior-point-solver">
-<span id="ac---optimal-power-flow-using-an-interior-point-solver"></span><h3>AC - Optimal Power Flow using an Interior-Point Solver<a class="headerlink" href="#ac-optimal-power-flow-using-an-interior-point-solver" title="Link to this heading"></a></h3>
+<h3>AC - Optimal Power Flow using an Interior-Point Solver<a class="headerlink" href="#ac-optimal-power-flow-using-an-interior-point-solver" title="Link to this heading"></a></h3>
 <p>Planning the generation for a given power network is typically done with <strong>DC-Optimal Power Flow (DC-OPF)</strong>,
 which approximates the power-flow problem as a linear program to gain speed at the expense of accuracy.<br />
 Several works tackle the full non-linear <strong>AC-OPF</strong> instead, the most notable being the <strong>MATPOWER</strong> package.</p>
@@ -2336,7 +2600,7 @@ a subset with large/firm capacity is chosen as slack.  Each generator has a (qua
 <h4>2 Variables, objective and constraints<a class="headerlink" href="#variables-objective-and-constraints" title="Link to this heading"></a></h4>
 <p>The AC-OPF is cast as</p>
 <div class="math">
-<p><img src="../_images/math/ac77bad6b690072721d8978ce8bdc82b621c0ecd.svg" alt="\begin{aligned}
+<p><img src="../_images/math/58df57e6e778311a8e8e3ba3663129be08d08afc.svg" alt="\begin{aligned}
 \min\; &amp; f(x) \\
 \text{s.t.}\; &amp; G(x)=0 \\
 &amp; H(x)\le 0
@@ -2366,19 +2630,19 @@ a subset with large/firm capacity is chosen as slack.  Each generator has a (qua
 </ul>
 <p>The stacked variable vector is</p>
 <div class="math">
-<p><img src="../_images/math/c1c37012cc2370add92b6c78fc5c395bbce4fe83.svg" alt="x = \bigl[\,v,\; \theta,\; P_g,\; Q_g,\; \operatorname{sl}_{sf},\; \operatorname{sl}_{st},\; \operatorname{sl}_{v\max},\; \operatorname{sl}_{v\min},\; m_p,\; \tau,\; P_{DC}\bigr]"/></p>
+<p><img src="../_images/math/c1dc4dfc8d2da454cb12d9248f13b0e7abcb8bb6.svg" alt="x = \bigl[\,v,\; \theta,\; P_g,\; Q_g,\; \operatorname{sl}_{sf},\; \operatorname{sl}_{st},\; \operatorname{sl}_{v\max},\; \operatorname{sl}_{v\min},\; m_p,\; \tau,\; P_{DC}\bigr]"/></p>
 </div><p>with</p>
 <div class="math">
-<p><img src="../_images/math/a50c39c487d6082dfdd83bceb06533dbdf474a7f.svg" alt="N_V = 2n_{bus} + 2n_g + n_{sl} + n_{tapm} + n_{tapt} + n_{dc}, \qquad n_{sl}=2n_{bus}+2m."/></p>
+<p><img src="../_images/math/80b8c2ce0fb0c272d4e1dfeb8df8a5b06af25285.svg" alt="N_V = 2n_{bus} + 2n_g + n_{sl} + n_{tapm} + n_{tapt} + n_{dc}, \qquad n_{sl}=2n_{bus}+2m."/></p>
 </div></section>
 <section id="id2">
 <h5>2.2 Objective function<a class="headerlink" href="#id2" title="Link to this heading"></a></h5>
 <p>Generator cost is quadratic:</p>
 <div class="math">
-<p><img src="../_images/math/428e44ac22cfb035e7d345653cd34644b4ce8a42.svg" alt="\min f = c_2^{\top} P_g^{\circ 2} + c_1^{\top} P_g + c_0."/></p>
+<p><img src="../_images/math/369de44c1cb8a7245f86868b89ccaa48d7120855.svg" alt="\min f = c_2^{\top} P_g^{\circ 2} + c_1^{\top} P_g + c_0."/></p>
 </div><p>If slacks are active:</p>
 <div class="math">
-<p><img src="../_images/math/cf4450cc4d94d77b6f050710a04ea33d60d83f64.svg" alt="\min f = c_2^{\top} P_g^{\circ 2} + c_1^{\top} P_g + c_0 + c_s^{\top}(\operatorname{sl}_{sf}+\operatorname{sl}_{st}) + c_v^{\top}(\operatorname{sl}_{v\max}+\operatorname{sl}_{v\min})."/></p>
+<p><img src="../_images/math/6101b22f82b0083c07a04200246a0e18b4ddea3a.svg" alt="\min f = c_2^{\top} P_g^{\circ 2} + c_1^{\top} P_g + c_0 + c_s^{\top}(\operatorname{sl}_{sf}+\operatorname{sl}_{st}) + c_v^{\top}(\operatorname{sl}_{v\max}+\operatorname{sl}_{v\min})."/></p>
 </div></section>
 <section id="equality-constraints">
 <h5>2.3 Equality constraints<a class="headerlink" href="#equality-constraints" title="Link to this heading"></a></h5>
@@ -2386,26 +2650,26 @@ a subset with large/firm capacity is chosen as slack.  Each generator has a (qua
 <li><p><strong>AC power-balance</strong> (<img class="math" src="../_images/math/4495a572ebef3b7eceab87431cdbb7d5e990d09b.svg" alt="n_{bus}"/> complex equations):</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/d1a876929c767987aca33965812f00db1433879b.svg" alt="S^{bus} = V I_{bus}^* = V (Y_{bus}^* V^*)"/></p>
+<p><img src="../_images/math/4f176c971f3d7796b8ce4cb8b9c7a45c0bbcd499.svg" alt="S^{bus} = V I_{bus}^* = V (Y_{bus}^* V^*)"/></p>
 </div><div class="math">
-<p><img src="../_images/math/92c6b1d765e8940ea790beefedd1c1d6c9b02055.svg" alt="G^{S} = S^{bus} + S_d - C_g[:,\text{disp}]\,(P_g + jQ_g) - C_g[:,\text{undisp}]\,S_{g,\text{undisp}}"/></p>
+<p><img src="../_images/math/7ede25b252dc43af6b43e20a37a73b66ef77cbb4.svg" alt="G^{S} = S^{bus} + S_d - C_g[:,\text{disp}]\,(P_g + jQ_g) - C_g[:,\text{undisp}]\,S_{g,\text{undisp}}"/></p>
 </div><p>For HVDC links (<img class="math" src="../_images/math/04a445f5bf9eb0a0502f51d3f047e660895f5aa4.svg" alt="\text{link}"/> index):</p>
 <div class="math">
-<p><img src="../_images/math/a0cdc374de581df49b3cc96163d3b63ef9fb6cc6.svg" alt="G^{S}[f_{dc}[\text{link}]]\;{+}= P_{f,DC}[\text{link}],\qquad
+<p><img src="../_images/math/9cce99dbaa17891da9bacf28cd3c3a24f22f08fe.svg" alt="G^{S}[f_{dc}[\text{link}]]\;{+}= P_{f,DC}[\text{link}],\qquad
 G^{S}[t_{dc}[\text{link}]]\;{-}= P_{f,DC}[\text{link}]."/></p>
 </div><ul class="simple">
 <li><p><strong>PV-bus voltage magnitude</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/37bcd0d22f8030bebc5f208ad9282eb4d3a3837d.svg" alt="G^{PV}=v_{pv}-V_{\max}[pv]"/></p>
+<p><img src="../_images/math/0822d62095d07811d8ac65ffb3ea4fbbc175f93a.svg" alt="G^{PV}=v_{pv}-V_{\max}[pv]"/></p>
 </div><ul class="simple">
 <li><p><strong>Angle reference</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/cb9ddf9e8e281c384257a0bc0021544e72481edc.svg" alt="G^{\theta}=\theta[slack]"/></p>
+<p><img src="../_images/math/8b605cb81514ff950ef328e2b2047b60a0d94c92.svg" alt="G^{\theta}=\theta[slack]"/></p>
 </div><p>All equalities are gathered as</p>
 <div class="math">
-<p><img src="../_images/math/40a0d39ef27dc7412f913498562192a4724695e0.svg" alt="G(x)=\bigl[\operatorname{Re}G^{S},\;\operatorname{Im}G^{S},\;G^{PV},\;G^{\theta}\bigr]."/></p>
+<p><img src="../_images/math/797de97cad75fd9002fd140a55a102d22ed33d54.svg" alt="G(x)=\bigl[\operatorname{Re}G^{S},\;\operatorname{Im}G^{S},\;G^{PV},\;G^{\theta}\bigr]."/></p>
 </div></section>
 <section id="inequality-constraints">
 <h5>2.4 Inequality constraints<a class="headerlink" href="#inequality-constraints" title="Link to this heading"></a></h5>
@@ -2423,7 +2687,7 @@ $<img class="math" src="../_images/math/cd7cfddfb68db97d1958d336d6871684c926e21b
 <p>Slack variables <img class="math" src="../_images/math/a908b48f4e4d86b5fd1967ed7f3332b169bc131a.svg" alt="Z\ge0"/> convert inequalities to equalities <img class="math" src="../_images/math/999e970eabb6a68f7c0668996019bfc987df9d64.svg" alt="H(x)+Z=0"/>.
 Introducing multipliers <img class="math" src="../_images/math/cefc603e5658facb747581f9567192993f21c7ab.svg" alt="\lambda"/> (for <img class="math" src="../_images/math/89878909dbb648acdc4a44ded1bd982d7bddef5d.svg" alt="G"/>) and <img class="math" src="../_images/math/fab13411f7e7ae419ef97d1e196f12b432c5a7d7.svg" alt="\mu\ge0"/> (for <img class="math" src="../_images/math/cb5de54f699cf4b3c7c1a3e87313d11d536c0d88.svg" alt="H"/>) the KKT conditions are</p>
 <div class="math">
-<p><img src="../_images/math/fa7d1abaf0c95e45e1ed08c58604d851d43a5b27.svg" alt="\begin{aligned}
+<p><img src="../_images/math/e09ba11e5e740fccc854e8df1112d13904f7e2e3.svg" alt="\begin{aligned}
 &amp;\nabla f(x)+\nabla G(x)^{\top}\lambda+\nabla H(x)^{\top}\mu = 0, \\
 &amp;G(x)=0, \qquad H(x)+Z=0, \\
 &amp;\mu\odot Z = \gamma\mathbf 1, \qquad \mu,Z\ge0.
@@ -2435,11 +2699,11 @@ Introducing multipliers <img class="math" src="../_images/math/cefc603e5658facb7
 <p>The full NR vector is <img class="math" src="../_images/math/d9f09b1c9e21d49369b9ff8e9170b81ea2eef900.svg" alt="y=[x,\lambda,\mu,Z]"/>.<br />
 A reduced system a la <strong>MIPS</strong> solves for <img class="math" src="../_images/math/725a96a5e69dd60b498c95b6250b2aee40db55e9.svg" alt="\Delta X,\Delta\lambda"/>:</p>
 <div class="math">
-<p><img src="../_images/math/de47d418a33646ac37024819463032928e21560b.svg" alt="\begin{bmatrix}M &amp; G_X^{\top}\\ G_X &amp; 0\end{bmatrix}
+<p><img src="../_images/math/edbf90b97976656371415d4b8cf9eb62dc9736da.svg" alt="\begin{bmatrix}M &amp; G_X^{\top}\\ G_X &amp; 0\end{bmatrix}
 \begin{bmatrix}\Delta X\\ \Delta\lambda\end{bmatrix}=\begin{bmatrix}-N\\ -G(X)\end{bmatrix}"/></p>
 </div><p>with</p>
 <div class="math">
-<p><img src="../_images/math/e39c0aac62a248181d8709bf9716f20e937da82e.svg" alt="\begin{aligned}
+<p><img src="../_images/math/dbe385ad18bc019a12401023067ca0bccb9004ad.svg" alt="\begin{aligned}
 M &amp;= L_{XX}+H_X^{\top}[Z]^{-1}[\mu]H_X,\\
 N &amp;= L_X+H_X^{\top}[Z]^{-1}\bigl(\gamma\mathbf 1+[\mu]H(X)\bigr),\\
 L_X &amp;= f_X+G_X^{\top}\lambda+H_X^{\top}\mu,\\
@@ -2447,7 +2711,7 @@ L_{XX} &amp;= f_{XX}+G_{XX}(\lambda)+H_{XX}(\mu).
 \end{aligned}"/></p>
 </div><p>Updates for <img class="math" src="../_images/math/95f028ab2b20b895fa12d986e0d9f40f7b6e52d3.svg" alt="Z"/> and <img class="math" src="../_images/math/4a3598141469c2555591e66606a1b86d4ec6dca9.svg" alt="\mu"/> follow</p>
 <div class="math">
-<p><img src="../_images/math/560cce3bae3ccc1e64ee0e53b02f319406cefa38.svg" alt="\Delta Z = -H(X)-Z-H_X\Delta X, \qquad
+<p><img src="../_images/math/693364ef31a052199714ba6103af466d190da08b.svg" alt="\Delta Z = -H(X)-Z-H_X\Delta X, \qquad
 \Delta\mu = -\mu+[Z]^{-1}\bigl(\gamma\mathbf1-[\mu]\Delta Z\bigr)."/></p>
 </div></section>
 <section id="step-length-positivity-safeguard">
@@ -2455,11 +2719,11 @@ L_{XX} &amp;= f_{XX}+G_{XX}(\lambda)+H_{XX}(\mu).
 <p>A back-tracking merit-function test limits the step factor <img class="math" src="../_images/math/9fbef49b9e3b2c5ade9ac84c62a96102717aedef.svg" alt="\alpha\in(0,1]"/>.<br />
 Positivity of <img class="math" src="../_images/math/7c52efece4bd913b32dac16651baa271af0004a1.svg" alt="(\mu,Z)"/> is enforced by</p>
 <div class="math">
-<p><img src="../_images/math/6c4338de673f15574008694ea2cba9c8143088a9.svg" alt="\alpha_p = \min\bigl(1,\,\tau\min_{\Delta Z_m&lt;0}\!-Z_m/\Delta Z_m\bigr),\qquad
+<p><img src="../_images/math/7180527b768bbcbb534b28314dbb19d312f8fe41.svg" alt="\alpha_p = \min\bigl(1,\,\tau\min_{\Delta Z_m&lt;0}\!-Z_m/\Delta Z_m\bigr),\qquad
 \alpha_d = \min\bigl(1,\,\tau\min_{\Delta\mu_m&lt;0}\! -\mu_m/\Delta \mu_m\bigr),"/></p>
 </div><p>with <img class="math" src="../_images/math/82f0fd9c5c327be18b67e12593f902b84ebe2564.svg" alt="\tau\approx0.995"/>. Finally</p>
 <div class="math">
-<p><img src="../_images/math/bef4c3cde1c9f1bcf9fcd30bc1a131822807a51b.svg" alt="\begin{aligned}
+<p><img src="../_images/math/6d260da6309da578866b1bcb97a82856f71728c3.svg" alt="\begin{aligned}
 X &amp;\leftarrow X+\alpha_p\Delta X, &amp; Z &amp;\leftarrow Z+\alpha_p\Delta Z,\\
 \lambda &amp;\leftarrow \lambda+\alpha_d\Delta\lambda, &amp; \mu &amp;\leftarrow \mu+\alpha_d\Delta\mu,\\
 \gamma &amp;\leftarrow \sigma\,\frac{Z^{\top}\mu}{n_{ineq}},\; \sigma\in(0,1).
@@ -2472,7 +2736,7 @@ X &amp;\leftarrow X+\alpha_p\Delta X, &amp; Z &amp;\leftarrow Z+\alpha_p\Delta Z
 <h5>4.1 Objective<a class="headerlink" href="#objective" title="Link to this heading"></a></h5>
 <p>For <img class="math" src="../_images/math/ffc8ccb247cb7f6d7ec4a4a3e1d26213638addff.svg" alt="f=c_2^{\top}P_g^{\circ2}+c_1^{\top}P_g+c_0"/>:</p>
 <div class="math">
-<p><img src="../_images/math/62ae4a93f9b6e5166eb6e05f02df26eea24bbb60.svg" alt="\nabla_{P_g}f = 2\,c_2\odot P_g + c_1,\qquad
+<p><img src="../_images/math/b77f387e12b4ea436196e522a185db319b1b2175.svg" alt="\nabla_{P_g}f = 2\,c_2\odot P_g + c_1,\qquad
 \nabla^2_{P_gP_g}f = 2\operatorname{diag}(c_2)."/></p>
 </div><p>Slack-penalty gradients add constants <img class="math" src="../_images/math/0db85a3b4a885bd4d3b22d0eea077e6bc90989d6.svg" alt="c_s"/> and <img class="math" src="../_images/math/c7e09be40b85b85338d2ac731494dab5a18d1c7d.svg" alt="c_v"/> in the appropriate positions.</p>
 </section>
@@ -2491,10 +2755,10 @@ and application of the Flexible Universal Branch Model.</p>
 <h5>4.3 Inequality (branch-limit) derivatives<a class="headerlink" href="#inequality-branch-limit-derivatives" title="Link to this heading"></a></h5>
 <p>For monitored branches</p>
 <div class="math">
-<p><img src="../_images/math/f45390fa4441b15753b1dad264e5a27eb45f871d.svg" alt="H^{sf}=|S^{f}|^{2}-S_{\max}^{2}, \quad H^{st}=|S^{t}|^{2}-S_{\max}^{2},"/></p>
+<p><img src="../_images/math/cb64bdab70fc2e44b6530b30c07edbbfe5e20a1f.svg" alt="H^{sf}=|S^{f}|^{2}-S_{\max}^{2}, \quad H^{st}=|S^{t}|^{2}-S_{\max}^{2},"/></p>
 </div><p>the Jacobians are</p>
 <div class="math">
-<p><img src="../_images/math/88b678a2eb16f252025a38034f3f42ba4eced74c.svg" alt="\frac{\partial H^{sf}}{\partial X}=2\bigl(\operatorname{Re}(S^{f})\operatorname{Re}\tfrac{\partial S^{f}}{\partial X}+\operatorname{Im}(S^{f})\operatorname{Im}\tfrac{\partial S^{f}}{\partial X}\bigr)"/></p>
+<p><img src="../_images/math/0882e71bd03cb15322dbc8ee2385b82569ffaae9.svg" alt="\frac{\partial H^{sf}}{\partial X}=2\bigl(\operatorname{Re}(S^{f})\operatorname{Re}\tfrac{\partial S^{f}}{\partial X}+\operatorname{Im}(S^{f})\operatorname{Im}\tfrac{\partial S^{f}}{\partial X}\bigr)"/></p>
 </div><p>and analogously for <img class="math" src="../_images/math/42b17e5787aeb5701c20a7e2b174025a8b85f3bc.svg" alt="H^{st}"/>.<br />
 Second derivatives are assembled using the chain-rule with branch multipliers <img class="math" src="../_images/math/bbe8b3f8905888493be75fc3548272b290fd9f72.svg" alt="\mu_f,\mu_t"/>.</p>
 <p><em>The remainder of the document (detailed second-order tap derivatives, code snippets, etc.)

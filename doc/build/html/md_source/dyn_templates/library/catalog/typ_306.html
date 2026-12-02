@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="k-a1-st1-a2-st2-parameter-input">
-<span id="ka1st1a2st2-parameter-input"></span><h1>K(A1+sT1)/(A2+sT2) (parameter input)<a class="headerlink" href="#k-a1-st1-a2-st2-parameter-input" title="Link to this heading"></a></h1>
+<h1>K(A1+sT1)/(A2+sT2) (parameter input)<a class="headerlink" href="#k-a1-st1-a2-st2-parameter-input" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">306</span></code> (<code class="docutils literal notranslate"><span class="pre">K(A1+sT1)/(A2+sT2)</span> <span class="pre">[(p</span></code>). It processes measurement or control signals for use inside a dynamic control model.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>K(A1+sT1)/(A2+sT2) (parameter input)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/ba338619f2b774b7e83694de42174ca54583d943.svg" alt="\frac{d x}{dt} = (proc_{select\_1} \cdot 0 + (1 - proc_{select\_1}) \cdot K(A1+sT1)/(A2+sT2) [(p_{dx})"/></p>
+<p><img src="../../../../_images/math/44daa3f0c2c3dbf93b68dc09040af0a4fc838040.svg" alt="\frac{d x}{dt} = (proc_{select\_1} \cdot 0 + (1 - proc_{select\_1}) \cdot K(A1+sT1)/(A2+sT2) [(p_{dx})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/db6d9c53d8223f8e41a1a82724b3318bc4d58af7.svg" alt="0 = (K(A1+sT1)/(A2+sT2) [(p_{dx} - (proc_{selfix\_0} \cdot \frac{K \cdot yi - A2 \cdot x}{T2} + (1 - proc_{selfix\_0}) \cdot \frac{K \cdot yi - A2 \cdot x}{0.01}))"/></p>
+<p><img src="../../../../_images/math/86ce318fbc7801ddbf34fe1ed7e39d872bddc41c.svg" alt="0 = (K(A1+sT1)/(A2+sT2) [(p_{dx} - (proc_{selfix\_0} \cdot \frac{K \cdot yi - A2 \cdot x}{T2} + (1 - proc_{selfix\_0}) \cdot \frac{K \cdot yi - A2 \cdot x}{0.01}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e52c46918af0cbf4938f3e7030b36eca321fdd08.svg" alt="0 = (yo - (y_{min} + (A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{min}) \cdot \Theta\left(A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{min}\right) - (A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{max}) \cdot \Theta\left(A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/002dffbdfa1abcd696d76e401d094765717473d4.svg" alt="0 = (yo - (y_{min} + (A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{min}) \cdot \Theta\left(A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{min}\right) - (A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{max}) \cdot \Theta\left(A1 \cdot x + T1 \cdot K(A1+sT1)/(A2+sT2) [(p_{dx} - y_{max}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>
