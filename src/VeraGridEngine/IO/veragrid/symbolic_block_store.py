@@ -38,7 +38,7 @@ from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
 class StoredBlockInfo:
     """Keep the record position and hierarchy independently of equations."""
 
-    __slots__ = ("offset", "length", "children", "parameter_uids")
+    __slots__ = ("offset", "length", "children", "parameter_uids", "mapping_names")
 
     def __init__(self, offset: int, length: int, record: dict[str, Any]) -> None:
         """Index a record without retaining its expression dictionaries.
@@ -57,6 +57,11 @@ class StoredBlockInfo:
         self.parameter_uids: frozenset[int] = frozenset(
             item["var"] for item in parameter_items
             if isinstance(item, dict) and isinstance(item.get("var", None), int))
+        # Static mapping names let the legacy migrations decode only the records
+        # they could change; None marks a malformed mapping container.
+        raw_mapping: Any = record.get("api_obj_mapping", dict())
+        self.mapping_names: frozenset[str] | None = (
+            frozenset(raw_mapping) if isinstance(raw_mapping, dict) else None)
 
 
 class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
@@ -240,7 +245,10 @@ class _BlockTableReader:
             if len(chunk) == 0:
                 self._eof = True
             else:
-                stripped: str = self._line_indent.sub("", chunk)
+                # Tables saved one record per line have no indentation, so the
+                # whole-chunk regex scan is skipped for them.
+                has_indent: bool = "\n " in chunk or "\n\t" in chunk
+                stripped: str = self._line_indent.sub("", chunk) if has_indent else chunk
                 parts.append(stripped)
                 added += len(stripped)
         self._buffer = self._buffer[self._position:] + "".join(parts)

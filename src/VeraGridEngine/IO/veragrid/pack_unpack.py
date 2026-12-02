@@ -2184,6 +2184,33 @@ def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
     return parameters
 
 
+def _get_mapping_migration_uids(blocks: MutableMapping[int, Dict[str, Any]],
+                                mapping_names: List[str]) -> List[int]:
+    """List the blocks a static-mapping migration has to decode.
+
+    The streamed store indexed each record's mapping names, so only records
+    using one of ``mapping_names``, or with a malformed mapping container, are
+    returned. A plain dict is already decoded, so every block is returned.
+
+    :param blocks: Persisted block lookup, possibly backed by a temporary file.
+    :param mapping_names: Static mapping names the migration acts on.
+    :return: Block identities to decode and migrate.
+    """
+    uids: List[int] = list()
+    if isinstance(blocks, SymbolicBlockStore):
+        uid: int
+        for uid in blocks:
+            info: StoredBlockInfo | None = blocks.get_info(uid)
+            if info is not None and (info.mapping_names is None
+                                     or not info.mapping_names.isdisjoint(mapping_names)):
+                uids.append(uid)
+            else:
+                pass
+    else:
+        uids.extend(blocks)
+    return uids
+
+
 def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                              logger: Logger) -> Dict[str, Any] | None:
     """
@@ -2225,8 +2252,10 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
             legacy_mapping_names.append(("transformer_tap_module", "tap_module"))
             legacy_mapping_names.append(("transformer_tap_phase", "tap_phase"))
             converted_mapping_count: int = 0
+            legacy_names: List[str] = [legacy_name for legacy_name, _current_name in legacy_mapping_names]
 
-            for block_uid, block_data in blocks_data.items():
+            for block_uid in _get_mapping_migration_uids(blocks_data, legacy_names):
+                block_data = blocks_data[block_uid]
                 record_conversion_count: int = converted_mapping_count
                 raw_api_obj_mapping: Any = block_data.get("api_obj_mapping", dict())
                 if isinstance(raw_api_obj_mapping, dict):
@@ -2295,7 +2324,9 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
             legacy_static_mapping_names.append("bsh")
             removed_wrapper_parameter_count: int = 0
 
-            for block_uid, block_data in blocks_data.items():
+            # Listed after the renames above, which may have changed mapping names.
+            for block_uid in _get_mapping_migration_uids(blocks_data, legacy_static_mapping_names):
+                block_data = blocks_data[block_uid]
                 raw_api_obj_mapping = block_data.get("api_obj_mapping", dict())
                 raw_root_parameters: Any = block_data.get("parameters", list())
                 if (isinstance(raw_api_obj_mapping, dict) and isinstance(raw_root_parameters, list)
