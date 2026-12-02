@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from VeraGridEngine.Devices.Dynamic.bus_templates import (
+from VeraGridEngine.Templates.bus_templates import (
     BusEmtTemplate,
     get_bus_emt_algebraic_vars,
     get_bus_emt_template,

@@ -5,8 +5,8 @@
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
-from VeraGridEngine.Devices.Dynamic.default_load_rms_template import get_load_rms_template
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType, DeviceType
+from VeraGridEngine.Templates.default_load_rms_template import get_load_rms_template
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DeviceType
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
