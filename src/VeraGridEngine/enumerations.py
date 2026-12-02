@@ -6531,6 +6531,7 @@ class EmtLineTypes(Enum):
     Bergeron = "Bergeron"
     J_Marti = "J_Marti"
     PI = "Pi"
+    ULM = "ULM"
 
     def __str__(self) -> str:
         """Return the enum value as text."""

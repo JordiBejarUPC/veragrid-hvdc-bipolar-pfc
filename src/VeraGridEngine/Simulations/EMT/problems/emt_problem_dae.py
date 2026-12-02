@@ -67,6 +67,8 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_emt_binding import UlmEmtBinding
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmModelData
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import \
@@ -90,6 +92,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functi
 from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
+from VeraGridEngine.IO.fmu.fmu_device_integration import CompositeEmtBoundaryUpdater
 from VeraGridEngine.IO.fmu import (
     finalize_emt_fmu_cs_devices,
     finalize_emt_fmu_me_devices,
@@ -98,6 +101,7 @@ from VeraGridEngine.IO.fmu import (
 )
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
     _collect_hierarchical_init_equations,
@@ -1369,6 +1373,8 @@ class EmtProblemDae(EmtProblemTemplate):
         "_vars_info",
         "_manufacturer_native_runtime_session",
         "_jmarti_models",
+        "_ulm_models",
+        "_ulm_history_models",
     )
 
     def __init__(self,
@@ -1381,7 +1387,8 @@ class EmtProblemDae(EmtProblemTemplate):
                  logger: Logger | None = None,
                  t_idx: int | None = None,
                  scn_idx: int = 0,
-                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> None:
+                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None,
+                 ulm_models: Mapping[str, UlmModelData] | None = None) -> None:
         """
         Initializes the EMT Problem by parsing the grid and passing the
         resulting mathematical block to the BaseProblem constructor.
@@ -1395,6 +1402,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
         :param scn_idx: Scenario column matching the power-flow result.
         :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
+        :param ulm_models: Continuous SI ULM inputs indexed by branch idtag.
         """
         # Structural collection can emit diagnostics before the base problem is
         # constructed. Keep the supplied owner or create one for default callers.
@@ -1407,6 +1415,28 @@ class EmtProblemDae(EmtProblemTemplate):
             dict() if jmarti_models is None else dict(jmarti_models)
         )
         self._emt_equivalent_models: Dict[str, Block] = dict()
+        # Validate study bindings before mutating any problem-local topology.
+        self._ulm_models: dict[str, UlmModelData] = dict() if ulm_models is None else dict(ulm_models)
+        self._ulm_history_models: list[UlmEmtBinding] = list()
+        ulm_ids: set[str] = {line.idtag for line in grid.lines
+                             if line.emt_model is not None and line.emt_model.name == EmtLineTypes.ULM.value}
+        missing_ulm: set[str] = ulm_ids - self._ulm_models.keys()
+        if missing_ulm:
+            raise ValueError('Missing ULM model input for branch: ' + ', '.join(sorted(missing_ulm)))
+        else:
+            pass
+        unused_ulm: set[str] = self._ulm_models.keys() - ulm_ids
+        if unused_ulm:
+            raise ValueError('ULM model inputs do not match active ULM branches: ' + ', '.join(sorted(unused_ulm)))
+        else:
+            pass
+        if ulm_ids:
+            if options.initialization_method != EmtInitializationMethod.Explicit or options.init_periodic_samples:
+                raise ValueError('ULM currently requires Explicit EMT initialization without Fourier collocation')
+            else:
+                pass
+        else:
+            pass
         # This constructor initializes devices, so resolve selection before assembly.
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
             solver_type=options.sparse_solver,
@@ -1579,6 +1609,9 @@ class EmtProblemDae(EmtProblemTemplate):
                 uid2idx_event_params=self.uid2idx_event_params,
                 params_offset=0,
             )
+
+        for binding in self._ulm_history_models:
+            binding.setup_indices(self.uid2idx_vars, self.uid2idx_event_params)
 
         # The retained runtime snapshot must follow the finalized flat runtime
         # vector order, not the original block-discovery order. Bergeron history
@@ -4713,32 +4746,36 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
 
-        self._build_branch_device_by_type(
-            grid=grid,
-            branch=branch,
-            mdl=mdl,
-            f=f,
-            t=t,
-            current_pf_branch_index=current_pf_branch_index,
-            bus_working_models=bus_working_models,
-            i_kcl=i_kcl,
-            voltage_connection_substitution=voltage_connection_substitution,
-            ph_v_keys=ph_v_keys,
-            inj_i_keys=inj_i_keys,
-            br_if_keys=br_if_keys,
-            br_it_keys=br_it_keys,
-            br_vf_keys=br_vf_keys,
-            br_vt_keys=br_vt_keys,
-            is_vsc=is_vsc,
-            vsc_index=vsc_index,
-            h=h,
-            sbase=sbase,
-            fbase=fbase,
-            is_bergeron=is_bergeron,
-            is_jmarti=is_jmarti,
-            static_parameter_values_mapping=static_parameter_values_mapping,
-            jmarti_runtime=jmarti_runtime,
-        )
+        if isinstance(branch, Line) and mdl.name == EmtLineTypes.ULM.value:
+            self._build_ulm_branch_device(branch, mdl, f, t, bus_working_models, i_kcl,
+                                          ph_v_keys, br_vf_keys, br_vt_keys, h, sbase, fbase)
+        else:
+            self._build_branch_device_by_type(
+                grid=grid,
+                branch=branch,
+                mdl=mdl,
+                f=f,
+                t=t,
+                current_pf_branch_index=current_pf_branch_index,
+                bus_working_models=bus_working_models,
+                i_kcl=i_kcl,
+                voltage_connection_substitution=voltage_connection_substitution,
+                ph_v_keys=ph_v_keys,
+                inj_i_keys=inj_i_keys,
+                br_if_keys=br_if_keys,
+                br_it_keys=br_it_keys,
+                br_vf_keys=br_vf_keys,
+                br_vt_keys=br_vt_keys,
+                is_vsc=is_vsc,
+                vsc_index=vsc_index,
+                h=h,
+                sbase=sbase,
+                fbase=fbase,
+                is_bergeron=is_bergeron,
+                is_jmarti=is_jmarti,
+                static_parameter_values_mapping=static_parameter_values_mapping,
+                jmarti_runtime=jmarti_runtime,
+            )
 
         if branch_index >= 0:
             pass
@@ -4994,6 +5031,95 @@ class EmtProblemDae(EmtProblemTemplate):
                                         sbase=sbase,
                                         static_parameter_values_mapping=static_parameter_values_mapping,
                                     )
+
+    def _build_ulm_branch_device(self, branch: Line, mdl: Block, f: int, t: int,
+                                 bus_working_models: Dict[Any, Block], i_kcl: Dict[int, List[Any]],
+                                 ph_v_keys: List[VarPowerFlowReferenceType],
+                                 br_vf_keys: List[VarPowerFlowReferenceType],
+                                 br_vt_keys: List[VarPowerFlowReferenceType],
+                                 h: float, sbase: float, fbase: float) -> None:
+        """Stamp one ULM line and seed its problem-local Norton history.
+
+        :param branch: Circuit line selecting the ULM shell.
+        :param mdl: Registered ULM symbolic shell.
+        :param f: From-bus index.
+        :param t: To-bus index.
+        :param bus_working_models: Problem-local voltage owners by bus.
+        :param i_kcl: Per-bus NABC current residual accumulators.
+        :param ph_v_keys: NABC bus voltage references.
+        :param br_vf_keys: NABC from-side line voltage references.
+        :param br_vt_keys: NABC to-side line voltage references.
+        :param h: Fixed EMT step in seconds.
+        :param sbase: Three-phase circuit base power in MVA.
+        :param fbase: Circuit base frequency in hertz.
+        :return: None.
+        """
+        model: UlmModelData = self._ulm_models[branch.idtag]
+        if not isinstance(model, UlmModelData):
+            raise ValueError(f'ULM line {branch.idtag} requires an UlmModelData study input')
+        else:
+            pass
+        labels: tuple[str, ...] = ('N', 'A', 'B', 'C')
+        phase_indices: list[int] = [labels.index(label) for label in model.phase_labels]
+        references: set[VarPowerFlowReferenceType] = {
+            keys[index] for keys in (br_vf_keys, br_vt_keys) for index in phase_indices
+        }
+        if {variable.ref for variable in mdl.in_vars} != references:
+            raise ValueError(f'ULM model phase labels do not match line {branch.idtag}')
+        else:
+            pass
+
+        # Convert each end independently between solver per unit and the SI fit.
+        end_kv: np.ndarray = np.asarray((branch.bus_from.Vnom, branch.bus_to.Vnom), dtype=float)
+        if np.any(~np.isfinite(end_kv)) or np.any(end_kv <= 0.0) or not np.isfinite(sbase) or sbase <= 0.0:
+            raise ValueError(f'ULM line {branch.idtag} requires positive finite voltage and power bases')
+        else:
+            pass
+        width: int = len(phase_indices)
+        voltage_base: np.ndarray = np.repeat(end_kv * (1000.0 / np.sqrt(3.0)), width)
+        inverse_current_base: np.ndarray = 3.0 * voltage_base / (sbase * 1.0e6)
+        from_phasor: np.ndarray
+        to_phasor: np.ndarray
+        from_phasor, to_phasor = self.get_branch_voltages(f, t)
+        phasor_pu: np.ndarray = np.concatenate((from_phasor[phase_indices], to_phasor[phase_indices]))
+        if self.power_flow_results_3ph is None and self.power_flow_results is None:
+            self.logger.add_warning(msg='ULM terminal voltage phasors are unavailable; using zero numerical history',
+                                    device=branch.name)
+        else:
+            pass
+
+        voltage_vars: list[Var] = list()
+        history_vars: list[Var] = list()
+        history_by_name: dict[str, Var] = {variable.name: variable for variable in mdl.event_dict}
+        for bus, end in ((branch.bus_from, 'f'), (branch.bus_to, 't')):
+            node_vars: List[Any] = _get_bus_v_list(bus_working_models[bus], ph_v_keys)
+            for index in phase_indices:
+                voltage: Var | None = node_vars[index]
+                history: Var | None = history_by_name.get(f'Ih_{end}_{labels[index]}')
+                if voltage is None or history is None:
+                    raise ValueError(f'ULM terminal {end}_{labels[index]} is not bound on line {branch.idtag}')
+                else:
+                    voltage_vars.append(voltage)
+                    history_vars.append(history)
+        binding: UlmEmtBinding = UlmEmtBinding(model, h, tuple(voltage_vars), history_vars, voltage_base,
+                                               inverse_current_base, phasor_pu, 2.0 * np.pi * fbase)
+        initial: np.ndarray = binding.reset()
+        # One inward current expression per terminal phase; retain the Norton
+        # history parameter as part of the ordinary problem runtime vector.
+        for end_index, bus_index in enumerate((f, t)):
+            for position, phase in enumerate(phase_indices):
+                row: int = end_index * width + position
+                injection: Expr = history_vars[row]
+                for column, voltage in enumerate(voltage_vars):
+                    coefficient: float = float(binding.stamp_pu[row, column])
+                    if coefficient != 0.0:
+                        injection = injection + coefficient * voltage
+                    else:
+                        pass
+                i_kcl[bus_index][phase] = i_kcl[bus_index][phase] - injection
+                self._set_runtime_parameter_seed_by_uid(history_vars[row].uid, float(initial[row]),
+                                                        persist_after_native_init=True)
+        self._ulm_history_models.append(binding)
 
     def _build_history_branch_device(self,
                                      grid: MultiCircuit,
@@ -5950,6 +6076,23 @@ class EmtProblemDae(EmtProblemTemplate):
         :param emt_events_group: EMT events group to activate. ``None`` keeps all EMT events active.
         :return: None
         """
+        # Reject numerical history targets before changing schedules or values,
+        # including a newly registered event in an already active group.
+        ulm_events: List[Any] | None = None
+        if self._ulm_history_models:
+            ulm_events = self._get_emt_events_for_group(emt_events_group)
+            history_uids: set[int] = {parameter.uid for binding in self._ulm_history_models
+                                      for parameter in binding.history_vars}
+            for event in ulm_events:
+                target_uid: int | None = self._resolve_registered_event_parameter_uid(event)
+                if (target_uid is not None and target_uid in history_uids
+                        and self._event_targets_registered_parameter(event, target_uid)):
+                    raise ValueError('ULM Norton history parameters cannot be targeted by EMT events')
+                else:
+                    pass
+        else:
+            pass
+
         # Detect whether the requested group is already active. The special case
         # with no explicitly selected group preserves the original behaviour where
         # scheduled mode events determine whether the runtime layer is initialized.
@@ -5995,7 +6138,7 @@ class EmtProblemDae(EmtProblemTemplate):
 
         # Retrieve the events belonging to the requested group. A ``None`` group
         # retains the original semantics implemented by the group resolver.
-        emt_events: List[Any] = self._get_emt_events_for_group(emt_events_group)
+        emt_events: List[Any] = self._get_emt_events_for_group(emt_events_group) if ulm_events is None else ulm_events
 
         # Classify every valid event as either a scheduled discrete update or a
         # continuous runtime expression modification.
@@ -8570,7 +8713,7 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         # The family count is known before collection. These are references to
         # existing parameter arrays, not copied declarations or another owner.
-        group_count: int = 1 + 6 * len(self.history_models)
+        group_count: int = 1 + 6 * len(self.history_models) + len(self._ulm_history_models)
         parameter_collections: List[List[Var]] = list((list(),)) * group_count
         parameter_collections[0] = self.get_runtime_mode_parameters()
         group_index: int = 1
@@ -8586,6 +8729,9 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 pass
             group_index += 6
+        for binding in self._ulm_history_models:
+            parameter_collections[group_index] = binding.history_vars
+            group_index += 1
 
         # Count unique UIDs first so the result never grows after allocation.
         seen: Set[int] = set()
@@ -8835,12 +8981,33 @@ class EmtProblemDae(EmtProblemTemplate):
         return self._vars_glob_name2uid
 
     @property
+    def requires_accepted_steps_only(self) -> bool:
+        """Return whether an ULM line requires a contiguous accepted history."""
+        return bool(self._ulm_history_models)
+
+    def preserves_owned_boundary_updater(self, updater: EmtBoundaryUpdateProtocol) -> bool:
+        """Allow the native FMU composition only when it wraps this problem.
+
+        :param updater: Candidate updater for this simulation.
+        :return: Whether native trial and commit calls still reach this problem.
+        """
+        if isinstance(updater, CompositeEmtBoundaryUpdater):
+            return updater.problem is self
+        else:
+            return super().preserves_owned_boundary_updater(updater)
+
+    @property
+    def requires_owned_boundary_updater(self) -> bool:
+        """Return whether the problem must commit its own ULM step history."""
+        return bool(self._ulm_history_models)
+
+    @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:
         """
         Return the endogenous EMT boundary updater consumed by the EMT solvers.
         """
-        if len(self._scheduled_mode_events) == 0 and len(
-                self.history_models) == 0 and self._block_boundary_updater is None:
+        if (len(self._scheduled_mode_events) == 0 and len(self.history_models) == 0
+                and not self._ulm_history_models and self._block_boundary_updater is None):
             return None
         else:
             pass
@@ -8858,6 +9025,10 @@ class EmtProblemDae(EmtProblemTemplate):
         self.step_counter = 0
         self._mode_event_cursor = dict()
         self._initialize_mode_event_state()
+        for binding in self._ulm_history_models:
+            initial: np.ndarray = binding.reset()
+            for parameter, value in zip(binding.history_vars, initial):
+                self._set_runtime_parameter_seed_by_uid(parameter.uid, float(value), persist_after_native_init=True)
         # An advanced JMARTI runtime has changed rings and four filter stores.
         # Restore its original source before publishing the next startup seeds.
         rt: BergeronHistoryRuntime | JMartiHistoryRuntime
@@ -8943,12 +9114,40 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         self._manufacturer_native_runtime_session = runtime_session
 
+    def update_trial_boundary(self, updater: EmtBoundaryUpdateProtocol, nominal_time: float,
+                              evaluation_time: float, x: np.ndarray, params: np.ndarray,
+                              one_sided: bool, capabilities: BoundaryUpdaterCapabilities) -> float | None:
+        """Keep the ULM sample clock nominal during forced-event left-limit evaluations.
+
+        :param updater: Active boundary updater selected for this run.
+        :param nominal_time: Exact time of the trial endpoint in seconds.
+        :param evaluation_time: Time used to select the applicable event modes.
+        :param x: Previous accepted solver state.
+        :param params: Full runtime parameter vector to update.
+        :param one_sided: Preserve the incoming interval modes for Backward Euler.
+        :param capabilities: Boundary updater capabilities resolved once per simulation.
+        :return: Requested earlier retry time, or None.
+        """
+        if updater is self and self._ulm_history_models:
+            # Prepare native PWM once, independently of the ULM sample clock.
+            self.emt_boundary_update(evaluation_time, x, params, prepare_interval=one_sided,
+                                     nominal_time=nominal_time)
+            return None
+        elif (self._ulm_history_models and isinstance(updater, CompositeEmtBoundaryUpdater)
+              and updater.problem is self):
+            # The FMU composition retains its existing transactional update path.
+            return updater.update(evaluation_time, x, params, nominal_time=nominal_time)
+        else:
+            return super().update_trial_boundary(updater, nominal_time, evaluation_time, x, params,
+                                                 one_sided, capabilities)
+
     def emt_boundary_update(
             self,
             t_curr: float,
             x_prev: np.ndarray,
             full_params: np.ndarray,
             prepare_interval: bool = False,
+            nominal_time: float | None = None,
     ) -> None:
         """
         Update runtime boundaries before the Newton step.
@@ -8956,10 +9155,11 @@ class EmtProblemDae(EmtProblemTemplate):
         Retained mode events are applied first. Afterwards, history-dependent EMT
         models update their internal boundary data.
 
-        :param t_curr: Current simulation time.
+        :param t_curr: Time used to evaluate mode and procedural boundaries.
         :param x_prev: Previous accepted state vector.
         :param prepare_interval: Preserve incoming PWM gates until acceptance.
         :param full_params: Flat full parameter vector.
+        :param nominal_time: Exact trial endpoint when different from the evaluation time.
         :return: None
         """
         self._apply_scheduled_mode_events(t_curr, full_params)
@@ -8975,6 +9175,9 @@ class EmtProblemDae(EmtProblemTemplate):
 
         for rt in self.history_models:
             rt.update_history(self.step_counter, x_prev, full_params)
+        sample_time: float = t_curr if nominal_time is None else nominal_time
+        for binding in self._ulm_history_models:
+            binding.publish(sample_time, full_params)
 
         # Persist the updated runtime parameters so the next step sees them
         n_runtime: int = self.get_variable_parameter_number()
@@ -9053,7 +9256,7 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
 
     def commit_boundary(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
-        """Commit due manufacturer-native samples after an accepted EMT step.
+        """Commit due native samples and ULM history after an accepted EMT step.
 
         The isolated runtime is irreversible, so it is advanced only after the
         network solve has converged. Its held outputs are then persisted in the
@@ -9064,6 +9267,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param params: Full mutable parameter vector receiving held outputs.
         :return: None.
         """
+        for binding in self._ulm_history_models:
+            binding.accept(float(t), x, params)
         if self._block_boundary_updater is not None:
             self._block_boundary_updater.commit_boundary(float(t), x, params)
             runtime_parameter_count: int = self.get_variable_parameter_number()
