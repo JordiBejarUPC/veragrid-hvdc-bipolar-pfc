@@ -164,7 +164,7 @@ def solve_periodic_initialization(
                + list(problem.grid.transformers2w) + list(problem.grid.loads)
                + list(problem.grid.generators))
     for device in devices:
-        for block in device.emt_model.get_all_blocks():
+        for block in problem.get_device_emt_model(device).get_all_blocks():
             for a, b, c in _emt_phase_groups(block.state_vars + block.algebraic_vars):
                 if a.name[0].islower() and all(var.uid in positions for var in (a, b, c)):
                     for var, plus, minus in ((a, c, b), (b, a, c), (c, b, a)):

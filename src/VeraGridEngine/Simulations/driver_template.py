@@ -83,17 +83,17 @@ class _BoundLockedRun:
         self._fn: Any = fn
         self._driver: DriverTemplate = driver
 
-    def __call__(self) -> None:
+    def __call__(self) -> Any:
         """
-        Execute the wrapped driver method while locking its grid if required.
+        Execute the wrapped driver method while locking its grid.
 
-        :return: None.
+        :return: Return value of the wrapped run method.
         """
-        if not self._driver.requires_mutable_grid and isinstance(self._driver.grid, MultiCircuit):
+        if isinstance(self._driver.grid, MultiCircuit):
             with self._driver.grid.read_only_scope():
-                self._fn(self._driver)
+                return self._fn(self._driver)
         else:
-            self._fn(self._driver)
+            return self._fn(self._driver)
 
 
 class _LockedRunDescriptor:
@@ -145,7 +145,6 @@ class DriverTemplate:
 
     tpe = SimulationTypes.TemplateDriver
     name = 'Template'
-    requires_mutable_grid: bool = False
 
     def __init_subclass__(cls) -> None:
         """
