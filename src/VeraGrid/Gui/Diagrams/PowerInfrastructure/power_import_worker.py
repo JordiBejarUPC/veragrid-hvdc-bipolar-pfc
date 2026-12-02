@@ -6,9 +6,9 @@
 
 from PySide6.QtCore import QObject, QRunnable, Signal
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import extract_power_area
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_area import filter_power_area
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import extract_power_area
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_area import filter_power_area
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import Logger
 

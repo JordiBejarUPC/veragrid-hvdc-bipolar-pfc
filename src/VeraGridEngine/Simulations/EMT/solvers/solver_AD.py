@@ -1166,6 +1166,7 @@ class JitAdSolver:
                             x_prev,
                             full_params,
                             one_sided=self.method == DynamicIntegrationMethod.DaeBackEuler,
+                            capabilities=boundary_capabilities,
                         )
                     )
                 else:

@@ -354,7 +354,7 @@
         <height>32</height>
        </size>
       </property>
-      <layout class="QHBoxLayout" name="time_layout" stretch="0,0,2,0,1">
+      <layout class="QHBoxLayout" name="time_layout" stretch="0,0,0,2,0,1">
        <property name="leftMargin">
         <number>0</number>
        </property>
@@ -367,6 +367,13 @@
        <property name="bottomMargin">
         <number>0</number>
        </property>
+       <item>
+        <widget class="QComboBox" name="palette_comboBox">
+         <property name="toolTip">
+          <string>Color palette</string>
+         </property>
+        </widget>
+       </item>
        <item>
         <widget class="QComboBox" name="results_combo">
          <property name="toolTip">

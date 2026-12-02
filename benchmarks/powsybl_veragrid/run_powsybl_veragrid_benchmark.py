@@ -42,7 +42,19 @@ POWSYBL_SNIPPET: str = textwrap.dedent(
     t_load = (time.perf_counter() - t0) * 1000.0
 
     t1 = time.perf_counter()
-    lf_res = pp.loadflow.run_ac(net)
+    options = pp.loadflow.Parameters()
+    if sys.argv[2] == "stored":
+        options.voltage_init_mode = pp.loadflow.VoltageInitMode.PREVIOUS_VALUES
+    else:
+        pass
+    if sys.argv[3] == "aligned":
+        options.use_reactive_limits = False
+        options.distributed_slack = False
+        options.transformer_voltage_control_on = False
+        options.phase_shifter_regulation_on = False
+    else:
+        pass
+    lf_res = pp.loadflow.run_ac(net, options)
     t_pf = (time.perf_counter() - t1) * 1000.0
 
     vl_df = net.get_voltage_levels(attributes=["nominal_v"])
@@ -57,7 +69,7 @@ POWSYBL_SNIPPET: str = textwrap.dedent(
         bus_vm[str(idx)] = v_mag / vnom if vnom > 0.0 else 0.0
         bus_va[str(idx)] = float(row["v_angle"])
 
-    lines_df = net.get_lines(attributes=["p1", "q1"])
+    lines_df = net.get_lines(attributes=["p1", "q1", "connected1", "connected2"])
     tr2_df = net.get_2_windings_transformers(attributes=["p1", "q1"])
     branch_p = {}
     for idx, row in lines_df.iterrows():
@@ -78,6 +90,9 @@ POWSYBL_SNIPPET: str = textwrap.dedent(
         "bus_vm": bus_vm,
         "bus_va": bus_va,
         "branch_p": branch_p,
+        "line_flows": {str(idx): [float(row["p1"]), float(row["q1"]),
+                                   bool(row["connected1"]), bool(row["connected2"])]
+                       for idx, row in lines_df.iterrows()},
     }
     print(json.dumps(out))
     """
@@ -100,16 +115,20 @@ def _check_powsybl_available(python_exe: str) -> bool:
     return proc.returncode == 0
 
 
-def _run_powsybl_case(python_exe: str, xiidm_path: Path) -> Dict[str, object]:
+def _run_powsybl_case(python_exe: str, xiidm_path: Path, use_stored_guess: bool = False,
+                      aligned_controls: bool = False) -> Dict[str, object]:
     """
     Run PowSyBl load and AC power flow via subprocess on an XIIDM file.
 
     :param python_exe: Python interpreter path with pypowsybl installed.
     :param xiidm_path: Path to the XIIDM file.
+    :param use_stored_guess: Initialize from IIDM stored voltages when available.
+    :param aligned_controls: Disable reactive limits, distributed slack and transformer controls.
     :return: Parsed JSON dictionary of PowSyBl metrics and results.
     """
     proc = subprocess.run(
-        [python_exe, "-c", POWSYBL_SNIPPET, str(xiidm_path)],
+        [python_exe, "-c", POWSYBL_SNIPPET, str(xiidm_path), "stored" if use_stored_guess else "uniform",
+         "aligned" if aligned_controls else "default"],
         capture_output=True,
         text=True,
         check=True,

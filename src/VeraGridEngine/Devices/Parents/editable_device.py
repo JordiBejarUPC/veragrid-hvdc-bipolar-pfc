@@ -539,6 +539,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         'selected_to_merge',
         'diff_changes',
         '__auto_update_enabled',
+        '_read_only_lock_depth',
     )
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
         GCProp(
@@ -610,13 +611,29 @@ class EditableDevice(metaclass=EditableDeviceMeta):
     CLASS_PROPERTIES_WITH_PROFILE: Dict[str, str] = dict()
 
     def __setattr__(self, name: str, value: Any) -> None:
-        """Reject non-finite scalar values before they enter a device.
+        """Reject mutations while locked for simulation and reject non-finite scalar values.
 
         :param name: Device attribute being assigned.
         :param value: Proposed attribute value.
         :return: None.
+        :raises RuntimeError: When the device is locked as read-only during a simulation.
         :raises ValueError: When a numeric attribute is NaN or infinite.
         """
+        if name != "_read_only_lock_depth":
+            is_locked: bool = False
+            try:
+                is_locked = self._read_only_lock_depth > 0
+            except AttributeError:
+                is_locked = False
+            if is_locked:
+                raise RuntimeError(
+                    f"Cannot modify {type(self).__name__}.{name} while a simulation is running"
+                )
+            else:
+                pass
+        else:
+            pass
+
         if isinstance(value, (float, np.floating)):
             if np.isfinite(value):
                 object.__setattr__(self, name, value)
@@ -624,6 +641,26 @@ class EditableDevice(metaclass=EditableDeviceMeta):
                 raise ValueError(f"Non-finite value rejected for {type(self).__name__}.{name}")
         else:
             object.__setattr__(self, name, value)
+
+    def set_simulation_read_only(self, locked: bool) -> None:
+        """
+        Set whether this device is read-only during a simulation.
+
+        :param locked: True to lock the device against attribute mutations, False to unlock.
+        :return: None.
+        """
+        if locked:
+            self._read_only_lock_depth = 1
+        else:
+            self._read_only_lock_depth = 0
+
+    def is_simulation_read_only(self) -> bool:
+        """
+        Return whether this device is currently locked as read-only for simulation.
+
+        :return: True if locked, False otherwise.
+        """
+        return self._read_only_lock_depth > 0
 
     def __init__(self,
                  name: str,
@@ -640,6 +677,7 @@ class EditableDevice(metaclass=EditableDeviceMeta):
         :param device_type: DeviceType instance
         :param rdfid: RDFID code optional
         """
+        self._read_only_lock_depth: int = 0
 
         self._idtag = parse_idtag(val=idtag)
 
@@ -784,6 +822,19 @@ class EditableDevice(metaclass=EditableDeviceMeta):
 
     def __lt__(self, other) -> bool:
         return self.__hash__() < other.__hash__()
+
+    # IMPORTANT: Keep object's default identity-based __hash__ explicitly defined on EditableDevice
+    # so static type checkers / linters recognize EditableDevice and its subclasses as Hashable
+    # (needed for sets/dicts typed with ALL_DEV_TYPES). Any subclass that overrides __eq__
+    # (e.g., LineLocation, LineLocations) MUST also define __hash__ explicitly because Python
+    # automatically sets __hash__ = None on subclasses that define __eq__ without __hash__.
+    def __hash__(self) -> int:
+        """
+        Return object's default identity-based hash.
+
+        :return: int
+        """
+        return object.__hash__(self)
 
     @property
     def idtag(self) -> str:

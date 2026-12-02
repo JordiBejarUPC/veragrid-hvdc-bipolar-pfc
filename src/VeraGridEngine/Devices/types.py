@@ -25,7 +25,6 @@ INJECTION_DEVICE_TYPES = Union[
     Battery,
     Load,
     ExternalGrid,
-    BoundaryEquivalent,
     StaticGenerator,
     Shunt,
     ControllableShunt,

@@ -39,6 +39,7 @@ from VeraGridEngine.basic_structures import CxVec, Vec
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Compilers.circuit_to_data import VALID_OPF_RESULTS
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
 def _get_generator_q_for_split(nc: NumericalCircuit, V: CxVec) -> Vec:
@@ -150,8 +151,8 @@ def __solve_island_complete_support(nc: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:
@@ -428,8 +429,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:
@@ -534,7 +535,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                           pv=indices.pv)
 
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = (solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:
@@ -573,7 +575,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                       vd=indices.vd,
                                       logger=logger)
                 if options.distributed_slack:
-                    ok, delta = compute_slack_distribution(Scalc=solution.Scalc,
+                    slack_imbalance_pu: CxVec = -(solution.Scalc / island.Sbase) - Sbase_plus_hvdc
+                    ok, delta = compute_slack_distribution(Scalc=slack_imbalance_pu,
                                                            vd=indices.vd,
                                                            bus_installed_power=island.bus_data.installed_power)
                     if ok:
@@ -1117,6 +1120,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         fixed_shunt_bus: CxVec = -results.voltage * np.conj(
             nc.shunt_data.get_injections_per_bus() * results.voltage
         )
+        # Complete-formulation Sbus sums branch flows and excludes fixed bus
+        # shunts, which are physical non-generator injections.
         fixed_non_generator_bus: CxVec = fixed_load_bus + fixed_shunt_bus
         fixed_non_generator_bus += 1j * droop_q
         # The complete solver reports branch-flow injection at each bus.
@@ -1440,6 +1445,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
                     bus_dict: Union[Dict[Bus, int], None] = None,
                     areas_dict: Union[Dict[Area, int], None] = None,
                     numerical_circuit: NumericalCircuit | None = None,
+                    investments_modifiers: InvestmentsModifiers | None = None,
                     *, apply_snapshot_reference_policy: bool = False) -> PowerFlowResults:
     """
     Multiple islands power flow (this is the most generic power flow function)
@@ -1475,6 +1481,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
             logger=logger,
             fill_three_phase=False,
             consider_grounded_buses=len(multi_circuit.vsc_devices) + len(multi_circuit.lcc_devices) > 0,
+            investments_modifiers=investments_modifiers,
         )
         nc.use_declared_reference = use_snapshot_policy
     elif use_snapshot_policy:

@@ -543,7 +543,7 @@ def test_emt_builds_exact_layout_network(layout: ShuntFilterLayout, three_phase:
                                ShuntFilterLayout.RLCRp: {"R", "L", "C", "Rp"}}[layout]
     label: str
     for label in (("AB", "BC", "CA") if connection == ShuntConnectionType.Delta else PHASES):
-        values: dict[str, float] = model_values(run.problem, shunt.emt_model, label)
+        values: dict[str, float] = model_values(run.problem, run.problem.get_device_emt_model(shunt), label)
         assert set(values.keys()) == expected_keys
         harmonic: float
         for harmonic in (1.0, 5.0):
@@ -639,7 +639,7 @@ def test_layout_without_reactance_builds_only_existing_elements(layout: ShuntFil
     impedance_base: float = UNOM_KV ** 2 / SYSTEM_BASE_MVA
     label: str
     for label in PHASES:
-        values: dict[str, float] = model_values(run.problem, shunt.emt_model, label)
+        values: dict[str, float] = model_values(run.problem, run.problem.get_device_emt_model(shunt), label)
         assert set(values.keys()) == expected_keys
         assert abs(values["R"] - arm_ohm / impedance_base) <= 1.0e-12 * arm_ohm / impedance_base
     phase_power: complex = branch * branch_voltage_squared(ShuntConnectionType.GroundedStar)

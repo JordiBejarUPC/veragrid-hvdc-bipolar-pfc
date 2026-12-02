@@ -14,7 +14,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.enumerations import ShuntControlMode, GeneratorControlMode, CandidateKind
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver import PowerFlowTimeSeriesDriver
@@ -28,7 +28,7 @@ from VeraGridEngine.Simulations.InvestmentsEvaluation.CandidateGeneration.candid
 )
 
 
-class CandidateGenerationDriver(DriverTemplate):
+class CandidateGenerationDriver(SimulationDriverTemplate):
     """
     Candidate-investment generator for transmission expansion planning.
 
@@ -70,7 +70,7 @@ class CandidateGenerationDriver(DriverTemplate):
         :param pf_options: Power-flow options for the base case and verification.
         :param scn_idx: Stochastic scenario column to compile.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
         self.options: CandidateGenerationOptions = options if options is not None else CandidateGenerationOptions()
         self.pf_options: PowerFlowOptions = pf_options if pf_options is not None else PowerFlowOptions()
         self.scn_idx: int = scn_idx

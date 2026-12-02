@@ -8,7 +8,7 @@ import numpy as np
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Simulations.NTC.ntc_opf import run_linear_ntc_opf
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.NTC.ntc_options import OptimalNetTransferCapacityOptions
 from VeraGridEngine.Simulations.NTC.ntc_results import OptimalNetTransferCapacityResults
 from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
@@ -330,7 +330,7 @@ def apply_ntc_operating_point_to_circuit(grid: MultiCircuit,
         pass
 
 
-class OptimalNetTransferCapacityDriver(DriverTemplate):
+class OptimalNetTransferCapacityDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "scn_idx",
@@ -351,7 +351,7 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
         :param options: OptimalNetTransferCapacityOptions
         :param scn_idx: Stochastic scenario column to optimize.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options: OptimalNetTransferCapacityOptions = options
@@ -499,21 +499,3 @@ class OptimalNetTransferCapacityDriver(DriverTemplate):
         self.opf()
 
         self.toc()
-
-    def apply_operating_point(self, t_idx: int | None = None) -> None:
-        """
-        Apply solved NTC operating point directly to physical circuit devices.
-
-        Allocates nodal power deltas proportionally to multi-generator substations,
-        leaves non-participating generators outside Area 1 and Area 2 untouched,
-        and updates HVDC and phase shifter setpoints.
-
-        :param t_idx: Optional time-series step index; None updates snapshot values
-        :return: None
-        """
-        apply_ntc_operating_point_to_circuit(
-            grid=self.grid,
-            ntc_results=self.results,
-            t_idx=t_idx,
-            transfer_method=self.options.transfer_method
-        )

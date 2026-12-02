@@ -17,11 +17,11 @@ from VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow_in
     ContinuationPowerFlowInput)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.enumerations import NodalCapacityMethod, CpfStopAt, CpfParametrization, OpfDispatchMode
 
 
-class NodalCapacityDriver(DriverTemplate):
+class NodalCapacityDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "scn_idx",
@@ -44,7 +44,7 @@ class NodalCapacityDriver(DriverTemplate):
         :param engine:
         :param scn_idx: Stochastic scenario column to compile.
         """
-        DriverTemplate.__init__(self,
+        SimulationDriverTemplate.__init__(self,
                                 grid=grid,
                                 engine=engine, )
 

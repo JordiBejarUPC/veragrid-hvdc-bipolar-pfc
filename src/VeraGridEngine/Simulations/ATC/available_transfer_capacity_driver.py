@@ -12,7 +12,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearAnalysis
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.ATC.available_transfer_capacity_options import AvailableTransferCapacityOptions
 from VeraGridEngine.enumerations import StudyResultsType, AvailableTransferMode, ResultTypes, DeviceType, \
     SimulationTypes
@@ -440,7 +440,7 @@ class AvailableTransferCapacityResults(ResultsTemplate):
             raise Exception('Result type not understood:' + str(result_type))
 
 
-class AvailableTransferCapacityDriver(DriverTemplate):
+class AvailableTransferCapacityDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "opf_results",
@@ -465,7 +465,7 @@ class AvailableTransferCapacityDriver(DriverTemplate):
         @:param pf_results: PowerFlowResults, this is to get the Sf
         :param scn_idx: Stochastic scenario column to compile.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options = options

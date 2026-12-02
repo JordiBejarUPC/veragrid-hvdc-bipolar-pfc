@@ -52,7 +52,6 @@ from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShu
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.external_grid import ExternalGrid
-from VeraGridEngine.Devices.Injections.boundary_equivalent import BoundaryEquivalent
 from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Fluid import FluidNode, FluidPath
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
@@ -179,7 +178,6 @@ BUS_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
     DeviceType.StaticGeneratorDevice,
     DeviceType.BatteryDevice,
     DeviceType.ExternalGridDevice,
-    DeviceType.BoundaryEquivalentDevice,
 )
 
 FLUID_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
@@ -324,7 +322,6 @@ def _get_schematic_library_entries() -> List[Tuple[str, DeviceType, str, str, st
     entries.append(("Injections", DeviceType.StaticGeneratorDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Static generator"), DEV_ICONS_DICT.get(DeviceType.StaticGeneratorDevice, ":/Icons/icons/sta_gen.png")))
     entries.append(("Injections", DeviceType.BatteryDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Battery"), DEV_ICONS_DICT.get(DeviceType.BatteryDevice, ":/Icons/icons/batt.png")))
     entries.append(("Injections", DeviceType.ExternalGridDevice, "", QCoreApplication.translate("SchematicLibraryModel", "External grid"), DEV_ICONS_DICT.get(DeviceType.ExternalGridDevice, ":/Icons/icons/external_grid.png")))
-    entries.append(("Injections", DeviceType.BoundaryEquivalentDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Boundary equivalent"), DEV_ICONS_DICT.get(DeviceType.BoundaryEquivalentDevice, ":/Icons/icons/boundary_equivalent.png")))
 
     # Fluid node injections dropped onto an existing fluid node
     entries.append(("Fluid injections", DeviceType.FluidTurbineDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Turbine"), DEV_ICONS_DICT.get(DeviceType.FluidTurbineDevice, ":/Icons/icons/fluid_turbine.png")))
@@ -1250,6 +1247,7 @@ class SchematicWidget(BaseDiagramWidget):
             str, list[Transformer3WGraphicItem | TransformerNWGraphicItem | VscGraphicItem3Term]] = dict()
         self._virtual_node_graphics: Dict[str, VirtualNodeGraphic] = dict()
         self._overview_connections: list[tuple[QGraphicsItem, QGraphicsItem, QGraphicsLineItem, float]] = list()
+        self._overview_connection_branches: Dict[str, list[QGraphicsLineItem]] = dict()
 
         if diagram is not None:
             self.draw()
@@ -1361,10 +1359,6 @@ class SchematicWidget(BaseDiagramWidget):
         with QSignalBlocker(self.object_colours_action):
             self.object_colours_action.setChecked(self.diagram.use_api_colors)
         if is_dialog_available(self._settings_window):
-            with QSignalBlocker(self._settings_window.ui.orthogonal_grid_checkBox):
-                self._settings_window.ui.orthogonal_grid_checkBox.setChecked(self.diagram.orthogonal_grid_enabled)
-            with QSignalBlocker(self._settings_window.ui.use_schematic_objects_color_checkBox):
-                self._settings_window.ui.use_schematic_objects_color_checkBox.setChecked(self.diagram.use_api_colors)
             with QSignalBlocker(self._settings_window.ui.gridSpacingSpinBox):
                 self._settings_window.ui.gridSpacingSpinBox.setValue(self.diagram.orthogonal_grid_spacing)
         else:
@@ -2973,6 +2967,7 @@ class SchematicWidget(BaseDiagramWidget):
             else:
                 pass
         self._overview_connections.clear()
+        self._overview_connection_branches.clear()
 
         # Group boundary connections are lightweight scene lines, not bus graphics.
         edge_counts: Dict[Tuple[tuple[str, str], tuple[str, str]], int] = dict()
@@ -3023,6 +3018,18 @@ class SchematicWidget(BaseDiagramWidget):
                         direction: float = 1.0 if source == pair[0] else -1.0
                         offset: float = direction * (index - (edge_counts[pair] - 1) * 0.5) * 20.0
                         self._overview_connections.append((source_item, target_item, line, offset))
+                        branch_id: str = str(edge_data.get('branch_id', ''))
+                        if branch_id:
+                            bucket: list[QGraphicsLineItem] | None = self._overview_connection_branches.get(
+                                branch_id, None)
+                            if bucket is None:
+                                bucket = list()
+                                self._overview_connection_branches[branch_id] = bucket
+                            else:
+                                pass
+                            bucket.append(line)
+                        else:
+                            pass
                     else:
                         pass
             else:
@@ -3337,7 +3344,6 @@ class SchematicWidget(BaseDiagramWidget):
                 DeviceType.ControllableShuntDevice,
                 DeviceType.LoadDevice,
                 DeviceType.ExternalGridDevice,
-                DeviceType.BoundaryEquivalentDevice,
                 DeviceType.CurrentInjectionDevice,
         ):
             for graphic_object in self._get_device_type_graphics(device_type, InjectionTemplateGraphicItem):
@@ -6795,6 +6801,7 @@ class SchematicWidget(BaseDiagramWidget):
         Clear the schematic
         """
         self._overview_connections.clear()
+        self._overview_connection_branches.clear()
         self._virtual_node_graphics.clear()
         super().clear()
         self.diagram_scene.clear()
@@ -6818,6 +6825,11 @@ class SchematicWidget(BaseDiagramWidget):
                     graphic_object.recolour_mode()
         for group_graphic in self._group_graphics.values():
             group_graphic.recolour_mode()
+        for _, _, line, _ in self._overview_connections:
+            if shiboken6.isValid(line):
+                line.setPen(QPen(QColor(ACTIVE['color']), 2.0))
+            else:
+                pass
 
     def set_big_bus_marker(self, buses: List[Bus], color: QColor):
         """
@@ -7016,6 +7028,95 @@ class SchematicWidget(BaseDiagramWidget):
                     graphic_object.set_tile_color(QColor(115, 115, 115, 255))
                     graphic_object.clear_label()
 
+        self._colour_grouped_bus_results(Sbus=Sbus,
+                                         bus_active=bus_active,
+                                         vabs=vabs,
+                                         vnorm=vnorm,
+                                         voltage_cmap=voltage_cmap,
+                                         cmap=cmap,
+                                         apply_result_coloring=apply_result_coloring)
+
+    def _colour_grouped_bus_results(self,
+                                    Sbus: CxVec,
+                                    bus_active: IntVec,
+                                    vabs: Vec,
+                                    vnorm: Vec,
+                                    voltage_cmap: Callable,
+                                    cmap: palettes.Colormaps | None,
+                                    apply_result_coloring: bool = True) -> None:
+        """
+        Color visible collapsed group circles using the worst voltage magnitude of their active buses.
+
+        :param Sbus: Complex nodal power vector in MVA.
+        :param bus_active: Bus active flags.
+        :param vabs: Bus voltage magnitudes in p.u.
+        :param vnorm: Normalized voltage magnitudes for color mapping.
+        :param voltage_cmap: Default voltage colormap function.
+        :param cmap: Optional user colormap enum.
+        :param apply_result_coloring: Whether to apply voltage result fill colors.
+        :return: None.
+        """
+        if not self._group_graphics:
+            return
+        else:
+            pass
+
+        bus_idx_by_idtag: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.circuit.buses)}
+        for group_graphic in self._group_graphics.values():
+            if not group_graphic.isVisible():
+                continue
+            else:
+                pass
+            group_bus_ids: list[str] = self.diagram.get_group_bus_ids(group_graphic.group)
+            active_indices: list[int] = [
+                bus_idx_by_idtag[bus_id]
+                for bus_id in group_bus_ids
+                if bus_id in bus_idx_by_idtag and bus_active[bus_idx_by_idtag[bus_id]]
+            ]
+            if active_indices:
+                worst_idx: int = max(active_indices, key=lambda idx: abs(float(vabs[idx]) - 1.0))
+                min_vm: float = min(float(vabs[idx]) for idx in active_indices)
+                max_vm: float = max(float(vabs[idx]) for idx in active_indices)
+                tooltip: str = (f"{group_graphic.group.name}\n"
+                                f"Active buses: {len(active_indices)}/{len(group_bus_ids)}\n"
+                                f"Vm: {min_vm:.4f} .. {max_vm:.4f} [p.u.]")
+                if Sbus is not None:
+                    total_s: complex = sum(complex(Sbus[idx]) for idx in active_indices)
+                    tooltip += f"\nP total: {total_s.real:.4f} [MW]\nQ total: {total_s.imag:.4f} [MVAr]"
+                else:
+                    pass
+                if apply_result_coloring:
+                    fill: QColor = self._get_voltage_result_color(vnorm[worst_idx], cmap, voltage_cmap)
+                    group_graphic.set_result_colour(fill=fill, tooltip=tooltip)
+                else:
+                    group_graphic.recolour_mode()
+                    group_graphic.setToolTip(tooltip)
+            else:
+                group_graphic.set_result_colour(
+                    fill=QColor(115, 115, 115, 255),
+                    tooltip=f"{group_graphic.group.name}\nInactive",
+                )
+
+    def _colour_overview_connection_lines(self, branch_id: str, pen: QPen, tooltip: str) -> None:
+        """
+        Apply a result pen and tooltip to any grouped-overview boundary lines for ``branch_id``.
+
+        :param branch_id: Branch idtag.
+        :param pen: Result pen to apply.
+        :param tooltip: Result tooltip text.
+        :return: None.
+        """
+        overview_lines: list[QGraphicsLineItem] | None = self._overview_connection_branches.get(branch_id, None)
+        if overview_lines is not None:
+            for line in overview_lines:
+                if shiboken6.isValid(line):
+                    line.setPen(pen)
+                    line.setToolTip(tooltip)
+                else:
+                    pass
+        else:
+            pass
+
     def _colour_branch_results(self,
                                Sf: CxVec | None,
                                St: CxVec | None,
@@ -7071,7 +7172,9 @@ class SchematicWidget(BaseDiagramWidget):
         ph = np.array([0, 1, 2])
         for i, branch in enumerate(self.circuit.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
             graphic_object = self._query_line_graphic(branch)
-            if graphic_object is not None:
+            has_overview: bool = branch.idtag in self._overview_connection_branches
+            if graphic_object is not None or has_overview:
+                default_width: float = graphic_object.pen_width if graphic_object is not None else 2.0
 
                 if br_active[i]:
                     if is_three_phase:
@@ -7117,21 +7220,43 @@ class SchematicWidget(BaseDiagramWidget):
                         arrow_st = St[i] if St is not None else None
 
                     width = int(np.floor(min_branch_width + sf_norm * (max_branch_width - min_branch_width))) \
-                        if use_flow_based_width else graphic_object.pen_width
+                        if use_flow_based_width else default_width
                     color = self._get_branch_result_color(l_color_val,
                                                           cmap,
                                                           loading_cmap,
                                                           branch.get_max_bus_nominal_voltage())
-                    graphic_object.setToolTipText(tooltip)
-                    graphic_object.set_colour(color, width, Qt.PenStyle.SolidLine)
-                    if isinstance(graphic_object, LineGraphicTemplateItem):
-                        graphic_object.set_arrows_with_power(Sf=arrow_sf, St=arrow_st)
+                    if graphic_object is not None:
+                        graphic_object.setToolTipText(tooltip)
+                        graphic_object.set_colour(color, width, Qt.PenStyle.SolidLine)
+                        if isinstance(graphic_object, LineGraphicTemplateItem):
+                            graphic_object.set_arrows_with_power(Sf=arrow_sf, St=arrow_st)
+                    else:
+                        pass
+                    if has_overview:
+                        self._colour_overview_connection_lines(
+                            branch_id=branch.idtag,
+                            pen=QPen(color, width, Qt.PenStyle.SolidLine),
+                            tooltip=tooltip,
+                        )
+                    else:
+                        pass
                 else:
-                    width = graphic_object.pen_width
-                    graphic_object.set_pen(QPen(QColor(115, 115, 115, 255), width, Qt.PenStyle.DashLine))
-                    graphic_object.setToolTipText("")
-                    if isinstance(graphic_object, LineGraphicTemplateItem):
-                        graphic_object.set_arrows_with_power(Sf=None, St=None)
+                    inactive_pen: QPen = QPen(QColor(115, 115, 115, 255), default_width, Qt.PenStyle.DashLine)
+                    if graphic_object is not None:
+                        graphic_object.set_pen(inactive_pen)
+                        graphic_object.setToolTipText("")
+                        if isinstance(graphic_object, LineGraphicTemplateItem):
+                            graphic_object.set_arrows_with_power(Sf=None, St=None)
+                    else:
+                        pass
+                    if has_overview:
+                        self._colour_overview_connection_lines(
+                            branch_id=branch.idtag,
+                            pen=inactive_pen,
+                            tooltip="",
+                        )
+                    else:
+                        pass
 
         self._sync_multiwinding_transformer_result_colours()
         return max_flow
@@ -7457,7 +7582,6 @@ class SchematicWidget(BaseDiagramWidget):
                 DeviceType.ControllableShuntDevice,
                 DeviceType.LoadDevice,
                 DeviceType.ExternalGridDevice,
-                DeviceType.BoundaryEquivalentDevice,
                 DeviceType.CurrentInjectionDevice,
         ):
             for graphic_object in self._get_device_type_graphics(device_type, InjectionTemplateGraphicItem):
@@ -7685,31 +7809,6 @@ class SchematicWidget(BaseDiagramWidget):
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                      device_name=external_grid.name,
                                                      tooltip_title="External grid equivalent injection",
-                                                     p_value=_hide_zero_result_value(p_value),
-                                                     q_value=_hide_zero_result_value(q_value))
-
-    def _colour_boundary_equivalent_results(self, t_idx: int | None) -> None:
-        """
-        Colour boundary-equivalent injection results.
-
-        :param t_idx: Optional time index for profile-backed injections.
-        :return: ``None``.
-        """
-        boundary_equivalents: list[BoundaryEquivalent] = self.circuit.get_boundary_equivalents()
-        boundary_equivalent: BoundaryEquivalent
-
-        for boundary_equivalent in boundary_equivalents:
-            graphic_object = self._query_injection_graphic(boundary_equivalent)
-
-            if graphic_object is None:
-                pass
-            else:
-                p_value: float = -float(boundary_equivalent.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
-                q_value: float = -float(boundary_equivalent.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
-
-                _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                     device_name=boundary_equivalent.name,
-                                                     tooltip_title="Boundary equivalent injection",
                                                      p_value=_hide_zero_result_value(p_value),
                                                      q_value=_hide_zero_result_value(q_value))
 
@@ -8214,7 +8313,6 @@ class SchematicWidget(BaseDiagramWidget):
             self._colour_static_generator_results(t_idx=t_idx)
             self._colour_load_results(t_idx=t_idx)
             self._colour_external_grid_results(t_idx=t_idx)
-            self._colour_boundary_equivalent_results(t_idx=t_idx)
             self._colour_current_injection_results(t_idx=t_idx)
         else:
             pass
@@ -8493,6 +8591,95 @@ class SchematicWidget(BaseDiagramWidget):
                 else:
                     graphic_object.set_tile_color(QColor(115, 115, 115, 255))
                     graphic_object.clear_label()
+
+        self._colour_grouped_bus_results(Sbus=Sbus,
+                                         bus_active=bus_active,
+                                         vabs=vabs,
+                                         vnorm=vnorm,
+                                         voltage_cmap=voltage_cmap,
+                                         cmap=cmap,
+                                         apply_result_coloring=apply_result_coloring)
+
+    def _colour_grouped_bus_results(self,
+                                    Sbus: CxVec,
+                                    bus_active: IntVec,
+                                    vabs: Vec,
+                                    vnorm: Vec,
+                                    voltage_cmap: Callable,
+                                    cmap: palettes.Colormaps | None,
+                                    apply_result_coloring: bool = True) -> None:
+        """
+        Color visible collapsed group circles using the worst voltage magnitude of their active buses.
+
+        :param Sbus: Complex nodal power vector in MVA.
+        :param bus_active: Bus active flags.
+        :param vabs: Bus voltage magnitudes in p.u.
+        :param vnorm: Normalized voltage magnitudes for color mapping.
+        :param voltage_cmap: Default voltage colormap function.
+        :param cmap: Optional user colormap enum.
+        :param apply_result_coloring: Whether to apply voltage result fill colors.
+        :return: None.
+        """
+        if not self._group_graphics:
+            return
+        else:
+            pass
+
+        bus_idx_by_idtag: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.circuit.buses)}
+        for group_graphic in self._group_graphics.values():
+            if not group_graphic.isVisible():
+                continue
+            else:
+                pass
+            group_bus_ids: list[str] = self.diagram.get_group_bus_ids(group_graphic.group)
+            active_indices: list[int] = [
+                bus_idx_by_idtag[bus_id]
+                for bus_id in group_bus_ids
+                if bus_id in bus_idx_by_idtag and bus_active[bus_idx_by_idtag[bus_id]]
+            ]
+            if active_indices:
+                worst_idx: int = max(active_indices, key=lambda idx: abs(float(vabs[idx]) - 1.0))
+                min_vm: float = min(float(vabs[idx]) for idx in active_indices)
+                max_vm: float = max(float(vabs[idx]) for idx in active_indices)
+                tooltip: str = (f"{group_graphic.group.name}\n"
+                                f"Active buses: {len(active_indices)}/{len(group_bus_ids)}\n"
+                                f"Vm: {min_vm:.4f} .. {max_vm:.4f} [p.u.]")
+                if Sbus is not None:
+                    total_s: complex = sum(complex(Sbus[idx]) for idx in active_indices)
+                    tooltip += f"\nP total: {total_s.real:.4f} [MW]\nQ total: {total_s.imag:.4f} [MVAr]"
+                else:
+                    pass
+                if apply_result_coloring:
+                    fill: QColor = self._get_voltage_result_color(vnorm[worst_idx], cmap, voltage_cmap)
+                    group_graphic.set_result_colour(fill=fill, tooltip=tooltip)
+                else:
+                    group_graphic.recolour_mode()
+                    group_graphic.setToolTip(tooltip)
+            else:
+                group_graphic.set_result_colour(
+                    fill=QColor(115, 115, 115, 255),
+                    tooltip=f"{group_graphic.group.name}\nInactive",
+                )
+
+    def _colour_overview_connection_lines(self, branch_id: str, pen: QPen, tooltip: str) -> None:
+        """
+        Apply a result pen and tooltip to any grouped-overview boundary lines for ``branch_id``.
+
+        :param branch_id: Branch idtag.
+        :param pen: Result pen to apply.
+        :param tooltip: Result tooltip text.
+        :return: None.
+        """
+        overview_lines: list[QGraphicsLineItem] | None = self._overview_connection_branches.get(branch_id, None)
+        if overview_lines is not None:
+            for line in overview_lines:
+                if shiboken6.isValid(line):
+                    line.setPen(pen)
+                    line.setToolTip(tooltip)
+                else:
+                    pass
+        else:
+            pass
 
     def _colour_vsc_results_3ph(self,
                                 vsc_Pf: Vec | None,
@@ -9134,8 +9321,6 @@ class SchematicWidget(BaseDiagramWidget):
                             profile_values = device.P_prof.toarray()
                         elif device.device_type == DeviceType.ExternalGridDevice:
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.BoundaryEquivalentDevice:
-                            profile_values = -device.P_prof.toarray()
                         elif device.device_type == DeviceType.BatteryDevice:
                             profile_values = device.P_prof.toarray()
                         else:

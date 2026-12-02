@@ -9,7 +9,7 @@ from math import comb
 import numpy as np
 
 
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.NumericalMethods.MVRSM_mo_pareto import MVRSM_mo_pareto
 from VeraGridEngine.Simulations.InvestmentsEvaluation.investments_evaluation_results import InvestmentsEvaluationResults
@@ -27,7 +27,7 @@ from VeraGridEngine.basic_structures import IntVec, IntMat, Vec, Mat
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.investments import gslv_investments_evaluation
 
-class InvestmentsEvaluationDriver(DriverTemplate):
+class InvestmentsEvaluationDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "problem",
@@ -489,4 +489,4 @@ class InvestmentsEvaluationDriver(DriverTemplate):
 
         :return: None.
         """
-        DriverTemplate.cancel(self)
+        SimulationDriverTemplate.cancel(self)

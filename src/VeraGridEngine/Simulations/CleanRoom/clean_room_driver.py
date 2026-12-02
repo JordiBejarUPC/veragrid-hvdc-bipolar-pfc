@@ -11,11 +11,11 @@
 import numpy as np
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SimulationTypes
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.CleanRoom.clean_room import HierarchicalZipSpec, HierarchicalZipArtifact
 
 
-class CleanRoomDriver(DriverTemplate):
+class CleanRoomDriver(SimulationDriverTemplate):
     __slots__ = ("artifact",)
 
     name = 'Clean room'
@@ -26,7 +26,7 @@ class CleanRoomDriver(DriverTemplate):
         Clustering analysis driver constructor
         :param grid: MultiCircuit instance
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.artifact: HierarchicalZipArtifact | None = None
 

@@ -8,15 +8,15 @@ from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QDialog, QRubberBand, QWidget
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.ui_power_import_dialog import Ui_PowerImportDialog
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.ui_power_import_dialog import Ui_PowerImportDialog
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
-from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
 
 
 class PowerImportDialog(QDialog):
     """Collect tile detail and waypoint reduction for the visible map."""
+
+    edit_area_requested = Signal()
 
     def __init__(self, zoom: int, parent: QWidget | None = None, circuit: MultiCircuit | None = None) -> None:
         """Create the editable import form.
@@ -27,6 +27,8 @@ class PowerImportDialog(QDialog):
         :return: None.
         """
         super().__init__(parent)
+        self.setModal(False)
+        self.setWindowModality(Qt.WindowModality.NonModal)
         self.ui: Ui_PowerImportDialog = Ui_PowerImportDialog()
         self.ui.setupUi(self)
         self.ui.zoom_spinBox.setValue(zoom)
@@ -37,34 +39,17 @@ class PowerImportDialog(QDialog):
         self.ui.aggressiveness_comboBox.setItemData(1, self.tr('Also connect to a unique nearby compatible substation.'), Qt.ItemDataRole.ToolTipRole)
         self.ui.aggressiveness_comboBox.setItemData(2, self.tr('Connect to the nearest compatible substation or line endpoint, even for different OSM lines.'), Qt.ItemDataRole.ToolTipRole)
         self.ui.edit_area_button.clicked.connect(self.edit_area)
-        self.ui.connect_only_button.clicked.connect(self.connect_only)
-        self.ui.template_comboBox.addItem(self.tr('No template (unparameterised line)'), None)
-        if circuit is not None:
-            for group in (circuit.overhead_line_types, circuit.sequence_line_types, circuit.underground_cable_types):
-                for template in group:
-                    if isinstance(template, OverheadLineType):
-                        kind: str = self.tr('Overhead line')
-                    elif isinstance(template, UndergroundLineType):
-                        kind = self.tr('Underground cable')
-                    else:
-                        kind = self.tr('Sequence line')
-                    self.ui.template_comboBox.addItem(f'{kind}: {template.name} ({template.Vnom:g} kV)', template)
-        else:
-            pass
-
-    def connect_only(self) -> None:
-        """Run repairs on the current circuit without importing.
-
-        :return: None.
-        """
-        self.done(3)
 
     def edit_area(self) -> None:
-        """Temporarily close the form to select an area on the map.
+        """Request map area selection without closing a non-modal form.
 
         :return: None.
         """
-        self.done(2)
+        self.edit_area_requested.emit()
+        if self.isModal():
+            self.done(2)
+        else:
+            pass
 
 
 class PowerAreaSelector(QWidget):

@@ -368,7 +368,13 @@ class BaseMainGui(QMainWindow):
         else:
             ok = yes_no_question(self.tr("Unlocking the UI may cause crash depending on the conditions. Are you sure?"))
             if ok:
+                if self.circuit is not None:
+                    self.circuit.force_unlock()
+                else:
+                    pass
                 self.LOCK_UI(False)
+            else:
+                pass
 
     def LOCK(self, val: bool = True) -> None:
         """
@@ -393,6 +399,10 @@ class BaseMainGui(QMainWindow):
         :returns: None.
         """
         if not self.any_thread_running():
+            if self.circuit is not None and self.circuit.is_simulation_locked():
+                self.circuit.force_unlock()
+            else:
+                pass
             self.LOCK(False)
         else:
             pass

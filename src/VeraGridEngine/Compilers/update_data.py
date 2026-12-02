@@ -13,7 +13,7 @@ from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_
                                                        get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
                                                        _initialize_bus_angles_from_branch_shifts,
-                                                       _compute_boundary_equivalent_zip)
+                                                       _compute_dangling_line_zip)
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
@@ -42,6 +42,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
     from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
@@ -493,15 +494,19 @@ def update_load_data(data: LoadData,
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    bus_data.Y_shunt[:] = 0.0 + 0.0j
+    bus_data.I_norton[:] = 0.0 + 0.0j
+
     for elm in circuit.get_external_grids():
 
         if data.bus_idx[ii] == -1:
             data.active[ii] = False
         else:
             i = int(data.bus_idx[ii])
+            is_norton: bool = elm.r != 0.0 or elm.x != 0.0
 
             # change stuff depending on the modes
-            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD and not is_norton:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -517,8 +522,9 @@ def update_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
-
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV and not is_norton:
+                # Only clamp the bus voltage in PV mode when there is no series impedance (r=0, x=0);
+                # when r != 0 or x != 0, PV mode acts as a Norton equivalent whose terminal voltage floats.
                 set_bus_control_voltage(i=i,
                                         j=-1,
                                         remote_control=False,
@@ -528,6 +534,8 @@ def update_load_data(data: LoadData,
                                         candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
+            else:
+                pass
 
             data.S[ii] += elm.get_S_at(t_idx, scn_idx=scn_idx)
 
@@ -552,6 +560,39 @@ def update_load_data(data: LoadData,
                 # pass kW to MW
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
+
+            data.I[ii] = 0.0 + 0.0j
+            data.Y[ii] = 0.0 + 0.0j
+            if data.active[ii] and elm.bus is not None and elm.bus.Vnom > 0.0:
+                if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
+                    # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
+                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                        elm=elm,
+                        s_base=circuit.Sbase,
+                        t_idx=t_idx,
+                        scn_idx=scn_idx,
+                    )
+                    data.S[ii] = s_eq
+                    data.I[ii] = i_eq
+                    data.Y[ii] = y_eq
+                elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
+                    # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
+                    z_pu_eg: complex = complex(elm.r, elm.x)
+                    y_pu_eg: complex = 1.0 / z_pu_eg
+                    vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
+                    va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
+                    e_eq: complex = vm_eq * np.exp(1j * va_eq)
+                    bus_data.Y_shunt[i] += y_pu_eg
+                    bus_data.I_norton[i] += e_eq * y_pu_eg
+                    if elm.g != 0.0 or elm.b != 0.0:
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b)
+                    else:
+                        pass
+                else:
+                    # Skip admittance when r=0 and x=0 (and g=0, b=0)
+                    pass
+            else:
+                pass
 
             # reactive power-sharing data
             if data.active[ii]:
@@ -603,34 +644,6 @@ def update_load_data(data: LoadData,
                 bus_data.b_fixed[i] += data.Y[ii].imag
 
         # data.C_bus_elm[i, ii] = 1
-        ii += 1
-
-    for elm in circuit.get_boundary_equivalents():
-
-        if data.bus_idx[ii] == -1:
-            data.active[ii] = False
-        else:
-            i = int(data.bus_idx[ii])
-            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
-                elm=elm,
-                s_base=circuit.Sbase,
-                t_idx=t_idx,
-                scn_idx=scn_idx,
-            )
-            data.S[ii] = s_eq
-            data.I[ii] = i_eq
-            data.Y[ii] = y_eq
-            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
-
-            if data.active[ii]:
-                bus_data.q_fixed[i] += data.S[ii].imag
-                bus_data.ii_fixed[i] += data.I[ii].imag
-                bus_data.b_fixed[i] += data.Y[ii].imag
-            else:
-                pass
-
         ii += 1
 
     data.rebuild_model_indices()
@@ -2338,6 +2351,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                                 control_taps_phase: bool = True,
                                 control_remote_voltage: bool = True,
                                 fill_three_phase: bool = False,
+                                investments_modifiers: InvestmentsModifiers | None = None,
                                 logger: Logger = Logger()) -> None:
     """Refresh profile-dependent values in an existing numerical circuit.
 
@@ -2678,6 +2692,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
             scn_idx=scn_idx,
             logger=logger,
         )
+
+    if investments_modifiers is not None:
+        investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)
+    else:
+        pass
 
     nc.t_idx = t_idx
 
