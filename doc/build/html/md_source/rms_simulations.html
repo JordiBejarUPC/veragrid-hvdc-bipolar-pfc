@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -136,14 +137,14 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="rms-simulations">
-<span id="-rms-simulations"></span><h1>⏱️ RMS simulations<a class="headerlink" href="#rms-simulations" title="Link to this heading"></a></h1>
+<h1>⏱️ RMS simulations<a class="headerlink" href="#rms-simulations" title="Link to this heading"></a></h1>
 <p>Root-mean-square (RMS) simulation is VeraGrid’s phasor-domain workflow for electromechanical and controller time scales. It captures the system response without resolving the instantaneous waveform of every electrical cycle.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-rms-simulations">
-<span id="0-zero-to-hero-guide-rms-simulations"></span><h2>0. Zero-to-Hero Guide: RMS Simulations<a class="headerlink" href="#zero-to-hero-guide-rms-simulations" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: RMS Simulations<a class="headerlink" href="#zero-to-hero-guide-rms-simulations" title="Link to this heading"></a></h2>
 <p>This section takes you from phasor-domain dynamic intuition to configuring, initializing, and running an RMS simulation in VeraGrid.</p>
 <section id="conceptual-physical-foundations">
-<span id="01-conceptual--physical-foundations"></span><h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-rms-simulation">
 <h4>Level 1 — Why RMS Simulation?<a class="headerlink" href="#level-1-why-rms-simulation" title="Link to this heading"></a></h4>
 <p>Static power flow captures only a single steady-state snapshot. To study how generator rotor angles, system frequency, and voltage/frequency controllers respond to load changes, faults, or switching over seconds, you must integrate the system’s dynamics over time. <strong>RMS simulation</strong> models the network using fundamental-frequency phasors, which allows millisecond-scale time steps (<code class="docutils literal notranslate"><span class="pre">1e-3</span> <span class="pre">s</span></code>) and makes system-wide stability studies fast.</p>
@@ -152,7 +153,7 @@
 <h4>Level 2 — DAE Formulation &amp; Initialization<a class="headerlink" href="#level-2-dae-formulation-initialization" title="Link to this heading"></a></h4>
 <p>VeraGrid assembles device models and the network into a coupled differential-algebraic equation (DAE) system:</p>
 <div class="math">
-<p><img src="../_images/math/06e45d69057e9920d4fe61db5b24c0217a465e05.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g(x, y, u)"/></p>
+<p><img src="../_images/math/7435633d6a04ea43d1952fe91d903a77e1ac35b1.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g(x, y, u)"/></p>
 </div><p>where <img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> are dynamic states (rotor angle, speed, exciter/governor states), <img class="math" src="../_images/math/1b5e577d6216dca3af7d87aa122a0b9b360d6cb3.svg" alt="y"/> are algebraic network variables (bus voltages, power balances), and <img class="math" src="../_images/math/9b444cf6329a14140aee8ff5a06ff30772cc1c2f.svg" alt="u"/> are inputs/events. Before integrating from <img class="math" src="../_images/math/5acac9b3df0b015ff738cfad84e0647c1ef8e31d.svg" alt="t = 0"/>, VeraGrid initializes all states and algebraic variables from a solved steady-state <strong>power flow</strong> so that <img class="math" src="../_images/math/3a92ff847e6f171eee639a7c9c39b1ce4d0ac95a.svg" alt="\dot{x}(0) = 0"/> and <img class="math" src="../_images/math/9d961a81bc2c92aa46765552e376af1e4509e4ee.svg" alt="g(x(0), y(0), u(0)) = 0"/> (using <code class="docutils literal notranslate"><span class="pre">RmsInitializationMethod.Explicit</span></code> or <code class="docutils literal notranslate"><span class="pre">PseudoTransient</span></code>).</p>
 </section>
 <section id="level-3-common-pitfalls-best-practices">
@@ -180,7 +181,7 @@
 <p>Use <a class="reference internal" href="emt_simulations.html"><span class="std std-doc">EMT simulation</span></a> when instantaneous phase waveforms, switching detail, or fast inner-control interactions are required. The shared DAE and initialization concepts are described in <a class="reference internal" href="dynamic_theory.html"><span class="std std-doc">Dynamic simulation theory</span></a>, and cross-software validation is collected in <a class="reference internal" href="dynamic_benchmarks.html"><span class="std std-doc">Dynamic simulation benchmarks</span></a>.</p>
 </section>
 <section id="rms-workflow-gui-settings">
-<span id="rms-workflow--gui-settings"></span><h2>RMS workflow &amp; GUI settings<a class="headerlink" href="#rms-workflow-gui-settings" title="Link to this heading"></a></h2>
+<h2>RMS workflow &amp; GUI settings<a class="headerlink" href="#rms-workflow-gui-settings" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
 <li><p>Build or import the static network.</p></li>
 <li><p>Run and inspect a power flow.</p></li>
@@ -219,6 +220,7 @@
 </tbody>
 </table>
 <p>The API uses <code class="docutils literal notranslate"><span class="pre">RmsOptions</span></code> and additionally permits script-level controls such as stored initialization values (<code class="docutils literal notranslate"><span class="pre">use_init_values</span></code>), iteration limits (<code class="docutils literal notranslate"><span class="pre">max_iter</span></code>), verbosity, and FMI configuration. As a starting point, RMS studies commonly use a millisecond-scale time step (<code class="docutils literal notranslate"><span class="pre">1e-3</span> <span class="pre">s</span></code>); repeat sensitive cases with a smaller step to verify numerical convergence.</p>
+<p>For event-free power-balance DAE startup, API callers may opt in with <code class="docutils literal notranslate"><span class="pre">RmsOptions(exclude_ac_deenergised_buses=True)</span></code> when supplying a converged AC snapshot that uses zero voltage to mark de-energised buses. The reduced problem omits the injection models on those buses and reports the count and all their names in one warning. It cannot accept RMS events; rebuild with the option disabled before adding or selecting events. The default is <code class="docutils literal notranslate"><span class="pre">False</span></code>, and CurrentBalance and Multilinear do not use this option.</p>
 </section>
 <section id="events">
 <h2>Events<a class="headerlink" href="#events" title="Link to this heading"></a></h2>
@@ -226,10 +228,10 @@
 </section>
 <hr class="docutils" />
 <section id="guided-gui-tutorial-building-simulating-a-two-bus-rms-model">
-<span id="guided-gui-tutorial-building--simulating-a-two-bus-rms-model"></span><h2>Guided GUI Tutorial: Building &amp; Simulating a Two-Bus RMS Model<a class="headerlink" href="#guided-gui-tutorial-building-simulating-a-two-bus-rms-model" title="Link to this heading"></a></h2>
+<h2>Guided GUI Tutorial: Building &amp; Simulating a Two-Bus RMS Model<a class="headerlink" href="#guided-gui-tutorial-building-simulating-a-two-bus-rms-model" title="Link to this heading"></a></h2>
 <p>This hands-on tutorial builds a 2-bus system (one generator, one line, one load) in the VeraGrid GUI, assigns RMS device models, configures step and ramp load-change events, runs the RMS driver, and inspects the dynamic response.</p>
 <section id="system-model-per-unit-bases">
-<span id="system-model--per-unit-bases"></span><h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
+<h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
 <p><img alt="Two-bus RMS model" src="../_images/static_grid_gen_load.png" /></p>
 <table class="docutils align-default">
 <thead>
@@ -254,8 +256,8 @@
 </tbody>
 </table>
 </section>
-<section id="rms-device-parameters">
-<span id="device-simulation-parameters"></span><span id="device--simulation-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#rms-device-parameters" title="Link to this heading"></a></h3>
+<section id="device-simulation-parameters">
+<span id="rms-device-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#device-simulation-parameters" title="Link to this heading"></a></h3>
 <section id="grid-bus-and-simulation-settings">
 <h4>Grid, bus, and simulation settings<a class="headerlink" href="#grid-bus-and-simulation-settings" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
@@ -338,8 +340,8 @@
 </tbody>
 </table>
 </section>
-<section id="rms-dynamic-model-assignment">
-<span id="dynamic-device-parameters"></span><h4>Dynamic device parameters<a class="headerlink" href="#rms-dynamic-model-assignment" title="Link to this heading"></a></h4>
+<section id="dynamic-device-parameters">
+<span id="rms-dynamic-model-assignment"></span><h4>Dynamic device parameters<a class="headerlink" href="#dynamic-device-parameters" title="Link to this heading"></a></h4>
 <p>The <strong>Line</strong> and <strong>Load</strong> use their standard RMS templates with no parameter changes. <strong>Generator 1</strong> uses the <strong>complete generator RMS template</strong> with the following parameters:</p>
 <table class="docutils align-default">
 <thead>
@@ -400,8 +402,8 @@
 </tbody>
 </table>
 </section>
-<section id="rms-events-section">
-<span id="rms-events"></span><h4>RMS events<a class="headerlink" href="#rms-events-section" title="Link to this heading"></a></h4>
+<section id="rms-events">
+<span id="rms-events-section"></span><h4>RMS events<a class="headerlink" href="#rms-events" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Event</p></th>
@@ -432,7 +434,7 @@
 </section>
 </section>
 <section id="step-1-static-model-construction-power-flow-check">
-<span id="step-1--static-model-construction--power-flow-check"></span><h3>Step 1 — Static model construction &amp; power-flow check<a class="headerlink" href="#step-1-static-model-construction-power-flow-check" title="Link to this heading"></a></h3>
+<h3>Step 1 — Static model construction &amp; power-flow check<a class="headerlink" href="#step-1-static-model-construction-power-flow-check" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Drag two buses from the left <strong>Library</strong> bar onto the canvas.</p></li>
 <li><p>Right-click each bus to add injections (<code class="docutils literal notranslate"><span class="pre">Generator</span> <span class="pre">1</span></code> on Bus 0, <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">1</span></code> on Bus 1).</p></li>
@@ -445,7 +447,7 @@
 <p><img alt="RMS example power flow" src="../_images/powerflow.png" /></p>
 </section>
 <section id="step-2-dynamic-model-construction">
-<span id="step-2--dynamic-model-construction"></span><h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
+<h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
 <p>Assign RMS models either by selecting an existing <code class="docutils literal notranslate"><span class="pre">rms_template</span></code> in the device properties (via the RMS template database), or by opening the <strong>RMS Editor</strong> tab in the dynamic workspace:</p>
 <p><img alt="RMS editor with initial connection blocks" src="../_images/rms_editor_initial_blocks.png" /></p>
 <ol class="arabic simple">
@@ -456,7 +458,7 @@
 <p><img alt="Completed RMS generator model" src="../_images/rms_generator_model.png" /></p>
 </section>
 <section id="step-3-events-plot-preparation">
-<span id="step-3--events--plot-preparation"></span><h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
+<h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Open <strong>RMS Events</strong> in the dynamic workspace. Create an <code class="docutils literal notranslate"><span class="pre">RmsEventsGroup</span></code> named <code class="docutils literal notranslate"><span class="pre">load_change</span></code>.</p></li>
 <li><p>Expand <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">1</span></code> in the left parameter tree, drag <code class="docutils literal notranslate"><span class="pre">Pl0</span></code> into <code class="docutils literal notranslate"><span class="pre">load_change</span></code>, and add the <code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code> step (<code class="docutils literal notranslate"><span class="pre">-0.06</span></code>) and <code class="docutils literal notranslate"><span class="pre">0.2–0.3</span> <span class="pre">s</span></code> ramp (<code class="docutils literal notranslate"><span class="pre">-0.1</span></code>) from <a class="reference internal" href="#rms-events-section"><span class="std std-ref">RMS events</span></a>. (Optionally keep an empty event group as a base-case reference.)</p></li>
@@ -464,7 +466,7 @@
 </ol>
 </section>
 <section id="step-4-simulation-inspecting-gui-results">
-<span id="step-4--simulation--inspecting-gui-results"></span><h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
+<h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Verify the settings in <span class="xref std std-ref">rms-simulation-settings</span> and launch the RMS dynamic simulation. Review the simulation log if initialization or convergence fails.</p></li>
 <li><p>Open <strong>Results → RMS Dynamic</strong> and select the <code class="docutils literal notranslate"><span class="pre">load_change</span></code> scenario:</p>

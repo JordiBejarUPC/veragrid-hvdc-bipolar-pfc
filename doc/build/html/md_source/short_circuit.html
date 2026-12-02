@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -151,7 +152,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="short-circuit">
-<span id="-short-circuit"></span><h1>⚡ Short-Circuit<a class="headerlink" href="#short-circuit" title="Link to this heading"></a></h1>
+<h1>⚡ Short-Circuit<a class="headerlink" href="#short-circuit" title="Link to this heading"></a></h1>
 <p>Short-circuit current calculations are essential for the safe and reliable operation of power systems. They ensure that
 equipment such as circuit breakers, transformers, and grounding systems can withstand fault conditions, and they guide
 the correct setting of protection relays. These studies are performed during system design and periodically updated
@@ -163,10 +164,10 @@ phase-to-ground. Weather events such as lightning, wind, ice, and salt pollution
 equipment failures and human error.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-short-circuit-analysis">
-<span id="0-zero-to-hero-guide-short-circuit-analysis"></span><h2>0. Zero-to-Hero Guide: Short-Circuit Analysis<a class="headerlink" href="#zero-to-hero-guide-short-circuit-analysis" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Short-Circuit Analysis<a class="headerlink" href="#zero-to-hero-guide-short-circuit-analysis" title="Link to this heading"></a></h2>
 <p>This section takes you from the physics of pre-fault network linearization and Thévenin/Norton equivalents to simulating balanced and unbalanced faults in either the <img class="math" src="../_images/math/a5c37ff3d40bfb398ee50cc7c5011eacc70d35c4.svg" alt="abc"/> phase reference frame or sequence components in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-short-circuit-studies-matter">
 <h4>Level 1 — Why Short-Circuit Studies Matter<a class="headerlink" href="#level-1-why-short-circuit-studies-matter" title="Link to this heading"></a></h4>
 <p>Short-circuit calculations determine peak fault currents, short-circuit MVA, and post-fault bus voltages when a fault occurs between phases or between phase(s) and earth (with single line-to-ground faults accounting for ~70% of overhead line faults). These quantities are critical for sizing circuit breakers, verifying thermal/mechanical withstand of transformers and grounding systems, and coordinating protection relays.</p>
@@ -178,17 +179,17 @@ equipment failures and human error.</p>
 <li><p><strong>Loads:</strong> Constant-power (<img class="math" src="../_images/math/45d430e7798415d46fd331db5c094edc20f59960.svg" alt="\vec{S}_0"/>) and constant-current (<img class="math" src="../_images/math/ccc5ea44709362a042f437076cb91f18f59515bc.svg" alt="\vec{I}_0"/>) loads are converted to equivalent admittances using the pre-fault voltage <img class="math" src="../_images/math/e5e8c71b052d38fa7f4afefa07289c080a68d86c.svg" alt="\vec{U}_{pf}"/> and added to constant-admittance loads <img class="math" src="../_images/math/dfc432d3011794e330285a4634e41ebd17310ed5.svg" alt="\vec{Y}_0"/>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/df1592671a661c5d2437c0cc9e6dd32ed5e1a214.svg" alt="\vec{Y}_{0_S} = \frac{\vec{S}_0^*}{U_{pf}^2}, \qquad \vec{Y}_{0_I} = \frac{\vec{I}_0}{\vec{U}_{pf}}, \qquad \vec{Y}_{\text{loads}} = \vec{Y}_0 + \vec{Y}_{0_S} + \vec{Y}_{0_I}"/></p>
+<p><img src="../_images/math/40d66d916a2a76852882eb3efdc2d3dc52e2cbef.svg" alt="\vec{Y}_{0_S} = \frac{\vec{S}_0^*}{U_{pf}^2}, \qquad \vec{Y}_{0_I} = \frac{\vec{I}_0}{\vec{U}_{pf}}, \qquad \vec{Y}_{\text{loads}} = \vec{Y}_0 + \vec{Y}_{0_S} + \vec{Y}_{0_I}"/></p>
 </div><ul class="simple">
 <li><p><strong>Generators:</strong> A generator’s internal flux—and thus its internal EMF <img class="math" src="../_images/math/8fee2017b4a1f25bae21f29d706cce17dd95f2c2.svg" alt="\vec{E}"/>—remains constant at the instant of the fault. Using its <img class="math" src="../_images/math/679c5d9dbdc2f5079c0c554856efdae3d27b5d80.svg" alt="3 \times 3"/> <img class="math" src="../_images/math/a5c37ff3d40bfb398ee50cc7c5011eacc70d35c4.svg" alt="abc"/> impedance matrix (or sequence impedances <img class="math" src="../_images/math/e6843065ef82df9fc2dac349182cc6d7817ec5ee.svg" alt="Z_0, Z_1, Z_2"/> transformed via Fortescue’s matrix with <img class="math" src="../_images/math/d3a35dc49c08891370ba54633c7adbb81bea56ff.svg" alt="\vec{a} = e^{j2\pi/3}"/>), VeraGrid converts the Thévenin source into a bus-referenced <strong>Norton current</strong> <img class="math" src="../_images/math/4ef04d622fbae34db4b91a6996a1eda62403513f.svg" alt="\vec{I}_N = \vec{Y}_{\text{gen}} \vec{E}"/>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/09f1e9fd6bc25720715e5e6df9cba3a7cf0e3814.svg" alt="\vec{E} = \vec{U}_{pf} + \vec{Z}_{\text{gen}} \cdot \vec{I}_{pf} = \vec{U}_{pf} + \frac{\vec{S}_{pf}^*}{\vec{Y}_{\text{gen}} \cdot \vec{U}_{pf}^*}, \qquad \vec{I}_N = \vec{Y}_{\text{gen}} \cdot \vec{E}"/></p>
+<p><img src="../_images/math/e5f941d0f13abdee194ad42f9c43a464c53e933e.svg" alt="\vec{E} = \vec{U}_{pf} + \vec{Z}_{\text{gen}} \cdot \vec{I}_{pf} = \vec{U}_{pf} + \frac{\vec{S}_{pf}^*}{\vec{Y}_{\text{gen}} \cdot \vec{U}_{pf}^*}, \qquad \vec{I}_N = \vec{Y}_{\text{gen}} \cdot \vec{E}"/></p>
 </div><ul class="simple">
 <li><p><strong>Total Linearized System &amp; Fault Admittance:</strong> Adding the branch admittance <img class="math" src="../_images/math/d2a3680acfccc550c8487bf4811b9745458e6137.svg" alt="\vec{Y}_b"/> and the fault admittance <img class="math" src="../_images/math/2497843d80a97b43c6c8d991fc67dc3899de7452.svg" alt="\vec{Y}_f = 1/\vec{Z}_f"/> at the faulted bus/phases gives the post-fault bus voltages non-iteratively:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/47d509cec1b725b2556328d56957558ebe4f78b7.svg" alt="\vec{Y}_{\text{linear}} = \vec{Y}_b + \vec{Y}_{\text{loads}} + \vec{Y}_{\text{gen}} + \vec{Y}_f, \qquad \vec{U}_{sc} = \vec{Y}_{\text{linear}}^{-1} \cdot \vec{I}_N"/></p>
+<p><img src="../_images/math/047098d2ee01789751e094a3660b2c4ad5ee8a3b.svg" alt="\vec{Y}_{\text{linear}} = \vec{Y}_b + \vec{Y}_{\text{loads}} + \vec{Y}_{\text{gen}} + \vec{Y}_f, \qquad \vec{U}_{sc} = \vec{Y}_{\text{linear}}^{-1} \cdot \vec{I}_N"/></p>
 </div></section>
 <section id="level-3-phase-reference-frame-vs-sequence-components-in-veragrid">
 <h4>Level 3 — Phase Reference Frame vs. Sequence Components in VeraGrid<a class="headerlink" href="#level-3-phase-reference-frame-vs-sequence-components-in-veragrid" title="Link to this heading"></a></h4>
@@ -198,7 +199,7 @@ equipment failures and human error.</p>
 <li><p><strong>Sequence Components:</strong> Classical symmetrical-component formulation for balanced and unbalanced faults (<code class="docutils literal notranslate"><span class="pre">FaultType.LG</span></code>, <code class="docutils literal notranslate"><span class="pre">LL</span></code>, <code class="docutils literal notranslate"><span class="pre">DLG</span></code>, <code class="docutils literal notranslate"><span class="pre">LLL</span></code>, <code class="docutils literal notranslate"><span class="pre">LLLG</span></code>) using positive (<img class="math" src="../_images/math/ec830c85a5fbb48028fe797044da6bdfb924c2fa.svg" alt="1"/>), negative (<img class="math" src="../_images/math/d94997a2318fec7e8e5bc4d8d79bb633675f9411.svg" alt="2"/>), and zero (<img class="math" src="../_images/math/31fdf41b39df23c95e52c5aef07f59d9adf82f3c.svg" alt="0"/>) sequence impedance matrices <img class="math" src="../_images/math/69abb7c4c81274d1d404c2b0eaeb56326c905715.svg" alt="\mathbf{Z}"/>. For a 3-phase fault at bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>, the fault current and post-fault voltage vector are:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/48f746935bb54d3ed1920970c7451014e790494d.svg" alt="\mathbf{I}_i = -\frac{\mathbf{V}_{\text{pre-failure}, i}}{\mathbf{Z}_{i, i} + z_f}, \qquad \mathbf{V}_{\text{post-failure}} = \mathbf{V}_{\text{pre-failure}} + \mathbf{Z} \mathbf{I}"/></p>
+<p><img src="../_images/math/683ba688f729f447f768ad15c30ffbfe0cf49800.svg" alt="\mathbf{I}_i = -\frac{\mathbf{V}_{\text{pre-failure}, i}}{\mathbf{Z}_{i, i} + z_f}, \qquad \mathbf{V}_{\text{post-failure}} = \mathbf{V}_{\text{pre-failure}} + \mathbf{Z} \mathbf{I}"/></p>
 </div></section>
 <section id="level-4-modeling-requirements-common-pitfalls">
 <h4>Level 4 — Modeling Requirements &amp; Common Pitfalls<a class="headerlink" href="#level-4-modeling-requirements-common-pitfalls" title="Link to this heading"></a></h4>
@@ -232,7 +233,7 @@ equipment failures and human error.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running a short-circuit study, verify your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>
@@ -322,14 +323,14 @@ Newton-Raphson.</p>
 admittance, <img class="math" src="../_images/math/dfc432d3011794e330285a4634e41ebd17310ed5.svg" alt="\vec{Y}_0"/>. However, the loads defined as constant power must be converted by dividing by the square of
 the voltage vector’s magnitude:</p>
 <div class="math">
-<p><img src="../_images/math/3e970db57212c2c4c122491eefa9388929ee8d8e.svg" alt="\vec{Y}_{0_S} = \dfrac{\vec{S}_0^*}{U_{pf}^2}"/></p>
+<p><img src="../_images/math/266730465d9f87510187893abe0ad63cc7f68fef.svg" alt="\vec{Y}_{0_S} = \dfrac{\vec{S}_0^*}{U_{pf}^2}"/></p>
 </div><p>The loads defined as constant current must also be converted to their equivalent admittance by dividing by the voltage
 vector:</p>
 <div class="math">
-<p><img src="../_images/math/da7f8f0312521bcba339b00c5a6a5bef07ac4c34.svg" alt="\vec{Y}_{0_I} = \dfrac{\vec{I}_0}{\vec{U}_{pf}}"/></p>
+<p><img src="../_images/math/0adad20f77101bed7aeed1a6f86896ba986b869a.svg" alt="\vec{Y}_{0_I} = \dfrac{\vec{I}_0}{\vec{U}_{pf}}"/></p>
 </div><p>Therefore, the sum of these three admittances will make up the admittance matrix of the loads:</p>
 <div class="math">
-<p><img src="../_images/math/784a7bb01d2e7c3a5aab83ee4bdc05c4834e4d37.svg" alt="\vec{Y}_{\text{loads}} = \vec{Y}_0 + \vec{Y}_{0_S} + \vec{Y}_{0_I}"/></p>
+<p><img src="../_images/math/54df6adb62e97e8be7ea70439777097d97deef78.svg" alt="\vec{Y}_{\text{loads}} = \vec{Y}_0 + \vec{Y}_{0_S} + \vec{Y}_{0_I}"/></p>
 </div><p>In the unbalanced three-phase power flow simulation, the generators had been modelled as simple power injections into
 the system, which was completely valid. However, this is not sufficient when performing the short-circuit analysis, as
 the impedance of the generator must also be taken into account. VeraGrid has been programmed to accept a <img class="math" src="../_images/math/679c5d9dbdc2f5079c0c554856efdae3d27b5d80.svg" alt="3 \times 3"/>
@@ -337,7 +338,7 @@ impedance matrix, which includes both the self and mutual impedances between the
 common to encounter generator impedances in the sequence domain. Therefore, Fortescue’s theorem must be applied to
 obtain the equivalent values for the three phases:</p>
 <div class="math">
-<p><img src="../_images/math/b1cf2ae7dd92c8e1fdaa141e8c55c81abfd7c177.svg" alt="\vec{Z}_{gen_{abc}} =
+<p><img src="../_images/math/86663cd7197dd518c9d03f498141af9988297eda.svg" alt="\vec{Z}_{gen_{abc}} =
 \begin{bmatrix}
 \vec{Z}_0 + \vec{Z}_1 + \vec{Z}_2 &amp; \vec{Z}_0 + \vec{a}\vec{Z}_1 + \vec{a}^2\vec{Z}_2 &amp; \vec{Z}_0 + \vec{a}^2\vec{Z}_1 + \vec{a}\vec{Z}_2 \\
 \vec{Z}_0 + \vec{a}^2\vec{Z}_1 + \vec{a}\vec{Z}_2 &amp; \vec{Z}_0 + \vec{Z}_1 + \vec{Z}_2 &amp; \vec{Z}_0 + \vec{a}\vec{Z}_1 + \vec{a}^2\vec{Z}_2 \\
@@ -346,17 +347,17 @@ obtain the equivalent values for the three phases:</p>
 </div><p>Where the transformation eigenvector <img class="math" src="../_images/math/d3a35dc49c08891370ba54633c7adbb81bea56ff.svg" alt="\vec{a} = e^{j2\pi/3}"/> is used. Then, the impedance matrix is linearly inverted
 to finally find the admittance of the generators:</p>
 <div class="math">
-<p><img src="../_images/math/fed57ea2fc1db04ff8bd5d3c62a5e6247e713811.svg" alt="\vec{Y}_{\text{gen}} = \dfrac{1}{\vec{Z}_{\text{gen}}}"/></p>
+<p><img src="../_images/math/0abba5bf1b6cfc87bc5da99b898eb7d6d063a162.svg" alt="\vec{Y}_{\text{gen}} = \dfrac{1}{\vec{Z}_{\text{gen}}}"/></p>
 </div><p>Finally, the only remaining admittance to be obtained is that of the fault itself. For instance, in the case of a
 phase-to-earth fault, this impedance must be connected between the affected phase and earth. This fault impedance
 <img class="math" src="../_images/math/77de91d9d86b1b18dae2b853a3497466afb8ae4c.svg" alt="\vec{Z}_{f}"/> shall be specified by the VeraGrid user on the bus on which the short-circuit is to be simulated, as well
 as the short-circuit type and the affected phases. Again, this impedance will be inverted to obtain the fault admittance:</p>
 <div class="math">
-<p><img src="../_images/math/d8f83cf8f13c617e29b4e95c2a757b50da4f5463.svg" alt="\vec{Y}_{f} = \dfrac{1}{\vec{Z}_{f}}"/></p>
+<p><img src="../_images/math/7b4b0952bd5846f6681f86b9275e92b6983c517f.svg" alt="\vec{Y}_{f} = \dfrac{1}{\vec{Z}_{f}}"/></p>
 </div><p>Thus, the total linearised admittance will be equal to the sum of the admittance of the branches, the loads, the
 generators, and the fault admittance:</p>
 <div class="math">
-<p><img src="../_images/math/29ce76ee1e62ef7c09aabd182f16176862804721.svg" alt="\vec{Y}_{\text{linear}} = \vec{Y}_b + \vec{Y}_{\text{loads}} + \vec{Y}_{\text{gen}} + \vec{Y}_{f}"/></p>
+<p><img src="../_images/math/17bf557f5ae79ce2a70d9dbc716d218302fb1e53.svg" alt="\vec{Y}_{\text{linear}} = \vec{Y}_b + \vec{Y}_{\text{loads}} + \vec{Y}_{\text{gen}} + \vec{Y}_{f}"/></p>
 </div></section>
 <section id="induced-electromotive-force">
 <h3>Induced Electromotive Force<a class="headerlink" href="#induced-electromotive-force" title="Link to this heading"></a></h3>
@@ -375,7 +376,7 @@ as an ideal voltage source in series with the generator’s impedance, as shown 
 <p>This circuit allows us to obtain the value of the induced electromotive force, given the voltage <img class="math" src="../_images/math/e5e8c71b052d38fa7f4afefa07289c080a68d86c.svg" alt="\vec{U}_{pf}"/> and
 power <img class="math" src="../_images/math/d5848fc04a0ca639f16280871e901738b84741b0.svg" alt="\vec{S}_{pf}"/> before the fault at the generator’s output bus:</p>
 <div class="math">
-<p><img src="../_images/math/fbc07ff41383a3b309ac0e1c0e07a7b32b23edf7.svg" alt="\vec{E} = \vec{U}_{pf} + \vec{Z}_{\text{gen}} \cdot \vec{I}_{pf} = \vec{U}_{pf} + \dfrac{\vec{S}_{pf}^*}{\vec{Y}_{\text{gen}} \cdot \vec{U}_{pf}^*}"/></p>
+<p><img src="../_images/math/c0685353ab07f914a38553488a0e43f21110f8c2.svg" alt="\vec{E} = \vec{U}_{pf} + \vec{Z}_{\text{gen}} \cdot \vec{I}_{pf} = \vec{U}_{pf} + \dfrac{\vec{S}_{pf}^*}{\vec{Y}_{\text{gen}} \cdot \vec{U}_{pf}^*}"/></p>
 </div></section>
 <section id="norton-current-and-short-circuit-voltage">
 <h3>Norton Current and Short-Circuit Voltage<a class="headerlink" href="#norton-current-and-short-circuit-voltage" title="Link to this heading"></a></h3>
@@ -392,20 +393,20 @@ that is, an ideal current source in parallel with the generator’s impedance, a
 </div>
 <p>The Norton current source will take the value of the internal voltage multiplied by its admittance:</p>
 <div class="math">
-<p><img src="../_images/math/86cc74a89dec288f6b19a35d31579e430b361b4e.svg" alt="\vec{I}_{N} = \vec{Y}_{\text{gen}} \cdot \ \vec{E}"/></p>
+<p><img src="../_images/math/3ba9691375870bd7e41dff9ca758c326711103b2.svg" alt="\vec{I}_{N} = \vec{Y}_{\text{gen}} \cdot \ \vec{E}"/></p>
 </div><p>This Norton current vector will be of size <img class="math" src="../_images/math/5a939c5280da7202ca4531f175a7780ad5e1f80a.svg" alt="n"/> buses, but only the nodes with a connected generator will have these
 founded values, while the rest will simply have a value of zero. Finally, this current vector <img class="math" src="../_images/math/f21c554d016e1a235cd873b1841eff848afd79ba.svg" alt="\vec{I}_{N}"/> will be
 multiplied by the inverse of the linearised admittance matrix <img class="math" src="../_images/math/cb8384b3652d8d5e7baabe49ed644e247c946640.svg" alt="\vec{Y}_{\text{linear}}"/> of size <img class="math" src="../_images/math/a093134f3fa86b4bc38a1634715b6a50c537ad3a.svg" alt="n \times n"/>,
 resulting in the short-circuit voltage vector for the different buses:</p>
 <div class="math">
-<p><img src="../_images/math/f8e32d4bd34243891191fb2a3ac6d63e40d32e2d.svg" alt="\vec{U}_{sc} = \vec{Y}_{\text{linear}}^{-1} \cdot \vec{I}_{N}"/></p>
+<p><img src="../_images/math/2fb267b5cb23d7710bea1526ca1785188edb8b40.svg" alt="\vec{U}_{sc} = \vec{Y}_{\text{linear}}^{-1} \cdot \vec{I}_{N}"/></p>
 </div></section>
 <section id="single-line-to-ground-fault-slg">
 <h3>Single Line-to-Ground Fault (SLG)<a class="headerlink" href="#single-line-to-ground-fault-slg" title="Link to this heading"></a></h3>
 <p>A single line-to-ground fault (SLG) occurs when one phase conductor accidentally makes contact with the ground.
 It is illustrated in the figure bellow for phase a, and the corresponding fault admittance matrix is given by:</p>
 <div class="math">
-<p><img src="../_images/math/a89749c8e77b5a49a7888817885207b3321ea4fb.svg" alt="\vec{Y}_{f} =
+<p><img src="../_images/math/66092b00e73bf207c6d6745236dba0e49d726eba.svg" alt="\vec{Y}_{f} =
 \begin{bmatrix}
     \vec{Y}_{f}^a &amp; 0 &amp; 0 \\
     0 &amp; 0 &amp; 0 \\
@@ -436,7 +437,7 @@ It is illustrated in the figure bellow for phase a, and the corresponding fault 
 <p>A line-to-line fault (LL) occurs when two phase conductors come into contact with each other.
 The following figure shows the fault between phases c and a, and the corresponding fault admittance matrix is given by:</p>
 <div class="math">
-<p><img src="../_images/math/2a2db48a77cbd7390d44e713662494120ce8a6a1.svg" alt="\vec{Y}_{f} =
+<p><img src="../_images/math/abe663a7977c3f1b358c33f18e3bfc24fc1a9b63.svg" alt="\vec{Y}_{f} =
 \begin{bmatrix}
     \vec{Y}_{f}^{ca} &amp; 0 &amp; -\vec{Y}_{f}^{ca} \\
     0 &amp; 0 &amp; 0 \\
@@ -468,7 +469,7 @@ The following figure shows the fault between phases c and a, and the correspondi
 The following figure illustrates the fault involving phases c and a, and the corresponding fault admittance matrix
 is given by:</p>
 <div class="math">
-<p><img src="../_images/math/5703c1ef20cbf33ad8d1aee3cfbba14bea290462.svg" alt="\vec{Y}_{f} =
+<p><img src="../_images/math/9f188488a1337db1e81ec11df770a1a817c3feed.svg" alt="\vec{Y}_{f} =
 \begin{bmatrix}
     \vec{Y}_{f}^a &amp; 0 &amp; 0 \\
     0 &amp; 0 &amp; 0 \\
@@ -499,7 +500,7 @@ is given by:</p>
 <p>A three-phase (LLL) fault occurs when all three phase conductors come into contact with each other.
 The following figure shows the fault between phases a, b, and c, and the corresponding fault admittance matrix is given by:</p>
 <div class="math">
-<p><img src="../_images/math/9abfbf6be11d7165ea563f3e3c04cf6a6e9d7035.svg" alt="\vec{Y}_{f} =
+<p><img src="../_images/math/d55a3826bbc31f4fefcf3745fc59932da5bd28bf.svg" alt="\vec{Y}_{f} =
 \begin{bmatrix}
     \vec{Y}_{f}^{ab} + \vec{Y}_{f}^{ca} &amp; -\vec{Y}_{f}^{ab} &amp; -\vec{Y}_{f}^{ca} \\
     -\vec{Y}_{f}^{ab} &amp; \vec{Y}_{f}^{ab} + \vec{Y}_{f}^{bc} &amp; -\vec{Y}_{f}^{bc} \\
@@ -531,7 +532,7 @@ The following figure shows the fault between phases a, b, and c, and the corresp
 ground. The following figure illustrates the fault involving phases a, b, and c, and the corresponding fault admittance
 matrix is given by:</p>
 <div class="math">
-<p><img src="../_images/math/b4188a4f524b2d0feaaa4e532e098e1cbde60d9f.svg" alt="\vec{Y}_{f} =
+<p><img src="../_images/math/2561a08f76811b4297477399201892560b0feb78.svg" alt="\vec{Y}_{f} =
 \begin{bmatrix}
     \vec{Y}_{f}^a &amp; 0 &amp; 0 \\
     0 &amp; \vec{Y}_{f}^b &amp; 0 \\
@@ -558,7 +559,7 @@ matrix is given by:</p>
 </div>
 </section>
 <section id="benchmark-slg-fault-in-the-ieee-13-node-test-feeder">
-<span id="benchmark---slg-fault-in-the-ieee-13-node-test-feeder"></span><h3>Benchmark - SLG Fault in the IEEE 13 Node Test Feeder<a class="headerlink" href="#benchmark-slg-fault-in-the-ieee-13-node-test-feeder" title="Link to this heading"></a></h3>
+<h3>Benchmark - SLG Fault in the IEEE 13 Node Test Feeder<a class="headerlink" href="#benchmark-slg-fault-in-the-ieee-13-node-test-feeder" title="Link to this heading"></a></h3>
 <p>The short-circuit calculation method can be tested using the 13-bus test network, which was already constructed for
 the power flow. As shown in the schematic of the figure bellow, a fault will be simulated on phase \textit{a} to earth
 at bus 634 with two fault impedance values.</p>
@@ -1060,21 +1061,21 @@ Computer Analysis of Power Systems by J. Arrillaga and C.P. Arnold.</p>
 <h3>Theory<a class="headerlink" href="#theory" title="Link to this heading"></a></h3>
 </section>
 <section id="phase-short-circuit">
-<span id="3-phase-short-circuit"></span><h3>3-Phase Short Circuit<a class="headerlink" href="#phase-short-circuit" title="Link to this heading"></a></h3>
+<h3>3-Phase Short Circuit<a class="headerlink" href="#phase-short-circuit" title="Link to this heading"></a></h3>
 <p>First, declare an array of zeros of size equal to the number of nodes in the
 circuit.</p>
 <div class="math">
-<p><img src="../_images/math/bf9ca994b8adb55b23730753a71e6b63f40337e6.svg" alt="\textbf{I} = \{0, 0, 0, 0, ..., 0\}"/></p>
+<p><img src="../_images/math/611c8ff7977d9b74f042145f3d8df197a15c1f35.svg" alt="\textbf{I} = \{0, 0, 0, 0, ..., 0\}"/></p>
 </div><p>Then for single bus failure, compute the short circuit current at the selected bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/> and assign
 that value in the <img class="math" src="../_images/math/3d2006e56cc72c929d49557c7d4b01e336b4ce6b.svg" alt="i^{th}"/> position of the array <img class="math" src="../_images/math/caa4f2b24610627621b2f6064d42e862475d9677.svg" alt="\textbf{I}"/>.</p>
 <div class="math">
-<p><img src="../_images/math/c37f83812a36771a671ad1859d9c8185dc03ea9e.svg" alt="\textbf{I}_i = - \frac{\textbf{V}_{pre-failure, i}}{\textbf{Z}_{i, i} + z_f}"/></p>
+<p><img src="../_images/math/0726587a6ca993bf8cd1611f6f64981afd510502.svg" alt="\textbf{I}_i = - \frac{\textbf{V}_{pre-failure, i}}{\textbf{Z}_{i, i} + z_f}"/></p>
 </div><p>Then, compute the voltage increment for all the circuit nodes as:</p>
 <div class="math">
-<p><img src="../_images/math/b868bf4d8123e28148bc0c8396ac99da5b621b54.svg" alt="\Delta \textbf{V} = \textbf{Z} \times \textbf{I}"/></p>
+<p><img src="../_images/math/13650169dd367ac33fd1207d49f5a2a70f0e3261.svg" alt="\Delta \textbf{V} = \textbf{Z} \times \textbf{I}"/></p>
 </div><p>Finally, define the voltage at all the nodes as:</p>
 <div class="math">
-<p><img src="../_images/math/2f574d9112ce92664fff03f0eef0bf8e8b7a913b.svg" alt="\textbf{V}_{post-failure} = \textbf{V}_{pre-failure} + \Delta \textbf{V}"/></p>
+<p><img src="../_images/math/928a4cb1f8664d141535efd9cadcaf8b7a4b4767.svg" alt="\textbf{V}_{post-failure} = \textbf{V}_{pre-failure} + \Delta \textbf{V}"/></p>
 </div><ul class="simple">
 <li><p><img class="math" src="../_images/math/caa4f2b24610627621b2f6064d42e862475d9677.svg" alt="\textbf{I}"/>: Array of fault currents at the system nodes.</p></li>
 <li><p><img class="math" src="../_images/math/b99018e2d9cc42bf5c33b28d1e17fd4cc461d25e.svg" alt="\textbf{I}_B"/>: Subarray of <img class="math" src="../_images/math/caa4f2b24610627621b2f6064d42e862475d9677.svg" alt="\textbf{I}"/> such that all entries for non-selected buses are removed.</p></li>

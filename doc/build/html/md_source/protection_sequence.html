@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -142,7 +143,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="protection-operation-sequences">
-<span id="-protection-operation-sequences"></span><h1>⚡ Protection Operation Sequences<a class="headerlink" href="#protection-operation-sequences" title="Link to this heading"></a></h1>
+<h1>⚡ Protection Operation Sequences<a class="headerlink" href="#protection-operation-sequences" title="Link to this heading"></a></h1>
 <p>A protection operation sequence follows protective devices through a <strong>single fault scenario</strong>: a relay detects a fault, trips, its breaker opens, and other devices respond to the changed network. A recloser can close its switch again; a fuse can melt and clear individual poles. VeraGrid runs <strong>every active sequence case in the database</strong> in one study, with a separate independent network state and result for each case.</p>
 <p>Use this study when a static time-current comparison is insufficient—for example, when a fast recloser temporarily clears a fault before a downstream fuse melts, then recloses onto a fault that has either disappeared or remains. For static primary/backup grading margins across all pairs and faults, see <a class="reference internal" href="protection_coordination.html"><span class="std std-doc">Protection coordination</span></a>.</p>
 <blockquote>
@@ -153,7 +154,7 @@
 <h2>From zero to hero: a fault sequence on a 60-bus feeder<a class="headerlink" href="#from-zero-to-hero-a-fault-sequence-on-a-60-bus-feeder" title="Link to this heading"></a></h2>
 <p>This worked chapter starts from distribution-protection fundamentals and the 60-bus network data, enters permanent and temporary <code class="docutils literal notranslate"><span class="pre">B10</span></code> fault cases in VeraGrid, follows their switching events on the timeline, and compares two reclosing intervals. No prior protection-study experience is required; all settings are illustrative.</p>
 <section id="opening-the-60-bus-case-study">
-<span id="1-opening-the-60-bus-case-study"></span><h3>1. Opening the 60-bus case study<a class="headerlink" href="#opening-the-60-bus-case-study" title="Link to this heading"></a></h3>
+<h3>1. Opening the 60-bus case study<a class="headerlink" href="#opening-the-60-bus-case-study" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Download the <a class="reference download internal" download="" href="../_downloads/3f1cc054210d5357d6abb3a1d55047be/zero_to_hero_60.veragrid"><code class="xref download docutils literal notranslate"><span class="pre">60-bus</span> <span class="pre">VeraGrid</span> <span class="pre">project</span></code></a> and note where you save it.</p></li>
 <li><p>Start VeraGrid, choose <strong>File → Open</strong>, and select the downloaded <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> file.</p></li>
@@ -165,7 +166,7 @@
 </div></blockquote>
 </section>
 <section id="fundamentals-of-distribution-protection">
-<span id="2-fundamentals-of-distribution-protection"></span><h3>2. Fundamentals of distribution protection<a class="headerlink" href="#fundamentals-of-distribution-protection" title="Link to this heading"></a></h3>
+<h3>2. Fundamentals of distribution protection<a class="headerlink" href="#fundamentals-of-distribution-protection" title="Link to this heading"></a></h3>
 <p>A <strong>distribution feeder</strong> carries electricity from a substation to loads along a network of lines. A <strong>bus</strong> represents an electrical connection point, and a <strong>branch</strong> connects two buses (lines or switches here). The feeder is <strong>radial</strong>: with all switches in their normal positions, each load has a single path to the source.</p>
 <p>Because the feeder is radial, device placement matters:</p>
 <ul class="simple">
@@ -183,7 +184,7 @@
 <p>For a given fault, the device expected to clear it first provides <strong>primary protection</strong>, while an upstream device provides <strong>backup protection</strong> if the primary fails to clear. <strong>Selectivity</strong> is the ability to isolate only the faulted section while leaving as much of the network in service as practicable. Overcurrent elements begin responding above a <strong>pickup</strong> current, and an <strong>inverse-time</strong> characteristic operates faster at higher multiples of pickup. See the <a class="reference external" href="https://cms-cdn.selinc.com/assets/Literature/Publications/Technical%20Papers/6941_AdaptiveCoordination_DK_20200610_Web2.pdf?v=20210325-213517">SEL distribution-feeder protection paper</a> and the <a class="reference external" href="https://www.energy.gov/sites/prod/files/2017/01/f34/Electricity%20Distribution%20System%20Baseline%20Report.pdf">U.S. Department of Energy distribution-system report</a> for further background.</p>
 </section>
 <section id="units-power-and-the-per-unit-base">
-<span id="3-units-power-and-the-per-unit-base"></span><h3>3. Units, power, and the per-unit base<a class="headerlink" href="#units-power-and-the-per-unit-base" title="Link to this heading"></a></h3>
+<h3>3. Units, power, and the per-unit base<a class="headerlink" href="#units-power-and-the-per-unit-base" title="Link to this heading"></a></h3>
 <p>In VeraGrid’s protection models:</p>
 <ul class="simple">
 <li><p><strong>Device settings</strong> use <strong>primary amperes</strong> (<img class="math" src="../_images/math/f71e991f7cc7398271cf142700cead50ed41028d.svg" alt="\mathrm{A}"/>) for current and <strong>seconds</strong> (<img class="math" src="../_images/math/42b122ab4c09770391284c037115384269142ce0.svg" alt="\mathrm{s}"/>) for time.</p></li>
@@ -191,16 +192,16 @@
 </ul>
 <p>For a three-phase system with line-to-line voltage base <img class="math" src="../_images/math/267f6e39926ecb392b6875caf44a116a829a69f2.svg" alt="V_{LL,\mathrm{base}}"/> and apparent-power base <img class="math" src="../_images/math/0d77f49c141e8cf2d6f9a3f5fb049e1535576368.svg" alt="S_{3\phi,\mathrm{base}}"/>:</p>
 <div class="math">
-<p><img src="../_images/math/570a5d1bd3e2a2a169dd04212f9ead3bff3d0dab.svg" alt="Z_{\mathrm{base}} = \frac{V_{LL,\mathrm{base}}^2}{S_{3\phi,\mathrm{base}}}, \qquad
+<p><img src="../_images/math/37665ace2e5eb496f1ecdb3c3b99b3dc26533ff1.svg" alt="Z_{\mathrm{base}} = \frac{V_{LL,\mathrm{base}}^2}{S_{3\phi,\mathrm{base}}}, \qquad
 I_{\mathrm{base}} = \frac{S_{3\phi,\mathrm{base}}}{\sqrt{3}\,V_{LL,\mathrm{base}}}."/></p>
 </div><p>With <img class="math" src="../_images/math/4c84cfc93eea75d6cb6abc67b8630f1cc25689c6.svg" alt="11\ \mathrm{kV}"/> and <img class="math" src="../_images/math/d6f2eec74f427535cdd7dc3b8fe80827bebebc38.svg" alt="100\ \mathrm{MVA}"/>, <img class="math" src="../_images/math/30dc79ae0757c1f0d9cfa8edcb61937c979d1476.svg" alt="Z_{\mathrm{base}} = 11^2 / 100 = 1.21\ \Omega"/> and <img class="math" src="../_images/math/3a38d0b006daa7c27d7004f3e5b5bfb6cbc3227f.svg" alt="I_{\mathrm{base}} \approx 5{,}249\ \mathrm{A}"/>. For example, a <img class="math" src="../_images/math/1b31df1d6fa14447cced44d32af3179c418e1396.svg" alt="0.030\ \Omega"/> line resistance is <img class="math" src="../_images/math/712f5378bbbdaaf98ba8e3ad5a301137d8a98194.svg" alt="0.030 / 1.21 \approx 0.02479\ \mathrm{p.u.}"/>, and the fault resistance in this project is <code class="docutils literal notranslate"><span class="pre">0.005</span> <span class="pre">p.u.</span></code> (<img class="math" src="../_images/math/2366c3b1bcc70047bbda782eea34e9dd5430ac3d.svg" alt="\approx 0.00605\ \Omega"/>).</p>
 <p>For tabulated relay and fuse curves, the horizontal coordinate is a <strong>multiple of pickup</strong> (or rated current): with a <img class="math" src="../_images/math/6b86752b219d73f5a2e8fb883546d771e4676786.svg" alt="100\ \mathrm{A}"/> pickup, a multiple of <img class="math" src="../_images/math/51d4ace3c51c5a5490fc4464952d6c46d518fbc8.svg" alt="5"/> represents <img class="math" src="../_images/math/fdb17f125c8028b2100a20bdd76f32054485bb8f.svg" alt="500\ \mathrm{A}"/>. To estimate balanced load current:</p>
 <div class="math">
-<p><img src="../_images/math/8994e836cb39de6ec4b3bff74481cb1999a17971.svg" alt="I \approx \frac{S_{3\phi}}{\sqrt{3}\,V_{LL}}."/></p>
+<p><img src="../_images/math/948795c1a1c5f59c150421ce1675e56d282382e2.svg" alt="I \approx \frac{S_{3\phi}}{\sqrt{3}\,V_{LL}}."/></p>
 </div><p>At <img class="math" src="../_images/math/4c84cfc93eea75d6cb6abc67b8630f1cc25689c6.svg" alt="11\ \mathrm{kV}"/>, <img class="math" src="../_images/math/66cb06b9d19ac3812a4a9bac65276624b650cf97.svg" alt="1\ \mathrm{MVA}"/> corresponds to approximately <img class="math" src="../_images/math/fb9a9265b4b7a169cd7f36a07149ce1922366cb3.svg" alt="52.5\ \mathrm{A}"/>—useful for checking that pickups sit safely above normal load current.</p>
 </section>
 <section id="the-60-bus-distribution-system">
-<span id="4-the-60-bus-distribution-system"></span><h3>4. The 60-bus distribution system<a class="headerlink" href="#the-60-bus-distribution-system" title="Link to this heading"></a></h3>
+<h3>4. The 60-bus distribution system<a class="headerlink" href="#the-60-bus-distribution-system" title="Link to this heading"></a></h3>
 <p><img alt="Labelled 60-bus topology with switches and declared fault locations" src="../_images/hero_60_topology.png" /></p>
 <p>Red stars mark the four declared fault locations and orange squares mark the six switches operated by protection devices (drawing distances do not represent electrical impedances).</p>
 <table class="docutils align-default">
@@ -259,7 +260,7 @@ I_{\mathrm{base}} = \frac{S_{3\phi,\mathrm{base}}}{\sqrt{3}\,V_{LL,\mathrm{base}
 </section>
 </section>
 <section id="protection-devices-and-sequence-setup">
-<span id="5-protection-devices-and-sequence-setup"></span><h3>5. Protection devices and sequence setup<a class="headerlink" href="#protection-devices-and-sequence-setup" title="Link to this heading"></a></h3>
+<h3>5. Protection devices and sequence setup<a class="headerlink" href="#protection-devices-and-sequence-setup" title="Link to this heading"></a></h3>
 <p>All six protection devices are already present in <code class="docutils literal notranslate"><span class="pre">zero_to_hero_60.veragrid</span></code> (double-click a tag on the schematic or open <strong>Model → Database → Protection</strong>):</p>
 <table class="docutils align-default">
 <thead>
@@ -417,7 +418,7 @@ I_{\mathrm{base}} = \frac{S_{3\phi,\mathrm{base}}}{\sqrt{3}\,V_{LL,\mathrm{base}
 </section>
 </section>
 <section id="running-the-study-and-comparing-permanent-vs-temporary-faults">
-<span id="6-running-the-study-and-comparing-permanent-vs-temporary-faults"></span><h3>6. Running the study and comparing permanent vs. temporary faults<a class="headerlink" href="#running-the-study-and-comparing-permanent-vs-temporary-faults" title="Link to this heading"></a></h3>
+<h3>6. Running the study and comparing permanent vs. temporary faults<a class="headerlink" href="#running-the-study-and-comparing-permanent-vs-temporary-faults" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Select <strong>Protection operation sequence</strong> from the <strong>Short Circuit</strong> toolbar dropdown (or <strong>Simulations</strong> menu).</p></li>
 <li><p>Open the completed study in <strong>Results → Protections</strong> tab and expand <strong>B10 phase A-ground permanent</strong>.</p></li>
@@ -502,7 +503,7 @@ I_{\mathrm{base}} = \frac{S_{3\phi,\mathrm{base}}}{\sqrt{3}\,V_{LL,\mathrm{base}
 <p>In <code class="docutils literal notranslate"><span class="pre">T29</span> <span class="pre">three-phase</span> <span class="pre">permanent</span></code>, the mid recloser trips at <img class="math" src="../_images/math/ffcb2793e6c87caebd904eeb10683c48a87bf5ca.svg" alt="\approx 0.10\ \mathrm{s}"/> (opens at <img class="math" src="../_images/math/4bdd358994bd166daf0414c2fb65ef5848af193b.svg" alt="0.15\ \mathrm{s}"/>) while the downstream relay has already tripped at <img class="math" src="../_images/math/4bdd358994bd166daf0414c2fb65ef5848af193b.svg" alt="0.15\ \mathrm{s}"/> (opens at <img class="math" src="../_images/math/7577c8b47f36f0d7ce8ec501a6d0deff09445380.svg" alt="0.20\ \mathrm{s}"/>)—explaining the negative static margin between them.</p>
 </section>
 <section id="worked-comparison-changing-the-reclosing-interval-0-5-s-vs-0-1-s">
-<span id="7-worked-comparison-changing-the-reclosing-interval-05-s-vs-01-s"></span><h3>7. Worked comparison: changing the reclosing interval (<code class="docutils literal notranslate"><span class="pre">0.5</span> <span class="pre">s</span></code> vs. <code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code>)<a class="headerlink" href="#worked-comparison-changing-the-reclosing-interval-0-5-s-vs-0-1-s" title="Link to this heading"></a></h3>
+<h3>7. Worked comparison: changing the reclosing interval (<code class="docutils literal notranslate"><span class="pre">0.5</span> <span class="pre">s</span></code> vs. <code class="docutils literal notranslate"><span class="pre">0.1</span> <span class="pre">s</span></code>)<a class="headerlink" href="#worked-comparison-changing-the-reclosing-interval-0-5-s-vs-0-1-s" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Enable <strong>Settings → File → Save results in .veragrid files</strong> and save your reference run via <strong>File → Save As</strong>.</p></li>
 <li><p>In a working copy, double-click <strong>Mid recloser</strong> on the schematic and change <code class="docutils literal notranslate"><span class="pre">interval_1</span></code> from <strong>0.5 s</strong> to <strong>0.1 s</strong> (leaving all curves, pickups, and <code class="docutils literal notranslate"><span class="pre">interval_2</span></code> unchanged).</p></li>

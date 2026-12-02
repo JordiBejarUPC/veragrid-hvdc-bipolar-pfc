@@ -85,6 +85,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -136,12 +137,12 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="procedural-grid-expansion">
-<span id="-procedural-grid-expansion"></span><h1>🕸️ Procedural Grid Expansion<a class="headerlink" href="#procedural-grid-expansion" title="Link to this heading"></a></h1>
+<h1>🕸️ Procedural Grid Expansion<a class="headerlink" href="#procedural-grid-expansion" title="Link to this heading"></a></h1>
 <section id="zero-to-hero-guide-procedural-grid-expansion">
-<span id="0-zero-to-hero-guide-procedural-grid-expansion"></span><h2>0. Zero-to-Hero Guide: Procedural Grid Expansion<a class="headerlink" href="#zero-to-hero-guide-procedural-grid-expansion" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Procedural Grid Expansion<a class="headerlink" href="#zero-to-hero-guide-procedural-grid-expansion" title="Link to this heading"></a></h2>
 <p>This section takes you from the limitations of fixed-candidate Transmission Network Expansion Planning (TNEP) to designing and applying optimal network topologies directly on VeraGrid’s <strong>Map Widget</strong>.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-fixed-candidate-tnep-gets-trapped">
 <h4>Level 1 — Why Fixed-Candidate TNEP Gets Trapped<a class="headerlink" href="#level-1-why-fixed-candidate-tnep-gets-trapped" title="Link to this heading"></a></h4>
 <p>Classical Transmission Network Expansion Planning (TNEP) optimizers require the engineer to supply a pre-defined list of candidate corridors. If a better routing option—such as branching from an intermediate junction rather than running parallel point-to-point cables—is missing from that candidate list, even a global optimizer is trapped in a suboptimal topology. Procedural Grid Expansion removes this rigidity by generating candidate topologies automatically from spatial substation coordinates.</p>
@@ -153,7 +154,7 @@
 <li><p><strong>Topology Design (Steiner Tree + VSA)</strong>: Given <img class="math" src="../_images/math/3bfb3a64189a14b2704f4610827762d5e3145114.svg" alt="N"/> substations to interconnect, a <strong>Steiner Tree</strong> introduces auxiliary junction nodes (<em>Steiner Points</em>) and constructs a Minimum Spanning Tree (<img class="math" src="../_images/math/1a79b73735921f26ec7ee843b2030b1c542a4889.svg" alt="N - 1"/> edges plus Steiner edges) that minimizes total cable length:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/7a7a3be71fbf435b5d5cbb91a640401191e3dd18.svg" alt="\min_{\mathcal{S},\, \mathcal{T}} \sum_{(u, v) \in \mathcal{T}(\mathcal{V} \cup \mathcal{S})} \ell(u, v)"/></p>
+<p><img src="../_images/math/986c36cb5eb94935681a4b0771e97c9503e32869.svg" alt="\min_{\mathcal{S},\, \mathcal{T}} \sum_{(u, v) \in \mathcal{T}(\mathcal{V} \cup \mathcal{S})} \ell(u, v)"/></p>
 </div><p>Optimal Steiner Point coordinates <img class="math" src="../_images/math/f852990c4a225a95d2c694a9f1351f54bac3ba86.svg" alt="\mathcal{S}"/> are found using the <strong>Vortex Search Algorithm (VSA)</strong>, a nature-inspired metaheuristic that iteratively shrinks search circles around promising regions.</p>
 <ul class="simple">
 <li><p><strong>Template Allocation (NSGA3)</strong>: Once the topology is proposed (or fixed by the user), <strong>NSGA3</strong> assigns discrete catalogue equipment (<code class="docutils literal notranslate"><span class="pre">Line</span></code> or <code class="docutils literal notranslate"><span class="pre">Transformer2W</span></code> templates) to each edge while respecting nominal voltage compatibility (for example, only allocating catalogue transformers whose high and low rated voltages match the connected buses).</p></li>
@@ -179,7 +180,7 @@
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

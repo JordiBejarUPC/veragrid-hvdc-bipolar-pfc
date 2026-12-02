@@ -87,6 +87,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -138,15 +139,15 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="grid-analysis">
-<span id="-grid-analysis"></span><h1>🔎 Grid analysis<a class="headerlink" href="#grid-analysis" title="Link to this heading"></a></h1>
+<h1>🔎 Grid analysis<a class="headerlink" href="#grid-analysis" title="Link to this heading"></a></h1>
 <p>VeraGrid includes a grid analysis dashboard that combines structural checks, issue grouping,
 safe auto-fixes, and sigma stability information in one place.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-auditing-repairing-models-with-grid-analysis">
-<span id="0-zero-to-hero-guide-auditing--repairing-models-with-grid-analysis"></span><h2>0. Zero-to-Hero Guide: Auditing &amp; Repairing Models with Grid Analysis<a class="headerlink" href="#zero-to-hero-guide-auditing-repairing-models-with-grid-analysis" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Auditing &amp; Repairing Models with Grid Analysis<a class="headerlink" href="#zero-to-hero-guide-auditing-repairing-models-with-grid-analysis" title="Link to this heading"></a></h2>
 <p>This section takes you from understanding why power-flow models fail silently or diverge to using VeraGrid’s <strong>Data analysis dashboard</strong>, health scoring, sigma stability margin, and <strong>Fix safe issues</strong> workflow to prepare clean, solvable grids.</p>
 <section id="conceptual-architectural-foundations">
-<span id="01-conceptual--architectural-foundations"></span><h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-model-auditing-must-precede-simulation">
 <h4>Level 1 — Why Model Auditing Must Precede Simulation<a class="headerlink" href="#level-1-why-model-auditing-must-precede-simulation" title="Link to this heading"></a></h4>
 <p>Imported or hand-edited power-system models frequently contain subtle data defects—out-of-range impedances, negative limits where disallowed, inverted min/max bounds, transformer virtual tap mismatches, or electrically weak buses. Running a power flow or OPF directly on an unvalidated grid often leads to mysterious non-convergence or physically meaningless dispatch results.</p>
@@ -166,10 +167,10 @@ safe auto-fixes, and sigma stability information in one place.</p>
 <li><p><strong>Weighted penalty &amp; size scaling</strong>: VeraGrid computes:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/114a2ebd6da77c4ee9bf0e93e6e5b6e4fb766f68.svg" alt="\text{penalty} = 12.0 \cdot \text{errors} + 4.0 \cdot \text{warnings} + 0.1 \cdot \text{information} + 16.0 \cdot \text{divergences}"/></p>
+<p><img src="../_images/math/8d2021cefb1ea2964af4395aa1e9887bf7d8294c.svg" alt="\text{penalty} = 12.0 \cdot \text{errors} + 4.0 \cdot \text{warnings} + 0.1 \cdot \text{information} + 16.0 \cdot \text{divergences}"/></p>
 </div><p>and normalizes by <img class="math" src="../_images/math/9c6dfd053ac61af0bba04fca631e00eb0a543aa8.svg" alt="\text{asset\_scale} = \max(3.0, \sqrt{\text{asset\_count}} \times 1.8)"/> across buses, lines, two-winding transformers, windings, loads, generators, batteries, static generators, and shunts, so large grids are not unfairly penalized:</p>
 <div class="math">
-<p><img src="../_images/math/1ac21891420be33f7a7a3d8ca1cc48e3cb49267c.svg" alt="\text{issue\_score} = \text{clamp}\!\left(100.0 - \frac{\text{penalty}}{\text{asset\_scale}} \times 10.0,\; 0.0,\; 100.0\right)"/></p>
+<p><img src="../_images/math/0e06281ddd4b2a4607e77cd5072027be1b802360.svg" alt="\text{issue\_score} = \text{clamp}\!\left(100.0 - \frac{\text{penalty}}{\text{asset\_scale}} \times 10.0,\; 0.0,\; 100.0\right)"/></p>
 </div><ul class="simple">
 <li><p><strong>Sigma stability integration</strong>: When sigma analysis is available, VeraGrid computes <code class="docutils literal notranslate"><span class="pre">normalized_margin</span> <span class="pre">=</span> <span class="pre">((0.65</span> <span class="pre">*</span> <span class="pre">min_distance)</span> <span class="pre">+</span> <span class="pre">(0.35</span> <span class="pre">*</span> <span class="pre">mean_distance))</span> <span class="pre">/</span> <span class="pre">0.25</span></code>, clamps <code class="docutils literal notranslate"><span class="pre">sigma_score</span> <span class="pre">=</span> <span class="pre">clamp(normalized_margin</span> <span class="pre">*</span> <span class="pre">100.0,</span> <span class="pre">0.0,</span> <span class="pre">100.0)</span></code> (subtracting <code class="docutils literal notranslate"><span class="pre">20</span></code> points if sigma does not converge), and blends <code class="docutils literal notranslate"><span class="pre">overall_score</span> <span class="pre">=</span> <span class="pre">round(0.75</span> <span class="pre">*</span> <span class="pre">issue_score</span> <span class="pre">+</span> <span class="pre">0.25</span> <span class="pre">*</span> <span class="pre">sigma_score)</span></code> (or <code class="docutils literal notranslate"><span class="pre">round(issue_score)</span></code> when sigma is unavailable). Grades map to <code class="docutils literal notranslate"><span class="pre">A</span></code> (<code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">90</span></code>), <code class="docutils literal notranslate"><span class="pre">B</span></code> (<code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">80</span></code>), <code class="docutils literal notranslate"><span class="pre">C</span></code> (<code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">70</span></code>), <code class="docutils literal notranslate"><span class="pre">D</span></code> (<code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">60</span></code>), and <code class="docutils literal notranslate"><span class="pre">F</span></code> (<code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">60</span></code>).</p></li>
 <li><p><strong>Deterministic repairs (<code class="docutils literal notranslate"><span class="pre">Fix</span> <span class="pre">safe</span> <span class="pre">issues</span></code>)</strong>: Auto-fixable findings—clamping out-of-range values, correcting disallowed negatives, fixing inverted ranges, and correcting transformer virtual tap assignments—are repaired deterministically and the score is recomputed immediately.</p></li>
@@ -186,7 +187,7 @@ safe auto-fixes, and sigma stability information in one place.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-prerequisites-checklist">
 <h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

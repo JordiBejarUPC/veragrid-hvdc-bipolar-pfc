@@ -9,7 +9,7 @@ from VeraGridEngine.enumerations import SimulationTypes, ReliabilityMode
 from VeraGridEngine.basic_structures import Vec, BoolVec, Mat
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.OPF.simple_dispatch_ts import GreedyDispatchInputs
 from VeraGridEngine.Simulations.Reliability.reliability import (reliability_simulation, generate_states_matrix,
                                                                 find_time_blocks)
@@ -72,7 +72,7 @@ def count_device_incidences(active_states: Mat) -> int:
 
 
 
-class ReliabilityStudyDriver(DriverTemplate):
+class ReliabilityStudyDriver(SimulationDriverTemplate):
     __slots__ = (
         "pf_options",
         "reliability_mode",
@@ -103,7 +103,7 @@ class ReliabilityStudyDriver(DriverTemplate):
         :param n_sim: Number of Monte-Carlo simulations
         :param scn_idx: Stochastic scenario column to simulate.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # voltage stability options
         self.pf_options = pf_options

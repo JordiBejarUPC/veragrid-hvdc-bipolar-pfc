@@ -64,6 +64,8 @@ Use [EMT simulation](emt_simulations.md) when instantaneous phase waveforms, swi
 
 The API uses `RmsOptions` and additionally permits script-level controls such as stored initialization values (`use_init_values`), iteration limits (`max_iter`), verbosity, and FMI configuration. As a starting point, RMS studies commonly use a millisecond-scale time step (`1e-3 s`); repeat sensitive cases with a smaller step to verify numerical convergence.
 
+For event-free power-balance DAE startup, API callers may opt in with `RmsOptions(exclude_ac_deenergised_buses=True)` when supplying a converged AC snapshot that uses zero voltage to mark de-energised buses. The reduced problem omits the injection models on those buses and reports the count and all their names in one warning. It cannot accept RMS events; rebuild with the option disabled before adding or selecting events. The default is `False`, and CurrentBalance and Multilinear do not use this option.
+
 ## Events
 
 An `RmsEventsGroup` is one complete scenario. An `RmsEvent` changes one eligible model parameter using either a step or a ramp. Multiple groups can reuse the same grid and dynamic models while representing different disturbances. Create and edit scenarios in the **RMS Events** page of the [dynamic workspace](dynamic_editor.md).

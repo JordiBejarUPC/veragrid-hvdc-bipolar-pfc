@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stp-sti">
-<span id="1stpsti"></span><h1>(1+sTp)/sTi<a class="headerlink" href="#stp-sti" title="Link to this heading"></a></h1>
+<h1>(1+sTp)/sTi<a class="headerlink" href="#stp-sti" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">436</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+sTp)/sTi</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+sTp)/sTi</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/fe46086eb49751f3825e536ab4a7d547687b244c.svg" alt="\frac{d x}{dt} = (1+sTp)/sTi_{dx}"/></p>
+<p><img src="../../../../_images/math/7129cfafe63ac0d89fe139a243020fe801f9c980.svg" alt="\frac{d x}{dt} = (1+sTp)/sTi_{dx}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/641290520cd19222eefdefafd21b3bfa6dedabfc.svg" alt="0 = ((1+sTp)/sTi_{dx} - \frac{yi}{Ti})"/></p>
+<p><img src="../../../../_images/math/e4084bebd608f63828140848c7c42b452c55b762.svg" alt="0 = ((1+sTp)/sTi_{dx} - \frac{yi}{Ti})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d09739c1e785a9c624189a8ac12cfa803a64f538.svg" alt="0 = (yo - (-999999999999 + (\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - -999999999999) \cdot \Theta\left(\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - -999999999999\right) - (\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - y_{max}) \cdot \Theta\left(\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/2f890cdba7fb9674cffa62c8aebf89e77c703220.svg" alt="0 = (yo - (-999999999999 + (\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - -999999999999) \cdot \Theta\left(\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - -999999999999\right) - (\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - y_{max}) \cdot \Theta\left(\frac{yi \cdot Tp}{Ti} + -999999999999 + (x - -999999999999) \cdot \Theta\left(x - -999999999999\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right) - y_{max}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

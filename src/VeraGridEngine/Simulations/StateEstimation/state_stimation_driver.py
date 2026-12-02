@@ -17,7 +17,7 @@ from VeraGridEngine.Simulations.StateEstimation.state_estimation import (solve_s
 from VeraGridEngine.Simulations.StateEstimation.state_estimation_inputs import StateEstimationInput
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.enumerations import SolverType, SimulationTypes
 
 
@@ -222,7 +222,7 @@ class StateEstimationConvergenceReport(ConvergenceReport):
         return self.measurement_profile
 
 
-class StateEstimationDriver(DriverTemplate):
+class StateEstimationDriver(SimulationDriverTemplate):
     __slots__ = ("options", "scn_idx")
 
     name = 'State estimation'
@@ -237,7 +237,7 @@ class StateEstimationDriver(DriverTemplate):
         :param options: State-estimation options.
         """
 
-        DriverTemplate.__init__(self, grid=circuit)
+        SimulationDriverTemplate.__init__(self, grid=circuit)
 
         self.results: Union[StateEstimationResults, None] = None
 

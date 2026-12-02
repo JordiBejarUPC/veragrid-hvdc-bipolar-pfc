@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -169,19 +170,19 @@ internal phasors in per-phase mode from <code class="docutils literal notranslat
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/6b7585ca16d31183d4df6f3938bff0078d156b40.svg" alt="u_k=e_k-v_k,\qquad \bar u=\frac{u_A+u_B+u_C}{3},\qquad
+<p><img src="../../../_images/math/9d57287c72b0904ac418cb4be38374a66802f737.svg" alt="u_k=e_k-v_k,\qquad \bar u=\frac{u_A+u_B+u_C}{3},\qquad
 \bar i=\frac{i_A+i_B+i_C}{3}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/3c79f6a7f2927a717001db263eae2b889bc8a2e3.svg" alt="\frac{di_k}{dt}=\omega_{base}\left(
+<p><img src="../../../_images/math/0694d62f9fbc42fade82ce6ea42399557ecaede4.svg" alt="\frac{di_k}{dt}=\omega_{base}\left(
 \frac{u_k-\bar u-R_s(i_k-\bar i)}{X_s}
 +\frac{\bar u-R_0\bar i}{X_0}\right),\quad k=A,B,C"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/8f6548e1b1ee159c48cd386be3a9228deae637c8.svg" alt="R_{abc}=R_s I+\frac{R_0-R_s}{3}\mathbf1\mathbf1^T,\qquad
+<p><img src="../../../_images/math/e89b9a332d34e7331d199db6ca57ba2792047908.svg" alt="R_{abc}=R_s I+\frac{R_0-R_s}{3}\mathbf1\mathbf1^T,\qquad
 L_{abc}=\frac{X_s I+(X_0-X_s)\mathbf1\mathbf1^T/3}{\omega_{base}}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/4cfa60a5f0a87a4ea04119d581fa77f39fe51a62.svg" alt="\frac{d\theta}{dt} = \omega_{base} f_{scale}"/></p>
+<p><img src="../../../_images/math/643e2e4c0f7954a6f69ad8454e33104b05dd62b2.svg" alt="\frac{d\theta}{dt} = \omega_{base} f_{scale}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/f537052b46347bcba419efaff874359289da02b0.svg" alt="e_A = E_{scale} E_{pk} \sin(\theta + \theta_{dev})"/></p>
+<p><img src="../../../_images/math/7d468f37149bd2ffd30fd82f4ce2aae0f15fe4b6.svg" alt="e_A = E_{scale} E_{pk} \sin(\theta + \theta_{dev})"/></p>
 </div><p>Equivalent <code class="docutils literal notranslate"><span class="pre">±2π/3</span></code> phase shifts are used for <code class="docutils literal notranslate"><span class="pre">e_B</span></code> and <code class="docutils literal notranslate"><span class="pre">e_C</span></code>.
 In per-phase mode, the common angle starts at zero and
 <code class="docutils literal notranslate"><span class="pre">e_k</span> <span class="pre">=</span> <span class="pre">sqrt(2)</span> <span class="pre">E_scale</span> <span class="pre">(Re(E_k)</span> <span class="pre">sin(theta</span> <span class="pre">+</span> <span class="pre">theta_dev)</span> <span class="pre">+</span> <span class="pre">Im(E_k)</span> <span class="pre">cos(theta</span> <span class="pre">+</span> <span class="pre">theta_dev))</span></code>.

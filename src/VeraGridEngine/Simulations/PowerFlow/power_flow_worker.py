@@ -39,6 +39,7 @@ from VeraGridEngine.basic_structures import CxVec, Vec
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Compilers.circuit_to_data import VALID_OPF_RESULTS
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
 def _get_generator_q_for_split(nc: NumericalCircuit, V: CxVec) -> Vec:
@@ -1444,6 +1445,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
                     bus_dict: Union[Dict[Bus, int], None] = None,
                     areas_dict: Union[Dict[Area, int], None] = None,
                     numerical_circuit: NumericalCircuit | None = None,
+                    investments_modifiers: InvestmentsModifiers | None = None,
                     *, apply_snapshot_reference_policy: bool = False) -> PowerFlowResults:
     """
     Multiple islands power flow (this is the most generic power flow function)
@@ -1479,6 +1481,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
             logger=logger,
             fill_three_phase=False,
             consider_grounded_buses=len(multi_circuit.vsc_devices) + len(multi_circuit.lcc_devices) > 0,
+            investments_modifiers=investments_modifiers,
         )
         nc.use_declared_reference = use_snapshot_policy
     elif use_snapshot_policy:

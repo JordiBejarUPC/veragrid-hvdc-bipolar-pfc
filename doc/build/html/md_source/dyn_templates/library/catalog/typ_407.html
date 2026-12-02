@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="pt-pturb">
-<span id="ptpturb"></span><h1>Pt/Pturb<a class="headerlink" href="#pt-pturb" title="Link to this heading"></a></h1>
+<h1>Pt/Pturb<a class="headerlink" href="#pt-pturb" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">407</span></code> (<code class="docutils literal notranslate"><span class="pre">Pt/Pturb</span></code>). It represents a mechanical or drive-train relation used by rotating-machine models.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Pt/Pturb</strong> belongs to an electromechanical machine or prime-mover model. It links electrical torque and flux with rotor speed, angle, mechanical power, or actuator dynamics, making it central to frequency, voltage, and rotor-angle stability studies.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/5eccd9b7145ab578c7e6f6b562e90892d2a05240.svg" alt="0 = (pt - (proc_{select\_1} \cdot \frac{pturb \cdot PN}{sgnn \cdot cosn} + (1 - proc_{select\_1}) \cdot pturb))"/></p>
+<p><img src="../../../../_images/math/5ac8ef2a2d3938656bb9d46b2124b402ddee33a7.svg" alt="0 = (pt - (proc_{select\_1} \cdot \frac{pturb \cdot PN}{sgnn \cdot cosn} + (1 - proc_{select\_1}) \cdot pturb))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/99b881a802b52cca0b1e9ad687ec6fc21c237b55.svg" alt="pturb(t_0) = (proc_{selfix\_0} \cdot \frac{pt \cdot sgnn \cdot cosn}{PN} + (1 - proc_{selfix\_0}) \cdot pt)"/></p>
+<p><img src="../../../../_images/math/cb5b7865edd2aa3028e2b980a2651928c339f72b.svg" alt="pturb(t_0) = (proc_{selfix\_0} \cdot \frac{pt \cdot sgnn \cdot cosn}{PN} + (1 - proc_{selfix\_0}) \cdot pt)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

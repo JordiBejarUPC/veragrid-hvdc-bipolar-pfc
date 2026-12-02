@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -169,7 +170,7 @@
 <section id="equations-and-dynamic-parameters">
 <h2>Equations and dynamic parameters<a class="headerlink" href="#equations-and-dynamic-parameters" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/99d57d2b1985f5c3c4c6c1af9f781bf867147a92.svg" alt="e_d=i_d-i_{d,ref,sat},\qquad
+<p><img src="../../../_images/math/0c53b9b710bcb0a6428ebcfcb1d9fa255bb880e5.svg" alt="e_d=i_d-i_{d,ref,sat},\qquad
 \dot{\xi}_d=e_d,\qquad
 y_{vd,hat}=K_{p,icl}e_d+K_{i,icl}\xi_d."/></p>
 </div><table class="docutils align-default">
@@ -196,7 +197,7 @@ y_{vd,hat}=K_{p,icl}e_d+K_{i,icl}\xi_d."/></p>
 <h2>Initialization and connections<a class="headerlink" href="#initialization-and-connections" title="Link to this heading"></a></h2>
 <p>The connected electrical equilibrium determines the output correction:</p>
 <div class="math">
-<p><img src="../../../_images/math/af41b7edca29691b084d518dab5d99be461122d8.svg" alt="y_{vd,hat0}=v_{d,c0}-v_{d0}+L\omega_0 i_{q0},\qquad
+<p><img src="../../../_images/math/9a87a70f082690794a2056f0a991eb024816acd1.svg" alt="y_{vd,hat0}=v_{d,c0}-v_{d0}+L\omega_0 i_{q0},\qquad
 \xi_{d0}=\frac{y_{vd,hat0}-K_{p,icl}e_{d0}}{K_{i,icl}}."/></p>
 </div><p>These are the supplied model’s equations, not a zero-bias assumption. The complete template binds the output initialization directly. For independent Library blocks, applying/saving the assembled RMS model derives the corresponding binding from the connected electrical equations.</p>
 <p>Connect <code class="docutils literal notranslate"><span class="pre">i_d</span></code> from the electrical block, <code class="docutils literal notranslate"><span class="pre">i_d_ref_sat</span></code> from the limiter, and <code class="docutils literal notranslate"><span class="pre">y_vd_hat</span></code> back to electrical input 4. This PI does not include saturation or anti-windup; the reference limiter is a separate component.</p>

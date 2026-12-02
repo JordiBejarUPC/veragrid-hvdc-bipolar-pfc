@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import warnings
 import numpy as np
 import pandas as pd
@@ -15,7 +16,7 @@ import datetime as dateslib
 from VeraGridEngine.basic_structures import IntVec, StrVec, Vec, Mat, ObjVec, BoolVec
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, BRANCH_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES
-from VeraGridEngine.Devices.Parents.editable_device import GCPROP_TYPES
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCPROP_TYPES
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Utils.procedural_logic import (
@@ -85,6 +86,102 @@ def _matches_dynamic_template_device_type(requested_tpe: DeviceType, template_tp
         pass
 
     return False
+
+
+class SimulationLock:
+    """
+    Picklable and deep-copyable wrapper around threading.Lock for Assets.
+    """
+    __slots__ = ('_lock',)
+
+    def __init__(self) -> None:
+        """
+        Initialize the underlying threading lock.
+
+        :return: None.
+        """
+        self._lock: threading.Lock = threading.Lock()
+
+    def __enter__(self) -> bool:
+        """
+        Acquire the lock.
+
+        :return: True when acquired.
+        """
+        return self._lock.acquire()
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        """
+        Release the lock.
+
+        :param exc_type: Exception type if raised.
+        :param exc_val: Exception value if raised.
+        :param exc_tb: Traceback if raised.
+        :return: None.
+        """
+        self._lock.release()
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> SimulationLock:
+        """
+        Return a fresh unlocked SimulationLock when deep-copying a circuit.
+
+        :param memo: Deepcopy memo dictionary.
+        :return: New SimulationLock instance.
+        """
+        return SimulationLock()
+
+    def __getstate__(self) -> None:
+        """
+        Omit the unpicklable threading.Lock during serialization.
+
+        :return: None.
+        """
+        return None
+
+    def __setstate__(self, state: Any) -> None:
+        """
+        Recreate the threading.Lock after deserialization.
+
+        :param state: Deserialized state (unused).
+        :return: None.
+        """
+        self._lock = threading.Lock()
+
+
+class SimulationReadOnlyScope:
+    """
+    Context manager that keeps an Assets/MultiCircuit instance read-only during a simulation.
+    """
+    __slots__ = ('_assets',)
+
+    def __init__(self, assets: Assets) -> None:
+        """
+        Initialize the read-only scope.
+
+        :param assets: Assets or MultiCircuit instance to lock.
+        :return: None.
+        """
+        self._assets: Assets = assets
+
+    def __enter__(self) -> Assets:
+        """
+        Acquire the simulation read-only lock.
+
+        :return: Locked Assets instance.
+        """
+        self._assets.lock_for_simulation()
+        return self._assets
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        """
+        Release the simulation read-only lock.
+
+        :param exc_type: Exception type if raised.
+        :param exc_val: Exception value if raised.
+        :param exc_tb: Traceback if raised.
+        :return: None.
+        """
+        self._assets.unlock_after_simulation()
 
 
 class Assets:
@@ -200,9 +297,110 @@ class Assets:
         '_dynamic_plots',
         '_dynamic_plot_entries',
         '_var_factory',
+        '_simulation_lock_depth',
+        '_simulation_lock',
     )
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        """
+        Reject attribute mutations on Assets/MultiCircuit while locked for simulation.
+
+        :param name: Attribute name being assigned.
+        :param value: Proposed attribute value.
+        :return: None.
+        :raises RuntimeError: When locked as read-only during a simulation.
+        """
+        if name != "_simulation_lock_depth" and name != "_simulation_lock":
+            is_locked: bool = False
+            try:
+                is_locked = self._simulation_lock_depth > 0
+            except AttributeError:
+                is_locked = False
+            if is_locked:
+                raise RuntimeError(
+                    f"Cannot modify {type(self).__name__}.{name} while a simulation is running"
+                )
+            else:
+                pass
+        else:
+            pass
+
+        object.__setattr__(self, name, value)
+
+    def is_simulation_locked(self) -> bool:
+        """
+        Return whether this circuit is currently locked as read-only for simulation.
+
+        :return: True if one or more simulations hold the lock, False otherwise.
+        """
+        return self._simulation_lock_depth > 0
+
+    def _set_devices_simulation_read_only(self, locked: bool) -> None:
+        """
+        Propagate the simulation read-only state to all contained EditableDevice instances.
+
+        :param locked: True to lock all devices, False to unlock them.
+        :return: None.
+        """
+        for elm in self.get_all_elements_iter():
+            if isinstance(elm, EditableDevice):
+                elm.set_simulation_read_only(locked)
+            else:
+                pass
+
+    def lock_for_simulation(self) -> None:
+        """
+        Acquire a re-entrant read-only lock for simulation execution.
+
+        :return: None.
+        """
+        with self._simulation_lock:
+            self._simulation_lock_depth += 1
+            if self._simulation_lock_depth == 1:
+                self._set_devices_simulation_read_only(True)
+            else:
+                pass
+
+    def unlock_after_simulation(self) -> None:
+        """
+        Release one level of the re-entrant simulation read-only lock.
+
+        :return: None.
+        """
+        with self._simulation_lock:
+            if self._simulation_lock_depth > 0:
+                self._simulation_lock_depth -= 1
+                if self._simulation_lock_depth == 0:
+                    self._set_devices_simulation_read_only(False)
+                else:
+                    pass
+            else:
+                pass
+
+    def force_unlock(self) -> None:
+        """
+        Unconditionally reset the simulation read-only lock on the circuit and all its devices.
+
+        Intended for recovery when a worker thread was force-terminated or crashed abnormally.
+
+        :return: None.
+        """
+        with self._simulation_lock:
+            self._simulation_lock_depth = 0
+            self._set_devices_simulation_read_only(False)
+
+    def read_only_scope(self) -> SimulationReadOnlyScope:
+        """
+        Create a context manager that locks this circuit for the duration of a simulation.
+
+        :return: SimulationReadOnlyScope context manager.
+        """
+        return SimulationReadOnlyScope(self)
+
     def __init__(self):
+
+        self._simulation_lock_depth: int = 0
+        self._simulation_lock: SimulationLock = SimulationLock()
 
         # Every circuit starts as one deterministic trajectory.
         self._scenarios: List[dev.StochasticScenario] = list()

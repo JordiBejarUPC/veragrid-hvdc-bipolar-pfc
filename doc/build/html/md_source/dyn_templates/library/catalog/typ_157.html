@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-signal-input-signal-hold-y-max-rst-1-param-t-1-state">
-<span id="11st-signal-input-signal-holdy_maxrst1-param-t-1-state"></span><h1>1/(1+sT) (signal input) [signal: hold/y_max/rst+1; param: T; 1 state]<a class="headerlink" href="#st-signal-input-signal-hold-y-max-rst-1-param-t-1-state" title="Link to this heading"></a></h1>
+<h1>1/(1+sT) (signal input) [signal: hold/y_max/rst+1; param: T; 1 state]<a class="headerlink" href="#st-signal-input-signal-hold-y-max-rst-1-param-t-1-state" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">157</span></code> (<code class="docutils literal notranslate"><span class="pre">1/(1+sT)</span> <span class="pre">(s</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/(1+sT) (signal input) [signal: hold/y_max/rst+1; param: T; 1 state]</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/99ba8b1f199716c2cf845ff98e90e92456476e2f.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi - yo}{T})"/></p>
+<p><img src="../../../../_images/math/7bf70ef253fe614089e8d6d4a54836493c13f690.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi - yo}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/ab0b526ee4816f3b683b4750830308132342016e.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right))))"/></p>
+<p><img src="../../../../_images/math/4c26e280f8648c55faea7e048019aad382640d8a.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right))))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/abcf6de02148c314b7724fb9b20997699b1321c0.svg" alt="1/(1+sT) (s_{x\_init}(t_0) = x"/></p>
+<p><img src="../../../../_images/math/c0dfe49d2bd02a7501267edcd057a93c464afacd.svg" alt="1/(1+sT) (s_{x\_init}(t_0) = x"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

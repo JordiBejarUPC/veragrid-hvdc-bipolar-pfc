@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-reset-signal-hold">
-<span id="11st-reset-signal-hold"></span><h1>1/(1+sT) (reset signal hold)<a class="headerlink" href="#st-reset-signal-hold" title="Link to this heading"></a></h1>
+<h1>1/(1+sT) (reset signal hold)<a class="headerlink" href="#st-reset-signal-hold" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">167</span></code> (<code class="docutils literal notranslate"><span class="pre">1/(1+sT)</span> <span class="pre">_rst_sig_hold</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/(1+sT) (reset signal hold)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/80fbcbf38fb579dd874063026ff6d6712422814f.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi - x}{T})"/></p>
+<p><img src="../../../../_images/math/b2f0dd8026010ccdcb611c2bc72877b4de7e3b92.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi - x}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d687b4388365de25e9907757e8c62a863fb8234b.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot x))"/></p>
+<p><img src="../../../../_images/math/db5dd024c5cdf2a803d37c5ba765f25e3c6c0a16.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot x))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

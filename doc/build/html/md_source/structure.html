@@ -94,6 +94,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -145,7 +146,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="structure-of-veragrid">
-<span id="-structure-of-veragrid"></span><h1>🌁 Structure of VeraGrid<a class="headerlink" href="#structure-of-veragrid" title="Link to this heading"></a></h1>
+<h1>🌁 Structure of VeraGrid<a class="headerlink" href="#structure-of-veragrid" title="Link to this heading"></a></h1>
 <p>VeraGrid is arranged in three packages:</p>
 <ul class="simple">
 <li><p>VeraGridEngine: A package with the database and calculations logic.</p></li>
@@ -163,10 +164,10 @@ object relative to specific inputs for that driver. The driver is run, storing t
 Although this may seem overly complicated, it has proven to be maintainable and very convenient.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-understanding-veragrids-architecture">
-<span id="0-zero-to-hero-guide-understanding-veragrids-architecture"></span><h2>0. Zero-to-Hero Guide: Understanding VeraGrid’s Architecture<a class="headerlink" href="#zero-to-hero-guide-understanding-veragrids-architecture" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Understanding VeraGrid’s Architecture<a class="headerlink" href="#zero-to-hero-guide-understanding-veragrids-architecture" title="Link to this heading"></a></h2>
 <p>This section explains <em>why</em> VeraGrid is built the way it is—from its three-package layout to its four-stage simulation pipeline—so you can read, extend, and script <code class="docutils literal notranslate"><span class="pre">VeraGridEngine</span></code> without fighting its data model.</p>
 <section id="conceptual-architectural-foundations">
-<span id="01-conceptual--architectural-foundations"></span><h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-flat-tables-in-place-results-break-down">
 <h4>Level 1 — Why Flat Tables &amp; In-Place Results Break Down<a class="headerlink" href="#level-1-why-flat-tables-in-place-results-break-down" title="Link to this heading"></a></h4>
 <p>Many power-system tools store grids in flat tables (or Pandas DataFrames) indexed by integer row numbers and write simulation results back into those same input tables. That approach fails on three fronts:</p>
@@ -227,7 +228,7 @@ Although this may seem overly complicated, it has proven to be maintainable and 
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-prerequisites-checklist">
 <h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

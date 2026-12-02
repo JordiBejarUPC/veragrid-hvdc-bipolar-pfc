@@ -12,7 +12,7 @@ from numba.cuda.cudadrv.nvvm import nvvm_result
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearAnalysis
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.linear import gslv_linear_matrices
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 
 
-class LinearAnalysisDriver(DriverTemplate):
+class LinearAnalysisDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "opf_results",
@@ -47,7 +47,7 @@ class LinearAnalysisDriver(DriverTemplate):
         :param options: LinearAnalysisOptions instance
         :param engine: EngineType enum
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options: LinearAnalysisOptions = LinearAnalysisOptions() if options is None else options

@@ -10,7 +10,7 @@ from typing import Dict, List
 from collections.abc import Mapping
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
 from VeraGridEngine.Simulations.EMT.emt_results import EmtResults
@@ -127,7 +127,7 @@ def _collect_emt_group_parameter_values(problem: EmtProblemDae,
     return parameter_values
 
 
-class EmtSimulationDriver(DriverTemplate):
+class EmtSimulationDriver(SimulationDriverTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
@@ -168,7 +168,7 @@ class EmtSimulationDriver(DriverTemplate):
         :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         self.t_idx: int | None = t_idx
         self.scn_idx: int = scn_idx
 

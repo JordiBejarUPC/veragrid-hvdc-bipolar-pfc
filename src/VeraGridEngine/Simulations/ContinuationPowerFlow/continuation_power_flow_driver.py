@@ -16,13 +16,13 @@ from VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow_in
 from VeraGridEngine.Simulations.ContinuationPowerFlow.continuation_power_flow_results import \
     ContinuationPowerFlowResults
 from VeraGridEngine.enumerations import SimulationTypes
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 
 
-class ContinuationPowerFlowDriver(DriverTemplate):
+class ContinuationPowerFlowDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "inputs",
@@ -53,7 +53,7 @@ class ContinuationPowerFlowDriver(DriverTemplate):
         :param scn_idx: Stochastic scenario column to compile.
         """
 
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # voltage stability options
         self.options = options

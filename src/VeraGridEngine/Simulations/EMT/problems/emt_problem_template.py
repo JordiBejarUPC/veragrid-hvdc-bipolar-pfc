@@ -609,6 +609,7 @@ class EmtProblemTemplate(ABC):
         "_compiler_names_dict",
         "_alias_names_dict",
         "_uid2idx_t",
+        "_emt_equivalent_models",
     )
 
     def __init__(self,
@@ -656,6 +657,12 @@ class EmtProblemTemplate(ABC):
         except AttributeError:
             existing_grid = None
         self.grid: MultiCircuit | None = existing_grid
+        existing_equivalents: Dict[str, Block]
+        try:
+            existing_equivalents = self._emt_equivalent_models
+        except AttributeError:
+            existing_equivalents = dict()
+        self._emt_equivalent_models: Dict[str, Block] = existing_equivalents
         self._glob_time: Var = glob_time
         self._newton_trace_collector: Optional[Any] = None
         self._init_eqs_flat: Dict[Var, Any] = dict()
@@ -797,6 +804,23 @@ class EmtProblemTemplate(ABC):
 
         self.progress_signal = DummySignal() if progress_signal is None else progress_signal
         self.progress_text = DummySignal(str) if progress_text is None else progress_text
+
+    def get_device_emt_model(self, device: Any) -> Block:
+        """
+        Return the EMT symbolic block for a device, preferring any problem-local equivalent.
+
+        :param device: Grid device instance.
+        :return: EMT symbolic block.
+        """
+        override: Block | None
+        try:
+            override = self._emt_equivalent_models.get(device.idtag, None)
+        except AttributeError:
+            override = None
+        if override is not None:
+            return override
+        else:
+            return device.emt_model
 
     @property
     def glob_time(self) -> Var:

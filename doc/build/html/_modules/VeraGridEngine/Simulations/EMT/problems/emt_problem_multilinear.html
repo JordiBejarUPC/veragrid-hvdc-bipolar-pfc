@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,6 +119,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">sparse</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.problems.emt_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtProblemDae</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.jacobian_assembler</span><span class="w"> </span><span class="kn">import</span> <span class="n">JacobianAssembler</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">RmsProblemMultilinear</span><span class="p">,</span>
 <span class="p">)</span>
@@ -297,6 +303,8 @@
             <span class="n">p_val</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
 
         <span class="n">diff_to_state_alg</span> <span class="o">=</span> <span class="n">sparse</span><span class="o">.</span><span class="n">csc_matrix</span><span class="p">((</span><span class="n">p_val</span><span class="p">,</span> <span class="p">(</span><span class="n">p_row</span><span class="p">,</span> <span class="n">p_col</span><span class="p">)),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">n_diff</span><span class="p">,</span> <span class="n">n_state_alg</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># Cache the final CSC pattern rather than materializing dense row slices.</span>
+        <span class="n">assembler</span><span class="p">:</span> <span class="n">JacobianAssembler</span> <span class="o">=</span> <span class="n">JacobianAssembler</span><span class="p">()</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">_alpha</span><span class="p">(</span><span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
             <span class="n">method</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">integration_method</span>
@@ -368,12 +376,12 @@
             <span class="n">alpha</span> <span class="o">=</span> <span class="n">_alpha</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
             <span class="n">jac_state_alg</span> <span class="o">=</span> <span class="n">residual_jac</span><span class="p">[:,</span> <span class="p">:</span><span class="n">n_state_alg</span><span class="p">]</span>
             <span class="n">jac_diff</span> <span class="o">=</span> <span class="n">residual_jac</span><span class="p">[:,</span> <span class="n">n_state_alg</span><span class="p">:]</span>
-            <span class="n">jac</span> <span class="o">=</span> <span class="p">(</span><span class="n">jac_state_alg</span> <span class="o">+</span> <span class="n">alpha</span> <span class="o">*</span> <span class="p">(</span><span class="n">jac_diff</span> <span class="o">@</span> <span class="n">diff_to_state_alg</span><span class="p">))</span><span class="o">.</span><span class="n">tolil</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">n_states</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">jac</span><span class="p">[:</span><span class="n">n_states</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="n">jac</span><span class="p">[:</span><span class="n">n_states</span><span class="p">,</span> <span class="p">:]</span>
-                <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_states</span><span class="p">):</span>
-                    <span class="n">jac</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">row</span><span class="p">]</span> <span class="o">=</span> <span class="n">jac</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">row</span><span class="p">]</span> <span class="o">+</span> <span class="n">alpha</span>
-            <span class="k">return</span> <span class="n">jac</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="n">jac</span><span class="p">:</span> <span class="n">sparse</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="p">(</span><span class="n">jac_state_alg</span> <span class="o">+</span> <span class="n">alpha</span> <span class="o">*</span> <span class="p">(</span><span class="n">jac_diff</span> <span class="o">@</span> <span class="n">diff_to_state_alg</span><span class="p">))</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">assembler</span><span class="o">.</span><span class="n">assemble_jacobian_bdf</span><span class="p">(</span>
+                <span class="n">n_states</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span>
+                <span class="n">jac</span><span class="p">[:</span><span class="n">n_states</span><span class="p">,</span> <span class="p">:</span><span class="n">n_states</span><span class="p">]</span><span class="o">.</span><span class="n">tocsc</span><span class="p">(),</span> <span class="n">jac</span><span class="p">[:</span><span class="n">n_states</span><span class="p">,</span> <span class="n">n_states</span><span class="p">:]</span><span class="o">.</span><span class="n">tocsc</span><span class="p">(),</span>
+                <span class="n">jac</span><span class="p">[</span><span class="n">n_states</span><span class="p">:,</span> <span class="p">:</span><span class="n">n_states</span><span class="p">]</span><span class="o">.</span><span class="n">tocsc</span><span class="p">(),</span> <span class="n">jac</span><span class="p">[</span><span class="n">n_states</span><span class="p">:,</span> <span class="n">n_states</span><span class="p">:]</span><span class="o">.</span><span class="n">tocsc</span><span class="p">(),</span>
+            <span class="p">)</span>
 
         <span class="k">return</span> <span class="n">multilinear_jacobian</span></div>
 

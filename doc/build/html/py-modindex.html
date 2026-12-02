@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/topology.html">🌵 Topology</a></li>
@@ -58,9 +59,13 @@
 <li class="toctree-l1"><a class="reference internal" href="md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -78,7 +83,7 @@
 <li class="toctree-l1"><a class="reference internal" href="md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -234,6 +239,11 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#module-VeraGridEngine.Compilers.Gslv.Devices.fluid"><code class="xref">VeraGridEngine.Compilers.Gslv.Devices.fluid</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#module-VeraGridEngine.Compilers.Gslv.Devices.generators"><code class="xref">VeraGridEngine.Compilers.Gslv.Devices.generators</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -275,6 +285,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#module-VeraGridEngine.Compilers.Gslv.Devices.regions"><code class="xref">VeraGridEngine.Compilers.Gslv.Devices.regions</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#module-VeraGridEngine.Compilers.Gslv.Devices.remedial_actions"><code class="xref">VeraGridEngine.Compilers.Gslv.Devices.remedial_actions</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -350,6 +365,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Simulations.html#module-VeraGridEngine.Compilers.Gslv.Simulations.power_flow_3ph"><code class="xref">VeraGridEngine.Compilers.Gslv.Simulations.power_flow_3ph</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Compilers.html#module-VeraGridEngine.Compilers.update_data"><code class="xref">VeraGridEngine.Compilers.update_data</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -439,11 +459,6 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.DataStructures.html#module-VeraGridEngine.DataStructures.vsc_data"><code class="xref">VeraGridEngine.DataStructures.vsc_data</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.html#module-VeraGridEngine.Devices"><code class="xref">VeraGridEngine.Devices</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -500,6 +515,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Aggregation.html#module-VeraGridEngine.Devices.Aggregation.market_unit"><code class="xref">VeraGridEngine.Devices.Aggregation.market_unit</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Aggregation.html#module-VeraGridEngine.Devices.Aggregation.market_units_group"><code class="xref">VeraGridEngine.Devices.Aggregation.market_units_group</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -564,7 +584,7 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Devices.Branches.html#module-VeraGridEngine.Devices.Branches.branch"><code class="xref">VeraGridEngine.Devices.Branches.branch</code></a></td><td>
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Branches.html#module-VeraGridEngine.Devices.Branches.dc_cable_type"><code class="xref">VeraGridEngine.Devices.Branches.dc_cable_type</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -634,6 +654,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Branches.html#module-VeraGridEngine.Devices.Branches.underground_cable_calculation"><code class="xref">VeraGridEngine.Devices.Branches.underground_cable_calculation</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Branches.html#module-VeraGridEngine.Devices.Branches.underground_cable_type"><code class="xref">VeraGridEngine.Devices.Branches.underground_cable_type</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Branches.html#module-VeraGridEngine.Devices.Branches.underground_line_type"><code class="xref">VeraGridEngine.Devices.Branches.underground_line_type</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -675,6 +705,16 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#module-VeraGridEngine.Devices.Diagrams.block_diagram"><code class="xref">VeraGridEngine.Devices.Diagrams.block_diagram</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#module-VeraGridEngine.Devices.Diagrams.diagram_group"><code class="xref">VeraGridEngine.Devices.Diagrams.diagram_group</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Diagrams.html#module-VeraGridEngine.Devices.Diagrams.diagram_tree"><code class="xref">VeraGridEngine.Devices.Diagrams.diagram_tree</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -724,12 +764,27 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#module-VeraGridEngine.Devices.Dynamic.manufacturer_native_model"><code class="xref">VeraGridEngine.Devices.Dynamic.manufacturer_native_model</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#module-VeraGridEngine.Devices.Dynamic.model_interconnections"><code class="xref">VeraGridEngine.Devices.Dynamic.model_interconnections</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#module-VeraGridEngine.Devices.Dynamic.rms_template"><code class="xref">VeraGridEngine.Devices.Dynamic.rms_template</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#module-VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified"><code class="xref">VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#module-VeraGridEngine.Devices.Dynamic.template_classification"><code class="xref">VeraGridEngine.Devices.Dynamic.template_classification</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -980,6 +1035,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Devices.Profiles.html#module-VeraGridEngine.Devices.Profiles.profile_int"><code class="xref">VeraGridEngine.Devices.Profiles.profile_int</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Devices.Profiles.html#module-VeraGridEngine.Devices.Profiles.scenario"><code class="xref">VeraGridEngine.Devices.Profiles.scenario</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1304,6 +1364,11 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.html#module-VeraGridEngine.Simulations.dynamic_parameter_results"><code class="xref">VeraGridEngine.Simulations.dynamic_parameter_results</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#module-VeraGridEngine.Simulations.EMT"><code class="xref">VeraGridEngine.Simulations.EMT</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1335,6 +1400,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#module-VeraGridEngine.Simulations.EMT.initialization_emt"><code class="xref">VeraGridEngine.Simulations.EMT.initialization_emt</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#module-VeraGridEngine.Simulations.EMT.injection_operating_point"><code class="xref">VeraGridEngine.Simulations.EMT.injection_operating_point</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1394,7 +1464,17 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.html#module-VeraGridEngine.Simulations.EMT.periodic_initialization_emt"><code class="xref">VeraGridEngine.Simulations.EMT.periodic_initialization_emt</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#module-VeraGridEngine.Simulations.EMT.problems"><code class="xref">VeraGridEngine.Simulations.EMT.problems</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#module-VeraGridEngine.Simulations.EMT.problems.emt_native_program"><code class="xref">VeraGridEngine.Simulations.EMT.problems.emt_native_program</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1414,6 +1494,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#module-VeraGridEngine.Simulations.EMT.problems.emt_residual_row_classification"><code class="xref">VeraGridEngine.Simulations.EMT.problems.emt_residual_row_classification</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.problems.html#module-VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly"><code class="xref">VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.solvers.html#module-VeraGridEngine.Simulations.EMT.solvers"><code class="xref">VeraGridEngine.Simulations.EMT.solvers</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1425,6 +1515,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.solvers.html#module-VeraGridEngine.Simulations.EMT.solvers.solver_AD"><code class="xref">VeraGridEngine.Simulations.EMT.solvers.solver_AD</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.EMT.solvers.html#module-VeraGridEngine.Simulations.EMT.solvers.structural_ad_tape"><code class="xref">VeraGridEngine.Simulations.EMT.solvers.structural_ad_tape</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1519,6 +1614,11 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.html#module-VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.opf_then_power_flow_ts_problem"><code class="xref">VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.opf_then_power_flow_ts_problem</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.html#module-VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.power_flow_problem"><code class="xref">VeraGridEngine.Simulations.InvestmentsEvaluation.Problems.power_flow_problem</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1599,6 +1699,11 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#module-VeraGridEngine.Simulations.NTC.ntc_compact"><code class="xref">VeraGridEngine.Simulations.NTC.ntc_compact</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#module-VeraGridEngine.Simulations.NTC.ntc_driver"><code class="xref">VeraGridEngine.Simulations.NTC.ntc_driver</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1640,16 +1745,6 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.OPF.Formulations.html#module-VeraGridEngine.Simulations.OPF.Formulations"><code class="xref">VeraGridEngine.Simulations.OPF.Formulations</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Simulations.OPF.Formulations.html#module-VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem"><code class="xref">VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Simulations.OPF.Formulations.html#module-VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts"><code class="xref">VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1719,11 +1814,6 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow.Formulations.pf_advanced_formulation"><code class="xref">VeraGridEngine.Simulations.PowerFlow.Formulations.pf_advanced_formulation</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow.Formulations.pf_basic_formulation"><code class="xref">VeraGridEngine.Simulations.PowerFlow.Formulations.pf_basic_formulation</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1740,11 +1830,6 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles_sc"><code class="xref">VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles_sc</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation"><code class="xref">VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1824,6 +1909,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#module-VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop"><code class="xref">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#module-VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop"><code class="xref">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.html#module-VeraGridEngine.Simulations.PowerFlow.power_flow_driver"><code class="xref">VeraGridEngine.Simulations.PowerFlow.power_flow_driver</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -1869,7 +1964,17 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control"><code class="xref">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph"><code class="xref">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#module-VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control"><code class="xref">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1959,12 +2064,32 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.html#module-VeraGridEngine.Simulations.Rms.jacobian_assembler"><code class="xref">VeraGridEngine.Simulations.Rms.jacobian_assembler</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical"><code class="xref">VeraGridEngine.Simulations.Rms.numerical</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf12"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf12</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf15</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.back_euler_fx"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.back_euler_fx</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_numba_comp"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.back_euler_fx_numba_comp</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -1980,6 +2105,46 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.pseudo_transient"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.pseudo_transient</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_batch_codegen"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_batch_codegen</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_batch_coordinator"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_batch_coordinator</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_batched_ad"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_batched_ad</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_derivatives"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_derivatives</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_numba_compile_worker</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.numerical.html#module-VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views"><code class="xref">VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2004,6 +2169,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -2020,6 +2195,16 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_problem_template"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_problem_template</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.Rms.problems.html#module-VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance"><code class="xref">VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2070,6 +2255,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.ShortCircuitStudies.html#module-VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results"><code class="xref">VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.ShortCircuitStudies.html#module-VeraGridEngine.Simulations.ShortCircuitStudies.study_signature"><code class="xref">VeraGridEngine.Simulations.ShortCircuitStudies.study_signature</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2140,6 +2330,16 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#module-VeraGridEngine.Simulations.SmallSignalStabilityRms"><code class="xref">VeraGridEngine.Simulations.SmallSignalStabilityRms</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#module-VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter"><code class="xref">VeraGridEngine.Simulations.SmallSignalStabilityRms.island_filter</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Simulations.SmallSignalStabilityRms.html#module-VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis"><code class="xref">VeraGridEngine.Simulations.SmallSignalStabilityRms.rms_port_analysis</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2249,12 +2449,17 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Templates.BasicBlockCatalog.html#module-VeraGridEngine.Templates.BasicBlockCatalog"><code class="xref">VeraGridEngine.Templates.BasicBlockCatalog</code></a></td><td>
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.html#module-VeraGridEngine.Templates.basic_block_primitives"><code class="xref">VeraGridEngine.Templates.basic_block_primitives</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Templates.BasicBlockCatalog.Functions.html#module-VeraGridEngine.Templates.BasicBlockCatalog.Functions"><code class="xref">VeraGridEngine.Templates.BasicBlockCatalog.Functions</code></a></td><td>
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.html#module-VeraGridEngine.Templates.basic_block_runtime"><code class="xref">VeraGridEngine.Templates.basic_block_runtime</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.html#module-VeraGridEngine.Templates.device_template_materialization"><code class="xref">VeraGridEngine.Templates.device_template_materialization</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2265,6 +2470,21 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Templates.Rms.html#module-VeraGridEngine.Templates.Rms"><code class="xref">VeraGridEngine.Templates.Rms</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.Rms.html#module-VeraGridEngine.Templates.Rms.international_models"><code class="xref">VeraGridEngine.Templates.Rms.international_models</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.html#module-VeraGridEngine.Templates.template_catalogue"><code class="xref">VeraGridEngine.Templates.template_catalogue</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Templates.html#module-VeraGridEngine.Templates.template_types"><code class="xref">VeraGridEngine.Templates.template_types</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2365,6 +2585,26 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils"><code class="xref">VeraGridEngine.Utils</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.app_paths"><code class="xref">VeraGridEngine.Utils.app_paths</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.artifact_validation"><code class="xref">VeraGridEngine.Utils.artifact_validation</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.cache"><code class="xref">VeraGridEngine.Utils.cache</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.canonical_json"><code class="xref">VeraGridEngine.Utils.canonical_json</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2529,6 +2769,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#module-VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend"><code class="xref">VeraGridEngine.Utils.NumericalMethods.native_lu_runtime_backend</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#module-VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse"><code class="xref">VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#module-VeraGridEngine.Utils.NumericalMethods.newton_raphson"><code class="xref">VeraGridEngine.Utils.NumericalMethods.newton_raphson</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -2564,7 +2814,17 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.optional_dependencies"><code class="xref">VeraGridEngine.Utils.optional_dependencies</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.procedural_logic"><code class="xref">VeraGridEngine.Utils.procedural_logic</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.html#module-VeraGridEngine.Utils.procedural_logic_contract"><code class="xref">VeraGridEngine.Utils.procedural_logic_contract</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2589,6 +2849,16 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Sparse.html#module-VeraGridEngine.Utils.Sparse.clu"><code class="xref">VeraGridEngine.Utils.Sparse.clu</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Sparse.html#module-VeraGridEngine.Utils.Sparse.convert_to_matrix_market"><code class="xref">VeraGridEngine.Utils.Sparse.convert_to_matrix_market</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Sparse.html#module-VeraGridEngine.Utils.Sparse.csc"><code class="xref">VeraGridEngine.Utils.Sparse.csc</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
@@ -2605,6 +2875,11 @@
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Sparse.html#module-VeraGridEngine.Utils.Sparse.sparse_array"><code class="xref">VeraGridEngine.Utils.Sparse.sparse_array</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Sparse.html#module-VeraGridEngine.Utils.Sparse.sparse_solve"><code class="xref">VeraGridEngine.Utils.Sparse.sparse_solve</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2704,22 +2979,17 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.blocks_cache"><code class="xref">VeraGridEngine.Utils.Symbolic.blocks_cache</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.compare_expressions_structure"><code class="xref">VeraGridEngine.Utils.Symbolic.compare_expressions_structure</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.compiled_functions"><code class="xref">VeraGridEngine.Utils.Symbolic.compiled_functions</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.Compiler.html#module-VeraGridEngine.Utils.Symbolic.Compiler"><code class="xref">VeraGridEngine.Utils.Symbolic.Compiler</code></a></td><td>
-       <em></em></td></tr>
-     <tr class="cg-1">
-       <td></td>
-       <td>&#160;&#160;&#160;
-       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.Compiler.html#module-VeraGridEngine.Utils.Symbolic.Compiler.native_handler"><code class="xref">VeraGridEngine.Utils.Symbolic.Compiler.native_handler</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
@@ -2749,12 +3019,37 @@
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp"><code class="xref">VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp"><code class="xref">VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.latex_printer"><code class="xref">VeraGridEngine.Utils.Symbolic.latex_printer</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>
        <td>&#160;&#160;&#160;
        <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.lp_model"><code class="xref">VeraGridEngine.Utils.Symbolic.lp_model</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.rms_measurements_functions"><code class="xref">VeraGridEngine.Utils.Symbolic.rms_measurements_functions</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian"><code class="xref">VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian</code></a></td><td>
+       <em></em></td></tr>
+     <tr class="cg-1">
+       <td></td>
+       <td>&#160;&#160;&#160;
+       <a href="rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#module-VeraGridEngine.Utils.Symbolic.structural_affinity"><code class="xref">VeraGridEngine.Utils.Symbolic.structural_affinity</code></a></td><td>
        <em></em></td></tr>
      <tr class="cg-1">
        <td></td>

@@ -36,6 +36,9 @@ The following table relates which power flow controls are available in each solv
 | Local and <br/>remote <br/>AC and DC <br/>voltage control <br/>using a <br/>converter.  | ✅                  | ✅                  | ✅                       |         |                     |                   |                            |                                          |                                       |
 | Local <br/>AC and DC <br/>active power<br/> control using <br/>a converter.             | ✅                  | ✅                  | ✅                       |         |                     |                   |                            |                                          |                                       |
 | Local AC <br/>reactive power <br/>control using <br/>a converter.                       | ✅                  | ✅                  | ✅                       |         |                     |                   |                            |                                          |                                       |
+| Shunt voltage <br/>control using a <br/>STATCOM or <br/>Synchronous Compensator.        | ✅                  | ✅                  | ✅                       | ✅      | ✅                  | ✅                | ✅                         | ✅                                       | ✅                                    |
+| Shunt voltage / <br/>Q–V droop control <br/>using an SVC <br/>(Bmin/Bmax limits).       | ✅                  | ✅                  | ✅                       |         |                     |                   |                            |                                          |                                       |
+| Series active power / <br/>reactance / voltage <br/>control (UPFC, TCSC, <br/>SSSC, IPFC). | ✅              | ✅                  | ✅                       |         |                     |                   |                            | ✅                                       | ✅                                    |
 | 3-phase <br/>unbalanced.                                                                | ✅                  | ✅                  | ✅                       |         |                     |                   |                            |                                          |                                       |
 
 
@@ -66,8 +69,8 @@ specify the initial voltage guess. If selected those values are used to initiali
   Batteries participate using fixed positive-sequence P/Q or the same local U1 voltage
   control as generators, including enabled Q limits. Their connection determines the
   passive zero-sequence path, and their Z2 determines the negative-sequence response.
-  Z2 must be finite and nonzero; Yg sources also require Z0, with exactly zero
-  imposing the ideal condition U0 = 0.
+  Z2 and the Z0 of Yg sources must be finite. Magnitudes below 1e-12 pu
+  impose the corresponding ideal constraint U2 = 0 or U0 = 0.
   See the [DGS modelling notes](file_operations.md) for import fields and power conventions.
 - **Distributed slack**: If selected, the slack power is distributed simply among the existing generators.
 - **Control Q limits**: This is the mode of reactive power control for the generators that are set in PV mode. 
@@ -741,8 +744,9 @@ without Newton iterations.
 A synchronous slack with physical sequence impedances fixes the **complex U1
 phasor**, rather than the three phase voltages separately. Its I1 supplies the
 network balance, while I2 = -U2/Z2 and the winding connection determines I0.
-For Yg, I0 = -U0/Z0; exactly zero Z0 instead imposes U0 = 0 and recovers I0
-from current balance. Delta and floating-star connections block I0. This reuses
+For Yg, I0 = -U0/Z0. For either impedance below 1e-12 pu in magnitude, the
+corresponding sequence voltage is set to zero and the current follows from KCL.
+Delta and floating-star connections block I0. This reuses
 the existing generator sequence response and ideal-source current elimination;
 the original numerical solvers and differentiation routine remain in use.
 Slack terminal powers are recovered from the resulting network currents.
@@ -1425,3 +1429,46 @@ Voltage angle:
     title="Phase C Voltage Angle"
     width="75%"/>
 </div>
+
+## UPFC Series-Shunt Power Flow Model
+
+A **Unified Power Flow Controller (UPFC)** connected between sending bus $f$ (`bus_from`) and receiving bus $t$ (`bus_to`) couples a **shunt converter** at bus $f$ and a **series converter** (with series impedance $Z_s = R + j X$) between $f$ and $t$ through a common DC link.
+
+### Nonlinear AC/DC Power Flow (`PfAcDcWithNegativePoles`)
+
+Active UPFC branches are excluded from the passive `Ybus` admittance matrix and modeled via a precomputed-index, vectorized Power Injection Model:
+
+1. **Shunt converter at `bus_from` ($f$)**:
+   - When `Vsh > 0` and bus $f$ is not already voltage-controlled (e.g., not a Slack or PV bus), the shunt converter regulates $|V_f| = V_{\text{sh}}$ (`is_vm_controlled[f] = True`, `is_q_controlled[f] = False`).
+   - When `control_q` is enabled and the shunt reactive injection $Q_{\text{sh}}$ violates $[Q_{\text{sh,min}}, Q_{\text{sh,max}}]$, $Q_{\text{sh}}$ is clamped to the violated limit and bus $f$ is released back to PQ control.
+
+2. **Series converter between `bus_from` ($f$) and `bus_to` ($t$)**:
+   - Enforces the receiving-end active and reactive power flow setpoints $P_{\text{fset}}, Q_{\text{fset}}$:
+     $$S_t = -(P_{\text{fset}} + j Q_{\text{fset}})$$
+   - The series branch current is $\bar{I}_s = \left(\frac{P_{\text{fset}} + j Q_{\text{fset}}}{\bar{V}_t}\right)^*$, giving series resistive losses $P_{\text{loss,se}} = |\bar{I}_s|^2 R$.
+   - By DC-link active power balance (with lossless shunt converter), the active power drawn from `bus_from` is:
+     $$P_f = P_{\text{fset}} + |\bar{I}_s|^2 R = P_{\text{fset}} + \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^2} R$$
+     with analytic Jacobian sensitivity $\frac{\partial P_f}{\partial V_{m,t}} = -2 R \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^3}$.
+   - After convergence, if `Vcr_max < 9999.0`, the required series voltage magnitude $|\bar{V}_{cr}| = |\bar{V}_t - \bar{V}_f + (R + j X)\bar{I}_s|$ is checked against `Vcr_max`.
+
+### Linear Power Flow, PTDF, Linear OPF, and PSS/E Mapping
+
+- **Linear (DC) power flow (`acdc_lin_pf`)**: Active UPFCs are excluded from the passive $1/X$ susceptances, inject $\pm P_{\text{fset}}$ at $f$ and $t$, and report $P_f = P_{\text{fset}}$.
+- **Linear Analysis (PTDF)**: Islands with active UPFCs use `make_acdc_ptdf` with zero `Af` sensitivity on UPFC branches.
+- **Linear OPF / NTC**: Active UPFCs are modeled as dispatchable branch flow variables bounded by $[-\text{rate}, +\text{rate}]$.
+- **Time-series profiles**: `Vsh_prof`, `Pfset_prof`, and `Qfset_prof` are supported via `get_vset_at`, `get_Pset_at`, and `get_Qset_at`.
+- **PSS/E `.raw` FACTS**: `VSET` maps to `Vsh`, `PDES`/`QDES` map to `Pfset`/`Qfset`, `IMX` maps to `rate`, `SHMX` maps to `Qsh_max`/`Qsh_min`, and `VSMX` maps to `Vcr_max`.
+
+---
+
+## Other FACTS Devices in Power Flow
+
+In addition to `UPFC`, `PfAcDcWithNegativePoles` and the linear/OPF solvers support:
+
+- **`STATCOM`**: Regulates bus voltage $|V_i| = V_{\text{set}}$ with $P = 0$ and reactive limits $[Q_{\min}, Q_{\max}]$ (clamping to PQ on limit violation), or injects fixed $Q_{\text{set}}$ when uncontrolled.
+- **`SVC`**: Regulates bus voltage $|V_i| = V_{\text{set}}$ or Q–V droop $B = B_{\text{set}} + \text{droop}\,(V_{\text{set}} - |V_i|)$ within $[B_{\min}, B_{\max}]$ (clamping to fixed admittance $j B_{\lim} |V_i|^2$ when limits are reached).
+- **`SynchronousCompensator`**: Same steady-state PV/PQ reactive control as `STATCOM` ($P = 0$, $Q \in [Q_{\min}, Q_{\max}]$), plus sequence impedances ($Z_1, Z_2, Z_0$) and inertia $H$ for short-circuit and dynamic studies.
+- **`TCSC`**: Adjusts series reactance $X_{\text{eff}} \in [X_{\min}, X_{\max}]$ to regulate $P_f = P_{\text{fset}}$ (`ActivePower` mode), or operates at fixed $R + jX$ (`Reactance` mode).
+- **`SSSC`**: Injects lossless series quadrature voltage $\bar{V}_{cr} \perp \bar{I}$ ($|\bar{V}_{cr}| \le V_{cr,\max}$) to regulate $P_f = P_{\text{fset}}$ (`ActivePower` mode), or fixes $\bar{V}_{cr} = V_{cr,\text{mag}}\angle V_{cr,\text{angle}}$ (`SeriesVoltage` mode).
+- **`IPFC`**: Couples multiple series VSCs on a shared DC link ($\sum P_{\text{inj},k} = 0$): the master converter regulates $(P_{f,\text{set}}, Q_{f,\text{set}})$ while slave converters regulate $P_{f,\text{set}}$ and balance the DC link (`PowerFlow` mode), or each injects fixed $\bar{V}_{cr}$ (`SeriesVoltage` mode).
+

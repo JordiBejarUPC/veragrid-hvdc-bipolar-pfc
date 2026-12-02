@@ -2,11 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.  
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
 import datetime
 
 import numpy as np
 import pandas as pd
-from typing import Union
+from typing import Union, TYPE_CHECKING
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SolverType, TimeGrouping, EngineType, SimulationTypes
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
@@ -26,12 +27,16 @@ from VeraGridEngine.basic_structures import IntVec, Vec, get_time_groups
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.opf import gslv_opf
 
+if TYPE_CHECKING:
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
+
 
 class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
     __slots__ = (
         "options",
         "scn_idx",
         "all_solved",
+        "investments_modifiers",
     )
 
     name = 'Optimal power flow time series'
@@ -43,7 +48,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  time_indices: Union[IntVec, None] = None,
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
-                 scn_idx: int = 0):
+                 scn_idx: int = 0,
+                 investments_modifiers: InvestmentsModifiers | None = None):
         """
         Initialize the OPF time-series driver.
 
@@ -64,6 +70,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         # Options to use
         self.options = options if options else OptimalPowerFlowOptions()
         self.scn_idx: int = scn_idx
+        self.investments_modifiers: InvestmentsModifiers | None = investments_modifiers
 
         # find the number of time steps
         nt = len(self.time_indices) if self.time_indices is not None else 1
@@ -148,6 +155,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             consider_tap_module=self.options.consider_tap_module,
             consider_branch_angle_limits=self.options.consider_branch_angle_limits,
             consider_ancillary_services=self.options.consider_ancillary_services,
+            investments_modifiers=self.investments_modifiers,
             logger=self.logger,
             progress_text=self.report_text,
             progress_func=self.report_progress,
@@ -262,6 +270,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             consider_tap_module=self.options.consider_tap_module,
             consider_branch_angle_limits=self.options.consider_branch_angle_limits,
             consider_ancillary_services=self.options.consider_ancillary_services,
+            investments_modifiers=self.investments_modifiers,
             logger=self.logger,
             verbose=self.options.verbose,
             robust=self.options.robust,
@@ -448,9 +457,11 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             # Recompile after topology reduction, which changes the circuit in place.
             if not self.options.use_numerical_circuit_update or nc is None or nc.topology_performed:
                 nc = compile_numerical_circuit_at(circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                                  investments_modifiers=self.investments_modifiers,
                                                   logger=self.logger)
             else:
                 update_numerical_circuit_at(nc=nc, circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                            investments_modifiers=self.investments_modifiers,
                                             logger=self.logger)
 
             # run opf
@@ -529,9 +540,11 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             # Recompile after topology reduction, which changes the circuit in place.
             if not self.options.use_numerical_circuit_update or nc is None or nc.topology_performed:
                 nc = compile_numerical_circuit_at(circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                                  investments_modifiers=self.investments_modifiers,
                                                   logger=self.logger)
             else:
                 update_numerical_circuit_at(nc=nc, circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                                            investments_modifiers=self.investments_modifiers,
                                             logger=self.logger)
 
             # run opf

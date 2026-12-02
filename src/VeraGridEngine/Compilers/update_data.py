@@ -42,6 +42,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
     from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
@@ -2350,6 +2351,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                                 control_taps_phase: bool = True,
                                 control_remote_voltage: bool = True,
                                 fill_three_phase: bool = False,
+                                investments_modifiers: InvestmentsModifiers | None = None,
                                 logger: Logger = Logger()) -> None:
     """Refresh profile-dependent values in an existing numerical circuit.
 
@@ -2690,6 +2692,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
             scn_idx=scn_idx,
             logger=logger,
         )
+
+    if investments_modifiers is not None:
+        investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)
+    else:
+        pass
 
     nc.t_idx = t_idx
 

@@ -506,7 +506,12 @@ class ShuntParent(InjectionParent):
         :return:
         """
         if self._ysh.size <= 0:
-            self.fill_3_phase_from_sequence()
+            if self.is_simulation_read_only():
+                return self._build_3_phase_ysh_from_sequence()
+            else:
+                self.fill_3_phase_from_sequence()
+        else:
+            pass
 
         return self._ysh
 
@@ -635,26 +640,35 @@ class ShuntParent(InjectionParent):
         else:
             return InjectionParent.get_snapshot_value(self, prop)
 
-    def fill_3_phase_from_sequence(self):
+    def _build_3_phase_ysh_from_sequence(self) -> AdmittanceMatrix:
+        """
+        Compute the 3-phase shunt admittance matrix from sequence parameters without mutating self.
+
+        :return: AdmittanceMatrix
+        """
+        ysh_mat: AdmittanceMatrix = AdmittanceMatrix(size=4)
+
+        y1: complex = self.G + 1j * self.B
+        y0: complex = self.G0 + 1j * self.B0
+
+        diag: complex = (2.0 * y1 + y0) / 3.0
+        off_diag: complex = (y0 - y1) / 3.0
+
+        yabc: np.ndarray = np.full((4, 4), off_diag)
+        np.fill_diagonal(yabc, diag)
+
+        ysh_mat.values = yabc
+        ysh_mat.phA = True
+        ysh_mat.phB = True
+        ysh_mat.phC = True
+        return ysh_mat
+
+    def fill_3_phase_from_sequence(self) -> None:
         """
         Fill the admittance
         :return:
         """
-        self.ysh = AdmittanceMatrix(size=4)
-
-        y1 = self.G + 1j * self.B
-        y0 = self.G0 + 1j * self.B0
-
-        diag = (2.0 * y1 + y0) / 3.0
-        off_diag = (y0 - y1) / 3.0
-
-        yabc = np.full((4, 4), off_diag)
-        np.fill_diagonal(yabc, diag)
-
-        self.ysh.values = yabc
-        self.ysh.phA = True
-        self.ysh.phB = True
-        self.ysh.phC = True
+        self.ysh = self._build_3_phase_ysh_from_sequence()
 
     # Scalar property accessors coerce assignments to the declared schema types.
 

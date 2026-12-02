@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="kp-ki-s-reset-signal-hold">
-<span id="kpkis-reset-signal-hold"></span><h1>Kp+Ki/s (reset signal hold)<a class="headerlink" href="#kp-ki-s-reset-signal-hold" title="Link to this heading"></a></h1>
+<h1>Kp+Ki/s (reset signal hold)<a class="headerlink" href="#kp-ki-s-reset-signal-hold" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">473</span></code> (<code class="docutils literal notranslate"><span class="pre">Kp+Ki/s</span> <span class="pre">_rst_sig_hold</span></code>). It processes measurement or control signals for use inside a dynamic control model.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Kp+Ki/s (reset signal hold)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/f5df087b1c2f06cf57d8707e1f296e702ed648ca.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot Ki \cdot yi)"/></p>
+<p><img src="../../../../_images/math/62e9b8ca24f59afa5a639a56a6d2f6494fffe0ad.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot Ki \cdot yi)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/325b236feb9c350dc49b262d3115e875eec40e15.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot (Kp \cdot yi + x)))"/></p>
+<p><img src="../../../../_images/math/c2bc79253211593e4bd5dd9a5b000968231ba401.svg" alt="0 = (yo - (proc_{select\_2} \cdot proc_{lastvalue\_1} + (1 - proc_{select\_2}) \cdot (Kp \cdot yi + x)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

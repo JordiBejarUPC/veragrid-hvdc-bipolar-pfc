@@ -98,6 +98,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -149,7 +150,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="topology">
-<span id="-topology"></span><h1>🌵 Topology<a class="headerlink" href="#topology" title="Link to this heading"></a></h1>
+<h1>🌵 Topology<a class="headerlink" href="#topology" title="Link to this heading"></a></h1>
 <p>The topology processing in VeraGrid is handled automatically, and you need to do nothing for it to work.</p>
 <p>Branches with the <code class="docutils literal notranslate"><span class="pre">reducible</span></code> flag enabled are candidates for disappearing at the
 `NumericalCircuit level when computing any simulation. Typically, switches will be reduced, but if not they will
@@ -157,10 +158,10 @@ use their declared impedance, which is not advised.</p>
 <p><img alt="" src="../_images/settings-tplgy.png" /></p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-topology">
-<span id="0-zero-to-hero-guide-topology"></span><h2>0. Zero-to-Hero Guide: Topology<a class="headerlink" href="#zero-to-hero-guide-topology" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Topology<a class="headerlink" href="#zero-to-hero-guide-topology" title="Link to this heading"></a></h2>
 <p>This section explains how VeraGrid transforms a raw <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> database—complete with switches, zero-impedance jumpers, inactive branches, and disconnected islands—into clean, non-singular <code class="docutils literal notranslate"><span class="pre">NumericalCircuit</span></code> sub-circuits ready for simulation.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-raw-grid-models-break-y-times-v-i">
 <h4>Level 1 — Why Raw Grid Models Break <img class="math" src="../_images/math/37d76664bfcb51c14d630148834e1d11d987b775.svg" alt="Y \times V = I^*"/><a class="headerlink" href="#level-1-why-raw-grid-models-break-y-times-v-i" title="Link to this heading"></a></h4>
 <p>Real-world power grid models (especially CIM/CGMES exports) contain thousands of closed switches, zero-impedance busbar couplers, out-of-service branches, and isolated sub-networks. If you assemble those elements directly into the nodal admittance matrix <img class="math" src="../_images/math/7daf0d4815e763eb90f0d5f1dc406f668c1e21db.svg" alt="Y"/>, zero-impedance branches (<img class="math" src="../_images/math/94df535c7e28ce0ee75c78608699137d13745e81.svg" alt="z = 0 \implies y = \infty"/>) and disconnected islands without a voltage reference make <img class="math" src="../_images/math/7daf0d4815e763eb90f0d5f1dc406f668c1e21db.svg" alt="Y"/> <strong>singular and uninvertible</strong>, causing <img class="math" src="../_images/math/2033daaaded1fdafdf949c307e8935697ff5d4cf.svg" alt="V = Y^{-1} I^*"/> to fail immediately.</p>
@@ -169,7 +170,7 @@ use their declared impedance, which is not advised.</p>
 <h4>Level 2 — Core Graph Reduction &amp; Islanding Model<a class="headerlink" href="#level-2-core-graph-reduction-islanding-model" title="Link to this heading"></a></h4>
 <p>Represent the grid as a graph with <img class="math" src="../_images/math/5a939c5280da7202ca4531f175a7780ad5e1f80a.svg" alt="n"/> buses and <img class="math" src="../_images/math/e9bc7da808d33a16a8347f27a519bd067186aa66.svg" alt="m"/> branches. Topology processing cleans this graph in two sparse-matrix passes using a branch-bus incidence matrix <img class="math" src="../_images/math/e43f2e974e1488bac3f1dda031add507a1b5ba73.svg" alt="C \in \{0, 1\}^{m \times n}"/> and adjacency matrix <img class="math" src="../_images/math/c884fc5cd04187d161ecb1f912cb52223c811ef6.svg" alt="A = C^\top C"/>:</p>
 <div class="math">
-<p><img src="../_images/math/9c917c9a6e16ae888eb85ca0e50868c988dd969f.svg" alt="C_{k, f} = 1, \quad C_{k, t} = 1 \quad \Longrightarrow \quad A = C^\top C \in \mathbb{R}^{n \times n}"/></p>
+<p><img src="../_images/math/699912e508c1f4b8b4e28417f9a6a5c40ca16b82.svg" alt="C_{k, f} = 1, \quad C_{k, t} = 1 \quad \Longrightarrow \quad A = C^\top C \in \mathbb{R}^{n \times n}"/></p>
 </div><ol class="arabic simple">
 <li><p><strong>Reducible-Branch Contraction</strong>: Form <img class="math" src="../_images/math/9080ba42cc97ad6e2e4d320fee93e9a5bbfe9151.svg" alt="A_{\text{red}}"/> from active branches marked <code class="docutils literal notranslate"><span class="pre">reducible</span></code> (or with <img class="math" src="../_images/math/3a5a2a7d05c62fe538f2f79a66350a337e08430b.svg" alt="r + x"/> below a threshold). Running an iterative Depth-First Search (<code class="docutils literal notranslate"><span class="pre">find_islands</span></code>) on the Compressed Sparse Column (CSC) structure of <img class="math" src="../_images/math/9080ba42cc97ad6e2e4d320fee93e9a5bbfe9151.svg" alt="A_{\text{red}}"/> groups electrically identical buses into a single representative bus via a mapping vector (e.g., <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">2,</span> <span class="pre">3]</span></code> merges bus 1 into bus 0).</p></li>
 <li><p><strong>Island Detection &amp; Segmentation</strong>: Form <img class="math" src="../_images/math/7050576cbaf2af36df16ca0c689df2bd51005bbd.svg" alt="A_{\text{conn}}"/> from the remaining active, non-reducible branches whose <code class="docutils literal notranslate"><span class="pre">from</span></code> and <code class="docutils literal notranslate"><span class="pre">to</span></code> buses are both active. Running <code class="docutils literal notranslate"><span class="pre">find_islands(A_conn)</span></code> partitions the network into independent connected components (simulatable islands), each re-indexed with a <code class="docutils literal notranslate"><span class="pre">bus_map</span></code> array (<code class="docutils literal notranslate"><span class="pre">-1</span></code> for unmapped buses).</p></li>
@@ -195,7 +196,7 @@ use their declared impedance, which is not advised.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

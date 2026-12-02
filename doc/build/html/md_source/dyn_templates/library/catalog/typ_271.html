@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="s-enable-reset-sig">
-<span id="1s-enable-reset-sig"></span><h1>1/s (enable) reset sig<a class="headerlink" href="#s-enable-reset-sig" title="Link to this heading"></a></h1>
+<h1>1/s (enable) reset sig<a class="headerlink" href="#s-enable-reset-sig" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">271</span></code> (<code class="docutils literal notranslate"><span class="pre">1/s</span> <span class="pre">_enable_reset_sig</span></code>). It implements logical or event-driven signal behaviour.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/s (enable) reset sig</strong> belongs to the hybrid/event layer of a dynamic model. It selects, stores, delays, or switches signals according to conditions, so its result depends on discrete mode or accepted simulation history in addition to the instantaneous continuous variables.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/e780fec95f4f20b8edf58e127071ee6dcfcaee6c.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot yi)"/></p>
+<p><img src="../../../../_images/math/818ee9143a6c68c9f01185ce641833c499c70cbe.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot yi)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/13aa05bc004c6dca53a35823087ebd2ecd2f22ae.svg" alt="0 = (yo - x)"/></p>
+<p><img src="../../../../_images/math/169c1198fee061a668c973c381992946265d404f.svg" alt="0 = (yo - x)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

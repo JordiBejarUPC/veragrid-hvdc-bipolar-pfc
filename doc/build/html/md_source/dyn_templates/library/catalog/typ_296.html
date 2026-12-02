@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stb-1-sta-2-parameter-inputs">
-<span id="1stb1sta-2-parameter-inputs"></span><h1>(1+sTb)/(1+sTa) (2 parameter inputs)<a class="headerlink" href="#stb-1-sta-2-parameter-inputs" title="Link to this heading"></a></h1>
+<h1>(1+sTb)/(1+sTa) (2 parameter inputs)<a class="headerlink" href="#stb-1-sta-2-parameter-inputs" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">296</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+sTb)/(1+sTa)</span> <span class="pre">[(pp</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+sTb)/(1+sTa) (2 parameter inputs)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,13 +158,13 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/875b6f9d377cc1c6bafc1fc316cadaa854630214.svg" alt="\frac{d x}{dt} = (1+sTb)/(1+sTa) [(pp_{dx}"/></p>
+<p><img src="../../../../_images/math/d7c6d43d0b91e2168145cf348a473af89e236bf3.svg" alt="\frac{d x}{dt} = (1+sTb)/(1+sTa) [(pp_{dx}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/66d6db0db3ea396f9bd52c305d42ead098fcc724.svg" alt="0 = ((1+sTb)/(1+sTa) [(pp_{dx} - (proc_{selfix\_1} \cdot \frac{yi - x}{proc_{selfix\_const\_0} \cdot Ta + (1 - proc_{selfix\_const\_0}) \cdot 1} + (1 - proc_{selfix\_1}) \cdot 0))"/></p>
+<p><img src="../../../../_images/math/cf9408861f49474b10b3e7999f08af903683357c.svg" alt="0 = ((1+sTb)/(1+sTa) [(pp_{dx} - (proc_{selfix\_1} \cdot \frac{yi - x}{proc_{selfix\_const\_0} \cdot Ta + (1 - proc_{selfix\_const\_0}) \cdot 1} + (1 - proc_{selfix\_1}) \cdot 0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c5d1a4b5c1444d56cea633da1c07183818197b59.svg" alt="0 = ((1+sTb)/(1+sTa) [(pp_{yox} - (\frac{y_{min}}{K} + (x - \frac{y_{min}}{K}) \cdot \Theta\left(x - \frac{y_{min}}{K}\right) - (x - \frac{y_{max}}{K}) \cdot \Theta\left(x - \frac{y_{max}}{K}\right)))"/></p>
+<p><img src="../../../../_images/math/9baf4b13a17b5b6df63c7b700f05ee916e71914b.svg" alt="0 = ((1+sTb)/(1+sTa) [(pp_{yox} - (\frac{y_{min}}{K} + (x - \frac{y_{min}}{K}) \cdot \Theta\left(x - \frac{y_{min}}{K}\right) - (x - \frac{y_{max}}{K}) \cdot \Theta\left(x - \frac{y_{max}}{K}\right)))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/27b13a04c3c9d62e9707a1046024b6bd550cc23a.svg" alt="0 = (yo - (\frac{y_{min}}{K} + (proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{min}}{K}) \cdot \Theta\left(proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{min}}{K}\right) - (proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{max}}{K}) \cdot \Theta\left(proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{max}}{K}\right)))"/></p>
+<p><img src="../../../../_images/math/ddd5fa0dbe022a9f7260a753971fe78c2c57dd3a.svg" alt="0 = (yo - (\frac{y_{min}}{K} + (proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{min}}{K}) \cdot \Theta\left(proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{min}}{K}\right) - (proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{max}}{K}) \cdot \Theta\left(proc_{selfix\_2} \cdot ((1+sTb)/(1+sTa) [(pp_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(pp_{dx}) + (1 - proc_{selfix\_2}) \cdot yi - \frac{y_{max}}{K}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

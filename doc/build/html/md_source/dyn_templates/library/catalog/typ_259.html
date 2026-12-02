@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-signal-rst-param-t-y-max-1-state-form-d">
-<span id="1st-signal-rst-param-ty_max-1-state-form-d"></span><h1>1/sT [signal: rst; param: T/y_max; 1 state; form D]<a class="headerlink" href="#st-signal-rst-param-t-y-max-1-state-form-d" title="Link to this heading"></a></h1>
+<h1>1/sT [signal: rst; param: T/y_max; 1 state; form D]<a class="headerlink" href="#st-signal-rst-param-t-y-max-1-state-form-d" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">259</span></code> (<code class="docutils literal notranslate"><span class="pre">1/sT</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/sT [signal: rst; param: T/y_max; 1 state; form D]</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/2668a48a296ded087db746108100c00793a9c99a.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
+<p><img src="../../../../_images/math/4c420b575b2fc069766b5dd705f8ce5d0be6d90b.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/69c258b3e5b3fe928845d9e9dcc55b4486a1eccc.svg" alt="0 = (yo - (x \cdot \Theta\left(y_{max} - x\right) + y_{max} \cdot (1 - \Theta\left(y_{max} - x\right))))"/></p>
+<p><img src="../../../../_images/math/e6dcadbc7447bd6d79f2ccd5ac5562446317e1e3.svg" alt="0 = (yo - (x \cdot \Theta\left(y_{max} - x\right) + y_{max} \cdot (1 - \Theta\left(y_{max} - x\right))))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/51a0a61e942207b3de630a8b0c691263172cf40c.svg" alt="1/sT_{xinc}(t_0) = x"/></p>
+<p><img src="../../../../_images/math/7da402ddfb66aa4ffc2e10dbe3c175ffd0abc044.svg" alt="1/sT_{xinc}(t_0) = x"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

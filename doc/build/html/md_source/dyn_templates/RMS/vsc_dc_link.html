@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -183,13 +184,13 @@
 <section id="equations">
 <h2>Equations<a class="headerlink" href="#equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/eaf83dad2bc6d153e5ba09d05124ab0df0d0d8fe.svg" alt="i_m=\sqrt{i_d^2+i_q^2+10^{-11}},\qquad
+<p><img src="../../../_images/math/40b76d9d6eae25b9adf167e8d4d18ccc4b3e2e48.svg" alt="i_m=\sqrt{i_d^2+i_q^2+10^{-11}},\qquad
 P_{loss}=a_0+a_1i_m+a_2i_m^2,"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/1aaee792e6a0c2852e86df2589ba636197446c75.svg" alt="\dot{V}_{dc,state}=\frac{P_{f,vsc}+P_{t,vsc}-P_{loss}}{C_{dc}V_{dc,state}}."/></p>
+<p><img src="../../../_images/math/0225149e12b790f3bc1449ab60af5d4725a6555e.svg" alt="\dot{V}_{dc,state}=\frac{P_{f,vsc}+P_{t,vsc}-P_{loss}}{C_{dc}V_{dc,state}}."/></p>
 </div><p>At equilibrium, the two terminal powers sum to converter losses. During a transient, their imbalance also changes stored DC-link energy. This same block supplies the algebraic constraint:</p>
 <div class="math">
-<p><img src="../../../_images/math/d31add455663cf53e952e26160b1c35d78b84e6a.svg" alt="V_{dc}-V_{dc,state}=0."/></p>
+<p><img src="../../../_images/math/c5737d325a9763fd0fe4c78f5e97d672b8471bb5.svg" alt="V_{dc}-V_{dc,state}=0."/></p>
 </div></section>
 <section id="parameters">
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>

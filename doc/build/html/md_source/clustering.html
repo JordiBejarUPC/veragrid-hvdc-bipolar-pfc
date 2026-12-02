@@ -84,6 +84,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -135,7 +136,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="clustering">
-<span id="-clustering"></span><h1>🎳 Clustering<a class="headerlink" href="#clustering" title="Link to this heading"></a></h1>
+<h1>🎳 Clustering<a class="headerlink" href="#clustering" title="Link to this heading"></a></h1>
 <p>In VeraGrid you can perform a clustering simulation.
 This will create a ClusteringResults object that we can “recycle”
 to run other time series simulations.</p>
@@ -149,10 +150,10 @@ to 8760 time stamps afterward using the clustering information.</p>
 run button in the simulations buttons ribbon or the simulations menu.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-clustering">
-<span id="0-zero-to-hero-guide-clustering"></span><h2>0. Zero-to-Hero Guide: Clustering<a class="headerlink" href="#zero-to-hero-guide-clustering" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Clustering<a class="headerlink" href="#zero-to-hero-guide-clustering" title="Link to this heading"></a></h2>
 <p>This section shows how to compress long time-series simulations (such as 8,760 hourly steps) into a small set of representative operating points using k-means clustering and expand the results back to the full horizon.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-full-year-time-series-simulation-needs-compression">
 <h4>Level 1 — Why Full-Year Time-Series Simulation Needs Compression<a class="headerlink" href="#level-1-why-full-year-time-series-simulation-needs-compression" title="Link to this heading"></a></h4>
 <p>Simulating 8,760 hourly snapshots of a large transmission or distribution grid can be computationally expensive. Yet many hours share nearly identical demand and renewable generation patterns. If you can identify a smaller set of <img class="math" src="../_images/math/f1594e4f6dbd364a28e1cd6af20e06409e83ee1e.svg" alt="K \ll T"/> representative hours (for example, <img class="math" src="../_images/math/819ae50335995793e377d74d4eaf356d92c7b47f.svg" alt="K = 200"/> or <img class="math" src="../_images/math/b4bbcef7286ae783693552bbc3d57319cbedd6a6.svg" alt="K = 400"/>), simulate only those <img class="math" src="../_images/math/52ddc0cde6d632f631533173562fe3ca375b1f32.svg" alt="K"/> snapshots, and weight them by how often similar hours occur, you recover the statistical behavior of the full year at a fraction of the runtime.</p>
@@ -185,7 +186,7 @@ run button in the simulations buttons ribbon or the simulations menu.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

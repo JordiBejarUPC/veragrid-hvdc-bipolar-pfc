@@ -84,8 +84,8 @@ Before running SDDP, ensure your `MultiCircuit` contains:
    - Enable **Cyclic horizon** and **Prune dominated cuts** for multi-day operational planning.
 4. **Run SDDP**: Click **OPF** dropdown $\rightarrow$ **Stochastic Dual Dynamic Programming (SDDP)**.
 5. **Inspect Results (`Results` $\rightarrow$ `Stochastic Dual Dynamic Programming`)**:
-   - **Fluid nodes**: `SDDP stage water value`, `Fluid value`, and `SDDP scenario fluid level fan` ($P_{10}/P_{50}/P_{90}/\text{Mean}$).
-   - **Batteries**: `SDDP stage battery value`, `Battery energy value`, and `SDDP scenario battery energy fan`.
+   - **Fluid nodes**: `SDDP stage water value`, `Fluid value`, and separate scenario fluid-level and water-value tables for P10, P50, P90 and Mean.
+   - **Batteries**: `SDDP stage battery value`, `Battery energy value`, and separate scenario battery-energy tables for P10, P50, P90 and Mean.
    - **Reports**: `SDDP convergence` ($\text{LB}$ vs. $\text{UB}$), `SDDP Benders cuts`, and `SDDP bid curves`.
 6. **Couple into Short-Term OPF or Export Cuts**:
    - Click **Export cuts...** to save the polyhedral FCF to JSON (or **Import cuts...** to warm-start a future run).
@@ -470,9 +470,11 @@ In addition to all standard `OptimalPowerFlowTimeSeriesResults` tables (`BusShad
 - `ResultTypes.SddpConvergence`: Iteration-by-iteration Lower Bound and Upper Bound convergence table `(n_iterations, 2)`.
 - `ResultTypes.SddpBendersCuts`: Complete table of learned Benders cuts across all stages and iterations.
 - `ResultTypes.SddpBidCurves`: Piecewise-constant opportunity-cost market bid curves across discretized storage blocks for every hydro reservoir and battery.
-- `ResultTypes.SddpScenarioFluidLevelFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of reservoir storage trajectories across scenarios `(nt, 4 * n_fluid_node)`.
-- `ResultTypes.SddpScenarioWaterValueFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of reservoir water value trajectories across scenarios `(nt, 4 * n_fluid_node)`.
-- `ResultTypes.SddpScenarioBatteryEnergyFan`: Scenario quantile fan table ($P_{10}$, $P_{50}$, $P_{90}$, $\text{Mean}$) of battery energy trajectories across scenarios `(nt, 4 * n_batt)`.
+- `ResultTypes.SddpScenarioFluidLevelP10`, `P50`, `P90` and `Mean`: separate reservoir-level tables, each `(nt, n_fluid_node)`.
+- `ResultTypes.SddpScenarioWaterValueP10`, `P50`, `P90` and `Mean`: separate water-value tables, each `(nt, n_fluid_node)`.
+- `ResultTypes.SddpScenarioBatteryEnergyP10`, `P50`, `P90` and `Mean`: separate battery-energy tables, each `(nt, n_batt)`.
+
+Each table uses asset names as its columns. The statistics are unweighted summaries of scenario columns, which in stochastic runs are conditional sample means; unvisited scenario-stage combinations remain zero. They are not probability-weighted path quantiles or confidence intervals. Each result computes its own array from the scenario data.
 
 ---
 
@@ -926,7 +928,7 @@ The example below demonstrates:
 1. Fitting a Periodic Autoregressive $\text{PAR}(2)$ model to baseline reservoir inflows via `gce.fit_and_generate_par_inflow_scenarios(...)` to automatically populate `grid.scenarios`, 2D `FluidNode.inflow_prof`, and a row-stochastic Markov regime transition matrix.
 2. Modeling cascaded river transport travel time (`path_delay_steps={0: 2}`) between upstream and downstream `FluidNode` reservoirs.
 3. Saving learned Benders cuts to JSON (`sddp_res.save_cuts_json(...)`), loading them back (`gce.load_cuts_from_json(...)`), and warm-starting a subsequent SDDP run (`initial_cuts=loaded_cuts`).
-4. Querying scenario quantile fan tables (`P10`, `P50`, `P90`, `Mean`) via `ResultTypes.SddpScenarioFluidLevelFan`, `ResultTypes.SddpScenarioWaterValueFan`, and `ResultTypes.SddpScenarioBatteryEnergyFan`.
+4. Querying separate scenario statistic tables (`P10`, `P50`, `P90`, `Mean`) for fluid levels, water values and battery energy.
 
 ```python
 import VeraGridEngine.api as gce
@@ -971,8 +973,8 @@ warm_opts = gce.SddpOptions(
 )
 warm_res = gce.sddp(grid=grid, options=warm_opts)
 
-# 4. Extract P10 / P50 / P90 / Mean scenario fan tables
-level_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioFluidLevelFan)
-wv_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioWaterValueFan)
-batt_fan_table = warm_res.mdl(gce.ResultTypes.SddpScenarioBatteryEnergyFan)
+# 4. Extract separate statistics, with one column per asset
+level_p50 = warm_res.mdl(gce.ResultTypes.SddpScenarioFluidLevelP50)
+water_value_p90 = warm_res.mdl(gce.ResultTypes.SddpScenarioWaterValueP90)
+battery_mean = warm_res.mdl(gce.ResultTypes.SddpScenarioBatteryEnergyMean)
 ```
