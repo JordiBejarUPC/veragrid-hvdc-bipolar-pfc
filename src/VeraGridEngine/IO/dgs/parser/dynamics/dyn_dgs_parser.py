@@ -12,6 +12,7 @@ from VeraGridEngine.IO.dgs.devices.injections.elmgenstat import ElmGenstat
 from VeraGridEngine.IO.dgs.devices.injections.elmlod import ElmLod
 from VeraGridEngine.IO.dgs.devices.injections.elmsym import ElmSym
 from VeraGridEngine.IO.dgs.devices.injections.elmxnet import ElmXnet
+from VeraGridEngine.IO.dgs.devices.injections.elmvac import ElmVac
 from VeraGridEngine.IO.dgs.devices.measurements.stavmea import StaVmea
 
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
@@ -1378,6 +1379,16 @@ class DynDgsParser:
                 pass
             else:
                 self.external_grid_source_ids.add(external_grid_source.ID)
+
+        # ElmVac voltage sources share the ElmXnet RMS law. Only those imported as
+        # a Generator with impedance receive the Thevenin template; the rest are
+        # ExternalGrid devices, whose template does not depend on this set.
+        voltage_source: ElmVac
+        for voltage_source in self.dgs_grid.elmvacs:
+            if voltage_source.ID != "" and voltage_source.itype == 0:
+                self.external_grid_source_ids.add(voltage_source.ID)
+            else:
+                pass
 
         elm_gen_stat_source: ElmGenstat
         for elm_gen_stat_source in self.dgs_grid.elmgenstats:
