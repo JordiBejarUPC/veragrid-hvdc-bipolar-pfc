@@ -100,14 +100,15 @@ class CascadingDriver(SimulationDriverTemplate):
 
     # TODO: re-make this simulation class
 
-    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, triggering_idx=None, max_additional_islands=1,
-                 cascade_type_: CascadeType = CascadeType.LatinHypercube, n_lhs_samples_=1000, *,
-                 scn_idx: int):
+    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, scn_idx: int,
+                 triggering_idx=None, max_additional_islands=1,
+                 cascade_type_: CascadeType = CascadeType.LatinHypercube, n_lhs_samples_=1000):
         """
         Constructor
         Args:
             grid: MultiCircuit instance to cascade
             options: Power flow Options
+            scn_idx: int,
             triggering_idx: branch indices to trigger first
             max_additional_islands: number of islands that shall be formed to consider a blackout
             cascade_type_: Cascade simulation kind

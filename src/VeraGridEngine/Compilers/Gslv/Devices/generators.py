@@ -55,9 +55,10 @@ def convert_generator(k: int,
                       emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                       n_time: int,
                       use_time_series: bool,
+                      scn_idx: int,
                       time_indices: IntVec | None = None,
                       opf_results: OptimalPowerFlowResults | None = None,
-                      add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Generator":
+                      add_three_phase_data: bool = False) -> "pg.Generator":
     """
     Convert one VeraGrid generator into one GSLV generator.
 
@@ -215,10 +216,11 @@ def add_generators(circuit: MultiCircuit,
                    fuel_dict: Dict[Fuel, "pg.Fuel"],
                    emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                    time_series: bool,
+                   scn_idx: int,
                    n_time: int = 1,
                    time_indices: IntVec | None = None,
                    opf_results: OptimalPowerFlowResults | None = None,
-                   add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+                   add_three_phase_data: bool = False) -> None:
     """
     Add every VeraGrid generator to the target GSLV grid.
 

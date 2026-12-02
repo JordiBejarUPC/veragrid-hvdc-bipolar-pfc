@@ -388,7 +388,6 @@ def _next_vr(counter: list[int]) -> int:
 
 
 def _make_variable(
-    *,
     var: Any,
     category: VariableCategory,
     storage_segment: StorageSegment,

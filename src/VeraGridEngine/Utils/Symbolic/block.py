@@ -3008,7 +3008,7 @@ class _BlockClassificationData:
         return alignment
 
 
-def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
+def compare_n_blocks_structurally(blocks: List[Block], by_class: bool = False):
     """
     Classify models using read-only snapshots local to this invocation.
 

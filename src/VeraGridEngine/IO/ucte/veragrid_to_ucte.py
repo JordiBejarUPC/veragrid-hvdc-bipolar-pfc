@@ -1186,9 +1186,9 @@ def write_empty_regulation_blocks(file_pointer: TextIO) -> None:
 
 def write_ucte(file_name: str,
                circuit: MultiCircuit,
+               scn_idx: int,
                t_idx: int | None = None,
-               logger: Logger | None = None,
-               *, scn_idx: int) -> Logger:
+               logger: Logger | None = None) -> Logger:
     """
     Write one VeraGrid circuit as one UCTE text file.
 

@@ -42,7 +42,6 @@ class InvestmentsEvaluationDriver(SimulationDriverTemplate):
                  options: InvestmentsEvaluationOptions,
                  problem: BlackBoxProblemTemplate,
                  engine: EngineType,
-                 *,
                  scn_idx: int):
         """
         InputsAnalysisDriver class constructor

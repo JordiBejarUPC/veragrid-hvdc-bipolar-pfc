@@ -4,18 +4,25 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
-from typing import List
+from __future__ import annotations
+
+from typing import List, TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
 from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxVec, Mat, Logger
 from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ResultTablePlotType, ZonalGrouping
+from VeraGridEngine.Compilers.opf_nc_applier import apply_opf_arrays_to_nc
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import (
     ZonalMapping,
     build_zonal_mapping,
     compute_inter_spatial_grouping_exchange_matrix,
 )
+
+if TYPE_CHECKING:
+    from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 
 class OptimalPowerFlowResults(ResultsTemplate):
@@ -1036,3 +1043,19 @@ class OptimalPowerFlowResults(ResultsTemplate):
             bus_zone_indices=mapping.bus_to_zone,
             title=f"{ResultTypes.InterSpatialGroupingExchange.value} ({grouping.value})",
         )
+
+    def apply_to_nc(
+        self,
+        nc: NumericalCircuit,
+        circuit: MultiCircuit,
+        t_idx: int | None = None,
+    ) -> None:
+        """
+        Apply these OPF results non-destructively onto a compiled/updated NumericalCircuit.
+
+        :param nc: Target NumericalCircuit instance.
+        :param circuit: Source MultiCircuit instance.
+        :param t_idx: Time index, or None for snapshot.
+        :return: None.
+        """
+        apply_opf_arrays_to_nc(opf_results=self, nc=nc, circuit=circuit, t_idx=t_idx)

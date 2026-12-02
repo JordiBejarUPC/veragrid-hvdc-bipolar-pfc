@@ -16,10 +16,9 @@ from VeraGridEngine.basic_structures import ConvergenceReport, IntVec, Logger, S
 
 def gslv_pf_3ph(circuit: MultiCircuit,
                 pf_opt: PowerFlowOptions,
+                scn_idx: int,
                 t_idx: int | None = None,
-                logger: Logger | None = None,
-                *,
-                scn_idx: int) -> "pg.NumericPowerFlowResults":
+                logger: Logger | None = None) -> "pg.NumericPowerFlowResults":
     """
     Run one native GSLV three-phase power flow.
 

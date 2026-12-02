@@ -71,8 +71,9 @@ def add_static_generators(circuit: MultiCircuit,
                           facility_dict: Dict[Facility, "pg.Facility"],
                           technology_dict: Dict[Technology, "pg.Technology"],
                           time_series: bool,
+                          scn_idx: int,
                           n_time: int = 1,
-                          time_indices: IntVec | None = None, *, scn_idx: int) -> None:
+                          time_indices: IntVec | None = None) -> None:
     """
     Add every VeraGrid static generator to the target GSLV grid.
 

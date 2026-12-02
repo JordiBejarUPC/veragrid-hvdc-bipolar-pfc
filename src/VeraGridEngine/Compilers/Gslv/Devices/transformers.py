@@ -215,10 +215,11 @@ def add_transformers(circuit: MultiCircuit,
                      bus_dict: Dict[str, "pg.Bus"],
                      branch_groups_dict: Dict[BranchGroup, "pg.BranchGroup"],
                      time_series: bool,
+                     scn_idx: int,
                      n_time: int = 1,
                      time_indices: Union[IntVec, None] = None,
                      override_controls: bool = False,
-                     add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+                     add_three_phase_data: bool = False) -> None:
     """
 
     :param circuit: VeraGrid circuit

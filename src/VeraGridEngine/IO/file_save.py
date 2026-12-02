@@ -71,6 +71,7 @@ class FileSavingOptions:
     )
 
     def __init__(self,
+                 scn_idx: int,
                  file_type: FileType | None = None,
                  sessions_data: List[DriverToSave] = None,
                  dictionary_of_json_files: Dict[str, Dict[str, Any]] = None,
@@ -86,9 +87,7 @@ class FileSavingOptions:
                  matpower_export_mode: MatpowerExportMode = MatpowerExportMode.SingleFile,
                  ucte_export_mode: UcteExportMode = UcteExportMode.SingleFile,
                  cgmes_export_mode: CgmesExportMode = CgmesExportMode.SingleFile,
-                 t_idx: int | None = None,
-                 *,
-                 scn_idx: int):
+                 t_idx: int | None = None):
         """
         Build one file-save options container.
 
@@ -801,9 +800,9 @@ def compose_dgs_batch_file_name(base_name: str,
 
 def save_dgs_batch_zip(circuit: MultiCircuit,
                        file_name: str,
+                       scn_idx: int,
                        text_func=None,
-                       progress_func=None,
-                       scn_idx: int = 0) -> Logger:
+                       progress_func=None) -> Logger:
     """
     Export every time-series point into one ZIP archive with one DGS file per step.
 

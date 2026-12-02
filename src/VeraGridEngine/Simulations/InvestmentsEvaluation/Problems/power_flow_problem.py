@@ -91,7 +91,7 @@ class PowerFlowInvestmentProblem(BlackBoxProblemTemplate):
         "branches_cost",
     )
 
-    def __init__(self, grid: MultiCircuit, pf_options: PowerFlowOptions, *, scn_idx: int) -> None:
+    def __init__(self, grid: MultiCircuit, pf_options: PowerFlowOptions, scn_idx: int) -> None:
         """
         Constructor
 

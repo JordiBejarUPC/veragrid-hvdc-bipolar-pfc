@@ -135,8 +135,7 @@ def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
         Q[k] += val
 
 
-def _run_rms_model_pseudo_transient(*,
-                                    auto_fallback: bool,
+def _run_rms_model_pseudo_transient(auto_fallback: bool,
                                     **kwargs) -> Dict[int, float]:
     """Run model-wise PTC, allowing Auto to continue to global Newton on failure."""
     try:
