@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -135,6 +140,7 @@
     <span class="n">EmtProblemTemplate</span><span class="p">,</span>
     <span class="n">get_solver_forced_event_time</span><span class="p">,</span>
     <span class="n">resolve_solver_boundary_step</span><span class="p">,</span>
+    <span class="n">prepare_solver_boundary_interval</span><span class="p">,</span>
     <span class="n">resolve_solver_boundary_updater</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.emt_boundary_update_wrapper</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoundaryUpdateWrapper</span>
@@ -159,6 +165,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicIntegrationMethod</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.solvers.structural_ad_tape</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_structural_ad_tape</span>
 
 
 <span class="n">DenseFactorization</span> <span class="o">=</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
@@ -1054,7 +1061,7 @@
         <span class="s1">'verbose'</span><span class="p">,</span> <span class="s1">'equations'</span><span class="p">,</span> <span class="s1">'variables'</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="s1">'method'</span><span class="p">,</span> <span class="s1">'dtype'</span><span class="p">,</span>
         <span class="s1">'n_rows'</span><span class="p">,</span> <span class="s1">'n_cols'</span><span class="p">,</span> <span class="s1">'var_map'</span><span class="p">,</span> <span class="s1">'col_rows'</span><span class="p">,</span> <span class="s1">'J'</span><span class="p">,</span> <span class="s1">'colors'</span><span class="p">,</span> <span class="s1">'n_colors'</span><span class="p">,</span>
         <span class="s1">'color_groups'</span><span class="p">,</span> <span class="s1">'color_ptr'</span><span class="p">,</span> <span class="s1">'color_cols'</span><span class="p">,</span> <span class="s1">'col_ptr'</span><span class="p">,</span> <span class="s1">'row_idx'</span><span class="p">,</span> <span class="s1">'data_idx'</span><span class="p">,</span>
-        <span class="s1">'_compiler'</span><span class="p">,</span> <span class="s1">'_ad_kernel'</span><span class="p">,</span> <span class="s1">'_master_dispatcher'</span><span class="p">,</span> <span class="s1">'_seed_matrix'</span><span class="p">,</span> <span class="s1">'_jvp_work_buffer'</span><span class="p">,</span> <span class="s1">'_data_buffer'</span>
+        <span class="s1">'_compiler'</span><span class="p">,</span> <span class="s1">'_ad_kernel'</span><span class="p">,</span> <span class="s1">'_master_dispatcher'</span><span class="p">,</span> <span class="s1">'_seed_matrix'</span><span class="p">,</span> <span class="s1">'_jvp_work_buffer'</span><span class="p">,</span> <span class="s1">'_data_buffer'</span><span class="p">,</span> <span class="s1">'_tape'</span>
     <span class="p">]</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
@@ -1065,7 +1072,21 @@
             <span class="n">use_cse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
             <span class="n">dtype</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
             <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="n">ad_chunk_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Build the sparse AD Jacobian evaluator.</span>
+
+<span class="sd">        :param equations: Residual equations, one per row.</span>
+<span class="sd">        :param variables: Ordered unknowns, one per column.</span>
+<span class="sd">        :param parameters: Runtime parameters read by the equations.</span>
+<span class="sd">        :param method: Integration method that defines the residual history.</span>
+<span class="sd">        :param use_cse: Apply common subexpression elimination in generated AD.</span>
+<span class="sd">        :param dtype: Numeric type of the Jacobian data.</span>
+<span class="sd">        :param verbose: Print compilation details.</span>
+<span class="sd">        :param ad_chunk_rows: Rows per generated AD kernel; 0 selects the</span>
+<span class="sd">            automatic compact tape for large systems and one kernel otherwise.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">verbose</span> <span class="o">=</span> <span class="n">verbose</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">equations</span> <span class="o">=</span> <span class="n">equations</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">variables</span> <span class="o">=</span> <span class="n">variables</span>
@@ -1176,17 +1197,54 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">color_ptr</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">color_cols</span> <span class="o">=</span> <span class="n">color_ptr</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">color_cols</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">col_ptr</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">row_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_idx</span> <span class="o">=</span> <span class="n">col_ptr</span><span class="p">,</span> <span class="n">row_idx</span><span class="p">,</span> <span class="n">data_idx</span>
 
+        <span class="c1"># Large generated AD functions compile slowly and their Python fallback</span>
+        <span class="c1"># repeats the entire expression graph for each color. A compact tape</span>
+        <span class="c1"># shares one compiled interpreter across models and evaluates all colors</span>
+        <span class="c1"># together. Keep explicitly requested chunked compilation available.</span>
+        <span class="n">chunk_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">ad_chunk_rows</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tape</span> <span class="o">=</span> <span class="p">(</span><span class="n">build_structural_ad_tape</span><span class="p">(</span>
+            <span class="n">equations</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">colors</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">J</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">&gt;=</span> <span class="mi">20</span> <span class="ow">and</span> <span class="n">chunk_rows</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ad_kernel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_master_dispatcher</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_seed_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_jvp_work_buffer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_data_buffer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">J</span><span class="o">.</span><span class="n">data</span>
+            <span class="k">return</span>
+
         <span class="c1"># Compile the generic eager AD kernel once and reuse it across graph colors.</span>
+        <span class="c1"># Splitting the generated function is opt-in so a large DAE can trade a</span>
+        <span class="c1"># few Python dispatches per color for much smaller Numba compilations.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="p">:</span> <span class="n">EagerEquationCompiler</span> <span class="o">=</span> <span class="n">EagerEquationCompiler</span><span class="p">(</span>
             <span class="n">variables</span><span class="o">=</span><span class="n">variables</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
-        <span class="n">k_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"advec_step_generic_</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_cols</span><span class="si">}</span><span class="s2">"</span>
-        <span class="n">py_ad</span><span class="p">,</span> <span class="n">signature_tpe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="o">.</span><span class="n">compile_ad_kernel</span><span class="p">(</span>
-            <span class="n">equations</span><span class="p">,</span>
-            <span class="n">func_name</span><span class="o">=</span><span class="n">k_name</span><span class="p">,</span>
-            <span class="n">use_cse</span><span class="o">=</span><span class="n">use_cse</span><span class="p">,</span>
-            <span class="n">active_indices</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_ad_kernel</span> <span class="o">=</span> <span class="n">_safe_njit</span><span class="p">(</span><span class="n">py_ad</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">signature</span><span class="o">=</span><span class="n">signature_tpe</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">chunk_rows</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">chunk_rows</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="p">:</span>
+            <span class="n">chunks</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span> <span class="n">chunk_rows</span><span class="p">):</span>
+                <span class="n">stop</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">start</span> <span class="o">+</span> <span class="n">chunk_rows</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="p">)</span>
+                <span class="n">py_ad</span><span class="p">,</span> <span class="n">signature_tpe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="o">.</span><span class="n">compile_ad_kernel</span><span class="p">(</span>
+                    <span class="n">equations</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">],</span>
+                    <span class="n">func_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"advec_</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">stop</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">use_cse</span><span class="o">=</span><span class="n">use_cse</span><span class="p">,</span>
+                    <span class="n">active_indices</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">chunks</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">_safe_njit</span><span class="p">(</span>
+                    <span class="n">py_ad</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">signature</span><span class="o">=</span><span class="n">signature_tpe</span><span class="p">)))</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">chunked_ad</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">d_history</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">data_out</span><span class="p">,</span> <span class="n">history2</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">kernel</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">:</span>
+                    <span class="n">kernel</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">d_history</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span>
+                           <span class="n">data_out</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">stop</span><span class="p">],</span> <span class="n">history2</span><span class="p">)</span>
+
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ad_kernel</span> <span class="o">=</span> <span class="n">chunked_ad</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">k_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"advec_step_generic_</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_cols</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">py_ad</span><span class="p">,</span> <span class="n">signature_tpe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiler</span><span class="o">.</span><span class="n">compile_ad_kernel</span><span class="p">(</span>
+                <span class="n">equations</span><span class="p">,</span>
+                <span class="n">func_name</span><span class="o">=</span><span class="n">k_name</span><span class="p">,</span>
+                <span class="n">use_cse</span><span class="o">=</span><span class="n">use_cse</span><span class="p">,</span>
+                <span class="n">active_indices</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ad_kernel</span> <span class="o">=</span> <span class="n">_safe_njit</span><span class="p">(</span><span class="n">py_ad</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">signature</span><span class="o">=</span><span class="n">signature_tpe</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_seed_matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">n_colors</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_cols</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_colors</span><span class="p">):</span>
@@ -1248,6 +1306,9 @@
         <span class="k">if</span> <span class="n">history2</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">history2</span> <span class="o">=</span> <span class="n">history</span>
 
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tape</span><span class="o">.</span><span class="n">jacobian</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">d_history</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">history2</span><span class="p">)</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">_master_dispatcher</span><span class="p">(</span>
             <span class="n">states</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_seed_matrix</span><span class="p">,</span>
@@ -1307,7 +1368,7 @@
         <span class="s1">'_predictor'</span><span class="p">,</span> <span class="s1">'_runtime_param_count'</span><span class="p">,</span> <span class="s1">'_static_parameter_buffer'</span><span class="p">,</span> <span class="s1">'_full_parameter_buffer'</span><span class="p">,</span> <span class="s1">'_residual_buffer'</span><span class="p">,</span>
         <span class="s1">'_trial_state_buffer'</span><span class="p">,</span> <span class="s1">'_trial_residual_buffer'</span><span class="p">,</span> <span class="s1">'_trial_residual_evaluator'</span><span class="p">,</span>
         <span class="s1">'_backend_build_stats'</span><span class="p">,</span> <span class="s1">'_last_runtime_stats'</span><span class="p">,</span> <span class="s1">'_sparse_solver_backend_provider'</span><span class="p">,</span> <span class="s1">'_sparse_factorization_manager'</span><span class="p">,</span> <span class="s1">'_cancel_checker'</span><span class="p">,</span> <span class="s1">'_progress_signal'</span><span class="p">,</span>
-        <span class="s1">'_diff_base_var_indices'</span><span class="p">,</span> <span class="s1">'_use_compiled_runtime_parameters'</span><span class="p">,</span>
+        <span class="s1">'_diff_base_var_indices'</span><span class="p">,</span> <span class="s1">'_use_compiled_runtime_parameters'</span><span class="p">,</span> <span class="s1">'_ad_chunk_rows'</span><span class="p">,</span>
         <span class="s1">'_last_factorization_parameter_snapshot'</span><span class="p">,</span> <span class="s1">'_has_factorization_parameter_snapshot'</span><span class="p">,</span> <span class="s1">'_last_macro_newton_iterations'</span><span class="p">,</span>
         <span class="s1">'_confirming_base_state'</span><span class="p">,</span> <span class="s1">'_last_factorization_step'</span>
     <span class="p">]</span>
@@ -1328,7 +1389,8 @@
                  <span class="n">progress_signal</span><span class="p">:</span> <span class="n">DummySignal</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">cancel_checker</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">newton_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
-                 <span class="n">use_compiled_runtime_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span><span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                 <span class="n">use_compiled_runtime_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+                 <span class="n">ad_chunk_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param problem: The DAE problem definition.</span>
 <span class="sd">        :param t0: Initial time.</span>
@@ -1347,9 +1409,11 @@
 <span class="sd">        :type progress_signal: DummySignal | None</span>
 <span class="sd">        :param use_compiled_runtime_parameters: Activate the compiled runtime-parameter evaluator at</span>
 <span class="sd">            the start of simulate; False keeps the interpreted evaluator on a problem not enabled before.</span>
+<span class="sd">        :param ad_chunk_rows: Rows per generated AD Jacobian kernel; 0 keeps the automatic backend.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">problem</span> <span class="o">=</span> <span class="n">problem</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_use_compiled_runtime_parameters</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">use_compiled_runtime_parameters</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ad_chunk_rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">ad_chunk_rows</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t0</span> <span class="o">=</span> <span class="n">t0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">t_end</span> <span class="o">=</span> <span class="n">t_end</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="n">h</span>
@@ -1555,7 +1619,19 @@
 
         <span class="n">residual_compile_t0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
 
-        <span class="k">if</span> <span class="n">use_direct_residual</span><span class="p">:</span>
+        <span class="n">jacobian_build_t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span> <span class="o">=</span> <span class="n">SparseADJacobian</span><span class="p">(</span>
+                <span class="n">full_eq_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">verbose</span><span class="p">,</span>
+                <span class="n">ad_chunk_rows</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_ad_chunk_rows</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span>
+        <span class="n">jacobian_build_s</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">jacobian_build_t0</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="o">.</span><span class="n">_tape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fused_residual</span> <span class="o">=</span> <span class="n">DirectResidualDispatcher</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="o">.</span><span class="n">_tape</span><span class="o">.</span><span class="n">residual</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">vec_kernels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="n">use_direct_residual</span><span class="p">:</span>
             <span class="n">direct_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"structural_vectorized_residual_</span><span class="si">{</span><span class="n">backend_cache_token</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">py_func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
             <span class="n">signature_tpe</span><span class="p">:</span> <span class="n">Any</span>
@@ -1594,7 +1670,7 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">fused_residual</span> <span class="o">=</span> <span class="n">FusedResidualDispatcher</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vec_kernels</span><span class="p">)</span>
 
-        <span class="n">residual_compile_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">residual_compile_t0</span>
+        <span class="n">residual_compile_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">residual_compile_t0</span> <span class="o">-</span> <span class="n">jacobian_build_s</span>
 
         <span class="c1"># -----------------------------</span>
         <span class="c1"># PHASE 4: DISPATCHER SETUP</span>
@@ -1609,14 +1685,6 @@
         <span class="c1"># -----------------------------</span>
         <span class="c1"># PHASE 5: JACOBIAN SETUP</span>
         <span class="c1"># -----------------------------</span>
-        <span class="n">jacobian_build_t0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
-
-        <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span> <span class="o">=</span> <span class="n">SparseADJacobian</span><span class="p">(</span>
-                <span class="n">full_eq_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sorted_vars</span><span class="p">,</span> <span class="n">all_params</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">verbose</span>
-            <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jit_jacobians_ad</span><span class="p">[</span><span class="n">method</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_factorization_manager</span> <span class="o">=</span> <span class="n">StructuralCompiledSparseFactorizationManager</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="o">.</span><span class="n">get_matrix</span><span class="p">(),</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">vec_jacobian</span><span class="o">.</span><span class="n">get_data_buffer</span><span class="p">(),</span>
@@ -1624,7 +1692,6 @@
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_has_factorization_parameter_snapshot</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">vectorized_ready</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="n">jacobian_build_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">jacobian_build_t0</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_backend_build_stats</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
             <span class="n">grouping_s</span><span class="o">=</span><span class="n">grouping_s</span><span class="p">,</span>
@@ -1930,7 +1997,10 @@
 
                 <span class="k">if</span> <span class="n">boundary_updater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">state_event_retry_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="n">boundary_updater</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">t_curr</span><span class="p">,</span> <span class="n">x_prev</span><span class="p">,</span> <span class="n">full_params</span><span class="p">)</span>
+                        <span class="n">prepare_solver_boundary_interval</span><span class="p">(</span>
+                            <span class="n">boundary_updater</span><span class="p">,</span> <span class="n">t_curr</span><span class="p">,</span> <span class="n">x_prev</span><span class="p">,</span> <span class="n">full_params</span><span class="p">,</span>
+                            <span class="n">one_sided</span><span class="o">=</span><span class="n">effective_method</span> <span class="o">==</span> <span class="n">DynamicIntegrationMethod</span><span class="o">.</span><span class="n">DaeBackEuler</span><span class="p">,</span>
+                        <span class="p">)</span>
                     <span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">state_event_retry_time</span> <span class="o">=</span> <span class="kc">None</span>

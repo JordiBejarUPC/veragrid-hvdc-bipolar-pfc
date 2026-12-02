@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="rms-value-p-u">
-<span id="rms-value-pu"></span><h1>RMS value p.u.<a class="headerlink" href="#rms-value-p-u" title="Link to this heading"></a></h1>
+<h1>RMS value p.u.<a class="headerlink" href="#rms-value-p-u" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">541</span></code> (<code class="docutils literal notranslate"><span class="pre">RMS</span> <span class="pre">value</span> <span class="pre">p.u.</span></code>). It converts signals between the coordinate systems or units identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>RMS value p.u.</strong> is a coordinate-transformation block. In three-phase analysis, Clarke and Park transforms separate stationary or rotating components so sinusoidal phase quantities can be controlled as nearly constant d-q signals. The selected scaling determines whether amplitude or instantaneous power is preserved.</p>
@@ -157,7 +158,7 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/9e8754e3b262126294cb17b1cda3baa139197376.svg" alt="0 = (yo - \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_0}\right) + proc_{movingavg\_0} \cdot (1 - \Theta\left(0 - proc_{movingavg\_0}\right))})"/></p>
+<p><img src="../../../../_images/math/879f0e772adf2413156d27d0816b2dc71bdd9230.svg" alt="0 = (yo - \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_0}\right) + proc_{movingavg\_0} \cdot (1 - \Theta\left(0 - proc_{movingavg\_0}\right))})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

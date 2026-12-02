@@ -19193,13 +19193,13 @@ No table info.
 
 |          name          |       class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |------------------------|------------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description             |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                    |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                    |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|enabled                 |bool                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|RemoteInputSignal       |RemoteInputSignal       |    |False    |    65536|DY      |             |NaN         |            |       |
-|ExcitationSystemDynamics|ExcitationSystemDynamics|    |False    |    65536|DY      |             |NaN         |            |       |
-|tr                      |Seconds                 |    |False    |    65536|DY      |             |NaN         |            |       |
+|description             |str                     |    |False    |    65536|DY      |             |            |            |       |
+|mRID                    |str                     |    |False    |    65536|DY      |             |            |            |       |
+|name                    |str                     |    |False    |    65536|DY      |             |            |            |       |
+|enabled                 |bool                    |    |False    |    65536|DY      |             |            |            |       |
+|RemoteInputSignal       |RemoteInputSignal       |    |False    |    65536|DY      |             |            |            |       |
+|ExcitationSystemDynamics|ExcitationSystemDynamics|    |False    |    65536|DY      |             |            |            |       |
+|tr                      |Seconds                 |    |False    |    65536|DY      |             |            |            |       |
 |GenICompensationForGenJ |GenICompensationForGenJ |    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -19605,15 +19605,15 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|imax                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|imaxdip                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|mdfslim                |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
-|mqpri                  |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
-|tufilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|WindTurbineType3or4IEC |WindTurbineType3or4IEC |    |False    |    65536|DY      |             |NaN         |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|imax                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|imaxdip                |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|mdfslim                |bool                   |    |False    |    65536|DY      |             |            |            |       |
+|mqpri                  |bool                   |    |False    |    65536|DY      |             |            |            |       |
+|tufilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|WindTurbineType3or4IEC |WindTurbineType3or4IEC |    |False    |    65536|DY      |             |            |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -19621,31 +19621,31 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|dpmax                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|dtrisemaxlvrt          |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|kdtd                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|kip                    |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|kpp                    |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|mplvrt                 |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
-|omegaoffset            |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|pdtdmax                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|rramp                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|tdvs                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|temin                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|tpord                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|tufilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|tuscale                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|twref                  |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|udvs                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|updip                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|wdtd                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|zeta                   |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
-|WindGenTurbineType3IEC |WindGenTurbineType3IEC |    |False    |    65536|DY      |             |NaN         |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|dpmax                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|dtrisemaxlvrt          |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|kdtd                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|kip                    |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|kpp                    |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|mplvrt                 |bool                   |    |False    |    65536|DY      |             |            |            |       |
+|omegaoffset            |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|pdtdmax                |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|rramp                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|tdvs                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|temin                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|tpord                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|tufilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|tuscale                |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|twref                  |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|udvs                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|updip                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|wdtd                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|zeta                   |float                  |    |False    |    65536|DY      |             |            |            |       |
+|WindGenTurbineType3IEC |WindGenTurbineType3IEC |    |False    |    65536|DY      |             |            |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -19736,32 +19736,32 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|kirr                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|komegafilt             |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
-|kpfilt                 |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
-|kprr                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|rmax                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|rmin                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|kirr                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|komegafilt             |float                  |    |False    |    65536|DY      |             |            |            |       |
+|kpfilt                 |float                  |    |False    |    65536|DY      |             |            |            |       |
+|kprr                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|rmax                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|rmin                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
-|WindGenTurbineType2IEC |WindGenTurbineType2IEC |    |False    |    65536|DY      |             |NaN         |            |       |
+|WindGenTurbineType2IEC |WindGenTurbineType2IEC |    |False    |    65536|DY      |             |            |            |       |
 
 
 ### WindDynamicsLookupTable
 
 |          name          |           class_type           |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |------------------------|--------------------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description             |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                    |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                    |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
-|input                   |float                           |    |False    |    65536|DY      |             |NaN         |            |       |
-|lookupTableFunctionType |enum WindLookupTableFunctionKind|    |False    |    65536|DY      |             |NaN         |            |       |
-|output                  |float                           |    |False    |    65536|DY      |             |NaN         |            |       |
-|sequence                |int                             |    |False    |    65536|DY      |             |NaN         |            |       |
+|description             |str                             |    |False    |    65536|DY      |             |            |            |       |
+|mRID                    |str                             |    |False    |    65536|DY      |             |            |            |       |
+|name                    |str                             |    |False    |    65536|DY      |             |            |            |       |
+|input                   |float                           |    |False    |    65536|DY      |             |            |            |       |
+|lookupTableFunctionType |enum WindLookupTableFunctionKind|    |False    |    65536|DY      |             |            |            |       |
+|output                  |float                           |    |False    |    65536|DY      |             |            |            |       |
+|sequence                |int                             |    |False    |    65536|DY      |             |            |            |       |
 |WindContCurrLimIEC      |WindContCurrLimIEC              |    |False    |    65536|DY      |             |0..1        |            |       |
 |WindContPType3IEC       |WindContPType3IEC               |    |False    |    65536|DY      |             |0..1        |            |       |
 |WindContRotorRIEC       |WindContRotorRIEC               |    |False    |    65536|DY      |             |0..1        |            |       |
@@ -19981,21 +19981,21 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
-|dprefmax               |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|dprefmin               |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|kiwpp                  |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
-|kpwpp                  |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
-|prefmax                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|prefmin                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
-|tpft                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|tpfv                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|twpffilt               |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
-|twppfilt               |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
+|dprefmax               |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|dprefmin               |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|kiwpp                  |float                  |    |False    |    65536|DY      |             |            |            |       |
+|kpwpp                  |float                  |    |False    |    65536|DY      |             |            |            |       |
+|prefmax                |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|prefmin                |PU                     |    |False    |    65536|DY      |             |            |            |       |
+|tpft                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|tpfv                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|twpffilt               |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|twppfilt               |Seconds                |    |False    |    65536|DY      |             |            |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |1..n        |            |       |
-|WindPlantIEC           |WindPlantIEC           |    |False    |    65536|DY      |             |NaN         |            |       |
+|WindPlantIEC           |WindPlantIEC           |    |False    |    65536|DY      |             |            |            |       |
 
 
 ### WindPlantIEC

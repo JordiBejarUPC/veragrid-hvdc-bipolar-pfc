@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -157,23 +158,23 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/9bb66063e95a87de3f8795dbebd249ff02bad78a.svg" alt="\frac{d x1}{dt} = x2"/></p>
+<p><img src="../../../../_images/math/bd7324ccd156d1cc45e35cdc65580a230a2850e3.svg" alt="\frac{d x1}{dt} = x2"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/af04437a4e53108bbffe193b1b4b4088a5e9cbc1.svg" alt="\frac{d x2}{dt} = x3"/></p>
+<p><img src="../../../../_images/math/fd7ea2861cbb21fcf74e535ce18117a89b9117ea.svg" alt="\frac{d x2}{dt} = x3"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/fc64e781f12e6718142d6b26ed79b296750c4180.svg" alt="\frac{d x3}{dt} = (-Butterworth 3rd order_{wc\_3} \cdot x1 - 2Butterworth 3rd order_{wc\_2} \cdot x2 - 2wc \cdot x3 + yi)"/></p>
+<p><img src="../../../../_images/math/f5d1cf62fd2fcb36419d9a698adb8d34796114dc.svg" alt="\frac{d x3}{dt} = (-Butterworth 3rd order_{wc\_3} \cdot x1 - 2Butterworth 3rd order_{wc\_2} \cdot x2 - 2wc \cdot x3 + yi)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4f203188c2fe601c7d6f43b19483c5239152efa9.svg" alt="0 = (yo - Butterworth 3rd order_{wc\_3} \cdot x1)"/></p>
+<p><img src="../../../../_images/math/ed778169d4b329b79c441c40c47edd4b7d2091d1.svg" alt="0 = (yo - Butterworth 3rd order_{wc\_3} \cdot x1)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/9c36c2e3bea2c52fbf9ec5ccbece189ce34eb3de.svg" alt="Butterworth 3rd order_{wc\_3}(t_0) = (wc^{3})"/></p>
+<p><img src="../../../../_images/math/67657051f13a26aeb65dd618d5f1e51717abc10f.svg" alt="Butterworth 3rd order_{wc\_3}(t_0) = (wc^{3})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/864966b0dc638507b4ea341fe5cb06ee82ebd8cb.svg" alt="Butterworth 3rd order_{wc\_2}(t_0) = (wc \cdot wc)"/></p>
+<p><img src="../../../../_images/math/8cd3a0d0ed242e7918c4cf9de61a51f538bbb5a1.svg" alt="Butterworth 3rd order_{wc\_2}(t_0) = (wc \cdot wc)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e2e388709db6def132e7e4eac14f39efd4eb1919.svg" alt="x1(t_0) = (\frac{yi}{wc^{3}})"/></p>
+<p><img src="../../../../_images/math/de29a37b5438472eaf3500dd11ad51f7279ad768.svg" alt="x1(t_0) = (\frac{yi}{wc^{3}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/df9a6fcadd61dce0821539d1663e6c0e72b551d8.svg" alt="x2(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/074e2dc151af5f3e1814143020bdeaf39655309f.svg" alt="x2(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/cfad36581c4e4a1032abf24e2fa439464b4a57d4.svg" alt="x3(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/c9fe5d531c62c6f2d5e549981a3913d5c18723ec.svg" alt="x3(t_0) = 0"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

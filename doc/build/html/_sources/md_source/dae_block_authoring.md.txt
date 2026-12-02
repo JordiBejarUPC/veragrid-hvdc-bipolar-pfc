@@ -501,7 +501,7 @@ The GUI edits the same `Block` objects used by scripting. There is no separate g
 3. Keep the automatically provided grid-connection blocks; they define the live bus-facing interface.
 4. Drag device templates or basic blocks from **Dynamic library** onto the canvas.
 5. Connect output ports to compatible input ports.
-6. Split a large model into named children such as plant, measurements, outer control, inner control, and protection.
+6. Split a large model into named children such as plant, measurements, outer control, inner control, and protection. The **Tools** branch of the library provides signal pairs, measurement blocks, generic blocks, and interconnections for this purpose; see [Tools](dynamic_editor.md#tools).
 7. Use the workspace **Validate** action before saving the model.
 8. Use the editor's apply/save button and confirm the **Model saved** notification. Until then, the editor is working on an isolated copy.
 
@@ -517,6 +517,8 @@ Double-click a block to open **Block properties**. The main pages are:
 - **Runtime logic**: retained runtime values and ordered procedural entries. Its two subpages are **Procedural entries** and **Retained modes**.
 - **Special settings**: structured builder data for blocks that need it, such as lookup tables.
 
+
+Blocks from the **Basic** library branch and procedural logic blocks have predefined behaviour. Their **DAE model** page is shown in grey: the equations can be inspected but not edited, because changing them would alter the meaning of the block. Their parameters and structural settings remain editable in **General options**. To implement a different behaviour, use a **Generic device** block or write a new block.
 
 Edits in the dialog are staged. **Apply changes** validates the complete draft and applies it atomically to the editor working copy; it does not by itself save the complete device model back to the grid.
 

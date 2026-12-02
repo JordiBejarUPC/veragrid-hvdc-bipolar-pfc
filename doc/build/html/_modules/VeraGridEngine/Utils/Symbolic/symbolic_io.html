@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,6 +119,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Diagrams.block_diagram</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BlockDiagram</span><span class="p">,</span>
+    <span class="n">BlockDiagramConnection</span><span class="p">,</span>
+    <span class="n">BlockDiagramNode</span><span class="p">,</span>
+    <span class="n">BlockDiagramSignalPair</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Dynamic.var_factory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">Connection</span><span class="p">,</span>
                                                         <span class="n">VarFactory</span><span class="p">,</span>
                                                         <span class="n">build_persisted_identity_lookup</span><span class="p">,</span>
@@ -442,6 +453,43 @@
                          <span class="n">composite_expression_ids</span><span class="o">=</span><span class="n">active_composite_expression_ids</span><span class="p">)</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">lst2</span></div>
+
+
+
+<div class="viewcode-block" id="expr_comp_list_to_list">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_io.expr_comp_list_to_list">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">expr_comp_list_to_list</span><span class="p">(</span><span class="n">lst</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">],</span>
+                      <span class="n">const_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+                      <span class="n">var_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">],</span>
+                      <span class="n">diff_var_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">],</span>
+                      <span class="n">composite_expression_ids</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">PersistedRecord</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+
+<span class="sd">    :param lst:</span>
+<span class="sd">    :param const_dict:</span>
+<span class="sd">    :param var_dict:</span>
+<span class="sd">    :param diff_var_dict:</span>
+<span class="sd">    :param composite_expression_ids: Object identities already serialized in the current block</span>
+<span class="sd">    :return:</span>
+<span class="sd">    """</span>
+    <span class="n">active_composite_expression_ids</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">composite_expression_ids</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">active_composite_expression_ids</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">active_composite_expression_ids</span> <span class="o">=</span> <span class="n">composite_expression_ids</span>
+
+    <span class="n">lst2</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">PersistedRecord</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="k">for</span> <span class="n">expr</span> <span class="ow">in</span> <span class="n">lst</span><span class="p">:</span>
+        <span class="n">lst2</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">expr_to_dict</span><span class="p">(</span><span class="n">expr</span><span class="o">=</span><span class="n">expr</span><span class="p">,</span>
+                         <span class="n">const_dict</span><span class="o">=</span><span class="n">const_dict</span><span class="p">,</span>
+                         <span class="n">var_dict</span><span class="o">=</span><span class="n">var_dict</span><span class="p">,</span>
+                         <span class="n">diff_var_dict</span><span class="o">=</span><span class="n">diff_var_dict</span><span class="p">,</span>
+                         <span class="n">composite_expression_ids</span><span class="o">=</span><span class="n">active_composite_expression_ids</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">lst2</span></div>
+
 
 
 
@@ -871,7 +919,7 @@
             <span class="n">composite_expression_ids</span><span class="o">=</span><span class="n">composite_expression_ids</span>
         <span class="p">)</span>
 
-        <span class="n">inequality_expressions</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="n">expr_list_to_list</span><span class="p">(</span>
+        <span class="n">inequality_expressions</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="n">expr_comp_list_to_list</span><span class="p">(</span>
             <span class="n">lst</span><span class="o">=</span><span class="n">blk</span><span class="o">.</span><span class="n">inequalities</span><span class="p">,</span>
             <span class="n">const_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_const_dict</span><span class="p">(),</span>
             <span class="n">var_dict</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">(),</span>
@@ -1074,6 +1122,12 @@
 
         <span class="n">d</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"uid"</span><span class="p">:</span> <span class="n">blk</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+
+            <span class="s2">"is_decomposable"</span><span class="p">:</span> <span class="n">blk</span><span class="o">.</span><span class="n">is_decomposable</span><span class="p">,</span>
+
+            <span class="s2">"content_hash_version"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+
+            <span class="s2">"content_hash"</span><span class="p">:</span> <span class="n">blk</span><span class="o">.</span><span class="n">content_hash</span><span class="p">,</span>
 
             <span class="s2">"vars_glob_name2uid"</span><span class="p">:</span> <span class="n">blk</span><span class="o">.</span><span class="n">vars_glob_name2uid</span><span class="p">,</span>
 
@@ -2269,30 +2323,30 @@
                                     <span class="k">else</span><span class="p">:</span>
                                         <span class="k">pass</span>
 
-                            <span class="k">if</span> <span class="n">static_parameter_owner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">static_parameter_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                <span class="k">pass</span>
-                            <span class="k">elif</span> <span class="n">static_parameter_owner</span> <span class="ow">is</span> <span class="n">block_item</span><span class="p">:</span>
-                                <span class="n">block_item</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="p">[</span><span class="n">mapping_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">static_parameter_var</span>
-                                <span class="n">migrated_parameter_count</span> <span class="o">+=</span> <span class="mi">1</span>
-                            <span class="k">else</span><span class="p">:</span>
-                                <span class="n">retained_static_target</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
-                                    <span class="n">static_parameter_owner</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                                <span class="p">)</span>
-                                <span class="k">if</span> <span class="n">retained_static_target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                                    <span class="n">static_parameter_owner</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="p">[</span><span class="n">mapping_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">static_parameter_var</span>
-                                    <span class="n">mapping_keys_to_remove</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">)</span>
-                                    <span class="n">migrated_parameter_count</span> <span class="o">+=</span> <span class="mi">1</span>
-                                <span class="k">elif</span> <span class="n">retained_static_target</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="o">==</span> <span class="n">stable_uid</span><span class="p">:</span>
-                                    <span class="n">mapping_keys_to_remove</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="n">static_parameter_owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">static_parameter_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+
+                                <span class="k">if</span> <span class="n">static_parameter_owner</span> <span class="ow">is</span> <span class="n">block_item</span><span class="p">:</span>
+                                    <span class="n">block_item</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="p">[</span><span class="n">mapping_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">static_parameter_var</span>
                                     <span class="n">migrated_parameter_count</span> <span class="o">+=</span> <span class="mi">1</span>
                                 <span class="k">else</span><span class="p">:</span>
-                                    <span class="bp">self</span><span class="o">.</span><span class="n">_add_warning</span><span class="p">(</span>
-                                        <span class="n">msg</span><span class="o">=</span><span class="s2">"Legacy static API mapping conflicts with the child parameter owner"</span><span class="p">,</span>
-                                        <span class="n">block_name</span><span class="o">=</span><span class="n">block_item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                                        <span class="n">block_uid</span><span class="o">=</span><span class="n">block_item</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
-                                        <span class="n">field_name</span><span class="o">=</span><span class="s2">"api_obj_mapping"</span><span class="p">,</span>
-                                        <span class="n">missing_uid</span><span class="o">=</span><span class="n">stable_uid</span><span class="p">,</span>
+                                    <span class="n">retained_static_target</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
+                                        <span class="n">static_parameter_owner</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                                     <span class="p">)</span>
+                                    <span class="k">if</span> <span class="n">retained_static_target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                                        <span class="n">static_parameter_owner</span><span class="o">.</span><span class="n">api_obj_mapping</span><span class="p">[</span><span class="n">mapping_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">static_parameter_var</span>
+                                        <span class="n">mapping_keys_to_remove</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">)</span>
+                                        <span class="n">migrated_parameter_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                                    <span class="k">elif</span> <span class="n">retained_static_target</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="o">==</span> <span class="n">stable_uid</span><span class="p">:</span>
+                                        <span class="n">mapping_keys_to_remove</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mapping_key</span><span class="p">)</span>
+                                        <span class="n">migrated_parameter_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                                    <span class="k">else</span><span class="p">:</span>
+                                        <span class="bp">self</span><span class="o">.</span><span class="n">_add_warning</span><span class="p">(</span>
+                                            <span class="n">msg</span><span class="o">=</span><span class="s2">"Legacy static API mapping conflicts with the child parameter owner"</span><span class="p">,</span>
+                                            <span class="n">block_name</span><span class="o">=</span><span class="n">block_item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                                            <span class="n">block_uid</span><span class="o">=</span><span class="n">block_item</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+                                            <span class="n">field_name</span><span class="o">=</span><span class="s2">"api_obj_mapping"</span><span class="p">,</span>
+                                            <span class="n">missing_uid</span><span class="o">=</span><span class="n">stable_uid</span><span class="p">,</span>
+                                        <span class="p">)</span>
                     <span class="k">elif</span> <span class="n">stable_uid</span> <span class="ow">in</span> <span class="n">runtime_parameter_uids</span><span class="p">:</span>
                         <span class="k">if</span> <span class="n">mapping_is_legacy_dynamic</span><span class="p">:</span>
                             <span class="c1"># Old composite models exposed child-owned event</span>
@@ -2613,6 +2667,15 @@
             <span class="n">model_family_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">raw_model_family_name</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">model_family_name</span> <span class="o">=</span> <span class="s2">""</span>
+
+        <span class="c1"># Older archives predate this structural editor flag and therefore</span>
+        <span class="c1"># retain the historical default. Current records must contain a real</span>
+        <span class="c1"># boolean so malformed values cannot silently change block behavior.</span>
+        <span class="n">raw_is_decomposable</span><span class="p">:</span> <span class="n">PersistedValue</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"is_decomposable"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_is_decomposable</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="n">is_decomposable</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">raw_is_decomposable</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Block is_decomposable must be a boolean"</span><span class="p">)</span>
         <span class="n">block_uid_value</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span>
 
         <span class="c1"># Graph identifiers are local to one block and may be shared across</span>
@@ -2814,7 +2877,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
 
-        <span class="n">boolean_guards</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">boolean_guards</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"boolean_guards"</span><span class="p">,</span> <span class="nb">list</span><span class="p">()):</span>
             <span class="n">var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_var_or_warn</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"var"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="n">block_name</span><span class="p">,</span> <span class="n">block_uid_value</span><span class="p">,</span> <span class="s2">"boolean_guards"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2956,7 +3019,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
 
-        <span class="n">procedural_logic_data</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ProceduralLogicData</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">procedural_logic_data</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ProceduralLogicData</span> <span class="o">|</span> <span class="n">ProceduralLogicBase</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="n">procedural_entry</span><span class="p">:</span> <span class="n">PersistedValue</span>
         <span class="k">for</span> <span class="n">procedural_entry</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"procedural_logic"</span><span class="p">,</span> <span class="nb">list</span><span class="p">()):</span>
             <span class="n">validated_procedural_entry</span><span class="p">:</span> <span class="n">ProceduralLogicData</span> <span class="o">=</span> <span class="n">require_declarative_record</span><span class="p">(</span>
@@ -3001,6 +3064,7 @@
             <span class="n">name</span><span class="o">=</span><span class="n">block_name</span><span class="p">,</span>
             <span class="n">uid</span><span class="o">=</span><span class="n">block_uid_value</span><span class="p">,</span>
             <span class="n">model_family_name</span><span class="o">=</span><span class="n">model_family_name</span><span class="p">,</span>
+            <span class="n">is_decomposable</span><span class="o">=</span><span class="n">is_decomposable</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="c1"># Legacy top-level modal keys are validated with the contract's rules and</span>
         <span class="c1"># applied per field after the contract is parsed, only where it is null.</span>
@@ -3079,6 +3143,15 @@
         <span class="n">diagram_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"diagram"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">diagram_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">block</span><span class="o">.</span><span class="n">diagram</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">diagram_data</span><span class="p">)</span>
+
+        <span class="c1"># Restore only the current fingerprint schema after all parser-side</span>
+        <span class="c1"># normalization has completed, avoiding a full structural rehash on load.</span>
+        <span class="n">raw_hash_version</span><span class="p">:</span> <span class="n">PersistedValue</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content_hash_version"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">raw_content_hash</span><span class="p">:</span> <span class="n">PersistedValue</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content_hash"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">raw_hash_version</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_content_hash</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">block</span><span class="o">.</span><span class="n">restore_content_hash</span><span class="p">(</span><span class="n">raw_content_hash</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">block_dict</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">block</span>
 
@@ -3345,39 +3418,95 @@
                    <span class="n">old_to_new_const</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
                    <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">],</span>
                    <span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">"""Clone an expression with independent copies of composite occurrences.</span>
 
-<span class="sd">    :param var_factory:</span>
-<span class="sd">    :param old_to_new_const:</span>
+<span class="sd">    :param var_factory: Factory receiving cloned variables and constants.</span>
+<span class="sd">    :param old_to_new_const: Constant clone map shared with the owning block.</span>
 <span class="sd">    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.</span>
-<span class="sd">    :param expr:</span>
-<span class="sd">    :return:</span>
+<span class="sd">    :param expr: Source expression.</span>
+<span class="sd">    :return: Expression using cloned symbols and independently copied branches.</span>
 <span class="sd">    """</span>
+    <span class="c1"># Preserve the established copying contract for direct callers. Block</span>
+    <span class="c1"># assignment explicitly selects shared-graph copying through the helper below.</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">duplicate_const</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">expr</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">):</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">BinOp</span><span class="p">(</span>
             <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">left</span><span class="p">),</span>
             <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
-            <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">)</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">UnOp</span><span class="p">(</span>
-            <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
-            <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">),</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Func</span><span class="p">(</span>
-            <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">),</span>
-            <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func2</span><span class="p">):</span>
+            <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">UnOp</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
+                    <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">Func</span><span class="p">(</span><span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">),</span>
+                    <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func2</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">Func2</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                      <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg1</span><span class="p">),</span>
                      <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg2</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">expr</span></div>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">expr</span></div>
+
+
+
+<div class="viewcode-block" id="duplicate_expr_with_memory">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_io.duplicate_expr_with_memory">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">duplicate_expr_with_memory</span><span class="p">(</span>
+        <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
+        <span class="n">old_to_new_const</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Const</span><span class="p">],</span>
+        <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">],</span>
+        <span class="n">expr</span><span class="p">:</span> <span class="n">Expr</span><span class="p">,</span>
+        <span class="n">expression_memo</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expr</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Clone an expression while preserving its shared intermediate nodes.</span>
+
+<span class="sd">    :param var_factory: Factory receiving cloned variables and constants.</span>
+<span class="sd">    :param old_to_new_const: Constant clone map shared with the owning block.</span>
+<span class="sd">    :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.</span>
+<span class="sd">    :param expr: Source expression graph.</span>
+<span class="sd">    :param expression_memo: Source-object clone map for this expression traversal.</span>
+<span class="sd">    :return: Independent expression graph using the resolved cloned variables.</span>
+<span class="sd">    """</span>
+    <span class="c1"># Native equipment formulas reuse intermediate expressions. Copying every</span>
+    <span class="c1"># occurrence expands that graph into a much larger tree at model assignment.</span>
+    <span class="n">memo</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span> <span class="k">if</span> <span class="n">expression_memo</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">expression_memo</span>
+    <span class="n">cached</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">memo</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">expr</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cached</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="n">result</span><span class="p">:</span> <span class="n">Expr</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Var</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Const</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">duplicate_const</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">expr</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">BinOp</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">BinOp</span><span class="p">(</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">memo</span><span class="p">),</span>
+            <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">right</span><span class="p">,</span> <span class="n">memo</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">UnOp</span><span class="p">(</span>
+            <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">operand</span><span class="p">,</span> <span class="n">memo</span><span class="p">),</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">Func</span><span class="p">(</span>
+            <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg</span><span class="p">,</span> <span class="n">memo</span><span class="p">),</span>
+            <span class="n">expr</span><span class="o">.</span><span class="n">op</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">Func2</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">Func2</span><span class="p">(</span><span class="n">expr</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                       <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg1</span><span class="p">,</span> <span class="n">memo</span><span class="p">),</span>
+                       <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">expr</span><span class="o">.</span><span class="n">arg2</span><span class="p">,</span> <span class="n">memo</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">expr</span>
+    <span class="n">memo</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">expr</span><span class="p">)]</span> <span class="o">=</span> <span class="n">result</span>
+    <span class="k">return</span> <span class="n">result</span></div>
 
 
 
@@ -3400,7 +3529,7 @@
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">condition</span><span class="p">,</span> <span class="n">Comparison</span><span class="p">):</span>
         <span class="n">source_rhs</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">condition</span><span class="o">.</span><span class="n">rhs</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source_rhs</span><span class="p">,</span> <span class="n">Expr</span><span class="p">):</span>
-            <span class="n">target_rhs</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+            <span class="n">target_rhs</span><span class="p">:</span> <span class="n">Expr</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
                 <span class="n">var_factory</span><span class="p">,</span>
                 <span class="n">old_to_new_const</span><span class="p">,</span>
                 <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3410,7 +3539,7 @@
             <span class="n">target_rhs</span> <span class="o">=</span> <span class="n">source_rhs</span>
 
         <span class="k">return</span> <span class="n">Comparison</span><span class="p">(</span>
-            <span class="n">lhs</span><span class="o">=</span><span class="n">duplicate_expr</span><span class="p">(</span>
+            <span class="n">lhs</span><span class="o">=</span><span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
                 <span class="n">var_factory</span><span class="p">,</span>
                 <span class="n">old_to_new_const</span><span class="p">,</span>
                 <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3420,7 +3549,7 @@
             <span class="n">rhs</span><span class="o">=</span><span class="n">target_rhs</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="k">return</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3619,7 +3748,11 @@
         <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Build the object/name substitution map used by procedural logic cloning.</span>
+<span class="sd">    Build the identity substitution map used by procedural logic cloning.</span>
+
+<span class="sd">    Names are not keys: graphical macros repeat output names such as ``yo``,</span>
+<span class="sd">    so a name key would rebind an external homonym to a cloned variable.</span>
+<span class="sd">    Stored names are still remapped from the Var-to-Var pairs.</span>
 
 <span class="sd">    :param source_vars_by_non_mutable_uid: Source variables keyed by stable identity.</span>
 <span class="sd">    :param source_non_mutable_uid_to_new_var: Cloned variables keyed by source stable identity.</span>
@@ -3632,7 +3765,6 @@
         <span class="n">new_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">source_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">new_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">mapping</span><span class="p">[</span><span class="n">source_var</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_var</span>
-            <span class="n">mapping</span><span class="p">[</span><span class="n">source_var</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_var</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
     <span class="k">return</span> <span class="n">mapping</span>
@@ -3799,15 +3931,15 @@
     <span class="c1"># Clone equations after all variables are known, otherwise expression-only</span>
     <span class="c1"># variables could accidentally diverge from the block variable containers.</span>
     <span class="n">new_state_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">state_eqs</span>
     <span class="p">]</span>
     <span class="n">new_algebraic_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">algebraic_eqs</span>
     <span class="p">]</span>
     <span class="n">new_differential_eqs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">duplicate_expr</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">duplicate_expr_with_memory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">old_to_new_const</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">block</span><span class="o">.</span><span class="n">differential_eqs</span>
     <span class="p">]</span>
     <span class="n">new_inequalities</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Expr</span> <span class="o">|</span> <span class="n">Comparison</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
@@ -3816,7 +3948,7 @@
     <span class="p">]</span>
 
     <span class="n">new_init_eqs</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3826,7 +3958,7 @@
     <span class="p">}</span>
 
     <span class="n">new_diff_init_eqs</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3836,7 +3968,7 @@
     <span class="p">}</span>
 
     <span class="n">new_post_init_seed_eqs</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span> <span class="o">|</span> <span class="n">Const</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3846,7 +3978,7 @@
     <span class="p">}</span>
 
     <span class="n">new_discrete_eqs</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3856,7 +3988,7 @@
     <span class="p">}</span>
 
     <span class="n">new_event_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3866,7 +3998,7 @@
     <span class="p">}</span>
 
     <span class="n">new_mode_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Expr</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr</span><span class="p">(</span>
+        <span class="n">duplicate_required_var</span><span class="p">(</span><span class="n">var_factory</span><span class="p">,</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span> <span class="n">duplicate_expr_with_memory</span><span class="p">(</span>
             <span class="n">var_factory</span><span class="p">,</span>
             <span class="n">old_to_new_const</span><span class="p">,</span>
             <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
@@ -3962,10 +4094,10 @@
         <span class="n">procedural_logic</span><span class="o">=</span><span class="n">new_procedural_logic</span><span class="p">,</span>
         <span class="n">external_mapping</span><span class="o">=</span><span class="n">new_external_mapping</span><span class="p">,</span>
         <span class="n">api_obj_mapping</span><span class="o">=</span><span class="n">new_api_obj_mapping</span><span class="p">,</span>
+        <span class="n">is_decomposable</span><span class="o">=</span><span class="n">block</span><span class="o">.</span><span class="n">is_decomposable</span><span class="p">,</span>
         <span class="n">name</span><span class="o">=</span><span class="n">block</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
         <span class="n">model_family_name</span><span class="o">=</span><span class="n">block</span><span class="o">.</span><span class="n">model_family_name</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">new_block</span><span class="o">.</span><span class="n">jmarti_fit_bundle</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">jmarti_fit_bundle</span><span class="p">)</span>
 
     <span class="c1"># Intent targets use stable block and variable identities. Rebuild both</span>
     <span class="c1"># identities after the complete cloned child subtree has been allocated.</span>
@@ -4061,8 +4193,6 @@
     <span class="n">duplicated_block</span><span class="o">.</span><span class="n">connection_intents</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">connection_intents</span><span class="p">)</span>
     <span class="n">duplicated_block</span><span class="o">.</span><span class="n">diagram</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">diagram</span><span class="p">)</span>
     <span class="n">duplicated_block</span><span class="o">.</span><span class="n">dynamic_model_contract</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">dynamic_model_contract</span><span class="p">)</span>
-    <span class="n">duplicated_block</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">_jmarti_fit_bundle</span><span class="p">)</span>
-    <span class="n">duplicated_block</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">_jmarti_runtime_data</span><span class="p">)</span>
 
     <span class="c1"># Preserve every explicit textual lookup while redirecting its values to</span>
     <span class="c1"># variables owned by the private editor factory.</span>
@@ -4220,7 +4350,8 @@
 <div class="viewcode-block" id="duplicate_block">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic_io.duplicate_block">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">duplicate_block</span><span class="p">(</span><span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
-                    <span class="n">preserve_external_network_connections</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Block</span><span class="p">:</span>
+                    <span class="n">preserve_external_network_connections</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                    <span class="n">copy_diagram</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Block</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Create a duplicate of this block with new variable UIDs.</span>
 
@@ -4232,33 +4363,34 @@
 <span class="sd">    :param preserve_external_network_connections: Retain explicitly registered external</span>
 <span class="sd">        network inputs when instantiating a runtime model in the same circuit factory.</span>
 <span class="sd">        Editor/isolated copies leave this disabled.</span>
+<span class="sd">    :param copy_diagram: Copy and remap the block's editor layout data.</span>
 <span class="sd">    :return: A new Block with duplicated variables and equations.</span>
 <span class="sd">    """</span>
-    <span class="c1"># Freeze the existing connection graph before allocating cloned variables.</span>
-    <span class="c1"># Reconnecting the duplicated variables modifies this same registry, so the</span>
-    <span class="c1"># traversal must use an immutable view of the original directed edges.</span>
-    <span class="n">original_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-    <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="n">connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
-    <span class="n">connection</span><span class="p">:</span> <span class="n">Connection</span>
-    <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">connections</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">connection</span> <span class="ow">in</span> <span class="n">connections</span><span class="p">:</span>
-            <span class="n">original_connections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
-                <span class="n">incoming_non_mutable_uid</span><span class="p">,</span>
-                <span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span>
-            <span class="p">))</span>
-
     <span class="c1"># Only structurally owned variables have a real homologue in the new block.</span>
-    <span class="c1"># Expression-only external references can occur in the shared duplication map,</span>
-    <span class="c1"># but must never cause a clone to reconnect to an object from the source model.</span>
+    <span class="c1"># Find that boundary before reading the circuit-wide connection registry.</span>
     <span class="n">owned_source_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_collect_owned_block_vars_by_non_mutable_uid</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
     <span class="n">external_source_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">preserve_external_network_connections</span><span class="p">:</span>
-        <span class="n">external_source_vars</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span><span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">variable</span><span class="p">)</span>
-                                    <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-                                    <span class="k">if</span> <span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">pass</span>
+    <span class="n">external_source</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+
+    <span class="c1"># Freeze only edges which can be replayed on this clone. Default device</span>
+    <span class="c1"># preparation copies thousands of small blocks into a large shared factory,</span>
+    <span class="c1"># so the factory hands back only the edges into this block's variables.</span>
+    <span class="n">original_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">substituted_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">substituted_non_mutable_uid</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_incoming_connections</span><span class="p">(</span>
+            <span class="n">owned_source_vars</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">:</span>
+            <span class="n">original_connections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">substituted_non_mutable_uid</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">preserve_external_network_connections</span> <span class="ow">and</span> <span class="n">owned_source_vars</span><span class="p">[</span><span class="n">substituted_non_mutable_uid</span><span class="p">]</span><span class="o">.</span><span class="n">network_conn</span><span class="p">:</span>
+            <span class="n">external_source</span> <span class="o">=</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">external_source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">external_source_vars</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">external_source</span>
+                <span class="n">original_connections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">substituted_non_mutable_uid</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
     <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">old_to_new_const</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Const</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
@@ -4275,7 +4407,6 @@
     <span class="c1"># Restore every connection whose source and substituted target both belong</span>
     <span class="c1"># to the duplicated tree. The registry key is the incoming variable that</span>
     <span class="c1"># remains intact; each Connection identifies the variable whose UID changes.</span>
-    <span class="n">substituted_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">cloned_incoming_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">cloned_var_to_substitute</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">substituted_non_mutable_uid</span> <span class="ow">in</span> <span class="n">original_connections</span><span class="p">:</span>
@@ -4303,7 +4434,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">elif</span> <span class="n">preserve_external_network_connections</span> <span class="ow">and</span> <span class="n">substituted_non_mutable_uid</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">:</span>
-            <span class="n">external_source</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">external_source_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">external_source</span> <span class="o">=</span> <span class="n">external_source_vars</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="n">cloned_external_target</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">substituted_non_mutable_uid</span><span class="p">,</span>
                                                                                        <span class="kc">None</span><span class="p">)</span>
             <span class="c1"># Only explicit network edges may cross a runtime instance's</span>
@@ -4316,11 +4447,146 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-    <span class="c1"># Remapped declarations must remain local to the duplicated owner;</span>
-    <span class="c1"># checking the root alone would not inspect meter children.</span>
+    <span class="c1"># User-defined templates retain the editor representation authored by the</span>
+    <span class="c1"># user. Ordinary runtime and catalogue duplication stays diagram-free.</span>
+    <span class="k">if</span> <span class="n">copy_diagram</span><span class="p">:</span>
+        <span class="n">_copy_block_tree_diagrams_with_new_uids</span><span class="p">(</span>
+            <span class="n">source_block</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
+            <span class="n">duplicated_block</span><span class="o">=</span><span class="n">duplicated_block</span><span class="p">,</span>
+            <span class="n">old_to_new_block_uid</span><span class="o">=</span><span class="n">old_to_new_block_uid</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="k">return</span> <span class="n">duplicated_block</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_copy_block_tree_diagrams_with_new_uids</span><span class="p">(</span>
+        <span class="n">source_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">duplicated_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
+        <span class="n">old_to_new_block_uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Copy editor diagrams while translating freshly allocated block identities.</span>
+
+<span class="sd">    Runtime model instances do not need graphical layout data. Template</span>
+<span class="sd">    materialization calls this function only for user-defined templates, after</span>
+<span class="sd">    the complete source-to-copy UID map is available.</span>
+
+<span class="sd">    :param source_block: Source block tree containing the persisted diagrams.</span>
+<span class="sd">    :param duplicated_block: Fresh block tree receiving independent diagrams.</span>
+<span class="sd">    :param old_to_new_block_uid: Fresh block UIDs keyed by source block UID.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">children</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">duplicated_block</span><span class="o">.</span><span class="n">children</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Block duplication changed the child count"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+    <span class="c1"># Copy child diagrams first. Parent diagram nodes can then retain the</span>
+    <span class="c1"># established pointer to the corresponding child-owned diagram.</span>
+    <span class="n">duplicated_children_by_source_uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="n">source_child</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="n">duplicated_child</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="k">for</span> <span class="n">source_child</span><span class="p">,</span> <span class="n">duplicated_child</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+            <span class="n">source_block</span><span class="o">.</span><span class="n">children</span><span class="p">,</span>
+            <span class="n">duplicated_block</span><span class="o">.</span><span class="n">children</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="n">_copy_block_tree_diagrams_with_new_uids</span><span class="p">(</span>
+            <span class="n">source_block</span><span class="o">=</span><span class="n">source_child</span><span class="p">,</span>
+            <span class="n">duplicated_block</span><span class="o">=</span><span class="n">duplicated_child</span><span class="p">,</span>
+            <span class="n">old_to_new_block_uid</span><span class="o">=</span><span class="n">old_to_new_block_uid</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">duplicated_children_by_source_uid</span><span class="p">[</span><span class="n">source_child</span><span class="o">.</span><span class="n">uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">duplicated_child</span>
+
+    <span class="c1"># A diagram is editor-owned mutable state, so each materialized occurrence</span>
+    <span class="c1"># receives an independent copy before its symbolic block UIDs are changed.</span>
+    <span class="n">duplicated_block</span><span class="o">.</span><span class="n">diagram</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">source_block</span><span class="o">.</span><span class="n">diagram</span><span class="p">)</span>
+    <span class="n">diagrams_to_remap</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">BlockDiagram</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">duplicated_block</span><span class="o">.</span><span class="n">diagram</span><span class="p">,))</span>
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">diagrams_to_remap</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">diagram</span><span class="p">:</span> <span class="n">BlockDiagram</span> <span class="o">=</span> <span class="n">diagrams_to_remap</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="n">remapped_node_data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramNode</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">source_node_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">diagram_node</span><span class="p">:</span> <span class="n">BlockDiagramNode</span>
+        <span class="k">for</span> <span class="n">source_node_uid</span><span class="p">,</span> <span class="n">diagram_node</span> <span class="ow">in</span> <span class="n">diagram</span><span class="o">.</span><span class="n">node_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">source_device_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">diagram_node</span><span class="o">.</span><span class="n">device_uid</span>
+            <span class="n">remapped_node_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">source_node_uid</span><span class="p">,</span>
+                <span class="n">source_node_uid</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">diagram_node</span><span class="o">.</span><span class="n">device_uid</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">source_device_uid</span><span class="p">,</span>
+                <span class="n">source_device_uid</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Direct child subdiagrams must remain the exact diagram owned by</span>
+            <span class="c1"># the duplicated child. Other nested projections are independent</span>
+            <span class="c1"># diagram records and are remapped in the same traversal.</span>
+            <span class="n">duplicated_node_child</span><span class="p">:</span> <span class="n">Block</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">duplicated_children_by_source_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">source_device_uid</span><span class="p">,</span>
+                <span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">diagram_node</span><span class="o">.</span><span class="n">sub_diagram</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">duplicated_node_child</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">diagram_node</span><span class="o">.</span><span class="n">sub_diagram</span> <span class="o">=</span> <span class="n">duplicated_node_child</span><span class="o">.</span><span class="n">diagram</span>
+            <span class="k">elif</span> <span class="n">diagram_node</span><span class="o">.</span><span class="n">sub_diagram</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">diagrams_to_remap</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">diagram_node</span><span class="o">.</span><span class="n">sub_diagram</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+            <span class="n">remapped_node_data</span><span class="p">[</span><span class="n">remapped_node_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">diagram_node</span>
+        <span class="n">diagram</span><span class="o">.</span><span class="n">node_data</span> <span class="o">=</span> <span class="n">remapped_node_data</span>
+
+        <span class="c1"># Connection dictionary keys identify graphical wires, not blocks.</span>
+        <span class="c1"># Preserve those keys and translate only their endpoint block UIDs.</span>
+        <span class="n">diagram_connection</span><span class="p">:</span> <span class="n">BlockDiagramConnection</span>
+        <span class="k">for</span> <span class="n">diagram_connection</span> <span class="ow">in</span> <span class="n">diagram</span><span class="o">.</span><span class="n">con_data</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">diagram_connection</span><span class="o">.</span><span class="n">from_uid</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">diagram_connection</span><span class="o">.</span><span class="n">from_uid</span><span class="p">,</span>
+                <span class="n">diagram_connection</span><span class="o">.</span><span class="n">from_uid</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">diagram_connection</span><span class="o">.</span><span class="n">to_uid</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">diagram_connection</span><span class="o">.</span><span class="n">to_uid</span><span class="p">,</span>
+                <span class="n">diagram_connection</span><span class="o">.</span><span class="n">to_uid</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Signal-pair identities are structural block identities. Rebuild each</span>
+        <span class="c1"># relation from the same complete block UID map used by diagram nodes</span>
+        <span class="c1"># and wire endpoints; retaining a source UID would merge independent</span>
+        <span class="c1"># template occurrences after materialization.</span>
+        <span class="n">remapped_signal_pairs</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">BlockDiagramSignalPair</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">source_signal_pair</span><span class="p">:</span> <span class="n">BlockDiagramSignalPair</span>
+        <span class="n">source_to_block_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">remapped_from_block_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">remapped_to_block_uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">remapped_to_block_uids</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">source_signal_pair</span> <span class="ow">in</span> <span class="n">diagram</span><span class="o">.</span><span class="n">signal_pair_data</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">remapped_from_block_uid</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">source_signal_pair</span><span class="o">.</span><span class="n">get_from_block_uid</span><span class="p">(),</span>
+                <span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">remapped_to_block_uids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">source_to_block_uid</span> <span class="ow">in</span> <span class="n">source_signal_pair</span><span class="o">.</span><span class="n">get_to_block_uids</span><span class="p">():</span>
+                <span class="n">remapped_to_block_uid</span> <span class="o">=</span> <span class="n">old_to_new_block_uid</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                    <span class="n">source_to_block_uid</span><span class="p">,</span>
+                    <span class="kc">None</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">remapped_to_block_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">remapped_to_block_uids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">remapped_to_block_uid</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+            <span class="c1"># A relation whose From block is not part of the duplicated tree</span>
+            <span class="c1"># is stale editor data. Omit it rather than leaking a source-model</span>
+            <span class="c1"># identity into the new occurrence.</span>
+            <span class="k">if</span> <span class="n">remapped_from_block_uid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">remapped_signal_pairs</span><span class="p">[</span><span class="n">remapped_from_block_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">BlockDiagramSignalPair</span><span class="p">(</span>
+                    <span class="n">signal_pair_uid</span><span class="o">=</span><span class="n">remapped_from_block_uid</span><span class="p">,</span>
+                    <span class="n">from_block_uid</span><span class="o">=</span><span class="n">remapped_from_block_uid</span><span class="p">,</span>
+                    <span class="n">to_block_uids</span><span class="o">=</span><span class="n">remapped_to_block_uids</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+        <span class="n">diagram</span><span class="o">.</span><span class="n">signal_pair_data</span> <span class="o">=</span> <span class="n">remapped_signal_pairs</span>
 
 
 <div class="viewcode-block" id="duplicate_block_across_factories">
@@ -4329,6 +4595,7 @@
         <span class="n">block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">source_var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">target_var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
+        <span class="n">copy_diagram</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Block</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Create a new block instance in a different variable factory.</span>
 
@@ -4339,6 +4606,7 @@
 <span class="sd">    :param block: Source block owned by ``source_var_factory``.</span>
 <span class="sd">    :param source_var_factory: Factory containing the source connection graph.</span>
 <span class="sd">    :param target_var_factory: Factory receiving the duplicated block graph.</span>
+<span class="sd">    :param copy_diagram: Copy and remap editor layout data for a user-defined template.</span>
 <span class="sd">    :return: Independent block instance owned by the target factory.</span>
 <span class="sd">    """</span>
     <span class="c1"># Define the structural boundary before reading the shared source graph so</span>
@@ -4346,20 +4614,15 @@
     <span class="n">owned_source_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">_collect_owned_block_vars_by_non_mutable_uid</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
     <span class="n">source_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="n">connection_records</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
-    <span class="n">connection_record</span><span class="p">:</span> <span class="n">Connection</span>
-    <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">connection_records</span> <span class="ow">in</span> <span class="p">(</span>
-            <span class="n">source_var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="n">substituted_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">substituted_non_mutable_uid</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">source_var_factory</span><span class="o">.</span><span class="n">get_incoming_connections</span><span class="p">(</span><span class="n">owned_source_vars</span><span class="p">)</span>
     <span class="p">):</span>
         <span class="k">if</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">connection_record</span> <span class="ow">in</span> <span class="n">connection_records</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">connection_record</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">:</span>
-                    <span class="n">source_connections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
-                        <span class="n">incoming_non_mutable_uid</span><span class="p">,</span>
-                        <span class="n">connection_record</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span>
-                    <span class="p">))</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="k">pass</span>
+            <span class="n">source_connections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
+                <span class="n">incoming_non_mutable_uid</span><span class="p">,</span>
+                <span class="n">substituted_non_mutable_uid</span><span class="p">,</span>
+            <span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -4369,13 +4632,40 @@
     <span class="c1"># The established structural duplicator creates fresh variables, constants,</span>
     <span class="c1"># expressions, block identities, and factory-local shared references.</span>
     <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="c1"># Expression-only references are outside the structural ownership set but</span>
+    <span class="c1"># must still belong to the destination when crossing factory boundaries.</span>
+    <span class="n">reachable_source_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="n">collect_block_vars_by_non_mutable_uid</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
+    <span class="n">reachable_source_uid</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">reachable_source_var</span><span class="p">:</span> <span class="n">Var</span>
+    <span class="k">for</span> <span class="n">reachable_source_uid</span><span class="p">,</span> <span class="n">reachable_source_var</span> <span class="ow">in</span> <span class="n">reachable_source_vars</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">reachable_source_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">owned_source_vars</span><span class="p">:</span>
+            <span class="n">duplicate_required_var</span><span class="p">(</span>
+                <span class="n">var_factory</span><span class="o">=</span><span class="n">target_var_factory</span><span class="p">,</span>
+                <span class="n">source_non_mutable_uid_to_new_var</span><span class="o">=</span><span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
+                <span class="n">var</span><span class="o">=</span><span class="n">reachable_source_var</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+    <span class="n">old_to_new_block_uid</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">duplicated_block</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">_duplicate_block</span><span class="p">(</span>
         <span class="n">block</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
         <span class="n">var_factory</span><span class="o">=</span><span class="n">target_var_factory</span><span class="p">,</span>
         <span class="n">source_non_mutable_uid_to_new_var</span><span class="o">=</span><span class="n">source_non_mutable_uid_to_new_var</span><span class="p">,</span>
         <span class="n">old_to_new_const</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
-        <span class="n">old_to_new_block_uid</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
+        <span class="n">old_to_new_block_uid</span><span class="o">=</span><span class="n">old_to_new_block_uid</span><span class="p">,</span>
     <span class="p">)</span>
+
+    <span class="c1"># User-defined templates retain their authored editor representation.</span>
+    <span class="c1"># Catalogue and runtime copies preserve the previous diagram-free behavior.</span>
+    <span class="k">if</span> <span class="n">copy_diagram</span><span class="p">:</span>
+        <span class="n">_copy_block_tree_diagrams_with_new_uids</span><span class="p">(</span>
+            <span class="n">source_block</span><span class="o">=</span><span class="n">block</span><span class="p">,</span>
+            <span class="n">duplicated_block</span><span class="o">=</span><span class="n">duplicated_block</span><span class="p">,</span>
+            <span class="n">old_to_new_block_uid</span><span class="o">=</span><span class="n">old_to_new_block_uid</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
 
     <span class="c1"># Replay each internal source edge with cloned endpoints. Registration in</span>
     <span class="c1"># the target propagates the incoming UID and name through its alias graph.</span>
@@ -4405,6 +4695,21 @@
                 <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
+
+    <span class="c1"># Publish the same source declarations against their copied runtime Vars.</span>
+    <span class="c1"># This keeps initialization provenance available after the parser-owned</span>
+    <span class="c1"># factory and template have been discarded.</span>
+    <span class="n">source_identity</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">source_var</span><span class="p">:</span> <span class="n">Var</span>
+    <span class="n">source_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span>
+    <span class="n">duplicated_source_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">source_identity</span><span class="p">,</span> <span class="n">source_vars</span> <span class="ow">in</span> <span class="n">source_var_factory</span><span class="o">.</span><span class="n">get_source_var_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">source_var</span> <span class="ow">in</span> <span class="n">source_vars</span><span class="p">:</span>
+            <span class="n">duplicated_source_var</span> <span class="o">=</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">source_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">duplicated_source_var</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">target_var_factory</span><span class="o">.</span><span class="n">register_source_variable</span><span class="p">(</span><span class="n">source_identity</span><span class="p">,</span> <span class="n">duplicated_source_var</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
     <span class="c1"># Validate remapped contracts on every duplicated owner before publication.</span>
 
@@ -4450,28 +4755,20 @@
     <span class="n">source_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">source_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
     <span class="n">source_connection</span><span class="p">:</span> <span class="n">Connection</span>
-    <span class="n">duplicated_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
-    <span class="n">target_connection_graph</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]]</span> <span class="o">=</span> <span class="n">target_var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span>
 
     <span class="c1"># Copy only edges fully contained in the duplicated tree. A device block is</span>
     <span class="c1"># not allowed to import foreign variables into the editor-owned factory.</span>
     <span class="k">for</span> <span class="n">source_non_mutable_uid</span><span class="p">,</span> <span class="n">source_connections</span> <span class="ow">in</span> <span class="n">source_var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">source_non_mutable_uid</span> <span class="ow">in</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span>
-            <span class="n">duplicated_connections</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
             <span class="k">for</span> <span class="n">source_connection</span> <span class="ow">in</span> <span class="n">source_connections</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">source_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">source_non_mutable_uid_to_new_var</span><span class="p">:</span>
-                    <span class="n">duplicated_connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Connection</span><span class="p">(</span>
+                    <span class="n">target_var_factory</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">source_non_mutable_uid</span><span class="p">,</span> <span class="n">Connection</span><span class="p">(</span>
                         <span class="n">non_mutable_uid</span><span class="o">=</span><span class="n">source_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span>
                         <span class="n">name</span><span class="o">=</span><span class="n">source_connection</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                         <span class="n">uid</span><span class="o">=</span><span class="n">source_connection</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
                     <span class="p">))</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
-
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">duplicated_connections</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">target_connection_graph</span><span class="p">[</span><span class="n">source_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">duplicated_connections</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 

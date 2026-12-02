@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="b1s-b2ss-1-a1s-a2ss">
-<span id="1b1sb2ss1a1sa2ss"></span><h1>(1+b1s+b2ss)/(1+a1s+a2ss)<a class="headerlink" href="#b1s-b2ss-1-a1s-a2ss" title="Link to this heading"></a></h1>
+<h1>(1+b1s+b2ss)/(1+a1s+a2ss)<a class="headerlink" href="#b1s-b2ss-1-a1s-a2ss" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">192</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+b1s+b2ss)/(1+a1s+a2ss)</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+b1s+b2ss)/(1+a1s+a2ss)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,15 +158,15 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/ea2331096677673ed6633622e5e291d6b01b9d05.svg" alt="\frac{d x1}{dt} = (1+b1s+b2ss)/(1+a1s+a2ss)_{dx1}"/></p>
+<p><img src="../../../../_images/math/607f1b648ffd5e795732bc9aaa2b1d7cb630bfee.svg" alt="\frac{d x1}{dt} = (1+b1s+b2ss)/(1+a1s+a2ss)_{dx1}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e5079829017a4f64e92ab2acd0941a77aaaa8bec.svg" alt="\frac{d x2}{dt} = (1+b1s+b2ss)/(1+a1s+a2ss)_{dx2}"/></p>
+<p><img src="../../../../_images/math/53725c81d4bc3362b40eefdc83b396c920835a27.svg" alt="\frac{d x2}{dt} = (1+b1s+b2ss)/(1+a1s+a2ss)_{dx2}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a57cd7fcee919ce54d67e5c39202fed6aca53909.svg" alt="0 = ((1+b1s+b2ss)/(1+a1s+a2ss)_{dx1} - x2)"/></p>
+<p><img src="../../../../_images/math/2ead7a5b4e948f07e6f9140e206caa1f0ff37b4d.svg" alt="0 = ((1+b1s+b2ss)/(1+a1s+a2ss)_{dx1} - x2)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/aa17d3615b96a5e9c78c052c8db170d6beee2c5a.svg" alt="0 = ((1+b1s+b2ss)/(1+a1s+a2ss)_{dx2} - \frac{yi - x1 - a1 \cdot x2}{a2})"/></p>
+<p><img src="../../../../_images/math/b69f64629bedc839dc6c6ff5322290ec20facbda.svg" alt="0 = ((1+b1s+b2ss)/(1+a1s+a2ss)_{dx2} - \frac{yi - x1 - a1 \cdot x2}{a2})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/561b524d4edb3132631f8773751d54ed28843224.svg" alt="0 = (yo - (x1 + b1 \cdot (1+b1s+b2ss)/(1+a1s+a2ss)_{dx1} + b2 \cdot (1+b1s+b2ss)/(1+a1s+a2ss)_{dx2}))"/></p>
+<p><img src="../../../../_images/math/e775e3325ba2ea7422ba0c4caf4f17b97caaf09a.svg" alt="0 = (yo - (x1 + b1 \cdot (1+b1s+b2ss)/(1+a1s+a2ss)_{dx1} + b2 \cdot (1+b1s+b2ss)/(1+a1s+a2ss)_{dx2}))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

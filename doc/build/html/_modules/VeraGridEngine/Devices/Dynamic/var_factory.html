@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -114,7 +119,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">EditableDevice</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">,</span> <span class="n">SharedVarReferenceType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Var</span><span class="p">,</span> <span class="n">Const</span><span class="p">,</span> <span class="n">SharedVarReferenceType</span><span class="p">,</span> <span class="n">NUMBER</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_new_uid</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -265,6 +270,10 @@
         <span class="s1">'_references_dict'</span><span class="p">,</span>
         <span class="s1">'_vars_references_dict'</span><span class="p">,</span>
         <span class="s1">'_vars_connected_dict'</span><span class="p">,</span>
+        <span class="s1">'_source_var_dict'</span><span class="p">,</span>
+        <span class="s1">'_connection_sources_dict'</span><span class="p">,</span>
+        <span class="s1">'_connection_key_rank_dict'</span><span class="p">,</span>
+        <span class="s1">'_connection_key_counter'</span><span class="p">,</span>
 
     <span class="p">)</span>
 
@@ -295,6 +304,22 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_references_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">SharedVarReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_vars_references_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="c1"># Keep imported source declarations attached to the live variable objects.</span>
+        <span class="c1"># A declaration may have more than one runtime copy when a template is</span>
+        <span class="c1"># assigned to multiple devices, so each source key owns a variable list.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_source_var_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+        <span class="c1"># Reverse view of the connection registry: substituted stable uid -&gt;</span>
+        <span class="c1"># incoming stable uids that may own a record for it. Removals may leave</span>
+        <span class="c1"># stale entries; readers always confirm against _vars_connected_dict.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_sources_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+        <span class="c1"># Insertion rank of each incoming key of _vars_connected_dict, with the</span>
+        <span class="c1"># record list it was given, so a subset of keys can be visited in the</span>
+        <span class="c1"># registry order without a scan. A key whose list is no longer that one</span>
+        <span class="c1"># was re-created elsewhere and has no known rank.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_rank_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_counter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">vars_info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]]:</span>
@@ -538,7 +563,8 @@
                         <span class="n">retained_connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">persistent_connection</span><span class="p">)</span>
 
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">retained_connections</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">persistent_source_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">retained_connections</span>
+                    <span class="c1"># Keep the stored list so the key keeps its known rank.</span>
+                    <span class="n">persistent_connections</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">retained_connections</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">persistent_source_uid</span><span class="p">]</span>
             <span class="k">else</span><span class="p">:</span>
@@ -547,27 +573,17 @@
         <span class="c1"># Copy the final internal graph, including restoration UID/name metadata.</span>
         <span class="n">working_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
         <span class="n">working_connection</span><span class="p">:</span> <span class="n">Connection</span>
-        <span class="n">merged_connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">working_non_mutable_uid</span><span class="p">,</span> <span class="n">working_connections</span> <span class="ow">in</span> <span class="n">working_var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">working_non_mutable_uid</span> <span class="ow">in</span> <span class="n">working_scope</span><span class="p">:</span>
-                <span class="n">merged_connections</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                    <span class="n">working_non_mutable_uid</span><span class="p">,</span>
-                    <span class="nb">list</span><span class="p">(),</span>
-                <span class="p">)</span>
                 <span class="k">for</span> <span class="n">working_connection</span> <span class="ow">in</span> <span class="n">working_connections</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">working_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">working_scope</span><span class="p">:</span>
-                        <span class="n">merged_connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Connection</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">working_non_mutable_uid</span><span class="p">,</span> <span class="n">Connection</span><span class="p">(</span>
                             <span class="n">non_mutable_uid</span><span class="o">=</span><span class="n">working_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span>
                             <span class="n">name</span><span class="o">=</span><span class="n">working_connection</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                             <span class="n">uid</span><span class="o">=</span><span class="n">working_connection</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
                         <span class="p">))</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="k">pass</span>
-
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">merged_connections</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">working_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">merged_connections</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span></div>
 
@@ -710,7 +726,7 @@
 <div class="viewcode-block" id="VarFactory.add_const">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.add_const">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_const</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
-                  <span class="n">value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                  <span class="n">value</span><span class="p">:</span> <span class="n">NUMBER</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                   <span class="n">uid</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                   <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Const</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -912,6 +928,118 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">remove_connection</span><span class="p">(</span><span class="n">var_to_disconnect</span><span class="p">,</span> <span class="n">outgoing_var</span><span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_connection_list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the record list of one incoming variable, creating it if absent.</span>
+
+<span class="sd">        A new key receives the next insertion rank, which mirrors its position</span>
+<span class="sd">        in the iteration order of the connection registry.</span>
+
+<span class="sd">        :param incoming_non_mutable_uid: Stable identity owning the edge list.</span>
+<span class="sd">        :return: Record list stored in the connection registry.</span>
+<span class="sd">        """</span>
+        <span class="n">connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">connections</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">connections</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">connections</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_rank_dict</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_counter</span><span class="p">,</span> <span class="n">connections</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_counter</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+
+        <span class="k">return</span> <span class="n">connections</span>
+
+<div class="viewcode-block" id="VarFactory.append_connection_record">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.append_connection_record">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">append_connection_record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                 <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                                 <span class="n">connection</span><span class="p">:</span> <span class="n">Connection</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Store one connection record without propagating any identity.</span>
+
+<span class="sd">        Every record of the registry is added through this method so the</span>
+<span class="sd">        reverse view stays complete.</span>
+
+<span class="sd">        :param incoming_non_mutable_uid: Stable identity owning the edge list.</span>
+<span class="sd">        :param connection: Record describing the substituted variable.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection_list</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">)</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+
+        <span class="n">sources</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection_sources_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connection_sources_dict</span><span class="p">[</span><span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">sources</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="VarFactory.get_incoming_connections">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.get_incoming_connections">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_incoming_connections</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                                 <span class="n">substituted_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the registry edges whose substituted variable is in a given set.</span>
+
+<span class="sd">        The edges come in the iteration order of the connection registry</span>
+<span class="sd">        (incoming keys, then their records), duplicated records included, so</span>
+<span class="sd">        the result equals a full traversal of the registry filtered by the</span>
+<span class="sd">        substituted identity. The cost depends only on the edges touching</span>
+<span class="sd">        ``substituted_vars``.</span>
+
+<span class="sd">        :param substituted_vars: Variables keyed by their stable identity.</span>
+<span class="sd">        :return: (incoming stable uid, substituted stable uid) pairs.</span>
+<span class="sd">        """</span>
+        <span class="n">candidate_keys</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">substituted_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">sources</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">incoming_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+
+        <span class="k">for</span> <span class="n">substituted_non_mutable_uid</span> <span class="ow">in</span> <span class="n">substituted_vars</span><span class="p">:</span>
+            <span class="n">sources</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection_sources_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">substituted_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="n">sources</span><span class="p">:</span>
+                    <span class="c1"># Removed records may leave a stale reverse entry behind.</span>
+                    <span class="k">if</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">:</span>
+                        <span class="n">candidate_keys</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
+        <span class="n">ranked_keys</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">rank_entry</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span>
+        <span class="n">ordered_non_mutable_uid</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="k">for</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="n">candidate_keys</span><span class="p">:</span>
+            <span class="n">rank_entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection_key_rank_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rank_entry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">rank_entry</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]:</span>
+                <span class="c1"># The key was created or replaced outside this factory, so its</span>
+                <span class="c1"># position is unknown: take the order from the registry itself.</span>
+                <span class="n">ranked_keys</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">ordered_non_mutable_uid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">ordered_non_mutable_uid</span> <span class="ow">in</span> <span class="n">candidate_keys</span><span class="p">:</span>
+                        <span class="n">ranked_keys</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">ranked_keys</span><span class="p">),</span> <span class="n">ordered_non_mutable_uid</span><span class="p">))</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">ranked_keys</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rank_entry</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">incoming_non_mutable_uid</span><span class="p">))</span>
+
+        <span class="n">ranked_keys</span><span class="o">.</span><span class="n">sort</span><span class="p">()</span>
+
+        <span class="n">edges</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">connection</span><span class="p">:</span> <span class="n">Connection</span>
+        <span class="n">rank</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">incoming_non_mutable_uid</span> <span class="ow">in</span> <span class="n">ranked_keys</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">connection</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_non_mutable_uid</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">substituted_vars</span><span class="p">:</span>
+                    <span class="n">edges</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">incoming_non_mutable_uid</span><span class="p">,</span> <span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">))</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+
+        <span class="k">return</span> <span class="n">edges</span></div>
+
+
 <div class="viewcode-block" id="VarFactory.add_connection">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.add_connection">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -931,12 +1059,7 @@
         <span class="n">connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
         <span class="n">existing_connection</span><span class="p">:</span> <span class="n">Connection</span>
 
-        <span class="k">if</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
-
-        <span class="n">connections</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">]</span>
+        <span class="n">connections</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection_list</span><span class="p">(</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">existing_connection</span> <span class="ow">in</span> <span class="n">connections</span><span class="p">:</span>
             <span class="c1"># if connection already exists</span>
             <span class="k">if</span> <span class="n">existing_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="o">==</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">:</span>
@@ -948,7 +1071,7 @@
                 <span class="k">pass</span>
 
         <span class="n">connection</span> <span class="o">=</span> <span class="n">Connection</span><span class="p">(</span><span class="n">var_to_subs</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
-        <span class="n">connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">connection</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">connect_variables_by_uid</span><span class="p">(</span><span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">name</span><span class="p">)</span></div>
 
 
@@ -973,12 +1096,7 @@
         <span class="n">connections</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Connection</span><span class="p">]</span>
         <span class="n">existing_connection</span><span class="p">:</span> <span class="n">Connection</span>
 
-        <span class="k">if</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span>
-
-        <span class="n">connections</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">]</span>
+        <span class="n">connections</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection_list</span><span class="p">(</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">existing_connection</span> <span class="ow">in</span> <span class="n">connections</span><span class="p">:</span>
             <span class="c1"># if connection already exists</span>
             <span class="k">if</span> <span class="n">existing_connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="o">==</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">:</span>
@@ -991,12 +1109,12 @@
 
         <span class="c1"># propagate upstream</span>
         <span class="k">if</span> <span class="n">connection_to_add</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection_to_add</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">connection_to_add</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">connect_variables_by_uid</span><span class="p">(</span><span class="n">connection_to_add</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 
         <span class="k">else</span><span class="p">:</span>
             <span class="n">connection</span> <span class="o">=</span> <span class="n">Connection</span><span class="p">(</span><span class="n">var_to_subs</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">var_to_subs</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
-            <span class="n">connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">incoming_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">connection</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">connect_variables_by_uid</span><span class="p">(</span><span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span> <span class="n">incoming_var</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 
         <span class="n">var_to_subs</span><span class="o">.</span><span class="n">_network_conn</span> <span class="o">=</span> <span class="kc">True</span></div>
@@ -1351,6 +1469,35 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_dict</span></div>
 
 
+<div class="viewcode-block" id="VarFactory.register_source_variable">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.register_source_variable">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_source_variable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source_identity</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">var</span><span class="p">:</span> <span class="n">Var</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Register one imported source declaration against its live variable.</span>
+
+<span class="sd">        :param source_identity: Stable source-format identity for one declaration.</span>
+<span class="sd">        :param var: Runtime variable created for that declaration.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="n">registered_vars</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_var_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">source_identity</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">registered_vars</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_source_var_dict</span><span class="p">[</span><span class="n">source_identity</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="n">var</span><span class="p">,))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">existing</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="o">!=</span> <span class="n">var</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="k">for</span> <span class="n">existing</span> <span class="ow">in</span> <span class="n">registered_vars</span><span class="p">):</span>
+                <span class="n">registered_vars</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">var</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="VarFactory.get_source_var_dict">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.get_source_var_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_source_var_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">Var</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Expose source declarations and their live runtime variables.</span>
+
+<span class="sd">        :return: Source identity to runtime-variable associations.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_var_dict</span></div>
+
+
 <div class="viewcode-block" id="VarFactory.get_diff_var_dict">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Dynamic.html#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.get_diff_var_dict">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_diff_var_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Var</span><span class="p">]:</span>
@@ -1697,10 +1844,7 @@
         <span class="k">for</span> <span class="n">uid</span><span class="p">,</span> <span class="n">connections_list</span> <span class="ow">in</span> <span class="n">datalist</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">uid_key</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span>
 
-            <span class="k">if</span> <span class="n">uid_key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">uid_key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection_list</span><span class="p">(</span><span class="n">uid_key</span><span class="p">)</span>
 
             <span class="k">for</span> <span class="n">conn_data</span> <span class="ow">in</span> <span class="n">connections_list</span><span class="p">:</span>
                 <span class="n">conn_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">conn_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -1718,7 +1862,7 @@
                         <span class="n">name</span><span class="o">=</span><span class="n">conn_name</span><span class="p">,</span>
                         <span class="n">uid</span><span class="o">=</span><span class="n">conn_uid</span>
                     <span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_vars_connected_dict</span><span class="p">[</span><span class="n">uid_key</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">append_connection_record</span><span class="p">(</span><span class="n">uid_key</span><span class="p">,</span> <span class="n">conn</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
 

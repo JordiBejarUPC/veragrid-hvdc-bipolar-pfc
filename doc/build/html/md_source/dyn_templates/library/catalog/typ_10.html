@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -157,15 +158,15 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/ffae5882416ee4d654373c22688798892461fd3d.svg" alt="0 = (Lookup array 1x3 (linear_{fixed)\_m} - (proc_{select\_4} \cdot (proc_{selfix\_0} \cdot 0 + (1 - proc_{selfix\_0}) \cdot Lookup array 1x3 (linear_{fixed)\_m1}) + (1 - proc_{select\_4}) \cdot (proc_{select\_3} \cdot Lookup array 1x3 (linear_{fixed)\_m1} + (1 - proc_{select\_3}) \cdot (proc_{select\_2} \cdot Lookup array 1x3 (linear_{fixed)\_m2} + (1 - proc_{select\_2}) \cdot (proc_{selfix\_1} \cdot 0 + (1 - proc_{selfix\_1}) \cdot Lookup array 1x3 (linear_{fixed)\_m2})))))"/></p>
+<p><img src="../../../../_images/math/ee0520126e709bb073446ecbb3f61d8ae0851edd.svg" alt="0 = (Lookup array 1x3 (linear_{fixed)\_m} - (proc_{select\_4} \cdot (proc_{selfix\_0} \cdot 0 + (1 - proc_{selfix\_0}) \cdot Lookup array 1x3 (linear_{fixed)\_m1}) + (1 - proc_{select\_4}) \cdot (proc_{select\_3} \cdot Lookup array 1x3 (linear_{fixed)\_m1} + (1 - proc_{select\_3}) \cdot (proc_{select\_2} \cdot Lookup array 1x3 (linear_{fixed)\_m2} + (1 - proc_{select\_2}) \cdot (proc_{selfix\_1} \cdot 0 + (1 - proc_{selfix\_1}) \cdot Lookup array 1x3 (linear_{fixed)\_m2})))))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/689c3f1c5906edb71222d9cd6bece2af40386334.svg" alt="0 = (Lookup array 1x3 (linear_{fixed)\_n} - (proc_{select\_9} \cdot (proc_{selfix\_5} \cdot arr_{y1} + (1 - proc_{selfix\_5}) \cdot (arr_{y2} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x2})) + (1 - proc_{select\_9}) \cdot (proc_{select\_8} \cdot (arr_{y2} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x2}) + (1 - proc_{select\_8}) \cdot (proc_{select\_7} \cdot (arr_{y3} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x3}) + (1 - proc_{select\_7}) \cdot (proc_{selfix\_6} \cdot arr_{y3} + (1 - proc_{selfix\_6}) \cdot (arr_{y3} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x3}))))))"/></p>
+<p><img src="../../../../_images/math/5d466d967f04684e42d1ce52f4f852e5a990f4f1.svg" alt="0 = (Lookup array 1x3 (linear_{fixed)\_n} - (proc_{select\_9} \cdot (proc_{selfix\_5} \cdot arr_{y1} + (1 - proc_{selfix\_5}) \cdot (arr_{y2} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x2})) + (1 - proc_{select\_9}) \cdot (proc_{select\_8} \cdot (arr_{y2} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x2}) + (1 - proc_{select\_8}) \cdot (proc_{select\_7} \cdot (arr_{y3} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x3}) + (1 - proc_{select\_7}) \cdot (proc_{selfix\_6} \cdot arr_{y3} + (1 - proc_{selfix\_6}) \cdot (arr_{y3} - Lookup array 1x3 (linear_{fixed)\_m} \cdot arr_{x3}))))))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4fccfa39d3d9b00ffaf5bda60ae8edd776677b48.svg" alt="0 = (yo - (Lookup array 1x3 (linear_{fixed)\_m} \cdot yi + Lookup array 1x3 (linear_{fixed)\_n}))"/></p>
+<p><img src="../../../../_images/math/c9a514ab1de9096596ee9c4b02bc2db4910ed17b.svg" alt="0 = (yo - (Lookup array 1x3 (linear_{fixed)\_m} \cdot yi + Lookup array 1x3 (linear_{fixed)\_n}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/519ee00bcef7c3b2c9408f833a143d9f20515fcd.svg" alt="Lookup array 1x3 (linear_{fixed)\_m1}(t_0) = (\frac{arr_{y2} - arr_{y1}}{arr_{x2} - arr_{x1}})"/></p>
+<p><img src="../../../../_images/math/01788bbb6992a17e8c4955749f65f56d76ac0cc7.svg" alt="Lookup array 1x3 (linear_{fixed)\_m1}(t_0) = (\frac{arr_{y2} - arr_{y1}}{arr_{x2} - arr_{x1}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/7de6f3566715e3e56d9f7a132491d96f3e9a527f.svg" alt="Lookup array 1x3 (linear_{fixed)\_m2}(t_0) = (\frac{arr_{y3} - arr_{y2}}{arr_{x3} - arr_{x2}})"/></p>
+<p><img src="../../../../_images/math/9083faaf4d7870cb8c8fc286e4f1baeb04d67832.svg" alt="Lookup array 1x3 (linear_{fixed)\_m2}(t_0) = (\frac{arr_{y3} - arr_{y2}}{arr_{x3} - arr_{x2}})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

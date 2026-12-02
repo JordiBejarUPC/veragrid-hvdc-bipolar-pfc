@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -132,7 +137,8 @@
                                          <span class="n">FmuTemplateMode</span><span class="p">,</span> <span class="n">RmsInitializationMethod</span><span class="p">,</span> <span class="n">EmtSolverTypes</span><span class="p">,</span> <span class="n">PlotSimulationType</span><span class="p">,</span>
                                          <span class="n">DynamicEventTransitionType</span><span class="p">,</span> <span class="n">DynamicPlotEntryKind</span><span class="p">,</span> <span class="n">DynamicPlotEntryRole</span><span class="p">,</span>
                                          <span class="n">ParamPowerFlowReferenceType</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span>
-                                         <span class="n">RemedialActionPropertyEnum</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">)</span>
+                                         <span class="n">RemedialActionPropertyEnum</span><span class="p">,</span> <span class="n">BatteryDispatchMode</span><span class="p">,</span> <span class="n">LccControlType</span><span class="p">,</span>
+                                         <span class="n">LccOperatingMode</span><span class="p">,</span> <span class="n">LccPole</span><span class="p">)</span>
 <span class="c1"># types that can be assigned to a VeraGrid property</span>
 <span class="n">GCPROP_TYPES</span> <span class="o">=</span> <span class="n">Union</span><span class="p">[</span>
     <span class="n">Type</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
@@ -168,6 +174,9 @@
     <span class="n">Type</span><span class="p">[</span><span class="n">RemedialActionPropertyEnum</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">BranchGroupTypes</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">ConverterControlType</span><span class="p">],</span>
+    <span class="n">Type</span><span class="p">[</span><span class="n">LccControlType</span><span class="p">],</span>
+    <span class="n">Type</span><span class="p">[</span><span class="n">LccOperatingMode</span><span class="p">],</span>
+    <span class="n">Type</span><span class="p">[</span><span class="n">LccPole</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">WindingType</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">MethodShortCircuit</span><span class="p">],</span>
     <span class="n">Type</span><span class="p">[</span><span class="n">PhasesShortCircuit</span><span class="p">],</span>
@@ -235,21 +244,23 @@
 
 <div class="viewcode-block" id="smart_compare">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.smart_compare">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">smart_compare</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1.e-10</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">smart_compare</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.e-10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compares two Python objects with tolerance for numerical values.</span>
 
-<span class="sd">    If both inputs are numeric (int, float, complex, or NumPy numbers),</span>
-<span class="sd">    the function uses `np.isclose()` to compare them. For all other types, it falls back to</span>
-<span class="sd">    standard equality comparison (`==`).</span>
+<span class="sd">    Compare ordinary device references by ID across copied models, floating-point</span>
+<span class="sd">    values with tolerance, and other values using their equality implementation.</span>
 
 <span class="sd">    a :First object to compare.</span>
 <span class="sd">    b :Second object to compare.</span>
 <span class="sd">    :return: bool</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">EditableDevice</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">EditableDevice</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">a</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">b</span><span class="o">.</span><span class="n">idtag</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span></div>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span></div>
 
 
 
@@ -543,8 +554,10 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">t</span> <span class="o">&gt;=</span> <span class="n">profile_size</span><span class="p">:</span>
                     <span class="k">return</span> <span class="n">snapshot_val</span>
+                <span class="k">elif</span> <span class="n">scn_idx</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">profile</span><span class="o">.</span><span class="n">n_cols</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">]</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="n">profile</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">]</span></div>
+                    <span class="k">return</span> <span class="n">profile</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">time_index</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span></div>
 
 
 
@@ -950,19 +963,8 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">get_action_symbol</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">action</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"::"</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span> <span class="o">+</span> <span class="s1">'::'</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__hash__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-        <span class="c1"># alternatively, return hash(repr(self))</span>
-        <span class="c1"># return int(self.idtag, 16)  # hex string to int</span>
-        <span class="k">return</span> <span class="nb">hash</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
-
     <span class="k">def</span><span class="w"> </span><span class="fm">__lt__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="fm">__hash__</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">other</span><span class="o">.</span><span class="fm">__hash__</span><span class="p">()</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="s1">'idtag'</span><span class="p">):</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">idtag</span> <span class="o">==</span> <span class="n">other</span><span class="o">.</span><span class="n">idtag</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">False</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">idtag</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -1796,7 +1798,12 @@
             <span class="n">v1</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
             <span class="n">v2</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">get_property_value</span><span class="p">(</span><span class="n">prop</span><span class="o">=</span><span class="n">prop</span><span class="p">,</span> <span class="n">t_idx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="o">.</span><span class="n">tpe</span><span class="p">,</span> <span class="n">SubObjectType</span><span class="p">):</span>
+                <span class="n">values_match</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">v1</span> <span class="o">==</span> <span class="n">v2</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">values_match</span> <span class="o">=</span> <span class="n">smart_compare</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">values_match</span><span class="p">:</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">add_info</span><span class="p">(</span><span class="n">msg</span><span class="o">=</span><span class="s2">"Different snapshot values"</span><span class="p">,</span>
                                 <span class="n">device_class</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">device_type</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
                                 <span class="n">device_property</span><span class="o">=</span><span class="n">prop</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>

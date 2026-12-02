@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="s-2-x-zeta-wc-ss-wc-x-wc">
-<span id="11s2-x-zetawc-sswc-x-wc"></span><h1>1/(1+s(2 x zeta)/wc+ ss/(wc x wc))<a class="headerlink" href="#s-2-x-zeta-wc-ss-wc-x-wc" title="Link to this heading"></a></h1>
+<h1>1/(1+s(2 x zeta)/wc+ ss/(wc x wc))<a class="headerlink" href="#s-2-x-zeta-wc-ss-wc-x-wc" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">200</span></code> (<code class="docutils literal notranslate"><span class="pre">1/(1+s(2</span> <span class="pre">x</span> <span class="pre">zeta)/wc+</span> <span class="pre">ss/(wc</span> <span class="pre">x</span> <span class="pre">wc))</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/(1+s(2 x zeta)/wc+ ss/(wc x wc))</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/9bb66063e95a87de3f8795dbebd249ff02bad78a.svg" alt="\frac{d x1}{dt} = x2"/></p>
+<p><img src="../../../../_images/math/bd7324ccd156d1cc45e35cdc65580a230a2850e3.svg" alt="\frac{d x1}{dt} = x2"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4e2052170a82f28698f3a5c6dccb1a077d127d73.svg" alt="\frac{d x2}{dt} = (wc \cdot wc \cdot yi - 2zeta \cdot wc \cdot x2 - wc \cdot wc \cdot x1)"/></p>
+<p><img src="../../../../_images/math/229fefa704c2d22363aa69af35d6c260b44d6b14.svg" alt="\frac{d x2}{dt} = (wc \cdot wc \cdot yi - 2zeta \cdot wc \cdot x2 - wc \cdot wc \cdot x1)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/1dc61c9c6439d7c266507388f75bc51bee678692.svg" alt="0 = (yo - x1)"/></p>
+<p><img src="../../../../_images/math/63dcccf996537f0c51c0778976eece9a5221f472.svg" alt="0 = (yo - x1)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

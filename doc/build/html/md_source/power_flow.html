@@ -21,7 +21,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="📏 Linear analysis" href="linear_analysis.html" />
+    <link rel="next" title="🌊 Three-phase harmonics" href="harmonics.html" />
     <link rel="prev" title="🕸️ Procedural Grid Expansion" href="procedural_grid.html" /> 
 </head>
 
@@ -101,8 +101,15 @@
 </li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#upfc-series-shunt-power-flow-model">UPFC Series-Shunt Power Flow Model</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#nonlinear-ac-dc-power-flow-pfacdcwithnegativepoles">Nonlinear AC/DC Power Flow (<code class="docutils literal notranslate"><span class="pre">PfAcDcWithNegativePoles</span></code>)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#linear-power-flow-ptdf-linear-opf-and-pss-e-mapping">Linear Power Flow, PTDF, Linear OPF, and PSS/E Mapping</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#other-facts-devices-in-power-flow">Other FACTS Devices in Power Flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -154,7 +161,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="power-flow">
-<span id="-power-flow"></span><h1>🔥 Power flow<a class="headerlink" href="#power-flow" title="Link to this heading"></a></h1>
+<h1>🔥 Power flow<a class="headerlink" href="#power-flow" title="Link to this heading"></a></h1>
 <p>VeraGrid has the most power flow features in any open-source software.
 This is the power flow settings page:</p>
 <p><img alt="" src="../_images/settings-pf.png" /></p>
@@ -290,7 +297,40 @@ This is the power flow settings page:</p>
 <td><p></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p>3-phase <br/>unbalanced.</p></td>
+<tr class="row-odd"><td><p>Shunt voltage <br/>control using a <br/>STATCOM or <br/>Synchronous Compensator.</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-even"><td><p>Shunt voltage / <br/>Q–V droop control <br/>using an SVC <br/>(Bmin/Bmax limits).</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>Series active power / <br/>reactance / voltage <br/>control (UPFC, TCSC, <br/>SSSC, IPFC).</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p>✅</p></td>
+<td><p>✅</p></td>
+</tr>
+<tr class="row-even"><td><p>3-phase <br/>unbalanced.</p></td>
 <td><p>✅</p></td>
 <td><p>✅</p></td>
 <td><p>✅</p></td>
@@ -327,8 +367,8 @@ specify the initial voltage guess. If selected those values are used to initiali
 Batteries participate using fixed positive-sequence P/Q or the same local U1 voltage
 control as generators, including enabled Q limits. Their connection determines the
 passive zero-sequence path, and their Z2 determines the negative-sequence response.
-Z2 must be finite and nonzero; Yg sources also require Z0, with exactly zero
-imposing the ideal condition U0 = 0.
+Z2 and the Z0 of Yg sources must be finite. Magnitudes below 1e-12 pu
+impose the corresponding ideal constraint U2 = 0 or U0 = 0.
 See the <a class="reference internal" href="file_operations.html"><span class="std std-doc">DGS modelling notes</span></a> for import fields and power conventions.</p></li>
 <li><p><strong>Distributed slack</strong>: If selected, the slack power is distributed simply among the existing generators.</p></li>
 <li><p><strong>Control Q limits</strong>: This is the mode of reactive power control for the generators that are set in PV mode.
@@ -347,10 +387,10 @@ For Holomorphic embedding this is not necessary.</p></li>
 </ul>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-power-flow">
-<span id="0-zero-to-hero-guide-power-flow"></span><h2>0. Zero-to-Hero Guide: Power Flow<a class="headerlink" href="#zero-to-hero-guide-power-flow" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Power Flow<a class="headerlink" href="#zero-to-hero-guide-power-flow" title="Link to this heading"></a></h2>
 <p>This section takes you from the physical intuition of steady-state AC power balance and the Newton-Raphson Jacobian to configuring controls, running single-phase or three-phase power flows, and diagnosing convergence in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-power-flow-is-needed-steady-state-operating-point">
 <h4>Level 1 — Why Power Flow Is Needed (Steady-State Operating Point)<a class="headerlink" href="#level-1-why-power-flow-is-needed-steady-state-operating-point" title="Link to this heading"></a></h4>
 <p>Power flow (load flow) determines the steady-state AC operating point of an electrical grid—every bus voltage magnitude <img class="math" src="../_images/math/3cce8561b37521e9bd7543df630c31b93facab89.svg" alt="|V_i|"/> and phase angle <img class="math" src="../_images/math/71b2d54105337cb4f5a4d98c526efca03bbf0b26.svg" alt="\theta_i"/>, plus branch power flows, currents, and losses—given fixed load demands and generator active-power/voltage schedules. Unlike a linear circuit with fixed current sources, power-grid loads and generators specify <strong>complex power</strong> <img class="math" src="../_images/math/5f0f773ad7e69ff222ca59b6a2b931f3c738ad9a.svg" alt="S = P + jQ"/>, making the nodal equations inherently <strong>non-linear</strong>. Solving them answers whether voltages stay within statutory bounds, whether lines/transformers exceed thermal ratings, and how much active and reactive power the slack bus(es) must supply to cover network losses.</p>
@@ -359,7 +399,7 @@ For Holomorphic embedding this is not necessary.</p></li>
 <h4>Level 2 — Core AC Network Formulation &amp; Bus Classification<a class="headerlink" href="#level-2-core-ac-network-formulation-bus-classification" title="Link to this heading"></a></h4>
 <p>Using the nodal admittance matrix <img class="math" src="../_images/math/94896d8449ceb5bdaa7a996b0d91916146be583e.svg" alt="Y_{\text{bus}} = G + jB \in \mathbb{C}^{n \times n}"/> and complex bus voltages <img class="math" src="../_images/math/d6739a066bc920f2de49f6abedbaf730a66e7381.svg" alt="V_i = |V_i| e^{j\theta_i}"/>, the complex current injection at bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/> is <img class="math" src="../_images/math/a2592e1a3bf8cd5324d1a807107463f685d1a12d.svg" alt="I_i = \sum_{k=1}^n Y_{ik} V_k"/>, and the net complex power injection is <img class="math" src="../_images/math/4941a66363958a1d4565900197f030ca6135d67a.svg" alt="S_i = V_i I_i^* = P_i + jQ_i"/>:</p>
 <div class="math">
-<p><img src="../_images/math/ec0731ca6b95fc0abd36cd34c1e960b856c27a54.svg" alt="P_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \cos\theta_{ik} + B_{ik} \sin\theta_{ik} \right), \qquad Q_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \sin\theta_{ik} + B_{ik} \cos\theta_{ik} \right)"/></p>
+<p><img src="../_images/math/7491312a92caa712e198df5fa90df2974e4c6e90.svg" alt="P_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \cos\theta_{ik} + B_{ik} \sin\theta_{ik} \right), \qquad Q_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \sin\theta_{ik} + B_{ik} \cos\theta_{ik} \right)"/></p>
 </div><p>where <img class="math" src="../_images/math/1300c5fccb24046a1435664f28e729ba2a1c3b59.svg" alt="\theta_{ik} = \theta_i - \theta_k"/>. Every bus in the numerical model is classified into one of three types (determining which two quantities are known and which two are solved):</p>
 <ul class="simple">
 <li><p><strong>PQ (Load bus):</strong> <img class="math" src="../_images/math/e3b2433eb48b58df6b00f37c635aab03ba2b1114.svg" alt="P_i^{\text{spec}}, Q_i^{\text{spec}}"/> are fixed; <img class="math" src="../_images/math/999db290b4d3f828ae85d529354519c87e947191.svg" alt="|V_i|, \theta_i"/> are unknown.</p></li>
@@ -371,7 +411,7 @@ For Holomorphic embedding this is not necessary.</p></li>
 <h4>Level 3 — Newton-Raphson &amp; Solver Mechanics in VeraGrid<a class="headerlink" href="#level-3-newton-raphson-solver-mechanics-in-veragrid" title="Link to this heading"></a></h4>
 <p>In polar coordinates, the power mismatch vector <img class="math" src="../_images/math/a963985d56bc8cb3a7a0e2e7266d526f81b0c418.svg" alt="\Delta F(x) = [\Delta P_{\text{pvpq}}, \, \Delta Q_{\text{pq}}]^\top = 0"/> is solved iteratively by linearizing around the current iterate <img class="math" src="../_images/math/881554765b16d0f2934ded90777f3794b7ee49cf.svg" alt="x^{(k)} = [\theta_{\text{pvpq}}, |V|_{\text{pq}}]^\top"/> using the AC Jacobian <img class="math" src="../_images/math/56898026774008f190b21f414b51886181eae137.svg" alt="J = \partial F / \partial x"/>:</p>
 <div class="math">
-<p><img src="../_images/math/d878d9ced37de63c53cf3710254176a3c91064a2.svg" alt="\begin{bmatrix} \Delta P \\ \Delta Q \end{bmatrix}^{(k)} = \begin{bmatrix} J_{11} &amp; J_{12} \\ J_{21} &amp; J_{22} \end{bmatrix}^{(k)} \begin{bmatrix} \Delta \theta \\ \Delta |V| / |V| \end{bmatrix}^{(k)}, \qquad x^{(k+1)} = x^{(k)} + \alpha^{(k)} \Delta x^{(k)}"/></p>
+<p><img src="../_images/math/b0bb9dc711e4e29a156443dee7552749524fffc5.svg" alt="\begin{bmatrix} \Delta P \\ \Delta Q \end{bmatrix}^{(k)} = \begin{bmatrix} J_{11} &amp; J_{12} \\ J_{21} &amp; J_{22} \end{bmatrix}^{(k)} \begin{bmatrix} \Delta \theta \\ \Delta |V| / |V| \end{bmatrix}^{(k)}, \qquad x^{(k+1)} = x^{(k)} + \alpha^{(k)} \Delta x^{(k)}"/></p>
 </div><p>VeraGrid provides multiple solvers tailored to different grid conditioning and modeling needs:</p>
 <ul class="simple">
 <li><p><strong>Newton-Raphson (<code class="docutils literal notranslate"><span class="pre">SolverType.NR</span></code>) &amp; variants:</strong> Quadratic convergence near the solution. Includes Newton-Raphson in power, in current, <strong>Iwamoto</strong> (optimal step multiplier <img class="math" src="../_images/math/f3fecb3fd764209094b885586c1bacfbe78da622.svg" alt="\alpha^{(k)}"/> for ill-conditioned grids), <strong>Powell Dog-leg</strong>, and <strong>Levenberg-Marquardt</strong> (damped trust-region steps controlled by <strong>Trust radius</strong>).</p></li>
@@ -417,7 +457,7 @@ For Holomorphic embedding this is not necessary.</p></li>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running a power flow, verify your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>
@@ -2135,15 +2175,15 @@ power flow problem can be obtained by combining the complex power equation with 
 <p>The injected complex power <img class="math" src="../_images/math/497fa127d4a88336437f1e532da6bc64f058c993.svg" alt="\vec{S_i}"/> can be written as the product of the voltage phasor <img class="math" src="../_images/math/021dbe95c7652bc202f37fe9bb8bd26944f6fad1.svg" alt="\vec{U_i}"/> and the
 conjugated current phasor <img class="math" src="../_images/math/60ea4ec19bafee96e4c38bca5ac43d2e525f46de.svg" alt="\vec{I_i}^*"/> in the bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>.</p>
 <div class="math">
-<p><img src="../_images/math/8cb3fbc80d8d63f41145e0cc7a8187130a05a4ec.svg" alt="\vec{S_i} = \vec{U_i} \vec{I_i}^*"/></p>
+<p><img src="../_images/math/88d61b65c252475af5ab8fc4bacc9b652672b9bb.svg" alt="\vec{S_i} = \vec{U_i} \vec{I_i}^*"/></p>
 </div><p>Ohm’s law relates the current <img class="math" src="../_images/math/780c35d52020446ef7e3e5c6b34d7f7e531079ff.svg" alt="\vec{I_i}"/> flowing through the bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/> with the bus voltage <img class="math" src="../_images/math/021dbe95c7652bc202f37fe9bb8bd26944f6fad1.svg" alt="\vec{U_i}"/> and its
 impedance <img class="math" src="../_images/math/fa13847e883902f0752889776beb4679a9c42a16.svg" alt="\vec{Z_i}"/>. We can express it in terms of admittance <img class="math" src="../_images/math/a4b530fe429665fa63b791cd76d7d5e0b2b9ffb9.svg" alt="\vec{Y_i}"/>, which is the impedance inverse.</p>
 <div class="math">
-<p><img src="../_images/math/a4ae1884860c0d5c85bd9f488453165f135b8094.svg" alt="\vec{I_i} = \frac{\vec{U_i}}{\vec{Z_i}} = \vec{Y_i}\vec{U_i}"/></p>
+<p><img src="../_images/math/673f66da08157748bf0fb602d3a1c7ba24374fd0.svg" alt="\vec{I_i} = \frac{\vec{U_i}}{\vec{Z_i}} = \vec{Y_i}\vec{U_i}"/></p>
 </div><p>Therefore, by substituting the current from the first equation into the second equation, the fundamental expression to
 be solved is obtained as:</p>
 <div class="math">
-<p><img src="../_images/math/38b040a691d265261c33a2550e46c2fdaf688d72.svg" alt="\vec{S_i} = \vec{U_i}(\vec{Y_i}\vec{U_i})^*"/></p>
+<p><img src="../_images/math/3937a2fc19941ec807fe53e0a196abf77eb5c700.svg" alt="\vec{S_i} = \vec{U_i}(\vec{Y_i}\vec{U_i})^*"/></p>
 </div><p>The following magnitudes are defined for each bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>:</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/9098c1c4618d7a0f321cee441aabee7f1b57a19b.svg" alt="U"/>: Voltage module.</p></li>
@@ -2190,7 +2230,7 @@ algebraically before iteration. This includes internal three-winding transformer
 nodes without requiring their identifiers. Partitioning the
 existing admittance matrix into retained conductors <img class="math" src="../_images/math/b3e65e3b6408fcfa00452530b73f55d1755f9965.svg" alt="a"/> and passive conductors <img class="math" src="../_images/math/5a939c5280da7202ca4531f175a7780ad5e1f80a.svg" alt="n"/> gives</p>
 <div class="math">
-<p><img src="../_images/math/ff6d041619c05f6e1f98825d3a6a0e25eb369f1f.svg" alt="Y_{\mathrm{red}} = Y_{aa} - Y_{an}Y_{nn}^{-1}Y_{na},
+<p><img src="../_images/math/98f4f181223e97ca9bbaf627b91cdd3b9a87f833.svg" alt="Y_{\mathrm{red}} = Y_{aa} - Y_{an}Y_{nn}^{-1}Y_{na},
 \qquad V_n = -Y_{nn}^{-1}Y_{na}V_a."/></p>
 </div><p>The same power-flow solvers operate on this reduced system. Eliminated voltages
 are reconstructed before calculating branch currents and powers. Compensated
@@ -2214,8 +2254,9 @@ without Newton iterations.</p>
 <p>A synchronous slack with physical sequence impedances fixes the <strong>complex U1
 phasor</strong>, rather than the three phase voltages separately. Its I1 supplies the
 network balance, while I2 = -U2/Z2 and the winding connection determines I0.
-For Yg, I0 = -U0/Z0; exactly zero Z0 instead imposes U0 = 0 and recovers I0
-from current balance. Delta and floating-star connections block I0. This reuses
+For Yg, I0 = -U0/Z0. For either impedance below 1e-12 pu in magnitude, the
+corresponding sequence voltage is set to zero and the current follows from KCL.
+Delta and floating-star connections block I0. This reuses
 the existing generator sequence response and ideal-source current elimination;
 the original numerical solvers and differentiation routine remain in use.
 Slack terminal powers are recovered from the resulting network currents.</p>
@@ -2281,7 +2322,7 @@ function’s real zero <img class="math" src="../_images/math/08dfd7399e8e2f0a97
 <p>If a function <img class="math" src="../_images/math/234cb21a18f90acee76031c4605275de96c120c6.svg" alt="y=f(x)"/> is expanded about an operating point <img class="math" src="../_images/math/ed7fb0260e58d3ca5851e823ff991dae4cde5671.svg" alt="x_0"/> using a Taylor series expansion and ignoring all
 terms of higher order than 1, the following equation can be obtained:</p>
 <div class="math">
-<p><img src="../_images/math/aa2b48ac20972fbf7cae2f1ff0d23366b7942577.svg" alt="y = f(x_0) + \frac{df(x_0)}{dx} (x - x_0)"/></p>
+<p><img src="../_images/math/07a170d17c1b47dc17092b539bd8261831b482b4.svg" alt="y = f(x_0) + \frac{df(x_0)}{dx} (x - x_0)"/></p>
 </div><p>Returning to the power flow problem and considering again the fundamental equation <img class="math" src="../_images/math/1f5c482fe326921e8c7dba1babe9ec7193157d5a.svg" alt="\vec{S_i} = \vec{U_i}(\vec{Y_i}\vec{U_i})^*"/>
 to be solved, it can be noted that it may be expressed as <img class="math" src="../_images/math/3adde53a0464de3695c539536ed7c147efb8069a.svg" alt="\vec{S}_i = f(\vec{U}_i)"/>, in the same way as a generic function <img class="math" src="../_images/math/5c81ce742afef9e6f20622db1228a9b431a1827a.svg" alt="y = f(x)"/>.
 Therefore, it can be solved using the Newton-Raphson method.</p>
@@ -2301,12 +2342,12 @@ the signed magnitude coordinates of explicit neutrals.</p>
 the expression above, the fundamental Newton-Raphson expression for the solution of the power flow problem,
 where <img class="math" src="../_images/math/32c06f8c59d4bd3d13eedea7765a8a74a11f2383.svg" alt="J"/> is the Jacobian matrix:</p>
 <div class="math">
-<p><img src="../_images/math/da44f2952c09326787006758bafcd6d94d3f4810.svg" alt="\varDelta \vec{S} = -J \cdot \vec{U}"/></p>
+<p><img src="../_images/math/65fb9b2a610545adae0b3c876643cb08669921c1.svg" alt="\varDelta \vec{S} = -J \cdot \vec{U}"/></p>
 </div><p>If the previous equation is developed such that the complex power is expressed in its respective active <img class="math" src="../_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.svg" alt="P"/> and
 reactive <img class="math" src="../_images/math/90cab5ae70bdb6e45756490226ba488f522c4c4e.svg" alt="Q"/> components, <img class="math" src="../_images/math/32c06f8c59d4bd3d13eedea7765a8a74a11f2383.svg" alt="J"/> is the Jacobian matrix composed by the partial derivatives, and the voltage is isolated
 and expressed in polar coordinates with angle <img class="math" src="../_images/math/652b9d8b65c10aed0fdcdbde47396c879ed5bd33.svg" alt="\delta"/> and module <img class="math" src="../_images/math/9098c1c4618d7a0f321cee441aabee7f1b57a19b.svg" alt="U"/>. Then, its matrix full representation is as follows:</p>
 <div class="math">
-<p><img src="../_images/math/edaa7fcf7d65cc09056f07c8db9f8403e9b9f33b.svg" alt="\begin{bmatrix}
+<p><img src="../_images/math/2065ca71d03ba808dae787fe0172749c2ae02c78.svg" alt="\begin{bmatrix}
 \delta \\
 U
 \end{bmatrix}
@@ -2322,17 +2363,17 @@ U
 </div><p>Therefore, the system will be solved iteratively until the difference between the specified power <img class="math" src="../_images/math/52a0d917cc7e019826e00a7797cd3f7b9d6c16fe.svg" alt="S_\text{spec}"/> and
 the calculated power <img class="math" src="../_images/math/080f0e9d4140c45952251e4cd076dd0ef2c51b74.svg" alt="S_\text{calc}"/> is negligible, meaning that the zero of the function has been found:</p>
 <div class="math">
-<p><img src="../_images/math/58992b6b8f39aa9d356b7017a10d3dce7fc4390b.svg" alt="\varDelta \vec{S} = \vec{S}_\text{calc} - \vec{S}_\text{spec}"/></p>
+<p><img src="../_images/math/4fc402bd431311d1a02c89f215f7af79fe1b028d.svg" alt="\varDelta \vec{S} = \vec{S}_\text{calc} - \vec{S}_\text{spec}"/></p>
 </div><p>The calculated power can be obtained using the voltage and the admittance matrices of the lines and
 transformers, as previously developed:</p>
 <div class="math">
-<p><img src="../_images/math/25cdd03fd34c254e64d5765ada97f1e77c1ff77c.svg" alt="\vec{S}_\text{calc} = \vec{U} \, (\vec{Y} \, \vec{U})^*"/></p>
+<p><img src="../_images/math/23488e8f944d7e133e36dd0418e52fd1e738aca1.svg" alt="\vec{S}_\text{calc} = \vec{U} \, (\vec{Y} \, \vec{U})^*"/></p>
 </div><p>In contrast, the specified power incorporates the injection values of the different elements defined by
 the user. As previously discussed in the modelling section, these elements may be defined in terms of specified power
 <img class="math" src="../_images/math/45d430e7798415d46fd331db5c094edc20f59960.svg" alt="\vec{S}_0"/>, current <img class="math" src="../_images/math/ccc5ea44709362a042f437076cb91f18f59515bc.svg" alt="\vec{I}_0"/>, or admittance <img class="math" src="../_images/math/dfc432d3011794e330285a4634e41ebd17310ed5.svg" alt="\vec{Y}_0"/>. Then, the equivalent specified power is calculated using
 the following expression:</p>
 <div class="math">
-<p><img src="../_images/math/8b624d71e4e925cf77fbb4aafc730048acc2608a.svg" alt="\vec{S}_\text{spec} = \vec{S}_0 + (\vec{I}_0 + \vec{Y}_0 \, \vec{U})^* \, \vec{U}"/></p>
+<p><img src="../_images/math/cc11afd26e2db5e1f2b28e0044c5d66687a3c57f.svg" alt="\vec{S}_\text{spec} = \vec{S}_0 + (\vec{I}_0 + \vec{Y}_0 \, \vec{U})^* \, \vec{U}"/></p>
 </div><p>The voltage term <img class="math" src="../_images/math/517f4aca75333456abcb9dd6fab82d59d0e92410.svg" alt="\vec{U}"/> is a vector composed by the voltage values at each of the system’s buses, and therefore has
 a size equal to <img class="math" src="../_images/math/5a939c5280da7202ca4531f175a7780ad5e1f80a.svg" alt="n"/>, that is, the total number of buses. The admittance term <img class="math" src="../_images/math/9575d8e9a4b473d3d3a37684de639a4813f6e5b6.svg" alt="\vec{Y}"/> is a matrix comprising the
 admittance of the lines and transformers, therefore the elements that interconnect the buses with one another.
@@ -2356,7 +2397,7 @@ multiplying both its rows and columns by the bus mask. In this way, the entries 
 are removed. As a result, the matrix remains of size equal to <img class="math" src="../_images/math/a093134f3fa86b4bc38a1634715b6a50c537ad3a.svg" alt="n \times n"/>, that this time corresponds to the total
 number of <strong>active buses</strong>.</p>
 <div class="math">
-<p><img src="../_images/math/3a07700785f6dcac7f0cdd9c2e32eb132f68ad2f.svg" alt="\vec{Y}_{\text{masked}} = M \cdot \vec{Y} \cdot M^{\top}"/></p>
+<p><img src="../_images/math/74ec5d3098df4cacfd7360441c7a12563131d778.svg" alt="\vec{Y}_{\text{masked}} = M \cdot \vec{Y} \cdot M^{\top}"/></p>
 </div><p>Considering a simple example of two buses connected through a line that only has phases <img class="math" src="../_images/math/b3e65e3b6408fcfa00452530b73f55d1755f9965.svg" alt="a"/> and <img class="math" src="../_images/math/d520a12f1579170834c32ad5f656de081bbb36fe.svg" alt="c"/> active, phase <img class="math" src="../_images/math/68c7c8c65602677ab56cf7fd88002023f0edc575.svg" alt="b"/>
 cannot exist at the second bus. Therefore, the bus mask will contain a zero in that position, effectively removing the
 corresponding rows and columns from the admittance matrix:</p>
@@ -2369,18 +2410,18 @@ corresponding rows and columns from the admittance matrix:</p>
 <p>Naturally, the bus mask must also be applied to the voltage vector at each bus in order to eliminate the entries
 corresponding to non-existent buses:</p>
 <div class="math">
-<p><img src="../_images/math/3b95740ced38d2667fe50bd42716448af65fff20.svg" alt="\vec{U}_{\text{masked}} = M^{\top} \cdot \vec{U}"/></p>
+<p><img src="../_images/math/dc286e185b16981a0068cb3bd4839d9b18d43e42.svg" alt="\vec{U}_{\text{masked}} = M^{\top} \cdot \vec{U}"/></p>
 </div><p>And the same operation must be carried out equivalently for the current injection vector and the power vector
 at each bus:</p>
 <div class="math">
-<p><img src="../_images/math/dda51c38418e266599d7ee0ea704bf5bba075f57.svg" alt="\vec{I}_{\text{masked}} = M^{\top} \cdot \vec{I}"/></p>
+<p><img src="../_images/math/53be513ad2ac69d08762844bef89fe84bedc76a9.svg" alt="\vec{I}_{\text{masked}} = M^{\top} \cdot \vec{I}"/></p>
 </div><div class="math">
-<p><img src="../_images/math/b7cce02e46e50a2b94ef732ddc4dd226d9457f93.svg" alt="\vec{S}_{\text{masked}} = M^{\top} \cdot \vec{S}"/></p>
+<p><img src="../_images/math/eebe643b93afa68a8d1d8c2ce977015a0df1eb0d.svg" alt="\vec{S}_{\text{masked}} = M^{\top} \cdot \vec{S}"/></p>
 </div><p>In this way, all the elements required for the power flow are now correctly dimensioned, and the algorithm can be
 applied in a manner equivalent to the traditional single-phase power flow.</p>
 </section>
 <section id="benchmark-ieee-13-node-test-feeder">
-<span id="benchmark---ieee-13-node-test-feeder"></span><h3>Benchmark - IEEE 13 Node Test Feeder<a class="headerlink" href="#benchmark-ieee-13-node-test-feeder" title="Link to this heading"></a></h3>
+<h3>Benchmark - IEEE 13 Node Test Feeder<a class="headerlink" href="#benchmark-ieee-13-node-test-feeder" title="Link to this heading"></a></h3>
 <p>To validate the implementation in VeraGrid of the three-phase power flow algorithm, the IEEE 13 Node Test Feeder has
 been selected as a reference benchmark. This distribution system model, published by the IEEE Distribution System
 Analysis Subcommittee, represents a typical North American urban radial distribution network.</p>
@@ -2841,6 +2882,55 @@ unbalanced power flow, obtaining the voltage results depicted bellow.</p>
 </section>
 </section>
 </section>
+<section id="upfc-series-shunt-power-flow-model">
+<h2>UPFC Series-Shunt Power Flow Model<a class="headerlink" href="#upfc-series-shunt-power-flow-model" title="Link to this heading"></a></h2>
+<p>A <strong>Unified Power Flow Controller (UPFC)</strong> connected between sending bus <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> (<code class="docutils literal notranslate"><span class="pre">bus_from</span></code>) and receiving bus <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/> (<code class="docutils literal notranslate"><span class="pre">bus_to</span></code>) couples a <strong>shunt converter</strong> at bus <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> and a <strong>series converter</strong> (with series impedance <img class="math" src="../_images/math/b0d2010a46e76512b2fd9c64b6e41c1c709b8ba6.svg" alt="Z_s = R + j X"/>) between <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> and <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/> through a common DC link.</p>
+<section id="nonlinear-ac-dc-power-flow-pfacdcwithnegativepoles">
+<h3>Nonlinear AC/DC Power Flow (<code class="docutils literal notranslate"><span class="pre">PfAcDcWithNegativePoles</span></code>)<a class="headerlink" href="#nonlinear-ac-dc-power-flow-pfacdcwithnegativepoles" title="Link to this heading"></a></h3>
+<p>Active UPFC branches are excluded from the passive <code class="docutils literal notranslate"><span class="pre">Ybus</span></code> admittance matrix and modeled via a precomputed-index, vectorized Power Injection Model:</p>
+<ol class="arabic simple">
+<li><p><strong>Shunt converter at <code class="docutils literal notranslate"><span class="pre">bus_from</span></code> (<img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/>)</strong>:</p>
+<ul class="simple">
+<li><p>When <code class="docutils literal notranslate"><span class="pre">Vsh</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and bus <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> is not already voltage-controlled (e.g., not a Slack or PV bus), the shunt converter regulates <img class="math" src="../_images/math/efa87cfaa56315ea5705ae450e4fdcdd1ed01a99.svg" alt="|V_f| = V_{\text{sh}}"/> (<code class="docutils literal notranslate"><span class="pre">is_vm_controlled[f]</span> <span class="pre">=</span> <span class="pre">True</span></code>, <code class="docutils literal notranslate"><span class="pre">is_q_controlled[f]</span> <span class="pre">=</span> <span class="pre">False</span></code>).</p></li>
+<li><p>When <code class="docutils literal notranslate"><span class="pre">control_q</span></code> is enabled and the shunt reactive injection <img class="math" src="../_images/math/63a8a539da03b03b27f0f5690b2fe9d6f5c5a73a.svg" alt="Q_{\text{sh}}"/> violates <img class="math" src="../_images/math/984174a4e1240c62dbe16f562f6a287e052f5ef7.svg" alt="[Q_{\text{sh,min}}, Q_{\text{sh,max}}]"/>, <img class="math" src="../_images/math/63a8a539da03b03b27f0f5690b2fe9d6f5c5a73a.svg" alt="Q_{\text{sh}}"/> is clamped to the violated limit and bus <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> is released back to PQ control.</p></li>
+</ul>
+</li>
+<li><p><strong>Series converter between <code class="docutils literal notranslate"><span class="pre">bus_from</span></code> (<img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/>) and <code class="docutils literal notranslate"><span class="pre">bus_to</span></code> (<img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/>)</strong>:</p>
+<ul class="simple">
+<li><p>Enforces the receiving-end active and reactive power flow setpoints <img class="math" src="../_images/math/916016c4d718bcb442df52012833f6af6dcf0fa9.svg" alt="P_{\text{fset}}, Q_{\text{fset}}"/>:
+$<img class="math" src="../_images/math/3ca979407856228f6ffa94658432e646468f504e.svg" alt="S_t = -(P_{\text{fset}} + j Q_{\text{fset}})"/>$</p></li>
+<li><p>The series branch current is <img class="math" src="../_images/math/934aef694677c3d491823943efa204d6e555b7e3.svg" alt="\bar{I}_s = \left(\frac{P_{\text{fset}} + j Q_{\text{fset}}}{\bar{V}_t}\right)^*"/>, giving series resistive losses <img class="math" src="../_images/math/907de450c2f9477f85fba710c8a939000d3657f8.svg" alt="P_{\text{loss,se}} = |\bar{I}_s|^2 R"/>.</p></li>
+<li><p>By DC-link active power balance (with lossless shunt converter), the active power drawn from <code class="docutils literal notranslate"><span class="pre">bus_from</span></code> is:
+$<img class="math" src="../_images/math/6278f020e0d15359be1d6a89915dd2afa77d6920.svg" alt="P_f = P_{\text{fset}} + |\bar{I}_s|^2 R = P_{\text{fset}} + \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^2} R"/><img class="math" src="../_images/math/d1d63866b9989d96e3124d2c28527de15e18de45.svg" alt="with analytic Jacobian sensitivity"/>\frac{\partial P_f}{\partial V_{m,t}} = -2 R \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^3}$.</p></li>
+<li><p>After convergence, if <code class="docutils literal notranslate"><span class="pre">Vcr_max</span> <span class="pre">&lt;</span> <span class="pre">9999.0</span></code>, the required series voltage magnitude <img class="math" src="../_images/math/2b9716ff63421b071246e17d2767a8aed15cc93b.svg" alt="|\bar{V}_{cr}| = |\bar{V}_t - \bar{V}_f + (R + j X)\bar{I}_s|"/> is checked against <code class="docutils literal notranslate"><span class="pre">Vcr_max</span></code>.</p></li>
+</ul>
+</li>
+</ol>
+</section>
+<section id="linear-power-flow-ptdf-linear-opf-and-pss-e-mapping">
+<h3>Linear Power Flow, PTDF, Linear OPF, and PSS/E Mapping<a class="headerlink" href="#linear-power-flow-ptdf-linear-opf-and-pss-e-mapping" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Linear (DC) power flow (<code class="docutils literal notranslate"><span class="pre">acdc_lin_pf</span></code>)</strong>: Active UPFCs are excluded from the passive <img class="math" src="../_images/math/1af07fc0ffb56265323d3976700cc034223eb2e8.svg" alt="1/X"/> susceptances, inject <img class="math" src="../_images/math/67c85d46954364444940ee036a1532ac1dd61ed8.svg" alt="\pm P_{\text{fset}}"/> at <img class="math" src="../_images/math/5b7752c757e0b691a80ab8227eadb8a8389dc58a.svg" alt="f"/> and <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/>, and report <img class="math" src="../_images/math/765116d7ccfad4436ee90b37e0128ee57a15991f.svg" alt="P_f = P_{\text{fset}}"/>.</p></li>
+<li><p><strong>Linear Analysis (PTDF)</strong>: Islands with active UPFCs use <code class="docutils literal notranslate"><span class="pre">make_acdc_ptdf</span></code> with zero <code class="docutils literal notranslate"><span class="pre">Af</span></code> sensitivity on UPFC branches.</p></li>
+<li><p><strong>Linear OPF / NTC</strong>: Active UPFCs are modeled as dispatchable branch flow variables bounded by <img class="math" src="../_images/math/0c74092fccd4a0c8c6ef6ccc1864684f377c9c5b.svg" alt="[-\text{rate}, +\text{rate}]"/>.</p></li>
+<li><p><strong>Time-series profiles</strong>: <code class="docutils literal notranslate"><span class="pre">Vsh_prof</span></code>, <code class="docutils literal notranslate"><span class="pre">Pfset_prof</span></code>, and <code class="docutils literal notranslate"><span class="pre">Qfset_prof</span></code> are supported via <code class="docutils literal notranslate"><span class="pre">get_vset_at</span></code>, <code class="docutils literal notranslate"><span class="pre">get_Pset_at</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_Qset_at</span></code>.</p></li>
+<li><p><strong>PSS/E <code class="docutils literal notranslate"><span class="pre">.raw</span></code> FACTS</strong>: <code class="docutils literal notranslate"><span class="pre">VSET</span></code> maps to <code class="docutils literal notranslate"><span class="pre">Vsh</span></code>, <code class="docutils literal notranslate"><span class="pre">PDES</span></code>/<code class="docutils literal notranslate"><span class="pre">QDES</span></code> map to <code class="docutils literal notranslate"><span class="pre">Pfset</span></code>/<code class="docutils literal notranslate"><span class="pre">Qfset</span></code>, <code class="docutils literal notranslate"><span class="pre">IMX</span></code> maps to <code class="docutils literal notranslate"><span class="pre">rate</span></code>, <code class="docutils literal notranslate"><span class="pre">SHMX</span></code> maps to <code class="docutils literal notranslate"><span class="pre">Qsh_max</span></code>/<code class="docutils literal notranslate"><span class="pre">Qsh_min</span></code>, and <code class="docutils literal notranslate"><span class="pre">VSMX</span></code> maps to <code class="docutils literal notranslate"><span class="pre">Vcr_max</span></code>.</p></li>
+</ul>
+</section>
+</section>
+<hr class="docutils" />
+<section id="other-facts-devices-in-power-flow">
+<h2>Other FACTS Devices in Power Flow<a class="headerlink" href="#other-facts-devices-in-power-flow" title="Link to this heading"></a></h2>
+<p>In addition to <code class="docutils literal notranslate"><span class="pre">UPFC</span></code>, <code class="docutils literal notranslate"><span class="pre">PfAcDcWithNegativePoles</span></code> and the linear/OPF solvers support:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">STATCOM</span></code></strong>: Regulates bus voltage <img class="math" src="../_images/math/5836a9288e3dca3271926fbe945dd18d8131eb6a.svg" alt="|V_i| = V_{\text{set}}"/> with <img class="math" src="../_images/math/036001c78514c5de2ab5c899cb2b005a905ba3a5.svg" alt="P = 0"/> and reactive limits <img class="math" src="../_images/math/20c7a8aa44666cdab4d0da8a35d50b2f76024e1c.svg" alt="[Q_{\min}, Q_{\max}]"/> (clamping to PQ on limit violation), or injects fixed <img class="math" src="../_images/math/2e71d9fbab5ebdfb4ea9b30c263cd970040e2881.svg" alt="Q_{\text{set}}"/> when uncontrolled.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">SVC</span></code></strong>: Regulates bus voltage <img class="math" src="../_images/math/5836a9288e3dca3271926fbe945dd18d8131eb6a.svg" alt="|V_i| = V_{\text{set}}"/> or Q–V droop <img class="math" src="../_images/math/249438f6873d83f990956e7c227f520cef3a0b7f.svg" alt="B = B_{\text{set}} + \text{droop}\,(V_{\text{set}} - |V_i|)"/> within <img class="math" src="../_images/math/8d64396293642dcce5170c89c584f3452c9ae71d.svg" alt="[B_{\min}, B_{\max}]"/> (clamping to fixed admittance <img class="math" src="../_images/math/b79250206c61e1cb829781bb64b5613f809c4766.svg" alt="j B_{\lim} |V_i|^2"/> when limits are reached).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">SynchronousCompensator</span></code></strong>: Same steady-state PV/PQ reactive control as <code class="docutils literal notranslate"><span class="pre">STATCOM</span></code> (<img class="math" src="../_images/math/036001c78514c5de2ab5c899cb2b005a905ba3a5.svg" alt="P = 0"/>, <img class="math" src="../_images/math/44a3eada8c2722fe4e5abd7eb7d27bb59ca8647e.svg" alt="Q \in [Q_{\min}, Q_{\max}]"/>), plus sequence impedances (<img class="math" src="../_images/math/b08ac6612d19293598adad1c6b609e6936f0a4f3.svg" alt="Z_1, Z_2, Z_0"/>) and inertia <img class="math" src="../_images/math/cb5de54f699cf4b3c7c1a3e87313d11d536c0d88.svg" alt="H"/> for short-circuit and dynamic studies.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">TCSC</span></code></strong>: Adjusts series reactance <img class="math" src="../_images/math/5466a505ab452f04a5de62be7b6828393feeca7c.svg" alt="X_{\text{eff}} \in [X_{\min}, X_{\max}]"/> to regulate <img class="math" src="../_images/math/765116d7ccfad4436ee90b37e0128ee57a15991f.svg" alt="P_f = P_{\text{fset}}"/> (<code class="docutils literal notranslate"><span class="pre">ActivePower</span></code> mode), or operates at fixed <img class="math" src="../_images/math/4192866f26f0930d531447c274651e2d86bd498a.svg" alt="R + jX"/> (<code class="docutils literal notranslate"><span class="pre">Reactance</span></code> mode).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">SSSC</span></code></strong>: Injects lossless series quadrature voltage <img class="math" src="../_images/math/33c0f243babd87416c52b9702d59ff038a4c21d0.svg" alt="\bar{V}_{cr} \perp \bar{I}"/> (<img class="math" src="../_images/math/683e2b68afd339811eb2601c384c6e206de559cc.svg" alt="|\bar{V}_{cr}| \le V_{cr,\max}"/>) to regulate <img class="math" src="../_images/math/765116d7ccfad4436ee90b37e0128ee57a15991f.svg" alt="P_f = P_{\text{fset}}"/> (<code class="docutils literal notranslate"><span class="pre">ActivePower</span></code> mode), or fixes <img class="math" src="../_images/math/c70a7e722b0880d45d9ab1057b25a0e0c9719416.svg" alt="\bar{V}_{cr} = V_{cr,\text{mag}}\angle V_{cr,\text{angle}}"/> (<code class="docutils literal notranslate"><span class="pre">SeriesVoltage</span></code> mode).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">IPFC</span></code></strong>: Couples multiple series VSCs on a shared DC link (<img class="math" src="../_images/math/a8e39e997d0f4ef0cfd481e8c21809ed4ead0a76.svg" alt="\sum P_{\text{inj},k} = 0"/>): the master converter regulates <img class="math" src="../_images/math/7396094d6e0664909d1fa496a2654c4f737fd356.svg" alt="(P_{f,\text{set}}, Q_{f,\text{set}})"/> while slave converters regulate <img class="math" src="../_images/math/af87d51fde061eff3407d0ed7eca5ca1ce16f749.svg" alt="P_{f,\text{set}}"/> and balance the DC link (<code class="docutils literal notranslate"><span class="pre">PowerFlow</span></code> mode), or each injects fixed <img class="math" src="../_images/math/71e669f9b659e1003c6292e645dcd71124b57ae3.svg" alt="\bar{V}_{cr}"/> (<code class="docutils literal notranslate"><span class="pre">SeriesVoltage</span></code> mode).</p></li>
+</ul>
+</section>
 </section>
 
 
@@ -2848,7 +2938,7 @@ unbalanced power flow, obtaining the voltage results depicted bellow.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="procedural_grid.html" class="btn btn-neutral float-left" title="🕸️ Procedural Grid Expansion" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="linear_analysis.html" class="btn btn-neutral float-right" title="📏 Linear analysis" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="harmonics.html" class="btn btn-neutral float-right" title="🌊 Three-phase harmonics" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

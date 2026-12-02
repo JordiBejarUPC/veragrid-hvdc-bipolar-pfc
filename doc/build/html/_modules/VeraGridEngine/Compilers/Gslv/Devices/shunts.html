@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -111,13 +116,17 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_status_dict</span><span class="p">,</span> <span class="n">pg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.common</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">apply_three_phase_shunt_data</span><span class="p">,</span>
     <span class="n">fill_profile</span><span class="p">,</span>
+    <span class="n">fill_profile_with_array</span><span class="p">,</span>
     <span class="n">get_single_three_phase_snapshot_index</span><span class="p">,</span>
     <span class="n">set_injection_associations</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShuntFilterLayout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation.facility</span><span class="w"> </span><span class="kn">import</span> <span class="n">Facility</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Associations.technology</span><span class="w"> </span><span class="kn">import</span> <span class="n">Technology</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Injections.shunt</span><span class="w"> </span><span class="kn">import</span> <span class="n">Shunt</span>
@@ -166,8 +175,13 @@
     <span class="p">)</span>
 
     <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">active_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">active</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
-    <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
-    <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">filter_layout</span> <span class="o">==</span> <span class="n">ShuntFilterLayout</span><span class="o">.</span><span class="n">NoLayout</span><span class="p">:</span>
+        <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+        <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># A filter layout fixes G/B at every exported step; its stored profiles are not used.</span>
+        <span class="n">fill_profile_with_array</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">G</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G</span><span class="p">),</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">G</span><span class="p">)</span>
+        <span class="n">fill_profile_with_array</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">B</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B</span><span class="p">),</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">B</span><span class="p">)</span>
     <span class="n">fill_profile</span><span class="p">(</span><span class="n">sh</span><span class="o">.</span><span class="n">cost</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">Cost_prof</span><span class="p">,</span> <span class="n">use_time_series</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">elm</span><span class="o">.</span><span class="n">Cost</span><span class="p">,</span> <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">add_three_phase_data</span><span class="p">:</span>

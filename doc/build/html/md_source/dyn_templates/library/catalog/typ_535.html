@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="inverse-clarke-transform-pow-invariant">
-<span id="inverse-clarke-transformpow-invariant"></span><h1>Inverse Clarke transform(pow. invariant)<a class="headerlink" href="#inverse-clarke-transform-pow-invariant" title="Link to this heading"></a></h1>
+<h1>Inverse Clarke transform(pow. invariant)<a class="headerlink" href="#inverse-clarke-transform-pow-invariant" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">535</span></code> (<code class="docutils literal notranslate"><span class="pre">Inverse</span> <span class="pre">Clarke</span> <span class="pre">transform(pow.</span> <span class="pre">invariant)</span></code>). It converts signals between the coordinate systems or units identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Inverse Clarke transform(pow. invariant)</strong> is a coordinate-transformation block. In three-phase analysis, Clarke and Park transforms separate stationary or rotating components so sinusoidal phase quantities can be controlled as nearly constant d-q signals. The selected scaling determines whether amplitude or instantaneous power is preserved.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/07c88d440ad1f30a5215e82c63e56ddddeb26e95.svg" alt="0 = (a - (\sqrt{\frac{2}{3}} \cdot alpha + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
+<p><img src="../../../../_images/math/ac683ca3c8bedc10da0a7e0bba46a4d0e57e638f.svg" alt="0 = (a - (\sqrt{\frac{2}{3}} \cdot alpha + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/bcb13342b55ec74294218948ebe319786a5c3124.svg" alt="0 = (b - (\frac{-1}{\sqrt{6}} \cdot alpha + \frac{1}{\sqrt{2}} \cdot beta + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
+<p><img src="../../../../_images/math/0f5d0b44a9a6d648fcb2f8d5308cae44c466c8de.svg" alt="0 = (b - (\frac{-1}{\sqrt{6}} \cdot alpha + \frac{1}{\sqrt{2}} \cdot beta + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d494eacc59b2a2ebda47fc50a4c41fad0e2be84e.svg" alt="0 = (c - (\frac{-1}{\sqrt{6}} \cdot alpha - \frac{1}{\sqrt{2}} \cdot beta + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
+<p><img src="../../../../_images/math/41e4019dd98c87f9d9d0d5792cb6f33e752eabd5.svg" alt="0 = (c - (\frac{-1}{\sqrt{6}} \cdot alpha - \frac{1}{\sqrt{2}} \cdot beta + \frac{1}{\sqrt{3}} \cdot gamma))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

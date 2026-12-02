@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="dq0-abc-power-invariant-align-a-d">
-<span id="dq0-abc-power-invariant--align-a-d"></span><h1>dq0-&gt;abc (power invariant – align a-&gt;d)<a class="headerlink" href="#dq0-abc-power-invariant-align-a-d" title="Link to this heading"></a></h1>
+<h1>dq0-&gt;abc (power invariant – align a-&gt;d)<a class="headerlink" href="#dq0-abc-power-invariant-align-a-d" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">548</span></code> (<code class="docutils literal notranslate"><span class="pre">dq0-&gt;abc</span> <span class="pre">(power</span> <span class="pre">invariant</span> <span class="pre">--</span> <span class="pre">align</span> <span class="pre">a-&gt;d)</span></code>). It converts signals between the coordinate systems or units identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>dq0-&gt;abc (power invariant – align a-&gt;d)</strong> is a coordinate-transformation block. In three-phase analysis, Clarke and Park transforms separate stationary or rotating components so sinusoidal phase quantities can be controlled as nearly constant d-q signals. The selected scaling determines whether amplitude or instantaneous power is preserved.</p>
@@ -157,17 +158,17 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/c70f72536d220a1e7e294241fd38ecd280e8f96c.svg" alt="0 = (a - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta\right) \cdot d - \sin\left(theta\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
+<p><img src="../../../../_images/math/f88e240e2dc1b48a188db9bbad9b15476170fc35.svg" alt="0 = (a - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta\right) \cdot d - \sin\left(theta\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a82bb5da203c323a4d10936d6999af583dd07069.svg" alt="0 = (b - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta - dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta - dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
+<p><img src="../../../../_images/math/fa3b8cd1db50903b8fa0e4f30a10d90d47acf6da.svg" alt="0 = (b - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta - dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta - dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/645d21fd5aa4c359fd83e24d910840fa8cb80c8e.svg" alt="0 = (c - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta + dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta + dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
+<p><img src="../../../../_images/math/02137403b6ce5390d58f2f142632c9481c014e88.svg" alt="0 = (c - dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3} \cdot (\cos\left(theta + dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot d - \sin\left(theta + dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}\right) \cdot q + dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2} \cdot zero))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/f9760477d6beb34afbee8ac53a021bc6d3abd1dd.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3}(t_0) = \sqrt{\frac{2}{3}}"/></p>
+<p><img src="../../../../_images/math/41e1b1cc83c323f11dfd5788135ed9c6cacf4921.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{sqrt2\_3}(t_0) = \sqrt{\frac{2}{3}}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/86308530f57d657843ad223c06b1735a36b2ec48.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2}(t_0) = (\frac{1}{\sqrt{2}})"/></p>
+<p><img src="../../../../_images/math/1f1c80a1c8f15ef541b8d83b45482b9d8687e2d6.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{one\_sqrt2}(t_0) = (\frac{1}{\sqrt{2}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/37babad321abda9d8fc66782d763be9fae17192d.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}(t_0) = (\frac{6.28319}{3})"/></p>
+<p><img src="../../../../_images/math/b112aa6ddf15c806ebaa8396cebe46834e8658a7.svg" alt="dq0-&gt;abc (power invariant -- align a-&gt;d)_{twopi\_3}(t_0) = (\frac{6.28319}{3})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

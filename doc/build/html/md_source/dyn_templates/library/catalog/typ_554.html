@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="abs-p-u-par">
-<span id="abs---pu-par"></span><h1>abs -&gt; p.u. (par)<a class="headerlink" href="#abs-p-u-par" title="Link to this heading"></a></h1>
+<h1>abs -&gt; p.u. (par)<a class="headerlink" href="#abs-p-u-par" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">554</span></code> (<code class="docutils literal notranslate"><span class="pre">abs</span> <span class="pre">-&gt;</span> <span class="pre">p.u.</span> <span class="pre">(par)</span></code>). It processes measurement or control signals for use inside a dynamic control model.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>abs -&gt; p.u. (par)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,7 +158,7 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/70bc7fb35eaf4d8f76d32397df09e2d59bf2ebcf.svg" alt="0 = (yo - \frac{yi}{base})"/></p>
+<p><img src="../../../../_images/math/4e68a6abc3afb6a1e2721a8cf79c171d5126c120.svg" alt="0 = (yo - \frac{yi}{base})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

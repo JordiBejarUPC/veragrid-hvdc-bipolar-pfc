@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-parameter-reset">
-<span id="1st-parameter-reset"></span><h1>1/sT (parameter) (reset)<a class="headerlink" href="#st-parameter-reset" title="Link to this heading"></a></h1>
+<h1>1/sT (parameter) (reset)<a class="headerlink" href="#st-parameter-reset" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">247</span></code> (<code class="docutils literal notranslate"><span class="pre">1/sT</span> <span class="pre">(p)</span>&#160; <span class="pre">_reset</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/sT (parameter) (reset)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/2668a48a296ded087db746108100c00793a9c99a.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
+<p><img src="../../../../_images/math/4c420b575b2fc069766b5dd705f8ce5d0be6d90b.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/16a1808e7b69f3c3959dfbb43c78a8e207ab5020.svg" alt="0 = (yo - (-y_{max} + (x - -y_{max}) \cdot \Theta\left(x - -y_{max}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/4206d9cab7df4636cae9708b0a8903cd8f5124de.svg" alt="0 = (yo - (-y_{max} + (x - -y_{max}) \cdot \Theta\left(x - -y_{max}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right)))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c599187028e3fcc91c43a34ea6b9263a6e3d6ff6.svg" alt="1/sT (p)  _{reset\_xinc}(t_0) = x"/></p>
+<p><img src="../../../../_images/math/cc6da05f113c1968ae88c4a74156fb0e160cd599.svg" alt="1/sT (p)  _{reset\_xinc}(t_0) = x"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.DataStructures.active_branch_data &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.DataStructures.active_branch_data &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -112,7 +117,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.sparse_array</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseObjectArray</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">BoolVec</span><span class="p">,</span> <span class="n">Logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.compare</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare_arr</span>
 
 
@@ -141,6 +146,24 @@
         <span class="s2">"Pset"</span><span class="p">,</span>
         <span class="s2">"Qset"</span><span class="p">,</span>
         <span class="s2">"vset"</span><span class="p">,</span>
+        <span class="s2">"is_upfc"</span><span class="p">,</span>
+        <span class="s2">"upfc_qsh_min"</span><span class="p">,</span>
+        <span class="s2">"upfc_qsh_max"</span><span class="p">,</span>
+        <span class="s2">"upfc_vcr_max"</span><span class="p">,</span>
+        <span class="s2">"upfc_control_mode"</span><span class="p">,</span>
+        <span class="s2">"upfc_vcr"</span><span class="p">,</span>
+        <span class="s2">"is_tcsc"</span><span class="p">,</span>
+        <span class="s2">"tcsc_x_min"</span><span class="p">,</span>
+        <span class="s2">"tcsc_x_max"</span><span class="p">,</span>
+        <span class="s2">"tcsc_mode"</span><span class="p">,</span>
+        <span class="s2">"is_sssc"</span><span class="p">,</span>
+        <span class="s2">"sssc_vcr_max"</span><span class="p">,</span>
+        <span class="s2">"is_ipfc"</span><span class="p">,</span>
+        <span class="s2">"ipfc_vcr_max"</span><span class="p">,</span>
+        <span class="s2">"ipfc_control_mode"</span><span class="p">,</span>
+        <span class="s2">"ipfc_vcr"</span><span class="p">,</span>
+        <span class="s2">"ipfc_is_master"</span><span class="p">,</span>
+        <span class="s2">"ipfc_master_idx"</span><span class="p">,</span>
         <span class="s2">"_any_pf_control"</span><span class="p">,</span>
     <span class="p">)</span>
 
@@ -166,6 +189,24 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">Pset</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>  <span class="c1"># always over the controlled side</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">Qset</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>  <span class="c1"># always over the controlled side</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">vset</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>  <span class="c1"># always over the controlled side</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_upfc</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_min</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="o">-</span><span class="mf">9999.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_max</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="mf">9999.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr_max</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="mf">9999.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">upfc_control_mode</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_tcsc</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_min</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_max</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_mode</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_sssc</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sssc_vcr_max</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="mf">9999.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_ipfc</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr_max</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="mf">9999.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_control_mode</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_is_master</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_master_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_any_pf_control</span> <span class="o">=</span> <span class="kc">False</span>
 
@@ -225,6 +266,29 @@
         <span class="n">data</span><span class="o">.</span><span class="n">Pset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">Pset</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">Qset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">Qset</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">vset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vset</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_upfc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_upfc</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_qsh_min</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_min</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_qsh_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_max</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr_max</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_control_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_control_mode</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_vcr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_tcsc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_tcsc</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_x_min</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_min</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_x_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_max</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_mode</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_sssc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_sssc</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">sssc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sssc_vcr_max</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_ipfc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_ipfc</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr_max</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_control_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_control_mode</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_vcr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_is_master</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_is_master</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_master_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">elm_idx</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">is_ipfc</span> <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ipfc_master_idx</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)):</span>
+            <span class="n">br_map</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">orig</span><span class="p">):</span> <span class="n">pos</span> <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">orig</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">elm_idx</span><span class="p">)}</span>
+            <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">orig_master</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ipfc_master_idx</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]):</span>
+                <span class="k">if</span> <span class="n">orig_master</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">data</span><span class="o">.</span><span class="n">ipfc_master_idx</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span> <span class="o">=</span> <span class="n">br_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">orig_master</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">any_pf_control</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">any_pf_control</span>
 
@@ -266,6 +330,24 @@
         <span class="n">data</span><span class="o">.</span><span class="n">Pset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">Pset</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">Qset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">Qset</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">vset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vset</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_upfc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_upfc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_qsh_min</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_min</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_qsh_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_qsh_max</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr_max</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_control_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_control_mode</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">upfc_vcr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upfc_vcr</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_tcsc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_tcsc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_x_min</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_min</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_x_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_x_max</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">tcsc_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tcsc_mode</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_sssc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_sssc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">sssc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sssc_vcr_max</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_ipfc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_ipfc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_vcr_max</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr_max</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_control_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_control_mode</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_vcr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_vcr</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_is_master</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_is_master</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">ipfc_master_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ipfc_master_idx</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">any_pf_control</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">any_pf_control</span>
 

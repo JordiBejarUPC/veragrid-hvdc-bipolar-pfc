@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="limit-parameter-param-y-lim">
-<span id="limit-parameter-param-y_lim"></span><h1>Limit (parameter) [param: y_lim]<a class="headerlink" href="#limit-parameter-param-y-lim" title="Link to this heading"></a></h1>
+<h1>Limit (parameter) [param: y_lim]<a class="headerlink" href="#limit-parameter-param-y-lim" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">317</span></code> (<code class="docutils literal notranslate"><span class="pre">Limit</span> <span class="pre">[p]</span></code>). It applies the declared limiting or nonlinear relation to its input signals.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Limit (parameter) [param: y_lim]</strong> represents passive network physics through resistance, inductance, capacitance, coupling, or switching topology. Its equations enforce voltage-current constitutive relations and therefore affect energy storage, damping, propagation, fault current, or grounding behavior.</p>
@@ -157,7 +158,7 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/54820b057eaec6901aa62991ec3b2b633d9507fe.svg" alt="0 = (yo - (-y_{lim} + (yi - -y_{lim}) \cdot \Theta\left(yi - -y_{lim}\right) - (yi - y_{lim}) \cdot \Theta\left(yi - y_{lim}\right)))"/></p>
+<p><img src="../../../../_images/math/3c3cfd79f549b6f2ea4f788ae4ad516f34a86af9.svg" alt="0 = (yo - (-y_{lim} + (yi - -y_{lim}) \cdot \Theta\left(yi - -y_{lim}\right) - (yi - y_{lim}) \cdot \Theta\left(yi - y_{lim}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

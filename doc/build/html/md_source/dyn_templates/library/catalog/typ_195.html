@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stb-sta-2-1-sta-4">
-<span id="1stbsta21sta4"></span><h1>(1+sTb)(sTa)^2/(1+sTa)^4<a class="headerlink" href="#stb-sta-2-1-sta-4" title="Link to this heading"></a></h1>
+<h1>(1+sTb)(sTa)^2/(1+sTa)^4<a class="headerlink" href="#stb-sta-2-1-sta-4" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">195</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+sTb)(sTa)^2/(1+sTa)^4</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+sTb)(sTa)^2/(1+sTa)^4</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,27 +158,27 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/5502e04ecbc6f81afea9b07cd827a58e104f6db5.svg" alt="\frac{d x1}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx1}"/></p>
+<p><img src="../../../../_images/math/f59d49ac320e086540ef44f29235a6dc656817b3.svg" alt="\frac{d x1}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx1}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/82a84ea32f6a6783a1759aba5cc884e44c0fe7d2.svg" alt="\frac{d x2}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx2}"/></p>
+<p><img src="../../../../_images/math/6e99cf2001f5f5be80c3c66e1d9c10ef4d1293c1.svg" alt="\frac{d x2}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx2}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/99b29b282a86e6742847e7cd4e6fc616f497f254.svg" alt="\frac{d x3}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx3}"/></p>
+<p><img src="../../../../_images/math/995a6ced85762a6c00c8b04a9bb33be616f47005.svg" alt="\frac{d x3}{dt} = (1+sTb)(sTa)^2/(1+sTa)^4_{dx3}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/cc710f728ea00b1870dd6497e06fac73f39b02d3.svg" alt="\frac{d x4}{dt} = (\frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo3} - x4}{Ta})"/></p>
+<p><img src="../../../../_images/math/9fd32e98beef9ba337cd50548cb623805a94c1e2.svg" alt="\frac{d x4}{dt} = (\frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo3} - x4}{Ta})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/47b2bfb2b1e0035c96e35c56f75e9c3dcb2f2352.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx1} - \frac{yi - x1}{Ta})"/></p>
+<p><img src="../../../../_images/math/5125abe6b8096c5890e39e487936527dd0772604.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx1} - \frac{yi - x1}{Ta})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/27f05d47375bd3d536aed27a610d2729812e058f.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo1} - (x1 + Tb \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx1}))"/></p>
+<p><img src="../../../../_images/math/7175b1bedcb7b38a38d6f3db5d0269a6f96dfe03.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo1} - (x1 + Tb \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx1}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e26dd250c38c3ced2daa1f08d7cce5225e306e2f.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx2} - \frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo1} - x2}{Ta})"/></p>
+<p><img src="../../../../_images/math/fae14f9ea4b9f1d02f998609fcf19ab9772c46dc.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx2} - \frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo1} - x2}{Ta})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/009e5931fd248c26445b988c207bc13e5e451161.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo2} - Ta \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx2})"/></p>
+<p><img src="../../../../_images/math/00e80839c6c9435b13cf2b1676246352788202e1.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo2} - Ta \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx2})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c1a52775d5da97144d6502a68717ac77eb610637.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx3} - \frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo2} - x3}{Ta})"/></p>
+<p><img src="../../../../_images/math/e555cb5b4fd35521e88c0d26fdf45b76265f3ac1.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{dx3} - \frac{(1+sTb)(sTa)^2/(1+sTa)^4_{yo2} - x3}{Ta})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/aa3aed1760122475d85d2d4d068d1551fd59b200.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo3} - Ta \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx3})"/></p>
+<p><img src="../../../../_images/math/00ae9ae2fd95fd2855a0fdbb6e285da5a0d317b1.svg" alt="0 = ((1+sTb)(sTa)^2/(1+sTa)^4_{yo3} - Ta \cdot (1+sTb)(sTa)^2/(1+sTa)^4_{dx3})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/5d20eccdbb21c66dff786f49a87b8f19b7871381.svg" alt="0 = (yo - x4)"/></p>
+<p><img src="../../../../_images/math/f5b0966be69a4f6b238a28ad2678a3bb1763d643.svg" alt="0 = (yo - x4)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

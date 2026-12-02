@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -146,10 +147,10 @@
 <h2>Electrical model<a class="headerlink" href="#electrical-model" title="Link to this heading"></a></h2>
 <p>For an enabled star-connected phase <img class="math" src="../../../_images/math/ed38fa24f1c94891bd312012aab3f6673be3eb83.svg" alt="X"/>, the branch voltage is</p>
 <div class="math">
-<p><img src="../../../_images/math/1d6828c5f7727d1d59d5d7a6e776f78156e45b6a.svg" alt="v_{XN}=v_X-v_N"/></p>
+<p><img src="../../../_images/math/3285d846a517511441803d7416494940dca08745.svg" alt="v_{XN}=v_X-v_N"/></p>
 </div><p>and the current absorbed by the resistor is</p>
 <div class="math">
-<p><img src="../../../_images/math/e155066d1183ae12aecfe82e206ef7876433375b.svg" alt="i_{R,X}=\frac{v_{XN}}{R_X}."/></p>
+<p><img src="../../../_images/math/546e0f30664563112e2c7597e5bed43a1aee337e.svg" alt="i_{R,X}=\frac{v_{XN}}{R_X}."/></p>
 </div><p>VeraGrid exposes current using the network-injection convention, so the external current is opposite to the absorbed branch current. A delta branch uses the same law with a line-to-line voltage, for example <img class="math" src="../../../_images/math/c79cc1149cfdd55145e5f9f6c5ee91694ce3f508.svg" alt="i_{R,AB}=(v_A-v_B)/R_{AB}"/>.</p>
 <p>Because resistance stores no energy, the model contains algebraic equations only. A voltage change therefore changes current without delay.</p>
 </section>
@@ -192,7 +193,7 @@
 <h2>Parameter sources<a class="headerlink" href="#parameter-sources" title="Link to this heading"></a></h2>
 <p>In star-connected load equivalents, VeraGrid can derive each phase resistance from the nominal voltage and active-power operating point:</p>
 <div class="math">
-<p><img src="../../../_images/math/264d9bb7cf4417a8074225530e486d80dc1e6648.svg" alt="R_X=\frac{V_{nom}^2}{P_{l0,X}}."/></p>
+<p><img src="../../../_images/math/0295b1eeb90d130ab200112a0f2b915b5af8279a.svg" alt="R_X=\frac{V_{nom}^2}{P_{l0,X}}."/></p>
 </div><p>Delta equivalents use the corresponding line-to-line branch values supplied by the model data. Keep voltage bases, power bases, and connection type consistent when entering or mapping these quantities.</p>
 </section>
 <section id="interface-table">

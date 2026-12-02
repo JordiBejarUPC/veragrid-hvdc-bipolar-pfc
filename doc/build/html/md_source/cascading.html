@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -141,7 +142,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="cascading">
-<span id="-cascading"></span><h1>🎢 Cascading<a class="headerlink" href="#cascading" title="Link to this heading"></a></h1>
+<h1>🎢 Cascading<a class="headerlink" href="#cascading" title="Link to this heading"></a></h1>
 <p>The cascading study in VeraGrid simulates progressive branch outages after an initial disturbance. Its purpose is to
 study how an overloaded network can deteriorate step by step, potentially splitting into islands and causing a broader
 blackout than the original triggering event.</p>
@@ -149,10 +150,10 @@ blackout than the original triggering event.</p>
 repeats the process until the stopping criterion is reached.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-cascading-outage-simulation-in-veragrid">
-<span id="0-zero-to-hero-guide-cascading-outage-simulation-in-veragrid"></span><h2>0. Zero-to-Hero Guide: Cascading Outage Simulation in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-cascading-outage-simulation-in-veragrid" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Cascading Outage Simulation in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-cascading-outage-simulation-in-veragrid" title="Link to this heading"></a></h2>
 <p>This guide explains the physics and algorithmic progression of sequential branch outages and shows how to run full or step-by-step cascading studies in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-sequential-outages-cause-blackouts">
 <h4>Level 1 — Intuition: Why Sequential Outages Cause Blackouts<a class="headerlink" href="#level-1-intuition-why-sequential-outages-cause-blackouts" title="Link to this heading"></a></h4>
 <p>A static <img class="math" src="../_images/math/f91e7f01955f0d20f5986c6d91696e7f446f669b.svg" alt="N-1"/> contingency check only inspects the immediate post-disturbance state after a single outage. In stressed networks, tripping one heavily loaded line redistributes its power onto parallel corridors; if those corridors then exceed their thermal ratings and trip sequentially, a localized fault can escalate into widespread topological fragmentation, islanding, and a system blackout.</p>
@@ -161,7 +162,7 @@ repeats the process until the stopping criterion is reached.</p>
 <h4>Level 2 — Sequential Propagation &amp; Stopping Criterion<a class="headerlink" href="#level-2-sequential-propagation-stopping-criterion" title="Link to this heading"></a></h4>
 <p>Starting from an initial network topology (optionally perturbed by an explicit triggering outage set <img class="math" src="../_images/math/6c77e7a0a286bcf221d2745ddc4a247588bd8599.svg" alt="\mathcal{E}_0 = \text{triggering\_idx}"/>), each cascade step <img class="math" src="../_images/math/7ed05df6bbc93e5d56f058dec624cb38ec9afcc4.svg" alt="t = 0, 1, \dots"/> solves the network, identifies the next set of branches <img class="math" src="../_images/math/587e212801b93298c6b9ccbbde7f1bc86c12f39e.svg" alt="\mathcal{E}_t"/> to disconnect, updates the graph topology, and repeats. Let <img class="math" src="../_images/math/6718968d36766694ebdaf8a8fa4303f355fd135b.svg" alt="N_{\text{islands}}(t)"/> denote the number of connected electrical islands at step <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/>. The cascade terminates when topological fragmentation reaches the configured bound or a bus-count safety limit <img class="math" src="../_images/math/d14d4bf0d34572b40ef447f3a473b736539113b1.svg" alt="T_{\max}"/> is hit:</p>
 <div class="math">
-<p><img src="../_images/math/af5a370b9bdd175bfcf4ba4d2ce0f0eb912215b3.svg" alt="N_{\text{islands}}(t) \ge N_{\text{islands}}(0) + \text{max\_additional\_islands} \qquad \text{or} \qquad t \ge T_{\max}(N_{\text{buses}})"/></p>
+<p><img src="../_images/math/d9472a52b7cd0658c18c2d59617c4bfa85e6ad70.svg" alt="N_{\text{islands}}(t) \ge N_{\text{islands}}(0) + \text{max\_additional\_islands} \qquad \text{or} \qquad t \ge T_{\max}(N_{\text{buses}})"/></p>
 </div><p>At each step, branch selection follows one of two explicit removal policies:</p>
 <ul class="simple">
 <li><p><strong>Step-by-step mode (<code class="docutils literal notranslate"><span class="pre">perform_step_run()</span></code>)</strong>: Removes <code class="docutils literal notranslate"><span class="pre">triggering_idx</span></code> on the first step (if provided); on subsequent steps removes all branches with <code class="docutils literal notranslate"><span class="pre">loading</span> <span class="pre">&gt;</span> <span class="pre">1.0</span></code>, or falls back to the single most-loaded branch if none exceeds <code class="docutils literal notranslate"><span class="pre">1.0</span></code>.</p></li>
@@ -194,7 +195,7 @@ repeats the process until the stopping criterion is reached.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-required-inputs-checklist">
 <h4>Step 1 — Required Inputs Checklist<a class="headerlink" href="#step-1-required-inputs-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

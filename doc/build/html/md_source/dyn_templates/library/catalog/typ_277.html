@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-parameter-input-signal-xrst-rst-param-t-y-min-1-state-form-a">
-<span id="1st-parameter-input-signal-xrstrst-param-ty_min-1-state-form-a"></span><h1>1/sT (parameter input) [signal: xrst/rst; param: T/y_min; 1 state; form A]<a class="headerlink" href="#st-parameter-input-signal-xrst-rst-param-t-y-min-1-state-form-a" title="Link to this heading"></a></h1>
+<h1>1/sT (parameter input) [signal: xrst/rst; param: T/y_min; 1 state; form A]<a class="headerlink" href="#st-parameter-input-signal-xrst-rst-param-t-y-min-1-state-form-a" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">277</span></code> (<code class="docutils literal notranslate"><span class="pre">1/sT</span> <span class="pre">(p</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/sT (parameter input) [signal: xrst/rst; param: T/y_min; 1 state; form A]</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,9 +158,9 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/2668a48a296ded087db746108100c00793a9c99a.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
+<p><img src="../../../../_images/math/4c420b575b2fc069766b5dd705f8ce5d0be6d90b.svg" alt="\frac{d x}{dt} = (\frac{yi}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/f50e10e210c5cff18ec5b8ce31eaa63924a72478.svg" alt="0 = (yo - (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - 999999999999) \cdot \Theta\left(x - 999999999999\right)))"/></p>
+<p><img src="../../../../_images/math/511702834e6c663be16a0bf09880e7b9ce6581b7.svg" alt="0 = (yo - (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - 999999999999) \cdot \Theta\left(x - 999999999999\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

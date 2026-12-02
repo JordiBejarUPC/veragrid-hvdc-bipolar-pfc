@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -149,7 +150,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stochastic-power-flow">
-<span id="-stochastic-power-flow"></span><h1>🎲 Stochastic power flow<a class="headerlink" href="#stochastic-power-flow" title="Link to this heading"></a></h1>
+<h1>🎲 Stochastic power flow<a class="headerlink" href="#stochastic-power-flow" title="Link to this heading"></a></h1>
 <p>The stochastic power flow in VeraGrid evaluates the network under many sampled operating points instead of solving only
 one deterministic case. Its purpose is to estimate how uncertainty in injections propagates to voltages, branch flows,
 loading, and losses.</p>
@@ -157,10 +158,10 @@ loading, and losses.</p>
 results over many plausible operating points?”.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-stochastic-power-flow">
-<span id="0-zero-to-hero-guide-stochastic-power-flow"></span><h2>0. Zero-to-Hero Guide: Stochastic Power Flow<a class="headerlink" href="#zero-to-hero-guide-stochastic-power-flow" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Stochastic Power Flow<a class="headerlink" href="#zero-to-hero-guide-stochastic-power-flow" title="Link to this heading"></a></h2>
 <p>This guide takes you from deterministic snapshot analysis to probabilistic risk screening using VeraGrid’s time-series-driven Monte Carlo and Latin Hypercube power-flow engine.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-deterministic-snapshots-miss-tail-risk">
 <h4>Level 1 — Intuition &amp; Why Deterministic Snapshots Miss Tail Risk<a class="headerlink" href="#level-1-intuition-why-deterministic-snapshots-miss-tail-risk" title="Link to this heading"></a></h4>
 <p>A deterministic power flow answers <em>“what are the bus voltages and branch loadings at one specific operating point?”</em>. In modern grids dominated by variable renewable generation and fluctuating demand, however, a single snapshot cannot reveal whether rare combinations of high load and low (or high) renewable injection push a line past its thermal rating or a bus outside its voltage band. <strong>Stochastic power flow</strong> propagates input uncertainty through the nonlinear AC network equations to recover the <strong>full probability distributions</strong>—mean, standard deviation, and Cumulative Distribution Functions (CDFs)—of voltages, flows, loadings, and losses.</p>
@@ -172,14 +173,14 @@ results over many plausible operating points?”.</p>
 <li><p><strong>Inverse-Transform Sampling</strong>: Draw <img class="math" src="../_images/math/d3f88a729d8f617fa56d196997b5d203404b2de7.svg" alt="u_i^{(k)} \in (0, 1)"/> and invert the empirical CDF:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/8ccb0afe69c2e486a2c1405dbbb8fc8687aa4937.svg" alt="S_{\text{fixed}, i}^{(k)} = F_i^{-1}\!\left(u_i^{(k)}\right)"/></p>
+<p><img src="../_images/math/09e2a2e335660d89cc8a43fb1eeb9fd16fabab55.svg" alt="S_{\text{fixed}, i}^{(k)} = F_i^{-1}\!\left(u_i^{(k)}\right)"/></p>
 </div><p>In <strong>Monte Carlo</strong>, <img class="math" src="../_images/math/59a5a0699cb95d9024d9a516258b778dfb431fa5.svg" alt="u_i^{(k)} \sim \mathcal{U}(0,1)"/> independently; in <strong>Latin Hypercube</strong>, <img class="math" src="../_images/math/a54516be65122ced1659d08df2f90b69a981136f.svg" alt="(0,1)"/> is partitioned into <img class="math" src="../_images/math/3bfb3a64189a14b2704f4610827762d5e3145114.svg" alt="N"/> equiprobable strata and each stratum is sampled once per dimension without replacement, reducing variance for a fixed sample budget <img class="math" src="../_images/math/3bfb3a64189a14b2704f4610827762d5e3145114.svg" alt="N"/>.</p>
 <ol class="arabic simple" start="2">
 <li><p><strong>Dispatchable Reconstruction &amp; Balancing</strong>: A regression model trained on the time series reconstructs <img class="math" src="../_images/math/a9ca107b3aa6a7eca3ea405817175f85824f6889.svg" alt="\mathbf{S}_{\text{disp}}^{(k)}"/> from <img class="math" src="../_images/math/5458786a8e1fea3dd55ecd2f4977717f9d2fcb04.svg" alt="\mathbf{S}_{\text{fixed}}^{(k)}"/>, and scales dispatchable injections so total generation and demand remain balanced.</p></li>
 <li><p><strong>Nonlinear AC Solve</strong>: Each balanced operating point <img class="math" src="../_images/math/f36e8715497ca6f9cde2fc8d19ea9d2e30e0ffa1.svg" alt="\mathbf{S}^{(k)}"/> is solved via the AC power-flow equations:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/1f6aea0e85b035c958e8cd96fadd3d975e68c1be.svg" alt="\mathbf{g}\!\left(\mathbf{V}^{(k)}, \mathbf{S}^{(k)}\right) = \mathbf{0}, \qquad k = 1, \dots, N"/></p>
+<p><img src="../_images/math/d81e95506a93df764e60625881207eed9e80293a.svg" alt="\mathbf{g}\!\left(\mathbf{V}^{(k)}, \mathbf{S}^{(k)}\right) = \mathbf{0}, \qquad k = 1, \dots, N"/></p>
 </div><ol class="arabic simple" start="4">
 <li><p><strong>Statistical Convergence</strong>: As samples accumulate, VeraGrid tracks running means <img class="math" src="../_images/math/1e3ac010da69629de510d2389108a3aa05d72933.svg" alt="\mu_N"/>, standard deviations <img class="math" src="../_images/math/c05effb7854251701439e1996b89ce7951a7d39d.svg" alt="\sigma_N"/>, and the Monte Carlo error indicator against <code class="docutils literal notranslate"><span class="pre">mc_tol</span></code> (<img class="math" src="../_images/math/dc683b783f5bda0955dd022dcd970483150d22aa.svg" alt="\sigma_N / \sqrt{N}"/> scaling under pure Monte Carlo).</p></li>
 </ol>
@@ -209,7 +210,7 @@ results over many plausible operating points?”.</p>
 </section>
 </section>
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before launching a stochastic power flow, verify your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> has:</p>

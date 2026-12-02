@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -155,7 +156,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="dynamic-simulations">
-<span id="-dynamic-simulations"></span><h1>🧲 Dynamic simulations<a class="headerlink" href="#dynamic-simulations" title="Link to this heading"></a></h1>
+<h1>🧲 Dynamic simulations<a class="headerlink" href="#dynamic-simulations" title="Link to this heading"></a></h1>
 <p>VeraGrid provides two complementary time-domain simulation workflows:</p>
 <ul class="simple">
 <li><p><strong>RMS simulation</strong> for phasor-domain electromechanical and controller dynamics.</p></li>
@@ -164,10 +165,10 @@
 </ul>
 <p>The dynamic documentation is organized by task. Start with the theory if you need to understand the mathematical model and initialization, continue with the RMS or EMT workflow for a simulation, and use the modelling section when creating or editing dynamic models.</p>
 <section id="zero-to-hero-guide-dynamic-simulations">
-<span id="0-zero-to-hero-guide-dynamic-simulations"></span><h2>0. Zero-to-Hero Guide: Dynamic Simulations<a class="headerlink" href="#zero-to-hero-guide-dynamic-simulations" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Dynamic Simulations<a class="headerlink" href="#zero-to-hero-guide-dynamic-simulations" title="Link to this heading"></a></h2>
 <p>This guide takes you from steady-state power flow intuition to configuring, validating, and running RMS, EMT, and small-signal stability studies in VeraGrid.</p>
 <section id="conceptual-technical-foundations">
-<span id="01-conceptual--technical-foundations"></span><h3>0.1 Conceptual &amp; Technical Foundations<a class="headerlink" href="#conceptual-technical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Technical Foundations<a class="headerlink" href="#conceptual-technical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-dynamic-simulation-from-snapshots-to-time-domain-stability">
 <h4>Level 1 — Why Dynamic Simulation? (From Snapshots to Time-Domain Stability)<a class="headerlink" href="#level-1-why-dynamic-simulation-from-snapshots-to-time-domain-stability" title="Link to this heading"></a></h4>
 <p>A static power flow solves a single steady-state operating snapshot. Real power grids, however, are continuously perturbed by faults, line trips, load steps, and fast converter control actions. Dynamic simulation integrates the system’s equations forward in time to track how rotor angles, frequencies, voltages, and currents evolve after a disturbance, while small-signal stability analysis determines whether small perturbations around an operating point or periodic trajectory decay or grow.</p>
@@ -260,7 +261,7 @@ $<img class="math" src="../_images/math/bb81fa8b0adae40da2e32e089a0bcbede32131bd
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <p>Before launching a dynamic simulation, verify that your project has:</p>
@@ -331,7 +332,7 @@ $<img class="math" src="../_images/math/bb81fa8b0adae40da2e32e089a0bcbede32131bd
 </section>
 <hr class="docutils" />
 <section id="dynamic-simulation-theory">
-<span id="1-dynamic-simulation-theory"></span><h2>1. Dynamic simulation theory<a class="headerlink" href="#dynamic-simulation-theory" title="Link to this heading"></a></h2>
+<h2>1. Dynamic simulation theory<a class="headerlink" href="#dynamic-simulation-theory" title="Link to this heading"></a></h2>
 <p>The general theory page explains differential-algebraic equations (DAEs), model assembly, initialization, time integration, events, and how to choose between RMS and EMT. The RMS and EMT pages then describe the formulation-specific workflow, settings, results, GUI procedure, and API example.</p>
 <div class="toctree-wrapper compound">
 <ul>
@@ -383,7 +384,7 @@ $<img class="math" src="../_images/math/bb81fa8b0adae40da2e32e089a0bcbede32131bd
 </section>
 </section>
 <section id="benchmarking-against-other-software">
-<span id="2-benchmarking-against-other-software"></span><h2>2. Benchmarking against other software<a class="headerlink" href="#benchmarking-against-other-software" title="Link to this heading"></a></h2>
+<h2>2. Benchmarking against other software<a class="headerlink" href="#benchmarking-against-other-software" title="Link to this heading"></a></h2>
 <p>The benchmarking guide gathers the cross-software validation of RMS, EMT, and
 small-signal workflows. It explains the comparison method, numerical metrics,
 results, model-scope limitations, and the evidence required when adding a new
@@ -395,7 +396,7 @@ benchmark.</p>
 </div>
 </section>
 <section id="dynamic-editor-and-model-construction">
-<span id="3-dynamic-editor-and-model-construction"></span><h2>3. Dynamic editor and model construction<a class="headerlink" href="#dynamic-editor-and-model-construction" title="Link to this heading"></a></h2>
+<h2>3. Dynamic editor and model construction<a class="headerlink" href="#dynamic-editor-and-model-construction" title="Link to this heading"></a></h2>
 <p>Dynamic models can be assigned from a template or assembled from blocks. The modelling guide describes the common block structure and API workflow. The editor guide covers the model editor, Events, Comparison, and Plots pages. The DAE authoring guide is the detailed reference for writing equations and initialization expressions.</p>
 <div class="toctree-wrapper compound">
 <ul>
@@ -413,6 +414,8 @@ benchmark.</p>
 <li class="toctree-l1"><a class="reference internal" href="dynamic_editor.html">Dynamic workspace and editors</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#workspace-structure">Workspace structure</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#rms-and-emt-model-editors">RMS and EMT model editors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#reusable-user-templates-vgblock">Reusable user templates (<code class="docutils literal notranslate"><span class="pre">.vgblock</span></code>)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#importing-dynamic-models-from-other-sources">Importing dynamic models from other sources</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#events-page">Events page</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#comparison-page">Comparison page</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_editor.html#plots-page">Plots page</a></li>
@@ -424,7 +427,7 @@ benchmark.</p>
 </div>
 </section>
 <section id="dynamic-model-library">
-<span id="4-dynamic-model-library"></span><h2>4. Dynamic model library<a class="headerlink" href="#dynamic-model-library" title="Link to this heading"></a></h2>
+<h2>4. Dynamic model library<a class="headerlink" href="#dynamic-model-library" title="Link to this heading"></a></h2>
 <p>The library reference documents the models and reusable blocks currently shipped with VeraGrid. Its navigation follows the present library organization and is kept separate from the theory and authoring guides.</p>
 <div class="toctree-wrapper compound">
 <ul>

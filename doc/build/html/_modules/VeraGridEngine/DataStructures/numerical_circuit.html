@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -119,7 +124,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.simulation_indices</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimulationIndices</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.topology</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_islands</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">BoolVec</span><span class="p">,</span> <span class="n">Mat</span><span class="p">,</span> <span class="n">CxMat</span><span class="p">,</span> <span class="n">StrVec</span><span class="p">,</span> <span class="n">Logger</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">ContingencyOperationTypes</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span> <span class="n">ShuntControlMode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">BusMode</span><span class="p">,</span> <span class="n">ContingencyOperationTypes</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span>
+                                         <span class="n">IslandReferencePolicy</span><span class="p">,</span> <span class="n">ShuntControlMode</span><span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.topology</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tp</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.simulation_indices</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">si</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.admittance_matrices</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ycalc</span>
@@ -129,7 +135,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.bus_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.generator_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneratorData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.hvdc_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">HvdcData</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.vsc_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">VscData</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.converter_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConverterData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoadData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.shunt_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShuntData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.DataStructures.fluid_node_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">FluidNodeData</span>
@@ -409,41 +415,6 @@
 
 
 
-<div class="viewcode-block" id="correct_bus_types">
-<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.correct_bus_types">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">correct_bus_types</span><span class="p">(</span><span class="n">gen_idx</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-                      <span class="n">control_mode_int</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-                      <span class="n">gen_controllable_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-                      <span class="n">bus_types</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-                      <span class="n">v_ctrl_val</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Correct remote voltage-controlled bus types after topology processing.</span>
-
-<span class="sd">    :param gen_idx:</span>
-<span class="sd">    :param control_mode_int:</span>
-<span class="sd">    :param gen_controllable_bus_idx:</span>
-<span class="sd">    :param bus_types:</span>
-<span class="sd">    :param v_ctrl_val: value for GeneratorControlMode.V</span>
-<span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
-    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gen_idx</span><span class="p">)):</span>
-        <span class="c1"># A negative index means that the device controls its local bus, whose</span>
-        <span class="c1"># type was already assigned during compilation and must not be remapped.</span>
-        <span class="n">controlled_bus_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">gen_controllable_bus_idx</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">control_mode_int</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">v_ctrl_val</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">controlled_bus_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">bus_types</span><span class="p">[</span><span class="n">controlled_bus_idx</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-                    <span class="n">bus_types</span><span class="p">[</span><span class="n">controlled_bus_idx</span><span class="p">]</span> <span class="o">=</span> <span class="mi">2</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="k">pass</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">pass</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">pass</span></div>
-
-
-
 <div class="viewcode-block" id="select_ac_phase_reference_buses">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.select_ac_phase_reference_buses">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">select_ac_phase_reference_buses</span><span class="p">(</span>
@@ -566,6 +537,27 @@
 
 
 
+<div class="viewcode-block" id="IslandEnergisation">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.IslandEnergisation">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">IslandEnergisation</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Report island membership, energisation and slack in original bus indices."""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"bus_island"</span><span class="p">,</span> <span class="s2">"bus_energised"</span><span class="p">,</span> <span class="s2">"island_slack"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bus_island</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">bus_energised</span><span class="p">:</span> <span class="n">BoolVec</span><span class="p">,</span> <span class="n">island_slack</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">IntVec</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Store the island report in original, not sliced, indices.</span>
+
+<span class="sd">        :param bus_island: Island number per original bus, or -1 when inactive.</span>
+<span class="sd">        :param bus_energised: Energisation per original bus after graph reduction.</span>
+<span class="sd">        :param island_slack: Original slack bus indices per island.</span>
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bus_island</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">bus_island</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bus_energised</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">bus_energised</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">island_slack</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">IntVec</span><span class="p">]</span> <span class="o">=</span> <span class="n">island_slack</span></div>
+
+
+
 <div class="viewcode-block" id="NumericalCircuit">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NumericalCircuit</span><span class="p">:</span>
@@ -582,7 +574,7 @@
         <span class="s2">"nbatt"</span><span class="p">,</span>
         <span class="s2">"nshunt"</span><span class="p">,</span>
         <span class="s2">"nhvdc"</span><span class="p">,</span>
-        <span class="s2">"nvsc"</span><span class="p">,</span>
+        <span class="s2">"nconv"</span><span class="p">,</span>
         <span class="s2">"nfluidnode"</span><span class="p">,</span>
         <span class="s2">"nfluidturbine"</span><span class="p">,</span>
         <span class="s2">"nfluidpump"</span><span class="p">,</span>
@@ -593,7 +585,7 @@
         <span class="s2">"passive_branch_data"</span><span class="p">,</span>
         <span class="s2">"active_branch_data"</span><span class="p">,</span>
         <span class="s2">"hvdc_data"</span><span class="p">,</span>
-        <span class="s2">"vsc_data"</span><span class="p">,</span>
+        <span class="s2">"converter_data"</span><span class="p">,</span>
         <span class="s2">"load_data"</span><span class="p">,</span>
         <span class="s2">"battery_data"</span><span class="p">,</span>
         <span class="s2">"generator_data"</span><span class="p">,</span>
@@ -605,6 +597,9 @@
         <span class="s2">"fluid_path_data"</span><span class="p">,</span>
         <span class="s2">"__bus_map_arr"</span><span class="p">,</span>
         <span class="s2">"__topology_performed"</span><span class="p">,</span>
+        <span class="s2">"island_reference_policy"</span><span class="p">,</span>
+        <span class="s2">"use_declared_reference"</span><span class="p">,</span>
+        <span class="s2">"is_island_slice"</span><span class="p">,</span>
         <span class="s2">"structs_idtag_dict"</span><span class="p">,</span>
         <span class="s2">"bus_dict"</span><span class="p">,</span>
     <span class="p">)</span>
@@ -648,7 +643,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">nbatt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nbatt</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nshunt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nshunt</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nhvdc</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">nvsc</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nvsc</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nconv</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nvsc</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">nfluidnode</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nfluidnode</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nfluidturbine</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">nfluidturbine</span>
@@ -665,7 +660,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="p">:</span> <span class="n">PassiveBranchData</span> <span class="o">=</span> <span class="n">PassiveBranchData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nbr</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="p">:</span> <span class="n">ActiveBranchData</span> <span class="o">=</span> <span class="n">ActiveBranchData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nbr</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">:</span> <span class="n">HvdcData</span> <span class="o">=</span> <span class="n">HvdcData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nhvdc</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="p">:</span> <span class="n">VscData</span> <span class="o">=</span> <span class="n">VscData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="p">:</span> <span class="n">ConverterData</span> <span class="o">=</span> <span class="n">ConverterData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="p">:</span> <span class="n">LoadData</span> <span class="o">=</span> <span class="n">LoadData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nload</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="p">:</span> <span class="n">BatteryData</span> <span class="o">=</span> <span class="n">BatteryData</span><span class="p">(</span><span class="n">nelm</span><span class="o">=</span><span class="n">nbatt</span><span class="p">,</span> <span class="n">nbus</span><span class="o">=</span><span class="n">nbus</span><span class="p">)</span>
@@ -682,6 +677,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">__topology_performed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span><span class="p">:</span> <span class="n">IslandReferencePolicy</span> <span class="o">=</span> <span class="n">IslandReferencePolicy</span><span class="o">.</span><span class="n">PromotePv</span>
+        <span class="c1"># The compiled policy is metadata until an operation explicitly opts in.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_island_slice</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="c1"># map to relate the elements idtag to their structures</span>
         <span class="c1"># used during contingency analysis to modify the structures active, etc...</span>
@@ -772,8 +771,58 @@
 <span class="sd">        :return: array of power injections in MW</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_power_injections</span><span class="p">()</span>
+                <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">get_exponential_power_injections_per_bus</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
                 <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">get_current_injections_per_bus</span><span class="p">()</span>
                           <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">get_admittance_injections_per_bus</span><span class="p">()))</span></div>
+
+
+<div class="viewcode-block" id="NumericalCircuit.get_exponential_load_injections_pu">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_exponential_load_injections_pu">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_exponential_load_injections_pu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute exponential load power injections per bus in p.u.</span>
+
+<span class="sd">        :param Vm: Bus voltage magnitudes in p.u.</span>
+<span class="sd">        :return: Complex bus power injections in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">get_exponential_power_injections_per_bus</span><span class="p">(</span><span class="n">Vm</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">Sbase</span></div>
+
+
+<div class="viewcode-block" id="NumericalCircuit.get_exponential_load_dS_dVm_pu">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_exponential_load_dS_dVm_pu">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_exponential_load_dS_dVm_pu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute derivative of exponential load injections w.r.t. Vm in p.u.</span>
+
+<span class="sd">        :param Vm: Bus voltage magnitudes in p.u.</span>
+<span class="sd">        :return: Complex dS/dVm per bus in p.u.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">get_exponential_power_dS_dVm_per_bus</span><span class="p">(</span><span class="n">Vm</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">Sbase</span></div>
+
+
+<div class="viewcode-block" id="NumericalCircuit.get_exponential_load_arrays_pu">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_exponential_load_arrays_pu">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_exponential_load_arrays_pu</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return index-separated exponential load arrays in p.u. for Jacobian kernels.</span>
+
+<span class="sd">        :return: Tuple ``(exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)``.</span>
+<span class="sd">        """</span>
+        <span class="n">exp_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">exp_load_idx</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">exp_idx</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="n">exp_idx</span><span class="p">],</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">S</span><span class="p">[</span><span class="n">exp_idx</span><span class="p">]</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">Sbase</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">alpha</span><span class="p">[</span><span class="n">exp_idx</span><span class="p">],</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="n">exp_idx</span><span class="p">],</span>
+            <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="NumericalCircuit.get_current_injections_pu">
@@ -816,7 +865,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">nbus</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nbr</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nhvdc</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">nvsc</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nconv</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nload</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ngen</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">nbatt</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="p">)</span>
@@ -833,7 +882,7 @@
         <span class="n">nc</span> <span class="o">=</span> <span class="n">NumericalCircuit</span><span class="p">(</span><span class="n">nbus</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span>
                               <span class="n">nbr</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nbr</span><span class="p">,</span>
                               <span class="n">nhvdc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">,</span>
-                              <span class="n">nvsc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span>
+                              <span class="n">nvsc</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span>
                               <span class="n">nload</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nload</span><span class="p">,</span>
                               <span class="n">ngen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ngen</span><span class="p">,</span>
                               <span class="n">nbatt</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nbatt</span><span class="p">,</span>
@@ -850,7 +899,7 @@
         <span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">active_branch_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-        <span class="n">nc</span><span class="o">.</span><span class="n">vsc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">load_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -862,6 +911,9 @@
         <span class="n">nc</span><span class="o">.</span><span class="n">fluid_path_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fluid_path_data</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">__bus_map_arr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">__topology_performed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__topology_performed</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">island_reference_policy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">use_declared_reference</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">is_island_slice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_island_slice</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">structs_idtag_dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structs_idtag_dict</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">consolidate_information</span><span class="p">()</span>
 
@@ -895,7 +947,7 @@
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">idtag</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">structs_idtag_dict</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">idtag</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">DataStructType</span><span class="o">.</span><span class="n">LOADDATA</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 
-        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">idtag</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">idtag</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">structs_idtag_dict</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">idtag</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">DataStructType</span><span class="o">.</span><span class="n">VSCDATA</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">idtag</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">):</span>
@@ -956,7 +1008,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span>
 
             <span class="k">elif</span> <span class="n">structure</span> <span class="o">==</span> <span class="n">DataStructType</span><span class="o">.</span><span class="n">VSCDATA</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span></div>
+                <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span></div>
 
 
 <div class="viewcode-block" id="NumericalCircuit.set_con_or_ra_status">
@@ -1107,9 +1159,9 @@
             <span class="k">elif</span> <span class="n">structure</span> <span class="o">==</span> <span class="n">DataStructType</span><span class="o">.</span><span class="n">VSCDATA</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">cnt</span><span class="o">.</span><span class="n">prop</span> <span class="o">==</span> <span class="n">ContingencyOperationTypes</span><span class="o">.</span><span class="n">Active</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">revert</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">cnt</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">cnt</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
                     <span class="k">else</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cnt</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cnt</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unknown contingency property </span><span class="si">{</span><span class="n">cnt</span><span class="o">.</span><span class="n">prop</span><span class="si">}</span><span class="s1"> at </span><span class="si">{</span><span class="n">cnt</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">cnt</span><span class="o">.</span><span class="n">idtag</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
@@ -1133,10 +1185,30 @@
             <span class="n">Sbus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_power_injections_pu</span><span class="p">()</span>
 
         <span class="n">uses_internal_bus_types</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">bus_types</span> <span class="ow">is</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">bus_types</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">apply_reference_filter</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span>
+                                       <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span> <span class="o">==</span> <span class="n">IslandReferencePolicy</span><span class="o">.</span><span class="n">DeclaredReference</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">apply_reference_filter</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_island_slice</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">update_energisation</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+            <span class="n">eligible_bus</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">|</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">energised</span>
+            <span class="c1"># The fallback ranks a PV by injection and then scans for that value.</span>
+            <span class="n">ranking_power</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">eligible_bus</span><span class="p">,</span> <span class="n">Sbus</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">eligible_bus</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span>
+            <span class="n">ranking_power</span> <span class="o">=</span> <span class="n">Sbus</span><span class="o">.</span><span class="n">real</span>
+
+        <span class="k">if</span> <span class="n">bus_types</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">apply_reference_filter</span><span class="p">:</span>
             <span class="n">bus_types</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">bus_types</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">bus_types</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">base_types</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span> <span class="k">if</span> <span class="n">bus_types</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">bus_types</span>
+            <span class="n">bus_types</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">base_types</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">apply_reference_filter</span><span class="p">:</span>
+                <span class="c1"># Neither classifier may pick PV or return VD on an unenergised bus.</span>
+                <span class="n">bus_types</span><span class="p">[</span><span class="o">~</span><span class="n">eligible_bus</span><span class="p">]</span> <span class="o">=</span> <span class="n">BusMode</span><span class="o">.</span><span class="n">PQ_tpe</span><span class="o">.</span><span class="n">value</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
 
         <span class="c1"># TODO: SANPEN: What is this and why is it here? probably colliding with problem-specific logic later</span>
         <span class="c1"># Promote one PV source in every AC phase region before the generic</span>
@@ -1145,7 +1217,7 @@
         <span class="n">promoted_reference_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">select_ac_phase_reference_buses</span><span class="p">(</span>
             <span class="n">bus_types</span><span class="o">=</span><span class="n">bus_types</span><span class="p">,</span>
             <span class="n">active_power</span><span class="o">=</span><span class="n">Sbus</span><span class="o">.</span><span class="n">real</span><span class="p">,</span>
-            <span class="n">bus_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
+            <span class="n">bus_active</span><span class="o">=</span><span class="n">eligible_bus</span><span class="p">,</span>
             <span class="n">is_dc_bus</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_dc</span><span class="p">,</span>
             <span class="n">branch_from</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span>
             <span class="n">branch_to</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
@@ -1159,13 +1231,12 @@
                     <span class="n">val</span><span class="o">=</span><span class="n">BusMode</span><span class="o">.</span><span class="n">Slack_tpe</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">bus_types</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">promoted_reference_index</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="n">BusMode</span><span class="o">.</span><span class="n">Slack_tpe</span><span class="o">.</span><span class="n">value</span>
-                <span class="p">)</span>
+                <span class="k">pass</span>
+            <span class="n">bus_types</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">promoted_reference_index</span><span class="p">)]</span> <span class="o">=</span> <span class="n">BusMode</span><span class="o">.</span><span class="n">Slack_tpe</span><span class="o">.</span><span class="n">value</span>
 
         <span class="n">simulation_indices</span><span class="p">:</span> <span class="n">si</span><span class="o">.</span><span class="n">SimulationIndices</span> <span class="o">=</span> <span class="n">si</span><span class="o">.</span><span class="n">SimulationIndices</span><span class="p">(</span>
             <span class="n">bus_types</span><span class="o">=</span><span class="n">bus_types</span><span class="p">,</span>
-            <span class="n">Pbus</span><span class="o">=</span><span class="n">Sbus</span><span class="o">.</span><span class="n">real</span><span class="p">,</span>
+            <span class="n">Pbus</span><span class="o">=</span><span class="n">ranking_power</span><span class="p">,</span>
             <span class="n">tap_module_control_mode</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">tap_module_control_mode</span><span class="p">,</span>
             <span class="n">tap_phase_control_mode</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">tap_phase_control_mode</span><span class="p">,</span>
             <span class="n">tap_controlled_buses</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">tap_controlled_buses</span><span class="p">,</span>
@@ -1296,6 +1367,88 @@
         <span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="NumericalCircuit.correct_bus_types">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.correct_bus_types">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">correct_bus_types</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Reconcile voltage-controller roles after device indices are remapped.</span>
+
+<span class="sd">        :return: None. Bus modes and their equation-selection flags change together.</span>
+<span class="sd">        """</span>
+        <span class="n">control_data</span><span class="p">:</span> <span class="n">GeneratorData</span> <span class="o">|</span> <span class="n">ShuntData</span>
+        <span class="n">voltage_mode</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="k">for</span> <span class="n">control_data</span><span class="p">,</span> <span class="n">voltage_mode</span> <span class="ow">in</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">()),</span>
+                                           <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">()),</span>
+                                           <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="p">,</span> <span class="n">ShuntControlMode</span><span class="o">.</span><span class="n">Continuous</span><span class="o">.</span><span class="n">idx</span><span class="p">())):</span>
+            <span class="n">device_index</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="k">for</span> <span class="n">device_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">nelm</span><span class="p">):</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">device_index</span><span class="p">]</span>
+                        <span class="ow">and</span> <span class="n">control_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">[</span><span class="n">device_index</span><span class="p">]</span> <span class="o">==</span> <span class="n">voltage_mode</span><span class="p">):</span>
+                    <span class="n">source</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="n">device_index</span><span class="p">])</span>
+                    <span class="n">target</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">[</span><span class="n">device_index</span><span class="p">])</span>
+                    <span class="c1"># Preserve references, grounded/DC nodes and stronger custom</span>
+                    <span class="c1"># controls installed by converters or other network devices.</span>
+                    <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_dc</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_grounded</span><span class="p">[</span><span class="n">source</span><span class="p">]</span>
+                            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_va_controlled</span><span class="p">[</span><span class="n">source</span><span class="p">]</span>
+                            <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_p_controlled</span><span class="p">[</span><span class="n">source</span><span class="p">]):</span>
+                        <span class="k">pass</span>
+                    <span class="k">elif</span> <span class="p">(</span><span class="n">target</span> <span class="o">==</span> <span class="n">source</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_vm_controlled</span><span class="p">[</span><span class="n">source</span><span class="p">]</span>
+                          <span class="ow">or</span> <span class="p">(</span><span class="n">target</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_q_controlled</span><span class="p">[</span><span class="n">source</span><span class="p">])):</span>
+                        <span class="c1"># A merged P/PQV pair is now one local regulator: Q is</span>
+                        <span class="c1"># free and Vm is fixed. Also retain compiler-selected</span>
+                        <span class="c1"># local control when remote regulation was disabled.</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">set_bus_mode</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">BusMode</span><span class="o">.</span><span class="n">PV_tpe</span><span class="p">)</span>
+                    <span class="k">elif</span> <span class="n">target</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="c1"># A genuine remote pair must retain a free-Q source and</span>
+                        <span class="c1"># the target's specified-Q equation, rather than turning</span>
+                        <span class="c1"># the target into another independent PV generator bus.</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">set_bus_mode</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">BusMode</span><span class="o">.</span><span class="n">P_tpe</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_q_controlled</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+                                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_va_controlled</span><span class="p">[</span><span class="n">target</span><span class="p">]):</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">set_bus_mode</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">BusMode</span><span class="o">.</span><span class="n">PQV_tpe</span><span class="p">)</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="c1"># An existing local voltage source or reference at</span>
+                            <span class="c1"># the target retains its own stronger control role.</span>
+                            <span class="k">pass</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="c1"># A remote target outside this island has index -1.</span>
+                        <span class="c1"># Never treat that sentinel as the last island bus.</span>
+                        <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="NumericalCircuit.get_voltage_control_bus_indices">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_voltage_control_bus_indices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_voltage_control_bus_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Derive each Q-controller source's voltage target from device data.</span>
+
+<span class="sd">        :return: Bus-indexed voltage targets on this numerical circuit's topology.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Device source and target indices already follow contraction and island</span>
+        <span class="c1"># slicing. Do not retain a second topology-dependent mapping in BusData.</span>
+        <span class="n">targets</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">control_data</span><span class="p">:</span> <span class="n">GeneratorData</span> <span class="o">|</span> <span class="n">ShuntData</span>
+        <span class="n">voltage_mode</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="k">for</span> <span class="n">control_data</span><span class="p">,</span> <span class="n">voltage_mode</span> <span class="ow">in</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">()),</span>
+                                           <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">()),</span>
+                                           <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="p">,</span> <span class="n">ShuntControlMode</span><span class="o">.</span><span class="n">Continuous</span><span class="o">.</span><span class="n">idx</span><span class="p">())):</span>
+            <span class="n">device_index</span><span class="p">:</span> <span class="nb">int</span>
+            <span class="k">for</span> <span class="n">device_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">nelm</span><span class="p">):</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">active</span><span class="p">[</span><span class="n">device_index</span><span class="p">]</span>
+                        <span class="ow">and</span> <span class="n">control_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">[</span><span class="n">device_index</span><span class="p">]</span> <span class="o">==</span> <span class="n">voltage_mode</span><span class="p">):</span>
+                    <span class="n">source</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="n">device_index</span><span class="p">])</span>
+                    <span class="n">target</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">control_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">[</span><span class="n">device_index</span><span class="p">])</span>
+                    <span class="c1"># Compilation can disable remote control while retaining the</span>
+                    <span class="c1"># requested device target. A locally fixed Vm takes priority.</span>
+                    <span class="k">if</span> <span class="n">target</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_vm_controlled</span><span class="p">[</span><span class="n">source</span><span class="p">]:</span>
+                        <span class="n">targets</span><span class="p">[</span><span class="n">source</span><span class="p">]</span> <span class="o">=</span> <span class="n">target</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+        <span class="k">return</span> <span class="n">targets</span></div>
+
+
 <div class="viewcode-block" id="NumericalCircuit.get_reactive_power_limits">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_reactive_power_limits">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_reactive_power_limits</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
@@ -1381,7 +1534,7 @@
             <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">n_elm</span> <span class="o">=</span> <span class="n">tp</span><span class="o">.</span><span class="n">build_branches_C_coo_3</span><span class="p">(</span>
                 <span class="n">bus_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
                 <span class="n">F1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">active1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
-                <span class="n">F2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">FN2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F_dcn</span><span class="p">,</span> <span class="n">active2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
+                <span class="n">F2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">FN2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F_dcn</span><span class="p">,</span> <span class="n">active2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
                 <span class="n">F3</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T3</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">active3</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1390,7 +1543,7 @@
             <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">n_elm</span> <span class="o">=</span> <span class="n">tp</span><span class="o">.</span><span class="n">build_branches_C_coo_2</span><span class="p">(</span>
                 <span class="n">bus_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
                 <span class="n">F1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">active1</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
-                <span class="n">F2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">FN2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F_dcn</span><span class="p">,</span> <span class="n">active2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
+                <span class="n">F2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">FN2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F_dcn</span><span class="p">,</span> <span class="n">active2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
             <span class="p">)</span>
 
         <span class="n">C</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">coo_matrix</span><span class="p">((</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">)),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">n_elm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">nbus</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
@@ -1456,10 +1609,18 @@
                         <span class="c1"># preserve the control status and controlled set-points on the surviving bus</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">propagate_controls</span><span class="p">(</span><span class="n">chosen_idx</span><span class="o">=</span><span class="n">i0</span><span class="p">,</span> <span class="n">other_idx</span><span class="o">=</span><span class="n">sub_island</span><span class="p">)</span>
 
+            <span class="c1"># Gather physical-bus fixed contributions before island slicing,</span>
+            <span class="c1"># so loads behind switches remain part of their electrical node.</span>
+            <span class="n">fixed_contribution</span><span class="p">:</span> <span class="n">Vec</span>
+            <span class="k">for</span> <span class="n">fixed_contribution</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">q_fixed</span><span class="p">,</span>
+                                       <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">ii_fixed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">b_fixed</span><span class="p">):</span>
+                <span class="n">fixed_contribution</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">fixed_contribution</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">)</span>
+
             <span class="c1"># remap</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">active_branch_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">remap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__bus_map_arr</span><span class="p">)</span>
@@ -1502,9 +1663,9 @@
                                                 <span class="n">T</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
 
         <span class="n">vsc_idx</span> <span class="o">=</span> <span class="n">tp</span><span class="o">.</span><span class="n">get_island_branch_indices</span><span class="p">(</span><span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span>
-                                               <span class="n">elm_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
-                                               <span class="n">F</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span>
-                                               <span class="n">T</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+                                               <span class="n">elm_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
+                                               <span class="n">F</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span>
+                                               <span class="n">T</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
 
         <span class="n">load_idx</span> <span class="o">=</span> <span class="n">tp</span><span class="o">.</span><span class="n">get_island_monopole_indices</span><span class="p">(</span><span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span>
                                                   <span class="n">elm_active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">active</span><span class="p">,</span>
@@ -1540,7 +1701,10 @@
             <span class="n">t_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">,</span>
         <span class="p">)</span>
 
-        <span class="c1"># slice data</span>
+        <span class="c1"># The slice inherits the parent's energy graph, including links outside it.</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">island_reference_policy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">use_declared_reference</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">is_island_slice</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">)</span>
 
         <span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">br_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span>
@@ -1553,21 +1717,15 @@
         <span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">batt_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">gen_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">shunt_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
-        <span class="n">nc</span><span class="o">.</span><span class="n">vsc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">vsc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">vsc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">hvdc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
-        <span class="c1"># Correct bus types because of generators moving around due to the topology processing</span>
+        <span class="c1"># Reconcile device roles on the final topology, including a remote</span>
+        <span class="c1"># source/target pair that has become one electrical node.</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">topology_performed</span><span class="p">:</span>
-            <span class="n">correct_bus_types</span><span class="p">(</span><span class="n">gen_idx</span><span class="o">=</span><span class="n">gen_idx</span><span class="p">,</span>
-                              <span class="n">control_mode_int</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">,</span>
-                              <span class="n">gen_controllable_bus_idx</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">,</span>
-                              <span class="n">bus_types</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
-                              <span class="n">v_ctrl_val</span><span class="o">=</span><span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
-            <span class="n">correct_bus_types</span><span class="p">(</span><span class="n">gen_idx</span><span class="o">=</span><span class="n">batt_idx</span><span class="p">,</span>
-                              <span class="n">control_mode_int</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">,</span>
-                              <span class="n">gen_controllable_bus_idx</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">,</span>
-                              <span class="n">bus_types</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
-                              <span class="n">v_ctrl_val</span><span class="o">=</span><span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
+            <span class="n">nc</span><span class="o">.</span><span class="n">correct_bus_types</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="k">return</span> <span class="n">nc</span></div>
 
@@ -1605,6 +1763,8 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">logger</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">logger</span> <span class="o">=</span> <span class="n">Logger</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="n">bus_map</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
         <span class="n">bus_map</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bus_idx</span><span class="p">))</span>
@@ -1627,6 +1787,9 @@
             <span class="n">t_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t_idx</span><span class="p">,</span>
         <span class="p">)</span>
 
+        <span class="n">nc</span><span class="o">.</span><span class="n">island_reference_policy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">use_declared_reference</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">is_island_slice</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">passive_branch_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">br_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span>
                                                                 <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
@@ -1636,21 +1799,13 @@
         <span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">batt_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">gen_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shunt_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">shunt_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">)</span>
-        <span class="n">nc</span><span class="o">.</span><span class="n">vsc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">vsc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">vsc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">elm_idx</span><span class="o">=</span><span class="n">hvdc_idx</span><span class="p">,</span> <span class="n">bus_idx</span><span class="o">=</span><span class="n">bus_idx</span><span class="p">,</span> <span class="n">bus_map</span><span class="o">=</span><span class="n">bus_map</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">topology_performed</span><span class="p">:</span>
-            <span class="n">correct_bus_types</span><span class="p">(</span><span class="n">gen_idx</span><span class="o">=</span><span class="n">gen_idx</span><span class="p">,</span>
-                              <span class="n">control_mode_int</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">,</span>
-                              <span class="n">gen_controllable_bus_idx</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">,</span>
-                              <span class="n">bus_types</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
-                              <span class="n">v_ctrl_val</span><span class="o">=</span><span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
-            <span class="n">correct_bus_types</span><span class="p">(</span><span class="n">gen_idx</span><span class="o">=</span><span class="n">batt_idx</span><span class="p">,</span>
-                              <span class="n">control_mode_int</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">control_mode_int</span><span class="p">,</span>
-                              <span class="n">gen_controllable_bus_idx</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">,</span>
-                              <span class="n">bus_types</span><span class="o">=</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">bus_types</span><span class="p">,</span>
-                              <span class="n">v_ctrl_val</span><span class="o">=</span><span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
-
+            <span class="n">nc</span><span class="o">.</span><span class="n">correct_bus_types</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
         <span class="n">nc</span><span class="o">.</span><span class="n">consolidate_information</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">nc</span>
 
@@ -1675,10 +1830,10 @@
                                                      <span class="n">nc_2</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">hvdc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
                                                      <span class="n">bus_set_1</span><span class="p">,</span> <span class="n">bus_set_2</span><span class="p">)</span>
 
-        <span class="n">vsc_idx_1</span><span class="p">,</span> <span class="n">vsc_idx_2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_common_indices_by_idtag</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">)</span>
+        <span class="n">vsc_idx_1</span><span class="p">,</span> <span class="n">vsc_idx_2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_common_indices_by_idtag</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">)</span>
         <span class="n">vsc_idx_1</span><span class="p">,</span> <span class="n">vsc_idx_2</span> <span class="o">=</span> <span class="n">_filter_branch_like</span><span class="p">(</span><span class="n">vsc_idx_1</span><span class="p">,</span> <span class="n">vsc_idx_2</span><span class="p">,</span>
-                                                   <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
-                                                   <span class="n">nc_2</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">vsc_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
+                                                   <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
+                                                   <span class="n">nc_2</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">F</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">converter_data</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
                                                    <span class="n">bus_set_1</span><span class="p">,</span> <span class="n">bus_set_2</span><span class="p">)</span>
 
         <span class="n">load_idx_1</span><span class="p">,</span> <span class="n">load_idx_2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_common_indices_by_idtag</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">,</span> <span class="n">nc_2</span><span class="o">.</span><span class="n">load_data</span><span class="o">.</span><span class="n">idtag</span><span class="p">)</span>
@@ -1717,6 +1872,62 @@
                                  <span class="n">shunt_idx</span><span class="o">=</span><span class="n">shunt_idx_2</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">),</span>
         <span class="p">)</span>
 
+<div class="viewcode-block" id="NumericalCircuit.update_energisation">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.update_energisation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_energisation</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refresh the energy mask from the active graph and declared AC references.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">island_reference_policy</span> <span class="o">==</span> <span class="n">IslandReferencePolicy</span><span class="o">.</span><span class="n">PromotePv</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">energised</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># HVDC/VSC may transfer energy without sharing an AC angle reference.</span>
+            <span class="n">adjacency</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_adjacency_matrix</span><span class="p">(</span><span class="n">consider_hvdc_as_island_links</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">energised</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">bus_indices</span><span class="p">:</span> <span class="n">IntVec</span>
+            <span class="k">for</span> <span class="n">bus_indices</span> <span class="ow">in</span> <span class="n">tp</span><span class="o">.</span><span class="n">find_islands</span><span class="p">(</span><span class="n">adj</span><span class="o">=</span><span class="n">adjacency</span><span class="p">,</span> <span class="n">active</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">active</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">energised</span><span class="p">[</span><span class="n">bus_indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">declared_reference</span><span class="p">[</span><span class="n">bus_indices</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="NumericalCircuit.get_island_energisation">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.get_island_energisation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_island_energisation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IslandEnergisation</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report physical islands without modifying this numerical circuit.</span>
+
+<span class="sd">        :param logger: Receives diagnostics from island extraction.</span>
+<span class="sd">        :return: Island data expanded to the supplied circuit's bus order before reduction.</span>
+<span class="sd">            Slack indices refer to the root circuit even after repeated extraction.</span>
+<span class="sd">            Links outside the supplied circuit are not reconstructed.</span>
+<span class="sd">        """</span>
+        <span class="n">snapshot</span><span class="p">:</span> <span class="n">NumericalCircuit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">snapshot</span><span class="o">.</span><span class="n">use_declared_reference</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">is_island_slice</span><span class="p">:</span>
+            <span class="c1"># The legacy extraction may have inherited an uncomputed mask. Refresh</span>
+            <span class="c1"># within the supplied graph without changing the solver's slice behavior.</span>
+            <span class="n">snapshot</span><span class="o">.</span><span class="n">process_reducible_branches</span><span class="p">()</span>
+            <span class="n">snapshot</span><span class="o">.</span><span class="n">update_energisation</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="n">islands</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">NumericalCircuit</span><span class="p">]</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">split_into_islands</span><span class="p">(</span>
+            <span class="n">consider_hvdc_as_island_links</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">logger</span><span class="p">)</span>
+        <span class="n">bus_island</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">snapshot</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">island_slack</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">IntVec</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">root_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">root_bus_idx</span>
+        <span class="n">island_number</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="n">island</span><span class="p">:</span> <span class="n">NumericalCircuit</span>
+        <span class="k">for</span> <span class="n">island_number</span><span class="p">,</span> <span class="n">island</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">islands</span><span class="p">):</span>
+            <span class="n">bus_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">island</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">original_idx</span>
+            <span class="n">bus_island</span><span class="p">[</span><span class="n">bus_indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">island_number</span>
+            <span class="n">slack_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">bus_indices</span><span class="p">[</span><span class="n">island</span><span class="o">.</span><span class="n">get_simulation_indices</span><span class="p">()</span><span class="o">.</span><span class="n">vd</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">root_bus_idx</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">island_slack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">slack_indices</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">island_slack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">root_bus_idx</span><span class="p">[</span><span class="n">slack_indices</span><span class="p">])</span>
+        <span class="n">reduction</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">get_reduction_bus_mapping</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">IslandEnergisation</span><span class="p">(</span><span class="n">bus_island</span><span class="p">[</span><span class="n">reduction</span><span class="p">],</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">energised</span><span class="p">[</span><span class="n">reduction</span><span class="p">],</span> <span class="n">island_slack</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="NumericalCircuit.split_into_islands">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.numerical_circuit.NumericalCircuit.split_into_islands">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">split_into_islands</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -1735,6 +1946,10 @@
 
         <span class="c1"># detect the topology reductions</span>
         <span class="n">n_red</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">process_reducible_branches</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_declared_reference</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_island_slice</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">update_energisation</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
 
         <span class="c1"># find the matching islands</span>
         <span class="n">adj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compute_adjacency_matrix</span><span class="p">(</span><span class="n">consider_hvdc_as_island_links</span><span class="o">=</span><span class="n">consider_hvdc_as_island_links</span><span class="p">)</span>
@@ -1875,7 +2090,7 @@
 <span class="sd">        """</span>
         <span class="n">sum_ratings</span> <span class="o">=</span> <span class="mf">0.0</span>
 
-        <span class="k">for</span> <span class="n">struct</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">vsc_data</span><span class="p">]:</span>
+        <span class="k">for</span> <span class="n">struct</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">passive_branch_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">converter_data</span><span class="p">]:</span>
 
             <span class="n">inter_area_branches</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">get_inter_areas</span><span class="p">(</span><span class="n">bus_idx_from</span><span class="o">=</span><span class="n">bus_a1_idx</span><span class="p">,</span> <span class="n">bus_idx_to</span><span class="o">=</span><span class="n">bus_a2_idx</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">sense</span> <span class="ow">in</span> <span class="n">inter_area_branches</span><span class="p">:</span>

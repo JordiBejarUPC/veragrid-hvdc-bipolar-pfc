@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -219,9 +220,9 @@ it must be wired inside a parent EMT branch model, such as a line composition.</
 </table>
 <p>The block owns both equations needed at its split node:</p>
 <div class="math">
-<p><img src="../../../_images/math/1306c94e3cabffae58acf1d7ecef44229894dde4.svg" alt="v_{inner,X} - v_{outer,X} = 0"/></p>
+<p><img src="../../../_images/math/b8292ab087d9ddd72e539b48cdcff13d3272f572.svg" alt="v_{inner,X} - v_{outer,X} = 0"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/4614c14d86657de7bd093059421e31432788122c.svg" alt="i_{outer,X} - i_{inner,X} - i_{fault,X} = 0"/></p>
+<p><img src="../../../_images/math/d0645a8c1bf60673b9a8df1c681e4c6e90505bda.svg" alt="i_{outer,X} - i_{inner,X} - i_{fault,X} = 0"/></p>
 </div><p>Consequently, the parent composition only connects these explicit ports; it
 must not add a second voltage-continuity equation.</p>
 </section>
@@ -230,16 +231,16 @@ must not add a second voltage-continuity equation.</p>
 <p>The binary mode <code class="docutils literal notranslate"><span class="pre">fault_closed_mode</span></code> selects the effective conductance. For a
 phase path and a ground path respectively,</p>
 <div class="math">
-<p><img src="../../../_images/math/1bfe68d70e8cb470fb81724a9b9698dbc8c8d2ce.svg" alt="G_f = m\frac{1}{R_f} + (1-m)G_{open}"/></p>
+<p><img src="../../../_images/math/af0fc87dbdd39c783aa75728b648d3ff7ff6fc5d.svg" alt="G_f = m\frac{1}{R_f} + (1-m)G_{open}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/4d66805c2c2c1d3acb79554f1937f7cccff7494e.svg" alt="G_g = m\frac{1}{R_g} + (1-m)G_{open}"/></p>
+<p><img src="../../../_images/math/6e24bc7b5a1f2969c92f1229c3593d319bee3ad8.svg" alt="G_g = m\frac{1}{R_g} + (1-m)G_{open}"/></p>
 </div><p>where <code class="docutils literal notranslate"><span class="pre">m</span></code> is <code class="docutils literal notranslate"><span class="pre">fault_closed_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">R_f</span></code> is <code class="docutils literal notranslate"><span class="pre">fault_r</span></code>, <code class="docutils literal notranslate"><span class="pre">R_g</span></code> is <code class="docutils literal notranslate"><span class="pre">fault_rg</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">G_open</span></code> is <code class="docutils literal notranslate"><span class="pre">fault_open_g</span></code>. All resistance and conductance values are per-unit
 on the parent EMT model base; the block performs no SI/base conversion.</p>
 <p>For <code class="docutils literal notranslate"><span class="pre">LLG</span></code>, positive phase currents enter the common node and the ground current
 leaves it, so the common-node equation is</p>
 <div class="math">
-<p><img src="../../../_images/math/4ad61a510450a871268b507d41bbcc708e0428dd.svg" alt="i_{AN} + i_{BN} - G_g v_N = 0."/></p>
+<p><img src="../../../_images/math/7dd690f3af2e96aac94c35ae7152ecd9dd81923e.svg" alt="i_{AN} + i_{BN} - G_g v_N = 0."/></p>
 </div></section>
 <section id="control-and-parameters">
 <h2>Control and parameters<a class="headerlink" href="#control-and-parameters" title="Link to this heading"></a></h2>

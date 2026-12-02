@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -140,7 +141,7 @@
              
   <p>from trunk.ai.ai_iterable_example import grid_</p>
 <section class="tex2jax_ignore mathjax_ignore" id="contingency-analysis">
-<span id="-contingency-analysis"></span><h1>💥 Contingency analysis<a class="headerlink" href="#contingency-analysis" title="Link to this heading"></a></h1>
+<h1>💥 Contingency analysis<a class="headerlink" href="#contingency-analysis" title="Link to this heading"></a></h1>
 <p>VeraGrid has contingency simulations, and it features a quite flexible way of defining contingencies.
 First you define a contingency group, and then define individual events that are assigned to that contingency group.
 The simulation then tries all the contingency groups and apply the events registered in each group.</p>
@@ -161,10 +162,10 @@ No SRAP or particular condition is performed.</p></li>
 </ul>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-contingency-analysis-in-veragrid">
-<span id="0-zero-to-hero-guide-contingency-analysis-in-veragrid"></span><h2>0. Zero-to-Hero Guide: Contingency Analysis in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-contingency-analysis-in-veragrid" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Contingency Analysis in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-contingency-analysis-in-veragrid" title="Link to this heading"></a></h2>
 <p>This guide takes you from the physical principles of <img class="math" src="../_images/math/f91e7f01955f0d20f5986c6d91696e7f446f669b.svg" alt="N-1"/> / <img class="math" src="../_images/math/40608bbcd77ab1b7fcc49989cba871424071bfe7.svg" alt="N-k"/> security assessment to configuring, running, and interpreting snapshot and time-series contingency studies in VeraGrid.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-n-1-n-k-security-matters">
 <h4>Level 1 — Intuition: Why <img class="math" src="../_images/math/f91e7f01955f0d20f5986c6d91696e7f446f669b.svg" alt="N-1"/> / <img class="math" src="../_images/math/40608bbcd77ab1b7fcc49989cba871424071bfe7.svg" alt="N-k"/> Security Matters<a class="headerlink" href="#level-1-intuition-why-n-1-n-k-security-matters" title="Link to this heading"></a></h4>
 <p>A power grid that operates within thermal and voltage limits in its intact base case (<img class="math" src="../_images/math/be16e7af791959d11ce11114b21bf946a7fc7c25.svg" alt="N-0"/>) can still suffer severe overloads, voltage violations, or loss of synchronism when an element unexpectedly trips. Because transmission lines, transformers, and generators experience forced outages, system operators enforce the <strong><img class="math" src="../_images/math/f91e7f01955f0d20f5986c6d91696e7f446f669b.svg" alt="N-1"/> security criterion</strong> (and selected <strong><img class="math" src="../_images/math/40608bbcd77ab1b7fcc49989cba871424071bfe7.svg" alt="N-k"/></strong> simultaneous outages): after any credible contingency event, the post-disturbance network must remain solvable and within acceptable thermal and voltage limits—either immediately or with approved remedial actions (such as SRAP).</p>
@@ -176,12 +177,12 @@ No SRAP or particular condition is performed.</p></li>
 <li><p><strong>Full AC Power Flow Formulation</strong>: Disconnects all elements in group <img class="math" src="../_images/math/d520a12f1579170834c32ad5f656de081bbb36fe.svg" alt="c"/> to form the post-contingency admittance matrix <img class="math" src="../_images/math/96edda1a1ab6b5dfb8cc5049f01f759f6339f90d.svg" alt="Y_{\text{bus}}^{(c)}"/> and solves the nonlinear power balance equations:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/685a5a8a5f185e1c45a31f6d0ff238c10152235c.svg" alt="P_i^{(c)} - V_i^{(c)} \sum_{j} V_j^{(c)} \left( G_{ij}^{(c)} \cos \theta_{ij}^{(c)} + B_{ij}^{(c)} \sin \theta_{ij}^{(c)} \right) = 0, \qquad Q_i^{(c)} - V_i^{(c)} \sum_{j} V_j^{(c)} \left( G_{ij}^{(c)} \sin \theta_{ij}^{(c)} + B_{ij}^{(c)} \cos \theta_{ij}^{(c)} \right) = 0"/></p>
+<p><img src="../_images/math/184c799af29189e63b162e8b6bf313ddcf03d379.svg" alt="P_i^{(c)} - V_i^{(c)} \sum_{j} V_j^{(c)} \left( G_{ij}^{(c)} \cos \theta_{ij}^{(c)} + B_{ij}^{(c)} \sin \theta_{ij}^{(c)} \right) = 0, \qquad Q_i^{(c)} - V_i^{(c)} \sum_{j} V_j^{(c)} \left( G_{ij}^{(c)} \sin \theta_{ij}^{(c)} + B_{ij}^{(c)} \cos \theta_{ij}^{(c)} \right) = 0"/></p>
 </div><ol class="arabic simple" start="2">
 <li><p><strong>Linearized Sensitivity Formulation (PTDF / LODF)</strong>: Approximates post-contingency active power flows around the base case <img class="math" src="../_images/math/d1d07136d7300c7cbbe857d3b24605d2952b3323.svg" alt="P^{(0)}"/> without re-factorizing the AC equations. For a single-branch outage <img class="math" src="../_images/math/9630132210b904754c9ab272b61cb527d12263ca.svg" alt="k"/>, the <strong>Line Outage Distribution Factor (<img class="math" src="../_images/math/a8062ed703474aa51bfbc3645ec44b702cb4d2d4.svg" alt="\text{LODF}"/>)</strong> maps the pre-outage flow <img class="math" src="../_images/math/4d50a064e9fec86bf70b4123f44872ea6056742e.svg" alt="P_k^{(0)}"/> onto every monitored branch <img class="math" src="../_images/math/bfd74f09749ef7fb6d498c407ff2c57d9523e958.svg" alt="\ell"/>:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/f83942899000b3fdc0c5aa8b04afeacf31ac0d26.svg" alt="P_{\ell}^{(k)} = P_{\ell}^{(0)} + \text{LODF}_{\ell, k} \, P_k^{(0)}, \qquad \text{LODF}_{\ell, k} = \frac{\text{PTDF}_{\ell, k}}{1 - \text{PTDF}_{k, k}}"/></p>
+<p><img src="../_images/math/5ec75bbb02fdc459f53e6d819e1798d220105741.svg" alt="P_{\ell}^{(k)} = P_{\ell}^{(0)} + \text{LODF}_{\ell, k} \, P_k^{(0)}, \qquad \text{LODF}_{\ell, k} = \frac{\text{PTDF}_{\ell, k}}{1 - \text{PTDF}_{k, k}}"/></p>
 </div><p>For simultaneous <img class="math" src="../_images/math/40608bbcd77ab1b7fcc49989cba871424071bfe7.svg" alt="N-k"/> branch outages (<img class="math" src="../_images/math/49b16f0dd40a9b3c9c870a6728731b37eb190fd9.svg" alt="\mathcal{K}_c"/>), <code class="docutils literal notranslate"><span class="pre">LinearMultiContingencies</span></code> generalizes this scalar relation into a multi-outage linear compensation system using the base flows and PTDF submatrix of <img class="math" src="../_images/math/49b16f0dd40a9b3c9c870a6728731b37eb190fd9.svg" alt="\mathcal{K}_c"/>.</p>
 </section>
 <section id="level-3-veragrid-implementation-solver-options">
@@ -211,7 +212,7 @@ No SRAP or particular condition is performed.</p></li>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-required-inputs-checklist">
 <h4>Step 1 — Required Inputs Checklist<a class="headerlink" href="#step-1-required-inputs-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

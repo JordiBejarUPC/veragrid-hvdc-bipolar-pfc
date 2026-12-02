@@ -89,6 +89,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -140,7 +141,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="installation">
-<span id="-installation"></span><h1>💽 Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
+<h1>💽 Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
 <p>VeraGrid is a software made in the Python programming language.
 Therefore, it needs a Python interpreter installed in your operative system.
 Once <a class="reference external" href="https://www.python.org/">python</a> is installed in the system,
@@ -150,10 +151,10 @@ you only need to install the VeraGrid package and the others will be installed a
 </div>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-installing-maintaining-veragrid">
-<span id="0-zero-to-hero-guide-installing--maintaining-veragrid"></span><h2>0. Zero-to-Hero Guide: Installing &amp; Maintaining VeraGrid<a class="headerlink" href="#zero-to-hero-guide-installing-maintaining-veragrid" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Installing &amp; Maintaining VeraGrid<a class="headerlink" href="#zero-to-hero-guide-installing-maintaining-veragrid" title="Link to this heading"></a></h2>
 <p>This section takes you from choosing the right installation path for your operating system and workflow to running, updating, and troubleshooting VeraGrid cleanly.</p>
 <section id="conceptual-architectural-foundations">
-<span id="01-conceptual--architectural-foundations"></span><h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-installation-choices-matter">
 <h4>Level 1 — Why Installation Choices Matter<a class="headerlink" href="#level-1-why-installation-choices-matter" title="Link to this heading"></a></h4>
 <p>VeraGrid is written in Python and relies on compiled scientific libraries (such as NumPy) and a Qt-based desktop interface. Unlike a single static executable, Python applications share an interpreter and package environment. Installing VeraGrid into an isolated environment—or choosing the standalone Windows installer—prevents dependency version conflicts with other Python projects on your machine while keeping upgrades predictable.</p>
@@ -205,7 +206,7 @@ you only need to install the VeraGrid package and the others will be installed a
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-prerequisites-checklist">
 <h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
 <p>Before installing, verify:</p>

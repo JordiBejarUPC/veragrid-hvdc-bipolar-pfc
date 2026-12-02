@@ -72,6 +72,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#api">API</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#preserving-remedial-action-conditions">Preserving remedial action conditions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#loading-a-grid">Loading a grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#save-a-grid">Save a grid</a></li>
 </ul>
@@ -124,6 +125,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -175,7 +177,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="file-loading-and-saving">
-<span id="-file-loading-and-saving"></span><h1>💾 File loading and saving<a class="headerlink" href="#file-loading-and-saving" title="Link to this heading"></a></h1>
+<h1>💾 File loading and saving<a class="headerlink" href="#file-loading-and-saving" title="Link to this heading"></a></h1>
 <p>To load a grid, just drag &amp; drop the file (or files) into the user interface.
 Alternatively, use the open dialogue and select the file or files.
 You may be presented with a logs dialogue, and in the case of CGMES a
@@ -336,10 +338,10 @@ From there you may further edit or export in any of the supported formats.</p>
 <p>These are specially relevant for CGMES and raw/rawx formats.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-importing-exporting-serving-grid-files">
-<span id="0-zero-to-hero-guide-importing-exporting--serving-grid-files"></span><h2>0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files<a class="headerlink" href="#zero-to-hero-guide-importing-exporting-serving-grid-files" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files<a class="headerlink" href="#zero-to-hero-guide-importing-exporting-serving-grid-files" title="Link to this heading"></a></h2>
 <p>This section walks you through VeraGrid’s multi-format import/export architecture—from loading PSS/e, Matpower, PowerFactory, UCTE, or CGMES files into <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> to exporting results and communicating with <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code>.</p>
 <section id="conceptual-architectural-foundations">
-<span id="01-conceptual--architectural-foundations"></span><h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-power-system-file-exchange-is-challenging">
 <h4>Level 1 — Why Power-System File Exchange Is Challenging<a class="headerlink" href="#level-1-why-power-system-file-exchange-is-challenging" title="Link to this heading"></a></h4>
 <p>Real-world grid models arrive in dozens of incompatible formats—PSS/e <code class="docutils literal notranslate"><span class="pre">.raw</span></code>/<code class="docutils literal notranslate"><span class="pre">.rawx</span></code> (versions 29–35), Matpower <code class="docutils literal notranslate"><span class="pre">.m</span></code>, PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code>, UCTE, PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code>, ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code>, Eurostag <code class="docutils literal notranslate"><span class="pre">.ech</span></code>/<code class="docutils literal notranslate"><span class="pre">.dta</span></code>, IIDM, Excel, and multi-file CIM 16 / CGMES 2.4.15 &amp; 3.0 XML/ZIP archives—each with different conventions for per-unit bases, shunts, transformers, and time-series profiles.</p>
@@ -396,7 +398,7 @@ From there you may further edit or export in any of the supported formats.</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-prerequisites-checklist">
 <h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">
@@ -469,6 +471,27 @@ From there you may further edit or export in any of the supported formats.</p>
 <hr class="docutils" />
 <section id="api">
 <h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
+<section id="preserving-remedial-action-conditions">
+<h3>Preserving remedial action conditions<a class="headerlink" href="#preserving-remedial-action-conditions" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">MultiCircuit.copy()</span></code> copies the complete circuit asset graph, including remedial
+action groups and actions. Copied conditions and actions reference the equipment,
+contingency groups and predecessor groups in the copied circuit. Diagram locations
+are also rebound to the copied equipment; edits to the copy remain independent
+from the source. Multiverse checkouts use the same copy operation.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RemedialActionGroup</span></code> accepts <code class="docutils literal notranslate"><span class="pre">monitored_device</span></code>, <code class="docutils literal notranslate"><span class="pre">property_type</span></code>, <code class="docutils literal notranslate"><span class="pre">conn_group</span></code> and
+<code class="docutils literal notranslate"><span class="pre">remedial_action_dependency</span></code> in its constructor. The monitored equipment is assigned
+before its limit is validated. Incompatible device/limit combinations raise the
+same validation errors as assigning those properties explicitly.</p>
+<p>During native JSON or legacy DataFrame loading, <code class="docutils literal notranslate"><span class="pre">RemedialActionGroup</span></code> can receive
+a limit through <code class="docutils literal notranslate"><span class="pre">set_snapshot_value()</span></code> before its equipment reference resolves.
+The class keeps that limit pending and validates it when the monitored equipment
+is assigned; the generic reader does not need special handling for this class.
+An unresolved limit remains visible and cannot be evaluated as an unconditional
+group. Explicit assignments through <code class="docutils literal notranslate"><span class="pre">property_type</span></code> still validate immediately.
+Group rows and DataFrame columns do not need to be arranged in dependency order.
+These rules preserve serialized conditions; they do not reconstruct metadata
+that was already missing from an input file.</p>
+</section>
 <section id="loading-a-grid">
 <h3>Loading a grid<a class="headerlink" href="#loading-a-grid" title="Link to this heading"></a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
@@ -571,7 +594,7 @@ This means that every import and export carries some format assumptions.</p>
 <li><p>therefore, a roundtrip is usually electrical and structural, not textual.</p></li>
 </ul>
 <section id="pss-e-raw-and-rawx">
-<span id="psse-raw-and-rawx"></span><h3>PSS/e RAW and RAWX<a class="headerlink" href="#pss-e-raw-and-rawx" title="Link to this heading"></a></h3>
+<h3>PSS/e RAW and RAWX<a class="headerlink" href="#pss-e-raw-and-rawx" title="Link to this heading"></a></h3>
 <section id="import-assumptions">
 <h4>Import assumptions<a class="headerlink" href="#import-assumptions" title="Link to this heading"></a></h4>
 <p>PSS/e RAW and RAWX are the least lossy steady-state exchange formats currently supported by VeraGrid.
@@ -755,27 +778,28 @@ capability. Remote U1 control and missing phases are rejected explicitly.</p>
 <p>U1 generators automatically use <code class="docutils literal notranslate"><span class="pre">R2</span> <span class="pre">+</span> <span class="pre">j*X2</span></code>. The existing <code class="docutils literal notranslate"><span class="pre">conn</span></code> property determines
 the homopolar response: <strong>Yg</strong> uses <code class="docutils literal notranslate"><span class="pre">R0</span> <span class="pre">+</span> <span class="pre">j*X0</span></code>, whereas <strong>Y</strong> and <strong>D</strong> block terminal
 zero-sequence current. There are no separate switches for using the impedances. All
-required impedances are in system-base pu. Z2 must be finite and nonzero. For Yg,
-an exactly zero effective Z0 imposes the physical condition U0 = 0; its I0 is
-determined by terminal KCL. Nonfinite impedances and nonzero magnitudes below
-1e-12 pu are rejected before the U1 calculation.
+required impedances are finite and in system-base pu. Impedance magnitudes below
+1e-12 pu are treated as ideal. An ideal Z0 imposes U0 = 0 for Yg, and an ideal Z2
+imposes U2 = 0 for any supported connection. Terminal KCL determines the ideal
+source currents. Nonfinite required impedances are rejected before the U1 calculation.
 Supply physical sequence data for three-phase voltage-controlled generators. The explicit
 neutral connection <strong>Yn</strong> is not supported by this U1 controller and is rejected rather
 than interpreted as a direct earth connection. Connection and impedance data persist
 in native VeraGrid files. Balanced positive-sequence power flow and the ideal ABC slack
 retain their existing equations.</p>
 <p>The ABC solver reuses the Fortescue transformation to form the passive admittance
-<code class="docutils literal notranslate"><span class="pre">Yabc</span> <span class="pre">=</span> <span class="pre">T</span> <span class="pre">*</span> <span class="pre">diag(Y0,</span> <span class="pre">0,</span> <span class="pre">Y2)</span> <span class="pre">*</span> <span class="pre">inverse(T)</span></code>, with <code class="docutils literal notranslate"><span class="pre">Y2</span> <span class="pre">=</span> <span class="pre">1/Z2</span></code> and <code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">1/Z0</span></code> for finite nonzero Yg impedances,
-or <code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">0</span></code> for Y/D. It adds <code class="docutils literal notranslate"><span class="pre">-Yabc</span> <span class="pre">*</span> <span class="pre">Uabc</span></code> to the controlled positive-sequence
+<code class="docutils literal notranslate"><span class="pre">Yabc</span> <span class="pre">=</span> <span class="pre">T</span> <span class="pre">*</span> <span class="pre">diag(Y0,</span> <span class="pre">0,</span> <span class="pre">Y2)</span> <span class="pre">*</span> <span class="pre">inverse(T)</span></code>. It uses <code class="docutils literal notranslate"><span class="pre">Y2</span> <span class="pre">=</span> <span class="pre">1/Z2</span></code> and, for Yg,
+<code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">1/Z0</span></code> when the corresponding impedance magnitude is at least 1e-12 pu.
+It adds <code class="docutils literal notranslate"><span class="pre">-Yabc</span> <span class="pre">*</span> <span class="pre">Uabc</span></code> to the controlled positive-sequence
 current. The positive-sequence source compensates the powers absorbed by these passive
 responses so that the specified P and solved/limited Q remain <strong>total terminal powers</strong>.
 The positive-sequence PV source is not replaced by a passive <code class="docutils literal notranslate"><span class="pre">1/Z1</span></code> shunt. A blocked
-zero-sequence path means <code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">0</span></code>, not <code class="docutils literal notranslate"><span class="pre">Z0</span> <span class="pre">=</span> <span class="pre">0</span></code>. An ideal Yg Z0 = 0 has no finite
-admittance stamp: the ABC formulation eliminates its unknown common current from
-KCL and imposes U0 = 0. This is a physical source condition, distinct from choosing
-a reference for a floating voltage mode. Colocated ideal sources share one condition;
-KCL determines their total I0. No artificial impedance is introduced. At U0 = 0,
-this current contributes no terminal power. The existing Jacobian routines are unchanged.</p>
+zero-sequence path means <code class="docutils literal notranslate"><span class="pre">Y0</span> <span class="pre">=</span> <span class="pre">0</span></code> with no U0 constraint. For an ideal impedance the ABC
+formulation eliminates the unknown sequence current from KCL and sets the
+corresponding sequence voltage to zero. This is a physical source condition, distinct
+from choosing a reference for a floating voltage mode. Colocated ideal sources share
+one condition per sequence, and KCL determines their total current in that sequence.
+The ideal current contributes no terminal power because its sequence voltage is zero.</p>
 <p>Fixed-PQ <code class="docutils literal notranslate"><span class="pre">ElmGenstat</span></code> devices imported as <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> use the same connection
 and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
 current from P1/Q1 and adds passive I2 and connection-dependent I0. This matches the
@@ -790,9 +814,10 @@ Their connection and sequence impedances use the same conversion as other
 I0/I2 response, following the fixed-PQ convention above. Positive P discharges into
 the network; negative P charges. Manually created voltage-controlled batteries
 reuse the generator U1 controller and its total-terminal-power convention, including
-Q limits and colocated generators/shunts. Both battery modes require finite, nonzero
-Z2 and use the same finite-Z0 or ideal U0 = 0 treatment for Yg. The storage identity, energy parameters and profiles remain
-available; this snapshot electrical model does not simulate state-of-charge evolution.</p>
+Q limits and colocated generators/shunts. Both battery modes use the same finite
+impedance and ideal U0/U2 rules for their connection. The storage identity, energy
+parameters and profiles remain available; this snapshot electrical model does not
+simulate state-of-charge evolution.</p>
 <p>Storage records with <code class="docutils literal notranslate"><span class="pre">av_mode=vdroop</span></code> instead become <code class="docutils literal notranslate"><span class="pre">StaticGenerator</span></code> devices with
 the existing Q-V droop control by default. They retain P/Q, <code class="docutils literal notranslate"><span class="pre">sgn</span></code>, <code class="docutils literal notranslate"><span class="pre">usetp</span></code>, <code class="docutils literal notranslate"><span class="pre">ddroop</span></code>,
 the <code class="docutils literal notranslate"><span class="pre">usp_min</span></code>/<code class="docutils literal notranslate"><span class="pre">usp_max</span></code> voltage clamps, connection and sequence impedances.
@@ -809,8 +834,10 @@ for each parallel machine. <code class="docutils literal notranslate"><span clas
 equivalent, and retains <code class="docutils literal notranslate"><span class="pre">I0=0</span></code> even when Z0 data exist. <code class="docutils literal notranslate"><span class="pre">3PH-E</span></code> (<code class="docutils literal notranslate"><span class="pre">phtech=1</span></code>) with
 <code class="docutils literal notranslate"><span class="pre">nneutral=0</span></code> maps to <strong>Yg</strong>. Explicit terminal/separate neutral connections map to <strong>Yn</strong>
 with an import warning and are rejected by the U1 calculation. Missing connection data
-or missing/invalid impedance data also produce import warnings; required impedances
-must be completed before running U1 power flow. Other phase technologies and externally
+or missing/invalid impedance data also produce import warnings. In the generator
+and battery models, any impedance left at a finite near-zero default receives the
+ideal treatment described above. Supply verified impedances to reproduce the
+physical sequence response. Other phase technologies and externally
 controlled negative-sequence currents are outside this passive three-phase model.</p>
 <p>For synchronous machines (<code class="docutils literal notranslate"><span class="pre">ElmSym</span></code> / <code class="docutils literal notranslate"><span class="pre">TypSym</span></code>), export <code class="docutils literal notranslate"><span class="pre">nslty</span></code>, <code class="docutils literal notranslate"><span class="pre">r0sy</span></code>, <code class="docutils literal notranslate"><span class="pre">x0sy</span></code>,
 <code class="docutils literal notranslate"><span class="pre">r2sy</span></code> and <code class="docutils literal notranslate"><span class="pre">x2sy</span></code> from the type, and <code class="docutils literal notranslate"><span class="pre">cgnd</span></code>, <code class="docutils literal notranslate"><span class="pre">iintgnd</span></code>, <code class="docutils literal notranslate"><span class="pre">resy</span></code>, <code class="docutils literal notranslate"><span class="pre">xesy</span></code> and <code class="docutils literal notranslate"><span class="pre">bus1n</span></code>
@@ -823,9 +850,10 @@ D and isolated Y block terminal I0. An explicit neutral remains unsupported by t
 U1 controller. Older exports with missing connection/grounding fields retain the
 legacy grounded assumption with a warning. An exported zero impedance is preserved
 as zero, distinct from an absent field; it is not replaced with an assumed value.</p>
-<p>In ABC power flow, synchronous PQ machines use the same passive sequence response
-as PV machines: <code class="docutils literal notranslate"><span class="pre">I2</span> <span class="pre">=</span> <span class="pre">-U2/Z2</span></code> and, for Yg with finite nonzero Z0,
-<code class="docutils literal notranslate"><span class="pre">I0</span> <span class="pre">=</span> <span class="pre">-U0/Z0_effective</span></code>. Exactly zero effective Z0 instead imposes U0 = 0 as above.
+<p>In ABC power flow, synchronous PQ machines use the same sequence response as PV
+machines. For impedance magnitudes at least 1e-12 pu, <code class="docutils literal notranslate"><span class="pre">I2</span> <span class="pre">=</span> <span class="pre">-U2/Z2</span></code> and, for Yg,
+<code class="docutils literal notranslate"><span class="pre">I0</span> <span class="pre">=</span> <span class="pre">-U0/Z0_effective</span></code>. An ideal impedance sets the corresponding sequence voltage
+to zero according to the connection rules above.
 The positive-sequence current preserves <strong>total terminal P/Q</strong>: in system pu,
 <code class="docutils literal notranslate"><span class="pre">S1</span> <span class="pre">=</span> <span class="pre">(P</span> <span class="pre">+</span> <span class="pre">j*Q)/Sbase</span> <span class="pre">-</span> <span class="pre">U0*conj(I0)</span> <span class="pre">-</span> <span class="pre">U2*conj(I2)</span></code> and <code class="docutils literal notranslate"><span class="pre">I1</span> <span class="pre">=</span> <span class="pre">conj(S1/U1)</span></code>.
 PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from
@@ -833,9 +861,10 @@ the positive-sequence power convention of fixed-Q <code class="docutils literal 
 Both synchronous modes require valid passive sequence impedances for the actual
 connection; selecting PQ does not bypass those checks or create an earth path.</p>
 <p>An older DGS without these optional columns cannot reproduce the corresponding sequence
-response; re-export the required fields or supply verified data manually. Missing or
-invalid required impedances produce a diagnostic identifying
-<strong>Z0 or Z2</strong>, the affected generator and the resistance/reactance fields to check.
+response. Re-export the required fields or supply verified data manually. The
+importer warns about missing or invalid data. The three-phase solver identifies
+<strong>Z0 or Z2</strong>, the affected generator and the resistance/reactance fields to check
+when a required impedance is nonfinite.
 The three-phase GUI displays the simulation error log instead of suggesting a missing
 slack when the engine has reported such an error.</p>
 <p>Synchronous fixed reactive limits <code class="docutils literal notranslate"><span class="pre">q_min/q_max</span></code> are in pu on the machine’s nominal
@@ -1405,7 +1434,7 @@ The exporter exposes the following profile registries today.</p>
 </div>
 </section>
 <section id="client-server-operation">
-<span id="client---server-operation"></span><h3>Client - Server operation<a class="headerlink" href="#client-server-operation" title="Link to this heading"></a></h3>
+<h3>Client - Server operation<a class="headerlink" href="#client-server-operation" title="Link to this heading"></a></h3>
 <p>To use the VeraGrid server, you need to install the <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> python package. Once this is done,
 the <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code>command will be available on the system.
 To launch the server, simply type <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code>. This will launch a VeraGrid server on the machine,

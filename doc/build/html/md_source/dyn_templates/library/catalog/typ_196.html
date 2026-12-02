@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="sst3-1-st1-sst2-bypass">
-<span id="1sst31st1sst2-bypass"></span><h1>(1+ssT3)/(1+sT1+ssT2) (bypass)<a class="headerlink" href="#sst3-1-st1-sst2-bypass" title="Link to this heading"></a></h1>
+<h1>(1+ssT3)/(1+sT1+ssT2) (bypass)<a class="headerlink" href="#sst3-1-st1-sst2-bypass" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">196</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+ssT3)/(1+sT1+ssT2)</span> <span class="pre">_bypass</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+ssT3)/(1+sT1+ssT2) (bypass)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,13 +158,13 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/96b6281ba12c9903c4bfe9b959ae4a180db4e4c9.svg" alt="\frac{d x1}{dt} = (proc_{selfix\_1} \cdot x2 + (1 - proc_{selfix\_1}) \cdot (proc_{selfix\_0} \cdot \frac{yi - x1}{T1} + (1 - proc_{selfix\_0}) \cdot 0))"/></p>
+<p><img src="../../../../_images/math/a7960b35f50ac6d43c26f8a8c827b15aa876da26.svg" alt="\frac{d x1}{dt} = (proc_{selfix\_1} \cdot x2 + (1 - proc_{selfix\_1}) \cdot (proc_{selfix\_0} \cdot \frac{yi - x1}{T1} + (1 - proc_{selfix\_0}) \cdot 0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/9134b52bad0bf6b5acee66101fda9214317b46ba.svg" alt="\frac{d x2}{dt} = (1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2}"/></p>
+<p><img src="../../../../_images/math/9958aa73f03efb07be262fbb74feac7231ff8d18.svg" alt="\frac{d x2}{dt} = (1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/8e923ecd8c1a9df689ab17ee7014433434757867.svg" alt="0 = ((1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2} - (proc_{selfix\_2} \cdot \frac{yi - x1 - x2 \cdot T1}{T2} + (1 - proc_{selfix\_2}) \cdot 0))"/></p>
+<p><img src="../../../../_images/math/16ee2c858b9fc98f51118599d2057029036be693.svg" alt="0 = ((1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2} - (proc_{selfix\_2} \cdot \frac{yi - x1 - x2 \cdot T1}{T2} + (1 - proc_{selfix\_2}) \cdot 0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/497f19c2c5ef5d7478b5a1181aa35faa65fdda0c.svg" alt="0 = (yo - (proc_{selfix\_3} \cdot (x1 + T3 \cdot (1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2}) + (1 - proc_{selfix\_3}) \cdot yi))"/></p>
+<p><img src="../../../../_images/math/028b30ff6c0582855517b8d35d5a9bc8d222b835.svg" alt="0 = (yo - (proc_{selfix\_3} \cdot (x1 + T3 \cdot (1+ssT3)/(1+sT1+ssT2) _{bypass\_dx2}) + (1 - proc_{selfix\_3}) \cdot yi))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>
