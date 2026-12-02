@@ -252,15 +252,14 @@ The same functions are used by the GUI and are available from Python:
 ```python
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
-from VeraGridEngine.IO.veragrid import (
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
     convert_symbolic_template_domain,
     export_user_symbolic_template,
-)
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    SymbolicTemplateCircuitImportDriver,
-    UserSymbolicTemplateImportDriver,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
 )
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 
@@ -280,15 +279,21 @@ export_user_symbolic_template(
     source_var_factory=source_circuit.var_factory,
 )
 
-# 2. Import the archive into another circuit.
-target_circuit: MultiCircuit = MultiCircuit()
-driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+# 2. Open the archive and import its template into another circuit.
+archive_circuit: MultiCircuit | None
+archive_logger: Logger
+archive_circuit, archive_logger = open_user_symbolic_template_archive(
     file_name="reusable_load_model.vgblock",
-    circuit=target_circuit,
 )
-imported: list[RmsModelTemplate | EmtModelTemplate] = driver.run()
-if driver.logger.has_logs():
-    print(driver.logger)
+if archive_logger.has_logs():
+    print(archive_logger)
+
+target_circuit: MultiCircuit = MultiCircuit()
+if archive_circuit is not None:
+    imported: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=archive_circuit,
+        target_circuit=target_circuit,
+    )
 
 # 3. Copy templates from a loaded circuit, optionally changing their domain.
 emt_wrapper: RmsModelTemplate | EmtModelTemplate = convert_symbolic_template_domain(
@@ -296,15 +301,14 @@ emt_wrapper: RmsModelTemplate | EmtModelTemplate = convert_symbolic_template_dom
     target_mode=DynamicSimulationMode.EMT,
 )
 emt_wrapper.name = "Reusable EMT controller"
-copy_driver: SymbolicTemplateCircuitImportDriver = SymbolicTemplateCircuitImportDriver(
+copied: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
     source_circuit=source_circuit,
     target_circuit=target_circuit,
     source_templates=list((emt_wrapper,)),
 )
-copied: list[RmsModelTemplate | EmtModelTemplate] = copy_driver.run()
 ```
 
-`export_user_symbolic_template` copies the block into the archive, so the source model is not modified. Both import drivers record problems in `driver.logger` instead of raising exceptions. If `source_templates` is omitted, `SymbolicTemplateCircuitImportDriver` copies every RMS and EMT template of the source circuit. As in the GUI, `convert_symbolic_template_domain` changes only the template wrapper and does not adapt the equations.
+`export_user_symbolic_template` copies the block into the archive, so the source model is not modified. `open_user_symbolic_template_archive` records problems in the returned logger instead of raising exceptions, and returns `None` instead of a circuit when the archive is not valid. `import_symbolic_templates_from_circuit` copies each block into the target circuit; if `source_templates` is omitted, it copies every RMS and EMT template of the source circuit. As in the GUI, `convert_symbolic_template_domain` changes only the template wrapper and does not adapt the equations.
 
 ### Limitations
 

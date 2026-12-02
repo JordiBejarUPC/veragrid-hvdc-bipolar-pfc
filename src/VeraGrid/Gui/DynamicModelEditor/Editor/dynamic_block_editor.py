@@ -138,7 +138,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
 )
-from VeraGridEngine.IO.veragrid import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,

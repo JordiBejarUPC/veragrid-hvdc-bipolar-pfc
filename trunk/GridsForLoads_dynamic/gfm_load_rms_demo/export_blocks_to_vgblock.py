@@ -13,7 +13,7 @@ import re
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.IO.veragrid import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.gfm_load_rms_demo import (

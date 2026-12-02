@@ -24,9 +24,6 @@ from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor imp
     SymbolicBlockTemplateEditorDialog,
 )
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    UserSymbolicTemplateImportDriver,
-)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
@@ -67,7 +64,11 @@ from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.IO.veragrid import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
+    export_user_symbolic_template,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
+)
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 
@@ -1056,13 +1057,18 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
 
     # Import into a different circuit so persisted identities must be remapped
     # while the pair still resolves to one destination-factory variable.
-    circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     imported_template: RmsModelTemplate = imported_templates[0]
@@ -1476,13 +1482,18 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
         template=source_template,
         source_var_factory=editor.var_factory,
     )
-    destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=destination_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    destination_circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=destination_circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     assert imported_templates[0].is_user_defined
@@ -1703,13 +1714,18 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
 
     # Import the stored RMS template while keeping the structural choices
     # required by the General Structure editor.
-    destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=destination_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    destination_circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=destination_circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     imported_template: RmsModelTemplate = imported_templates[0]
