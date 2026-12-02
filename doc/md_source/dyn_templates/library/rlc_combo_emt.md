@@ -43,10 +43,26 @@ Load property `emt_equivalent` (EMT category of the Load tables):
 | `Constant Z series` | Series R/L/C derived from the Load. |
 
 With a constant-impedance option, every EMT run rebuilds the Load model from
-its connection (all star types and Delta), active phases and per-phase P/Q,
-sized at the solved power-flow voltage. The element kind is chosen per phase:
-Q > 0 uses R-L, Q < 0 uses R-C and Q = 0 uses R, so one Load can mix them.
-The EMT log reports the choice for each Load and phase.
+its connection (all star types and Delta), active phases and per-phase ZIP
+data, sized at the solved power-flow voltage. With a three-phase power flow,
+each phase (or delta branch) uses the power that power flow consumes there:
+
+$$
+S_{eff} = S + |V|\,\overline{I} + |V|^2\,\overline{Y}
+$$
+
+at the branch voltage |V| (a delta branch uses |V| conj(I)/sqrt(3) and
+|V|^2 conj(Y)/3, as the three-phase delta stamp). The phase data are read
+exactly as the three-phase power flow reads them: a GroundedStar uses its
+explicit phases when any is nonzero and otherwise splits the total; a
+FloatingStar uses its explicit phases only when all three are nonzero (else
+that component draws nothing); NeutralStar and Delta use their explicit phase
+(branch) values only, ignoring totals; `use_kw` is not applied, as in the
+three-phase power flow. With a balanced power flow, the balanced operating
+power of the Load (totals, kW-scaled with `use_kw`) is split equally. The
+element kind is chosen per phase: consumed Q > 0 uses R-L, Q < 0 uses R-C and
+Q = 0 uses R, so one Load can mix them. The EMT log reports the choice and
+the S, I|V| and Z|V|^2 parts for each Load and phase.
 
 As in PowerFactory and ParaEMT, the equivalent is a constant impedance fixed
 at EMT initialization from the power-flow operating point. Changing P or Q
@@ -64,15 +80,25 @@ periodic and the log warns about it. With a three-phase power flow, a floating
 star uses the solved load neutral (`load_Vn`): each branch is sized at its
 phase-to-neutral voltage, the neutral and branch states start from that
 operating point, and the source is initialized with the power seen at the bus
-terminal. Without a matching three-phase result the neutral starts at the mean
-of the phase voltages, which is exact only for equal phase admittances. EMT rejects
+terminal. The three-phase power flow solves the S, I and Y parts of a floating
+star as separate stars, each with its own zero-current neutral (the Y part is
+Kron-reduced to sum(Y V)/sum(Y), which is the reported `load_Vn` whenever Y is
+present). The single EMT star therefore carries the sum of their exact terminal
+currents, and the logged S, I|V| and Z|V|^2 parts are those currents' powers at
+the common branch voltage (equal to the formula above when the neutrals
+coincide); the Y part removed from the source seed uses the Y neutral.
+Without a matching three-phase result the neutral starts at the mean
+of the phase voltages, which is exact only for equal phase admittances. The
+three-phase power flow does not read the Load phase flags (only the bus
+phases), whereas EMT connects only the active Load phases, so a Load with a
+disabled phase that still carries data does not match the power flow. EMT rejects
 a delta Load with fewer than two active phases and identifies the Load in the
 topology error; opening it instead could invalidate the power-flow operating
 point. NeutralStar is built through the same wrapper but is not yet verified,
 because it needs a four-wire network.
 
-With the per-phase voltage V and power S = P + jQ on the system base
-(delta branches A-B, B-C, C-A use phases A, B, C):
+With the per-phase branch voltage V and power S = P + jQ (the S_eff above)
+on the system base (delta branches A-B, B-C, C-A use phases A, B, C):
 
 $$
 Z_{series} = \frac{V^2}{3\,\overline{S}}, \qquad
@@ -84,12 +110,13 @@ $$
 The series branch inductance is Im Z / omega when Im Z > 0. When Im Z < 0, the
 capacitance is -1/(omega Im Z). Inductor currents and capacitor voltages start
 from the periodic power-flow phasor, so the run starts in steady state. The
-delta branch voltage assumes 120-degree phase spacing.
+delta branch voltage |Vf - Vt| is taken from the three-phase power-flow
+phasors; with a balanced power flow it is sqrt(3) times the phase voltage.
 
 Known limits:
 
 * NeutralStar is not verified on a four-wire network.
-* Delta sizing is exact only for 120-degree phase spacing.
+* With a balanced power flow, sizing is exact only for a balanced Load.
 * The derived model is held by the Load while a problem is built; build one
   EMT problem at a time for the same circuit.
 

@@ -26,11 +26,18 @@ from VeraGridEngine.basic_structures import LogEntry, Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at, delta2StarAdmittance
+from VeraGridEngine.DataStructures.load_data import LoadData
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import get_load_pf3_phase_components_pu_abc
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae, EmtTopologyError
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
+    floating_star_currents,
+    floating_star_powers,
+)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
 from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template
@@ -212,11 +219,13 @@ def build_problem(grid: gce.MultiCircuit, three_phase: bool) -> tuple[EmtProblem
     return problem, phase_voltages, options
 
 
-def run_load_case(grid: gce.MultiCircuit, three_phase: bool = False) -> LoadRun:
+def run_load_case(grid: gce.MultiCircuit, three_phase: bool = False,
+                  residual_tolerance: float = SOLVER_TOLERANCE) -> LoadRun:
     """Solve PF, build and initialize EMT, and integrate one cycle.
 
     :param grid: Native grid with exactly one bus and one Load.
     :param three_phase: Use the three-phase PF seed.
+    :param residual_tolerance: Bound of the t=0 algebraic residual.
     :return: Observed run.
     """
     problem: EmtProblemDae
@@ -226,7 +235,7 @@ def run_load_case(grid: gce.MultiCircuit, three_phase: bool = False) -> LoadRun:
     assert problem.initialization_report is not None
     assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
     # The equivalent starts on its periodic orbit: no algebraic correction at t=0.
-    assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
+    assert evaluate_algebraic_residual_inf(problem) < residual_tolerance
     load: gce.Load = grid.loads[0]
     bus: gce.Bus = grid.buses[0]
     load_model: Block = problem.get_device_emt_model(load)
@@ -534,13 +543,448 @@ def test_floating_star_mixed_q_starts_from_pf3_neutral(equivalent: EmtImpedanceE
     assert float(np.max(np.abs(np.sum(run.currents, axis=1)))) < SOLVER_TOLERANCE
 
 
-def test_balanced_pf_seed_of_unbalanced_load_is_logged() -> None:
-    """Warn that a balanced PF cannot seed an unbalanced constant-impedance Load.
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_zip_current_and_impedance_parts_size_the_equivalent(equivalent: EmtImpedanceEquivalent) -> None:
+    """Size each phase from the S, I and Y data the three-phase PF consumes at its own voltage.
+
+    :param equivalent: Series or parallel equivalent.
+    :return: None.
+    """
+    phase_p: tuple[float, float, float] = (20.0, 15.0, 10.0)
+    phase_q: tuple[float, float, float] = (5.0, -5.0, 0.0)
+    grid: gce.MultiCircuit = build_load_case(phase_p, phase_q, ShuntConnectionType.GroundedStar, equivalent,
+                                             three_phase=True)
+    load: gce.Load = grid.loads[0]
+    # Explicit constant-current and constant-admittance phases; the totals stay zero.
+    load.Ir1, load.Ir2, load.Ir3 = 10.0, 5.0, 0.0
+    load.Ii1, load.Ii2, load.Ii3 = 2.0, -2.0, 0.0
+    load.G1, load.G2, load.G3 = 8.0, 4.0, 0.0
+    load.B1, load.B2, load.B3 = -3.0, 6.0, 0.0
+    run: LoadRun = run_load_case(grid, three_phase=True)
+
+    # PF3 consumption of each phase: S + |V| conj(I) + |V|^2 conj(Y) at its own voltage.
+    magnitudes: np.ndarray = np.abs(run.phase_voltages)
+    currents_mw: np.ndarray = np.array((10.0 + 2.0j, 5.0 - 2.0j, 0.0j))
+    admittances_mw: np.ndarray = np.array((8.0 - 3.0j, 4.0 + 6.0j, 0.0j))
+    powers: np.ndarray = (phase_powers_pu(phase_p, phase_q)
+                          + (magnitudes * np.conj(currents_mw) + magnitudes ** 2 * np.conj(admittances_mw))
+                          / SYSTEM_BASE_MVA)
+    assert_logged_elements(run, load, ("R-L", "R-C", "R"))
+    assert_steady_currents(run, expected_consumption_phasors(run.phase_voltages, powers,
+                                                             ShuntConnectionType.GroundedStar))
+
+    # The log states the S, I and Z composition of every phase.
+    index: int
+    for index in range(3):
+        assert any(entry.msg == "EMT constant-impedance Load phase power" and entry.device == load.name
+                   and entry.device_property == f"phase {PHASES[index]}"
+                   and "S=" in str(entry.object_value) and "I|V|=" in str(entry.object_value)
+                   and "Z|V|^2=" in str(entry.object_value)
+                   for entry in run.problem.logger.entries)
+
+
+def test_three_phase_sizing_ignores_use_kw_like_the_pf() -> None:
+    """Read balanced totals in the units the three-phase PF uses, which ignores ``use_kw``.
 
     :return: None.
     """
-    grid: gce.MultiCircuit = build_load_case((20.0, 20.0, 20.0), (20.0, -20.0, 0.0),
-                                             ShuntConnectionType.GroundedStar, EmtImpedanceEquivalent.ConstantZSeries)
+    grid: gce.MultiCircuit = build_load_case((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), ShuntConnectionType.GroundedStar,
+                                             EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    load.P = LOAD_P_MW
+    load.Q = 15.0
+    load.use_kw = True
+    run: LoadRun = run_load_case(grid, three_phase=True)
+    powers: np.ndarray = np.full(3, complex(LOAD_P_MW, 15.0) / 3.0 / SYSTEM_BASE_MVA)
+    assert_steady_currents(run, expected_consumption_phasors(run.phase_voltages, powers,
+                                                             ShuntConnectionType.GroundedStar))
+
+
+def test_delta_totals_without_branch_data_draw_nothing_like_the_pf() -> None:
+    """Follow the PF3 delta stamp, which uses only explicit branch data and ignores totals.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), ShuntConnectionType.Delta,
+                                             EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    load.P = LOAD_P_MW
+    load.Q = 15.0
+    run: LoadRun = run_load_case(grid, three_phase=True)
+    assert_logged_elements(run, load, ("R", "R", "R"))
+    assert float(np.max(np.abs(run.currents))) < 1.0e-9
+
+
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_unbalanced_delta_uses_pf3_branch_voltages(equivalent: EmtImpedanceEquivalent) -> None:
+    """Size each delta branch at its own PF3 line-to-line voltage, not a balanced relation.
+
+    :param equivalent: Series or parallel equivalent.
+    :return: None.
+    """
+    phase_p: tuple[float, float, float] = (40.0, 15.0, 5.0)
+    phase_q: tuple[float, float, float] = (10.0, -5.0, 0.0)
+    grid: gce.MultiCircuit = build_load_case(phase_p, phase_q, ShuntConnectionType.Delta, equivalent,
+                                             three_phase=True)
+    load: gce.Load = grid.loads[0]
+    run: LoadRun = run_load_case(grid, three_phase=True)
+    assert_logged_elements(run, load, ("R-L", "R-C", "R"))
+    assert_steady_currents(run, expected_consumption_phasors(run.phase_voltages, phase_powers_pu(phase_p, phase_q),
+                                                             ShuntConnectionType.Delta))
+
+
+def test_floating_star_with_a_zero_explicit_phase_draws_nothing_like_the_pf() -> None:
+    """Follow the PF3 floating-star stamp, which needs all three explicit phases.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case((30.0, 30.0, 0.0), (10.0, 10.0, 0.0), ShuntConnectionType.FloatingStar,
+                                             EmtImpedanceEquivalent.ConstantZParallel, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    run: LoadRun = run_load_case(grid, three_phase=True)
+    assert_logged_elements(run, load, ("R", "R", "R"))
+    assert float(np.max(np.abs(run.currents))) < 1.0e-9
+
+
+def test_delta_zip_branch_parts_follow_the_pf_delta_stamp() -> None:
+    """Size each delta branch from S + |V| conj(I)/sqrt(3) + |V|^2 conj(Y)/3 at its PF3 voltage.
+
+    :return: None.
+    """
+    phase_p: tuple[float, float, float] = (20.0, 10.0, 5.0)
+    phase_q: tuple[float, float, float] = (5.0, 0.0, -5.0)
+    grid: gce.MultiCircuit = build_load_case(phase_p, phase_q, ShuntConnectionType.Delta,
+                                             EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    load.Ir1, load.Ir2, load.Ir3 = 10.0, 0.0, 5.0
+    load.Ii1, load.Ii2, load.Ii3 = 3.0, 0.0, 0.0
+    load.G1, load.G2, load.G3 = 0.0, 12.0, 6.0
+    load.B1, load.B2, load.B3 = 0.0, -4.0, 0.0
+    run: LoadRun = run_load_case(grid, three_phase=True)
+    branch_magnitudes: np.ndarray = np.abs(run.phase_voltages - np.roll(run.phase_voltages, -1))
+    currents_mw: np.ndarray = np.array((10.0 + 3.0j, 0.0j, 5.0 + 0.0j))
+    admittances_mw: np.ndarray = np.array((0.0j, 12.0 - 4.0j, 6.0 + 0.0j))
+    powers: np.ndarray = (phase_powers_pu(phase_p, phase_q)
+                          + (branch_magnitudes * np.conj(currents_mw) / np.sqrt(3.0)
+                             + branch_magnitudes ** 2 * np.conj(admittances_mw) / 3.0) / SYSTEM_BASE_MVA)
+    assert_steady_currents(run, expected_consumption_phasors(run.phase_voltages, powers, ShuntConnectionType.Delta))
+
+
+def test_delta_branches_are_sized_at_unbalanced_pf3_line_voltages() -> None:
+    """Size each delta branch at |Vf - Vt| of an unbalanced non-slack PF3 bus.
+
+    A slack bus keeps balanced PF3 voltages, so the Load is fed through a
+    three-wire line where its unbalanced demand unbalances the line voltages.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="Delta behind a line", Sbase=SYSTEM_BASE_MVA, fbase=FREQUENCY_HZ)
+    source: gce.Bus = grid.add_bus(gce.Bus(name="Source", Vnom=230.0, is_slack=True))
+    demand: gce.Bus = grid.add_bus(gce.Bus(name="Demand", Vnom=230.0))
+    tower: gce.OverheadLineType = gce.OverheadLineType(name="Tower", Vnom=230.0)
+    wire: gce.Wire = gce.Wire(name="Wire", diameter=30.0, r=0.08, max_current=2.0)
+    tower.add_wire_relationship(wire, xpos=-8.0, ypos=25.0, phase=1)
+    tower.add_wire_relationship(wire, xpos=0.0, ypos=32.0, phase=2)
+    tower.add_wire_relationship(wire, xpos=8.0, ypos=25.0, phase=3)
+    tower.compute()
+    line: gce.Line = gce.Line(name="Line", bus_from=source, bus_to=demand, rate=200.0, length=40.0)
+    line.apply_template(tower, grid.Sbase, grid.fBase)
+    grid.add_line(line)
+    generator: gce.Generator = grid.add_generator(source, gce.Generator(
+        name="Source", vset=1.02, Snom=500.0, r1=0.01, x1=0.25, r0=0.01, x0=0.25, r2=0.01, x2=0.25,
+        freq=FREQUENCY_HZ))
+    phase_p: tuple[float, float, float] = (60.0, 20.0, 5.0)
+    phase_q: tuple[float, float, float] = (20.0, -10.0, 0.0)
+    load: gce.Load = grid.add_load(demand, gce.Load(
+        name="Load", P=sum(phase_p), Q=sum(phase_q), P1=phase_p[0], P2=phase_p[1], P3=phase_p[2],
+        Q1=phase_q[0], Q2=phase_q[1], Q3=phase_q[2]))
+    load.conn = ShuntConnectionType.Delta
+    load.emt_equivalent = EmtImpedanceEquivalent.ConstantZSeries
+    source_template: EmtModelTemplate = get_generator_thevenin_rl_emt_template_with_ref(
+        grid.var_factory, source_voltage_mode=TheveninSourceVoltageMode.Phase)
+    grid.add_emt_model(source_template)
+    generator.emt_template = source_template
+    set_emt_model(line, get_pi_line_emt_template(grid.var_factory, phN=False, phA=True, phB=True, phC=True).block,
+                  grid.var_factory)
+
+    options: PowerFlowOptions = PowerFlowOptions(
+        solver_type=gce.SolverType.NR, retry_with_other_methods=False, tolerance=1e-12, max_iter=50,
+        control_q=False)
+    driver: PowerFlowDriver3Ph = PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert bool(driver.results.converged)
+    voltages: np.ndarray = np.array((driver.results.voltage_A[1], driver.results.voltage_B[1],
+                                     driver.results.voltage_C[1]), dtype=complex)
+    branch_squared: np.ndarray = np.abs(voltages - np.roll(voltages, -1)) ** 2
+    # The operating point is unbalanced: a balanced relation would misplace every branch.
+    assert float(np.max(np.abs(branch_squared - 3.0 * np.abs(voltages) ** 2) / branch_squared)) > 1.0e-3
+
+    emt_options: EmtOptions = EmtOptions(
+        time_step=STEP_S, simulation_time=HORIZON_S, tolerance=SOLVER_TOLERANCE,
+        solver_type=EmtSolverTypes.StructuralCompiled,
+        integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
+        initialization_method=EmtInitializationMethod.Explicit, verbose=0)
+    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=emt_options, pf_results_3ph=driver.results,
+                                           logger=Logger())
+    assert problem.initialization_report is not None
+    assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+    powers: np.ndarray = phase_powers_pu(phase_p, phase_q)
+    index: int
+    for index in range(3):
+        resistance: float
+        inductance: float | None
+        capacitance: float | None
+        resistance, inductance, capacitance = model_component_values(problem, load.emt_model,
+                                                                     ("AB", "BC", "CA")[index])
+        modeled: complex = branch_admittance(resistance, inductance, capacitance, RlcTopology.Series, OMEGA)
+        expected: complex = analytic_admittance(float(branch_squared[index]), complex(powers[index]),
+                                                RlcTopology.Series, 1.0)
+        assert abs(modeled - expected) <= 1.0e-6 * abs(expected)
+
+
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_floating_star_zip_parts_keep_their_pf3_neutrals(equivalent: EmtImpedanceEquivalent) -> None:
+    """Carry the exact PF3 terminal currents of a floating star with unbalanced S, I and Y.
+
+    PF3 solves each ZIP part of a floating star as its own star with its own
+    zero-current neutral; the Y part sits in the admittance matrix with the
+    Kron neutral ``sum(Y V) / sum(Y)``. The EMT equivalent must start on the
+    sum of those currents, with the sources seeded to hold the PF3 voltages.
+
+    :param equivalent: Series or parallel equivalent.
+    :return: None.
+    """
+    phase_p: tuple[float, float, float] = (30.0, 15.0, 10.0)
+    phase_q: tuple[float, float, float] = (10.0, -5.0, 2.0)
+    grid: gce.MultiCircuit = build_load_case(phase_p, phase_q, ShuntConnectionType.FloatingStar, equivalent,
+                                             three_phase=True)
+    load: gce.Load = grid.loads[0]
+    # Current magnitudes that a zero-sum floating star can carry (triangle inequality).
+    load.Ir1, load.Ir2, load.Ir3 = 8.0, 6.0, 7.0
+    load.Ii1, load.Ii2, load.Ii3 = 2.0, -1.0, 1.0
+    load.G1, load.G2, load.G3 = 12.0, 3.0, 6.0
+    load.B1, load.B2, load.B3 = -4.0, 5.0, -1.0
+    # The run asserts the t=0 algebraic residual of the seeded sources and equivalent.
+    # PF3 stops its floating current-star neutral search with a ~1e-7 pu current
+    # imbalance (secant cap), which a zero-current EMT neutral cannot carry.
+    run: LoadRun = run_load_case(grid, three_phase=True, residual_tolerance=1.0e-6)
+    voltages: np.ndarray = run.phase_voltages
+
+    # Each part at its own PF3 neutral (PF3 stores conj(I) for the current star).
+    powers: np.ndarray = phase_powers_pu(phase_p, phase_q)
+    currents: np.ndarray = np.array((8.0 + 2.0j, 6.0 - 1.0j, 7.0 + 1.0j)) / SYSTEM_BASE_MVA
+    admittances: np.ndarray = np.array((12.0 - 4.0j, 3.0 + 5.0j, 6.0 - 1.0j)) / SYSTEM_BASE_MVA
+    power_neutral: complex = complex(floating_star_powers(
+        complex(voltages[0]), complex(voltages[1]), complex(voltages[2]),
+        complex(powers[0]), complex(powers[1]), complex(powers[2]))[3])
+    current_neutral: complex = complex(floating_star_currents(
+        complex(voltages[0]), complex(voltages[1]), complex(voltages[2]),
+        complex(np.conj(currents[0])), complex(np.conj(currents[1])), complex(np.conj(currents[2])),
+        complex(np.mean(voltages)))[3])
+    admittance_neutral: complex = complex(np.sum(admittances * voltages) / np.sum(admittances))
+    # The parts really sit at different neutrals, and PF3 reports the Y one.
+    assert abs(power_neutral - admittance_neutral) > 1.0e-3
+    assert abs(current_neutral - admittance_neutral) > 1.0e-3
+    pf3_neutral: complex = complex(run.problem.power_flow_results_3ph.load_Vn[0])
+    assert abs(pf3_neutral - admittance_neutral) < 1.0e-9
+
+    terminal_currents: np.ndarray = (np.conj(powers / (voltages - power_neutral))
+                                     + currents * (voltages - current_neutral) / np.abs(voltages - current_neutral)
+                                     + admittances * (voltages - admittance_neutral))
+    assert abs(np.sum(terminal_currents)) < 1.0e-6
+    terminal_powers: np.ndarray = voltages * np.conj(terminal_currents)
+    assert_steady_currents(run, expected_consumption_phasors(voltages, terminal_powers,
+                                                             ShuntConnectionType.GroundedStar))
+    assert float(np.max(np.abs(np.sum(run.currents, axis=1)))) < SOLVER_TOLERANCE
+
+    # Seeded sources hold the PF3 bus voltages over the cycle.
+    expected_voltages: np.ndarray = np.sqrt(2.0) * np.imag(
+        voltages[None, :] * np.exp(1j * OMEGA * run.times[:, None]))
+    assert float(np.max(np.abs(run.voltages - expected_voltages))) < 2.0e-3 * np.sqrt(2.0) * abs(voltages[0])
+
+
+@pytest.mark.parametrize("phase_mask", ((0.0, 0.0, 0.0), (1.0, 1.0, 0.0), (1.0, 1.0, 1.0)))
+@pytest.mark.parametrize("connection", (ShuntConnectionType.GroundedStar, ShuntConnectionType.NeutralStar,
+                                        ShuntConnectionType.FloatingStar, ShuntConnectionType.Delta))
+def test_pf3_component_reader_matches_the_compiled_load_data(connection: ShuntConnectionType,
+                                                             phase_mask: tuple[float, float, float]) -> None:
+    """Read the S, I and Y triplets exactly as the PF3 compiler stamps them.
+
+    Totals are always set; the explicit phase data is absent, partial or full,
+    which exercises every branch of the connection predicate. ``use_kw`` is set
+    and must not scale anything, as in the PF3 compiler.
+
+    :param connection: Load connection.
+    :param phase_mask: Which explicit phases carry data.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), connection,
+                                             EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    mask: np.ndarray = np.array(phase_mask)
+    load.P, load.Q, load.Ir, load.Ii, load.G, load.B = 45.0, 9.0, 9.0, 3.0, 12.0, -6.0
+    # The three-phase compiler ignores use_kw for Loads; the reader must too.
+    load.use_kw = True
+    load.Pa, load.Pb, load.Pc = mask * np.array((20.0, 10.0, 5.0))
+    load.Qa, load.Qb, load.Qc = mask * np.array((5.0, -5.0, 2.0))
+    load.Ir1, load.Ir2, load.Ir3 = mask * np.array((4.0, 2.0, 1.0))
+    load.Ii1, load.Ii2, load.Ii3 = mask * np.array((1.0, -1.0, 0.5))
+    load.G1, load.G2, load.G3 = mask * np.array((6.0, 3.0, 2.0))
+    load.B1, load.B2, load.B3 = mask * np.array((-2.0, 1.0, -1.0))
+
+    power: np.ndarray
+    current: np.ndarray
+    admittance: np.ndarray
+    power, current, admittance = get_load_pf3_phase_components_pu_abc(load=load, Sbase=grid.Sbase, t_idx=None,
+                                                                       scn_idx=0)
+    power, current, admittance = power * grid.Sbase, current * grid.Sbase, admittance * grid.Sbase
+    data: LoadData = compile_numerical_circuit_at(grid, t_idx=None, fill_three_phase=True).load_data
+    compiled_y: np.ndarray = data.Y3_star[0:4, :]
+    if connection == ShuntConnectionType.Delta:
+        np.testing.assert_allclose(data.S3_delta[1:4], power, rtol=0.0, atol=1.0e-12)
+        np.testing.assert_allclose(np.conj(data.I3_delta[1:4]), current, rtol=0.0, atol=1.0e-12)
+        np.testing.assert_allclose(compiled_y, delta2StarAdmittance(Yab=complex(admittance[0]),
+                                                                    Ybc=complex(admittance[1]),
+                                                                    Yca=complex(admittance[2])),
+                                   rtol=0.0, atol=1.0e-12)
+    elif connection == ShuntConnectionType.FloatingStar:
+        np.testing.assert_allclose(data.S3_floatingstar[1:4], power, rtol=0.0, atol=1.0e-12)
+        np.testing.assert_allclose(np.conj(data.I3_floatingstar[1:4]), current, rtol=0.0, atol=1.0e-12)
+        # The compiler stamps the Kron-reduced star diag(Y) - Y Y^T / sum(Y).
+        expected_y: np.ndarray = np.zeros((4, 4), dtype=complex)
+        if np.all(admittance != 0.0j):
+            expected_y[1:4, 1:4] = np.diag(admittance) - np.outer(admittance, admittance) / np.sum(admittance)
+        else:
+            pass
+        np.testing.assert_allclose(compiled_y, expected_y, rtol=0.0, atol=1.0e-12)
+    else:
+        np.testing.assert_allclose(data.S3_star[1:4], power, rtol=0.0, atol=1.0e-12)
+        np.testing.assert_allclose(np.conj(data.I3_star[1:4]), current, rtol=0.0, atol=1.0e-12)
+        np.testing.assert_allclose(np.diag(compiled_y)[1:4], admittance, rtol=0.0, atol=1.0e-12)
+
+
+@pytest.mark.parametrize("connection", (ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar,
+                                        ShuntConnectionType.Delta))
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_pf3_masked_load_initializes_from_the_complete_y_stamp(connection: ShuntConnectionType,
+                                                             equivalent: EmtImpedanceEquivalent) -> None:
+    """Keep the EMT phase mask without also masking the original PF3 Y stamp.
+
+    :param connection: Load connection.
+    :param equivalent: Series or parallel EMT equivalent.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), connection,
+                                             equivalent, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    load.G1, load.G2, load.G3 = 30.0, 20.0, 10.0
+    load.B1, load.B2, load.B3 = -10.0, -5.0, -2.0
+    load.phC = False
+    problem: EmtProblemDae
+    voltages: np.ndarray
+    problem, voltages, _ = build_problem(grid, three_phase=True)
+    assert problem.initialization_report is not None
+    assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+    assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
+
+    # The source supplies only the two active EMT terminals, even though PF3 stamped all three.
+    ya: complex = (30.0 - 10.0j) / grid.Sbase
+    yb: complex = (20.0 - 5.0j) / grid.Sbase
+    if connection == ShuntConnectionType.Delta:
+        consumed_ab: complex = ya * (voltages[0] - voltages[1])
+        expected: np.ndarray = np.array((consumed_ab, -consumed_ab))
+    elif connection == ShuntConnectionType.FloatingStar:
+        vn: complex = (ya * voltages[0] + yb * voltages[1]) / (ya + yb)
+        expected = 3.0 * np.array((ya * (voltages[0] - vn), yb * (voltages[1] - vn)))
+    else:
+        expected = 3.0 * np.array((ya * voltages[0], yb * voltages[1]))
+    indices: list[int] = list(problem.get_var_idx(load.emt_model.external_mapping[key]) for key in CURRENT_KEYS[:2])
+    np.testing.assert_allclose(np.asarray(problem.get_x0())[indices], -np.sqrt(2.0) * expected.imag,
+                               atol=SOLVER_TOLERANCE, rtol=0.0)
+
+
+@pytest.mark.parametrize("susceptance_mvar", (0.0, -10.0))
+def test_floating_star_unmatched_pf3_neutral_uses_active_terminal_mean(susceptance_mvar: float) -> None:
+    """Use the same fallback neutral in the load and source seeds.
+
+    :param susceptance_mvar: Nominal signed susceptance of each branch.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), ShuntConnectionType.FloatingStar,
+                                             EmtImpedanceEquivalent.ConstantZSeries, three_phase=True)
+    load: gce.Load = grid.loads[0]
+    # Equal admittances make the active-phase mean the exact neutral of the EMT star.
+    load.G1, load.G2, load.G3 = 20.0, 20.0, 20.0
+    load.B1, load.B2, load.B3 = susceptance_mvar, susceptance_mvar, susceptance_mvar
+    load.phC = False
+    pf_options: PowerFlowOptions = PowerFlowOptions(
+        solver_type=gce.SolverType.NR, retry_with_other_methods=False, tolerance=1e-12, max_iter=50,
+        control_q=False)
+    driver: PowerFlowDriver3Ph = PowerFlowDriver3Ph(grid, pf_options)
+    driver.run()
+    assert bool(driver.results.converged)
+    driver.results.load_names[0] = "No matching Load"
+    options: EmtOptions = EmtOptions(
+        time_step=STEP_S, simulation_time=HORIZON_S, tolerance=SOLVER_TOLERANCE,
+        solver_type=EmtSolverTypes.StructuralCompiled,
+        integration_method=DynamicIntegrationMethod.DaeTrapezoidal,
+        initialization_method=EmtInitializationMethod.Explicit, verbose=0)
+    problem: EmtProblemDae = EmtProblemDae(grid=grid, options=options, pf_results_3ph=driver.results, logger=Logger())
+    assert problem.initialization_report is not None
+    assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
+    assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
+    voltages: np.ndarray = np.array((driver.results.voltage_A[0], driver.results.voltage_B[0]))
+    admittance: complex = complex(20.0, susceptance_mvar) / grid.Sbase
+    expected: np.ndarray = 3.0 * admittance * (voltages - np.mean(voltages))
+    indices: list[int] = list(problem.get_var_idx(load.emt_model.external_mapping[key]) for key in CURRENT_KEYS[:2])
+    np.testing.assert_allclose(np.asarray(problem.get_x0())[indices], -np.sqrt(2.0) * expected.imag,
+                               atol=SOLVER_TOLERANCE, rtol=0.0)
+
+
+def test_no_pf_result_preserves_native_parameter_diagnostic() -> None:
+    """Derive the load before reporting the same unresolved source parameter as the base.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = balanced_load_case(0.0, ShuntConnectionType.GroundedStar,
+                                               EmtImpedanceEquivalent.ConstantZParallel, active_mw=45.0)
+    options: EmtOptions = EmtOptions(initialization_method=EmtInitializationMethod.Explicit)
+    with pytest.raises(ValueError, match=r"^Unresolved EMT dynamic parameter 'phi_v'.*Generator 'Source'"):
+        EmtProblemDae(grid, options, logger=Logger())
+    assert not grid.loads[0].emt_model.empty()
+
+
+def test_balanced_pf_sizes_explicit_power_when_total_is_zero() -> None:
+    """Use explicit phase power when a balanced PF has no load total.
+
+    :return: None.
+    """
+    # The balanced compiler falls back to the explicit powers when P is zero.
+    grid: gce.MultiCircuit = balanced_load_case(0.0, ShuntConnectionType.GroundedStar,
+                                               EmtImpedanceEquivalent.ConstantZSeries, active_mw=45.0)
+    grid.loads[0].P = 0.0
+    run: LoadRun = run_load_case(grid)
+    powers: np.ndarray = np.full(3, 15.0 / grid.Sbase)
+    assert_steady_currents(run, expected_consumption_phasors(run.phase_voltages, powers,
+                                                             ShuntConnectionType.GroundedStar))
+
+
+@pytest.mark.parametrize("connection, phase_p, phase_q", (
+    (ShuntConnectionType.GroundedStar, (20.0, 20.0, 20.0), (20.0, -20.0, 0.0)),
+    (ShuntConnectionType.FloatingStar, (20.0, 10.0, 0.0), (0.0, 0.0, 0.0)),
+))
+def test_balanced_pf_seed_of_unbalanced_load_is_logged(connection: ShuntConnectionType,
+                                                        phase_p: tuple[float, float, float],
+                                                        phase_q: tuple[float, float, float]) -> None:
+    """Warn that a balanced PF cannot seed an unbalanced constant-impedance Load.
+
+    :param connection: Load connection.
+    :param phase_p: Explicit phase active powers in MW.
+    :param phase_q: Explicit phase reactive powers in MVAr.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = build_load_case(phase_p, phase_q, connection,
+                                             EmtImpedanceEquivalent.ConstantZSeries)
     problem: EmtProblemDae
     phase_voltages: np.ndarray
     options: EmtOptions

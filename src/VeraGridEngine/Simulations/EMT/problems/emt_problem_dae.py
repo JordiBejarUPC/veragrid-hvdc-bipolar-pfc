@@ -33,6 +33,7 @@ from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
 from VeraGridEngine.Devices.Injections.shunt import Shunt
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -81,6 +82,8 @@ from VeraGridEngine.Simulations.EMT.injection_operating_point import (
     get_balanced_device_power_pu,
 )
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
+    floating_star_currents,
+    floating_star_powers,
     split_slack_bus_quantity_between_generators_and_batteries,
 )
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, \
@@ -119,6 +122,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     get_line_g_keys,
     get_current_injection_phase_values_pu_abc,
     get_load_power_phase_values_pu_abc,
+    get_load_pf3_phase_components_pu_abc,
     get_load_impedance_phase_values_pu_abc,
     get_load_current_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
@@ -1280,6 +1284,52 @@ def _zero_ac_power_vector() -> np.ndarray:
     return np.zeros(4, dtype=np.complex128)
 
 
+def _get_equivalent_terminal_power(
+        connection: ShuntConnectionType,
+        phase_enabled: Tuple[bool, bool, bool],
+        admittances: np.ndarray,
+        terminal_voltages: np.ndarray,
+        neutral_voltage: complex,
+) -> np.ndarray:
+    """Return the bus-terminal power drawn by a constant-impedance equivalent at the PF point.
+
+    The equivalent is linear, so its 60 Hz terminal currents follow from its
+    branch admittances and the PF phasors. The delta branch ``A->AB``,
+    ``B->BC``, ``C->CA`` carries one third of the admittance of its first
+    phase, as the PF3 delta stamp; a star branch carries the admittance of its
+    phase between the terminal and the (grounded or floating) star point.
+
+    :param connection: Effective connection of the equivalent.
+    :param phase_enabled: Active phases A, B and C.
+    :param admittances: Branch admittances of phases A, B and C on the system base.
+    :param terminal_voltages: PF ABC terminal voltage phasors in pu.
+    :param neutral_voltage: Star-point voltage phasor in pu (zero when grounded).
+    :return: Injected terminal power in NABC order on the system base, zero neutral.
+    """
+    # Consumed terminal currents of the equivalent at the PF operating point.
+    consumed_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+    phase_index: int
+    if connection == ShuntConnectionType.Delta:
+        for phase_index in range(3):
+            to_index: int = (phase_index + 1) % 3
+            if phase_enabled[phase_index] and phase_enabled[to_index]:
+                branch_current: complex = complex(admittances[phase_index] / 3.0 * (
+                    terminal_voltages[phase_index] - terminal_voltages[to_index]))
+                consumed_currents[phase_index] += branch_current
+                consumed_currents[to_index] -= branch_current
+            else:
+                pass
+    elif connection == ShuntConnectionType.GroundedStar:
+        consumed_currents = admittances * terminal_voltages
+    else:
+        consumed_currents = admittances * (terminal_voltages - neutral_voltage)
+
+    # Consumption is a negative injection seen from the bus.
+    terminal_power: np.ndarray = _zero_ac_power_vector()
+    terminal_power[1:4] = -terminal_voltages * np.conj(consumed_currents)
+    return terminal_power
+
+
 def get_currents_from_power(
         voltages: np.ndarray, phase_powers: np.ndarray, current_scale: float,
 ) -> np.ndarray:
@@ -1338,8 +1388,8 @@ class EmtProblemDae(EmtProblemTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
-        "_floating_star_pf_voltages",
-        "_shunt_equivalent_terminal_powers",
+        "_equivalent_terminal_powers",
+        "_equivalent_admittance_matrix_powers",
         "logger",
         "options",
         "power_flow_results",
@@ -1514,15 +1564,15 @@ class EmtProblemDae(EmtProblemTemplate):
         validate_models_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
-        # Keep the same PF branch operating point for impedance sizing and
-        # for later source initialization from the terminal injection.
-        self._floating_star_pf_voltages: Dict[str, Tuple[complex, complex, complex, complex]] = dict()
-        # Loads governed by a constant-impedance equivalent derive their EMT
-        # model from their own static data before any model is validated.
+        # Loads and shunts governed by a constant-impedance equivalent derive
+        # their EMT model from their own static data before any model is
+        # validated; the bus-terminal power each equivalent draws at the PF
+        # point is kept so the sources are seeded consistently.
+        self._equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
+        # Part of a Load equivalent terminal power that the three-phase PF
+        # stamps in its admittance matrix instead of its bus power.
+        self._equivalent_admittance_matrix_powers: Dict[str, np.ndarray] = dict()
         self._build_load_constant_impedance_models()
-        # Shunts governed by the same equivalent derive theirs from their own
-        # G/B; their bus-terminal power seeds the sources consistently.
-        self._shunt_equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
         self._build_shunt_constant_impedance_models()
         # Series reactances governed by the same equivalent derive their
         # per-phase series network from their layout or R/X.
@@ -2528,11 +2578,19 @@ class EmtProblemDae(EmtProblemTemplate):
         """Derive the EMT model of every Load that selects a constant-impedance equivalent.
 
         Like the built-in EMT load of PowerFactory ElmLod, the static Load owns
-        the data: its connection, active phases and per-phase P/Q at the
-        problem profile row decide the passive network. A phase with Q>0 uses
-        R-L, Q<0 uses R-C and Q=0 uses R. The element kinds and their R/L/C
-        values are fixed at EMT initialization from the PF operating point (as
-        in PowerFactory and ParaEMT); a later Q sign change is not followed.
+        the data: its connection, active phases and per-phase ZIP data at the
+        problem profile row decide the passive network. Each phase (or delta
+        branch) is sized from the power it consumes in the PF, read exactly as
+        the three-phase PF stamps the Load (connection predicate, no ``use_kw``):
+        ``S + |V| conj(I) + |V|^2 conj(Y)`` at its PF branch voltage, with the
+        delta ``|Vf - Vt|`` and the floating-star drop taken from the PF3
+        phasors. Without PF3 the balanced PF operating power is split equally
+        at balanced voltages. The branch admittance then draws that power at
+        the PF voltage, so the EMT starts on the PF orbit. A branch consuming
+        inductive Q uses R-L, capacitive Q uses R-C and zero Q uses R. The
+        element kinds and their R/L/C values are fixed at EMT initialization
+        (as in PowerFactory and ParaEMT); a later Q sign change is not followed.
+        The per-phase S, I and Z parts are logged.
 
         The derived block is built on a problem-local variable factory and
         stored as the Load's transient equivalent model. The circuit variable
@@ -2557,11 +2615,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 # bus connections of this build.
                 equivalent_factory: VarFactory = VarFactory()
 
-                # Reuse the same explicit-or-balanced phase split that maps
-                # Pl0_*/Ql0_* into the model, so the log matches the sizing.
-                phase_p_pu: np.ndarray
-                phase_q_pu: np.ndarray
-                phase_p_pu, phase_q_pu = get_load_power_phase_values_pu_abc(
+                # The ZIP components of each phase (or delta branch) as the
+                # three-phase PF stamps them: connection predicate, no use_kw.
+                phase_power_pu: np.ndarray
+                phase_current_pu: np.ndarray
+                phase_admittance_pu: np.ndarray
+                phase_power_pu, phase_current_pu, phase_admittance_pu = get_load_pf3_phase_components_pu_abc(
                     load=load, Sbase=self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
                 phase_enabled: Tuple[bool, bool, bool] = (bool(load.phA), bool(load.phB), bool(load.phC))
                 active_count: int = int(phase_enabled[0]) + int(phase_enabled[1]) + int(phase_enabled[2])
@@ -2582,17 +2641,211 @@ class EmtProblemDae(EmtProblemTemplate):
                         f"found {active_count}."
                     )
                 else:
-                    # Element kinds follow the sign of each phase reactive power.
-                    inductive: List[bool] = list((False, False, False))
-                    capacitive: List[bool] = list((False, False, False))
+                    # PF terminal phasors of the Load bus in NABC and ABC order.
+                    bus_index: int = self.grid.buses.index(load.bus)
+                    bus_phasors: np.ndarray = self._get_bus_voltage_vector(bus_index)
+                    terminal_voltages: np.ndarray = bus_phasors[1:4]
+
+                    # PF3 keeps the complete Load order, including inactive rows.
+                    # Use its internal neutral for sizing at the PF operating point.
+                    floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
+                    neutral_voltage: complex = 0.0j
+                    pf3: PowerFlowResults3Ph | None = self.power_flow_results_3ph
+                    static_phase_p: np.ndarray
+                    static_phase_q: np.ndarray
+                    if pf3 is None:
+                        # PF3 connection rules can hide explicit phase imbalance;
+                        # use the existing static mapping for non-PF3 starts.
+                        static_phase_p, static_phase_q = get_load_power_phase_values_pu_abc(
+                            load=load, Sbase=self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+                    else:
+                        static_phase_p, static_phase_q = phase_power_pu.real, phase_power_pu.imag
+                    if load.conn == ShuntConnectionType.FloatingStar:
+                        if (pf3 is not None and load_index < len(pf3.load_Vn)
+                                and load_index < len(pf3.load_names) and pf3.load_names[load_index] == load.name
+                                and len(pf3.voltage_A) == len(self.grid.buses) and np.isfinite(pf3.load_Vn[load_index])):
+                            neutral_voltage = complex(pf3.load_Vn[load_index])
+                            floating_star_pf_voltages = (
+                                neutral_voltage, complex(terminal_voltages[0]),
+                                complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                            )
+                        else:
+                            # Exact for equal branch admittances, as the balanced PF assumes.
+                            neutral_voltage = complex(np.mean(terminal_voltages))
+                            if pf3 is not None:
+                                self.logger.add_warning(
+                                    "FloatingStar Load has no matching PF3 neutral; EMT uses the phase-voltage mean",
+                                    device=load.name,
+                                    device_class="Load",
+                                    device_property="conn",
+                                )
+                            else:
+                                pass
+                    elif load.conn == ShuntConnectionType.NeutralStar:
+                        # The star point is the solved bus neutral conductor.
+                        neutral_voltage = complex(bus_phasors[0])
+                    else:
+                        pass
+
+                    # Branch voltage of each phase (A, B, C) or delta branch (AB, BC, CA).
+                    branch_voltages: np.ndarray
+                    if load.conn == ShuntConnectionType.Delta:
+                        branch_voltages = terminal_voltages - np.roll(terminal_voltages, -1)
+                    elif load.conn == ShuntConnectionType.GroundedStar:
+                        branch_voltages = terminal_voltages.copy()
+                    else:
+                        branch_voltages = terminal_voltages - neutral_voltage
+                    branch_magnitudes: np.ndarray = np.abs(branch_voltages)
+
+                    # Effective consumed power per phase (or branch): constant
+                    # power plus the I and Z parts at the PF branch voltage.
+                    constant_part: np.ndarray
+                    current_part: np.ndarray
+                    impedance_part: np.ndarray
+                    # Star point of the Y part as the PF3 admittance matrix holds
+                    # it: a floating star is Kron-reduced to sum(Y V) / sum(Y).
+                    admittance_neutral: complex = neutral_voltage
+                    if pf3 is not None:
+                        constant_part = phase_power_pu.copy()
+                        if load.conn == ShuntConnectionType.Delta:
+                            current_part = branch_magnitudes * np.conj(phase_current_pu) / np.sqrt(3.0)
+                            impedance_part = branch_magnitudes ** 2 * np.conj(phase_admittance_pu) / 3.0
+                        elif load.conn == ShuntConnectionType.FloatingStar:
+                            # PF3 solves the S, I and Y parts of a floating star as
+                            # separate stars, each with its own zero-current neutral
+                            # (floating_star_powers, floating_star_currents and the
+                            # Kron-reduced Y). The single EMT star must carry the sum
+                            # of their exact terminal currents, referred here to the
+                            # common branch voltage V - Vn.
+                            power_neutral: complex = neutral_voltage
+                            if np.all(phase_power_pu != 0.0j):
+                                power_neutral = complex(floating_star_powers(
+                                    complex(terminal_voltages[0]), complex(terminal_voltages[1]),
+                                    complex(terminal_voltages[2]), complex(phase_power_pu[0]),
+                                    complex(phase_power_pu[1]), complex(phase_power_pu[2]))[3])
+                            else:
+                                pass
+                            current_neutral: complex = neutral_voltage
+                            if np.all(phase_current_pu != 0.0j):
+                                # PF3 stores conj(I) and starts from the phase-voltage mean.
+                                current_neutral = complex(floating_star_currents(
+                                    complex(terminal_voltages[0]), complex(terminal_voltages[1]),
+                                    complex(terminal_voltages[2]), complex(np.conj(phase_current_pu[0])),
+                                    complex(np.conj(phase_current_pu[1])), complex(np.conj(phase_current_pu[2])),
+                                    complex(np.mean(terminal_voltages)))[3])
+                            else:
+                                pass
+                            admittance_sum: complex = complex(np.sum(phase_admittance_pu))
+                            if abs(admittance_sum) > 1.0e-12:
+                                admittance_neutral = complex(
+                                    np.sum(phase_admittance_pu * terminal_voltages) / admittance_sum)
+                            else:
+                                pass
+                            # Consumed terminal current of each part at its own PF3 neutral.
+                            power_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+                            current_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+                            part_index: int
+                            for part_index in range(3):
+                                power_drop: complex = complex(terminal_voltages[part_index] - power_neutral)
+                                current_drop: complex = complex(terminal_voltages[part_index] - current_neutral)
+                                if abs(power_drop) > 1.0e-12:
+                                    power_currents[part_index] = np.conj(phase_power_pu[part_index] / power_drop)
+                                else:
+                                    pass
+                                if abs(current_drop) > 1.0e-12:
+                                    current_currents[part_index] = (phase_current_pu[part_index] * current_drop
+                                                                    / abs(current_drop))
+                                else:
+                                    pass
+                            admittance_currents: np.ndarray = phase_admittance_pu * (
+                                terminal_voltages - admittance_neutral)
+                            # Each part's power at the common EMT branch voltage; it equals
+                            # S, |V| conj(I) or |V|^2 conj(Y) when the neutrals coincide.
+                            constant_part = branch_voltages * np.conj(power_currents)
+                            current_part = branch_voltages * np.conj(current_currents)
+                            impedance_part = branch_voltages * np.conj(admittance_currents)
+                        else:
+                            current_part = branch_magnitudes * np.conj(phase_current_pu)
+                            impedance_part = branch_magnitudes ** 2 * np.conj(phase_admittance_pu)
+                    elif self.power_flow_results is not None:
+                        # The balanced PF consumes the ZIP totals, kW-scaled, at
+                        # the bus magnitude and splits them equally per phase.
+                        bus_lookup: Dict[Bus, int] = dict()
+                        bus_lookup[load.bus] = bus_index
+                        balanced_power: complex = get_balanced_device_power_pu(
+                            grid=self.grid, power_flow_results=self.power_flow_results, injection=load,
+                            bus_dict=bus_lookup, generator_index=-1, battery_index=-1,
+                            t_idx=self.t_idx, scn_idx=self.scn_idx)
+                        # The balanced compiler falls back to the explicit phase
+                        # powers when both total P and Q are zero. Add that part
+                        # here without changing the legacy template seed adapter.
+                        if load.get_S_at(self.t_idx, scn_idx=self.scn_idx) == 0.0j:
+                            phase_total: complex = (load.get_Sa_at(self.t_idx, scn_idx=self.scn_idx)
+                                                    + load.get_Sb_at(self.t_idx, scn_idx=self.scn_idx)
+                                                    + load.get_Sc_at(self.t_idx, scn_idx=self.scn_idx))
+                            unit_scale: float = 1000.0 if load.use_kw else 1.0
+                            balanced_power -= phase_total / unit_scale / float(self.grid.Sbase)
+                        else:
+                            pass
+                        constant_part = np.full(3, -balanced_power / 3.0, dtype=np.complex128)
+                        current_part = np.zeros(3, dtype=np.complex128)
+                        impedance_part = np.zeros(3, dtype=np.complex128)
+                    else:
+                        # With no solved voltage, retain the native template's
+                        # implicit sizing and choose element kinds from static Q.
+                        constant_part = static_phase_p + 1j * static_phase_q
+                        current_part = np.zeros(3, dtype=np.complex128)
+                        impedance_part = np.zeros(3, dtype=np.complex128)
+                    effective_power: np.ndarray = constant_part + current_part + impedance_part
+
+                    # Branch admittance on the system base that draws that power at
+                    # the PF branch voltage; the delta stamp carries y/3 per branch.
+                    admittances: np.ndarray = np.zeros(3, dtype=np.complex128)
+                    branch_scale: float = 3.0 if load.conn == ShuntConnectionType.Delta else 1.0
                     phase_index: int
                     for phase_index in range(3):
+                        if phase_enabled[phase_index] and branch_magnitudes[phase_index] > 1.0e-12:
+                            admittances[phase_index] = (branch_scale * np.conj(effective_power[phase_index])
+                                                        / branch_magnitudes[phase_index] ** 2)
+                        else:
+                            pass
+
+                    # A floating EMT neutral cannot carry any net current. Once the
+                    # branches are sized, close their KCL without importing the PF3
+                    # ZIP solver's neutral residual into the EMT initialization.
+                    if floating_star_pf_voltages is not None:
+                        fitted_admittance_sum: complex = complex(np.sum(admittances))
+                        if abs(fitted_admittance_sum) > 1.0e-12:
+                            neutral_voltage = complex(np.sum(admittances * terminal_voltages) / fitted_admittance_sum)
+                            floating_star_pf_voltages = (
+                                neutral_voltage, complex(terminal_voltages[0]),
+                                complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                            )
+                        else:
+                            pass
+                    elif pf3 is not None and load.conn == ShuntConnectionType.FloatingStar and active_count > 0:
+                        # Use the connected-terminal mean in both the ledger and
+                        # the template, including the neutral voltage derivative.
+                        neutral_voltage = complex(np.mean(terminal_voltages[np.asarray(phase_enabled)]))
+                        floating_star_pf_voltages = (
+                            neutral_voltage, complex(terminal_voltages[0]),
+                            complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                        )
+                    else:
+                        pass
+
+                    # Element kinds follow the sign of each branch susceptance.
+                    inductive: List[bool] = list((False, False, False))
+                    capacitive: List[bool] = list((False, False, False))
+                    for phase_index in range(3):
                         if phase_enabled[phase_index]:
-                            reactive_power: float = float(phase_q_pu[phase_index])
-                            if reactive_power > 0.0:
+                            susceptance: float = (float(admittances[phase_index].imag)
+                                                  if pf3 is not None or self.power_flow_results is not None
+                                                  else -float(static_phase_q[phase_index]))
+                            if susceptance < 0.0:
                                 inductive[phase_index] = True
                                 kind: str = "R-L"
-                            elif reactive_power < 0.0:
+                            elif susceptance > 0.0:
                                 capacitive[phase_index] = True
                                 kind = "R-C"
                             else:
@@ -2604,14 +2857,53 @@ class EmtProblemDae(EmtProblemTemplate):
                                 device_property=f"phase {phase_labels[phase_index]}",
                                 value=kind,
                             )
+                            self.logger.add_info(
+                                "EMT constant-impedance Load phase power",
+                                device=load.name,
+                                device_class="Load",
+                                device_property=f"phase {phase_labels[phase_index]}",
+                                value=f"{complex(effective_power[phase_index]):.6g} pu",
+                                object_value=(f"S={complex(constant_part[phase_index]):.6g}; "
+                                              f"I|V|={complex(current_part[phase_index]):.6g}; "
+                                              f"Z|V|^2={complex(impedance_part[phase_index]):.6g}"),
+                            )
                         else:
                             pass
+
+                    # The terminal power of the equivalent at the PF operating
+                    # point seeds the bus sources. The three-phase PF stamps the
+                    # Z part (branch admittance Y) in its admittance matrix, so
+                    # its solved bus power already excludes that part.
+                    if load.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                        self._equivalent_terminal_powers[load.idtag] = _get_equivalent_terminal_power(
+                            connection=load.conn,
+                            phase_enabled=phase_enabled,
+                            admittances=admittances,
+                            terminal_voltages=terminal_voltages,
+                            neutral_voltage=neutral_voltage,
+                        )
+                        # PF3 stamped the original ABC admittance without the
+                        # EMT phase mask, including all three delta endpoints.
+                        self._equivalent_admittance_matrix_powers[load.idtag] = _get_equivalent_terminal_power(
+                            connection=load.conn,
+                            phase_enabled=(True, True, True),
+                            admittances=phase_admittance_pu,
+                            terminal_voltages=terminal_voltages,
+                            neutral_voltage=admittance_neutral,
+                        )
+                    else:
+                        pass
 
                     # A balanced PF cannot provide the operating point of
                     # unequal phases: the equivalent is then sized at balanced
                     # voltages and the EMT start is not periodic.
-                    balanced_phases: bool = bool(np.ptp(phase_p_pu) <= 1.0e-12 and np.ptp(phase_q_pu) <= 1.0e-12)
-                    if self.power_flow_results_3ph is None and not balanced_phases:
+                    balanced_phases: bool = bool(np.ptp(static_phase_p) <= 1.0e-12
+                                                 and np.ptp(static_phase_q) <= 1.0e-12
+                                                 and np.ptp(phase_current_pu.real) <= 1.0e-12
+                                                 and np.ptp(phase_current_pu.imag) <= 1.0e-12
+                                                 and np.ptp(phase_admittance_pu.real) <= 1.0e-12
+                                                 and np.ptp(phase_admittance_pu.imag) <= 1.0e-12)
+                    if pf3 is None and not balanced_phases:
                         self.logger.add_warning(
                             "Unbalanced constant-impedance Load seeded by a balanced PF; "
                             "use a three-phase PF for a periodic EMT start",
@@ -2619,30 +2911,6 @@ class EmtProblemDae(EmtProblemTemplate):
                             device_class="Load",
                             device_property="emt_equivalent",
                         )
-                    else:
-                        pass
-
-                    # PF3 keeps the complete Load order, including inactive rows.
-                    # Preserve its internal neutral and the corresponding terminal phasors.
-                    floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
-                    pf3: PowerFlowResults3Ph | None = self.power_flow_results_3ph
-                    if load.conn == ShuntConnectionType.FloatingStar and pf3 is not None:
-                        if (load.bus in self.grid.buses and load_index < len(pf3.load_Vn)
-                                and load_index < len(pf3.load_names) and pf3.load_names[load_index] == load.name
-                                and len(pf3.voltage_A) == len(self.grid.buses) and np.isfinite(pf3.load_Vn[load_index])):
-                            bus_phasors: np.ndarray = self._get_bus_voltage_vector_3ph(self.grid.buses.index(load.bus))
-                            floating_star_pf_voltages = (
-                                complex(pf3.load_Vn[load_index]), complex(bus_phasors[1]),
-                                complex(bus_phasors[2]), complex(bus_phasors[3]),
-                            )
-                            self._floating_star_pf_voltages[load.idtag] = floating_star_pf_voltages
-                        else:
-                            self.logger.add_warning(
-                                "FloatingStar Load has no matching PF3 neutral; EMT uses the phase-voltage mean",
-                                device=load.name,
-                                device_class="Load",
-                                device_property="conn",
-                            )
                     else:
                         pass
 
@@ -2658,6 +2926,9 @@ class EmtProblemDae(EmtProblemTemplate):
                         capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
                         name=f"{load.name}_constant_z_emt",
                         floating_star_pf_voltages=floating_star_pf_voltages,
+                        phase_admittances_pu=(complex(admittances[0]), complex(admittances[1]),
+                                              complex(admittances[2]))
+                        if pf3 is not None or self.power_flow_results is not None else None,
                     )
                     self._emt_equivalent_models[load.idtag] = template.block
                     connect_bus_variables_emt(device=load, model=template.block, var_factory=equivalent_factory,
@@ -2881,29 +3152,16 @@ class EmtProblemDae(EmtProblemTemplate):
                         else:
                             pass
 
-                        # Consumed terminal currents of the equivalent at the PF
-                        # operating point; their power seeds the bus sources.
-                        consumed_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
-                        if effective_connection == ShuntConnectionType.Delta:
-                            # Branch A->AB, B->BC, C->CA carries one third of the
-                            # admittance of its first phase, as the PF3 delta stamp.
-                            for phase_index in range(3):
-                                to_index: int = (phase_index + 1) % 3
-                                if phase_enabled[phase_index] and phase_enabled[to_index]:
-                                    branch_current: complex = complex(admittances[phase_index] / 3.0 * (
-                                        terminal_voltages[phase_index] - terminal_voltages[to_index]))
-                                    consumed_currents[phase_index] += branch_current
-                                    consumed_currents[to_index] -= branch_current
-                                else:
-                                    pass
-                        elif effective_connection == ShuntConnectionType.GroundedStar:
-                            consumed_currents = admittances * terminal_voltages
-                        else:
-                            consumed_currents = admittances * (terminal_voltages - neutral_voltage)
+                        # The terminal power of the equivalent at the PF
+                        # operating point seeds the bus sources.
                         if shunt.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                            terminal_power: np.ndarray = np.zeros(4, dtype=np.complex128)
-                            terminal_power[1:4] = -terminal_voltages * np.conj(consumed_currents)
-                            self._shunt_equivalent_terminal_powers[shunt.idtag] = terminal_power
+                            self._equivalent_terminal_powers[shunt.idtag] = _get_equivalent_terminal_power(
+                                connection=effective_connection,
+                                phase_enabled=phase_enabled,
+                                admittances=admittances,
+                                terminal_voltages=terminal_voltages,
+                                neutral_voltage=neutral_voltage,
+                            )
                         else:
                             pass
 
@@ -7119,11 +7377,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         operating_point.set_dc_seed(injection_index, float(device_power.real))
                     else:
                         phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
-                        if (isinstance(injection, ShuntParent)
+                        if (isinstance(injection, (ShuntParent, Load))
                                 and injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                                and injection.idtag in self._shunt_equivalent_terminal_powers):
-                            # The opted-in shunt equivalent draws this terminal power.
-                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                                and injection.idtag in self._equivalent_terminal_powers):
+                            # The opted-in equivalent draws this terminal power.
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power[1:4] = device_power / 3.0
                         operating_point.set_ac_seed(injection_index, phase_power)
@@ -7138,23 +7396,11 @@ class EmtProblemDae(EmtProblemTemplate):
                     elif injection.device_type == DeviceType.BatteryDevice:
                         pass
                     elif injection.device_type == DeviceType.LoadDevice:
-                        floating_voltages: Tuple[complex, complex, complex, complex] | None = (
-                            self._floating_star_pf_voltages.get(injection.idtag, None))
-                        if floating_voltages is not None:
-                            # The specified S is across a floating-star branch, not
-                            # at the bus terminal: remove Vterminal * conj(Ibranch)
-                            # so the source supplies the EMT load ABC currents.
-                            phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
-                                load=injection, Sbase=grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
-                            terminal_voltages: np.ndarray = np.asarray(floating_voltages[1:], dtype=np.complex128)
-                            branch_voltages: np.ndarray = terminal_voltages - floating_voltages[0]
-                            active_phases: np.ndarray = np.array(
-                                (injection.phA, injection.phB, injection.phC), dtype=bool)
-                            branch_current_conjugate: np.ndarray = np.zeros(3, dtype=np.complex128)
-                            np.divide(phase_p_abc + 1.0j * phase_q_abc, branch_voltages,
-                                      out=branch_current_conjugate,
-                                      where=active_phases & (np.abs(branch_voltages) > 1.0e-12))
-                            phase_power[1:4] = -terminal_voltages * branch_current_conjugate
+                        if (injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                                and injection.idtag in self._equivalent_terminal_powers):
+                            # The opted-in equivalent draws this terminal power,
+                            # including floating-star and delta branch drops.
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power = self._get_load_fixed_power_vector(
                                 load=injection,
@@ -7181,9 +7427,9 @@ class EmtProblemDae(EmtProblemTemplate):
                     elif (injection.device_type == DeviceType.ShuntDevice
                           or injection.device_type == DeviceType.ControllableShuntDevice):
                         if (injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                                and injection.idtag in self._shunt_equivalent_terminal_powers):
+                                and injection.idtag in self._equivalent_terminal_powers):
                             # The opted-in shunt equivalent draws this terminal power.
-                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power = self._get_shunt_fixed_power_vector(
                                 shunt=injection,
@@ -7220,11 +7466,18 @@ class EmtProblemDae(EmtProblemTemplate):
                     pass
                 elif (isinstance(injection, ShuntParent)
                       and injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                      and injection.idtag in self._shunt_equivalent_terminal_powers):
+                      and injection.idtag in self._equivalent_terminal_powers):
                     # The PF3 bus power is computed through the admittance
                     # matrix, which already holds this shunt: subtracting it
                     # again would make the sources supply it twice.
                     pass
+                elif (isinstance(injection, Load)
+                      and injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                      and injection.idtag in self._equivalent_admittance_matrix_powers):
+                    # Only the S and I parts of the Load are in the PF3 bus
+                    # power; its Y part is held by the admittance matrix.
+                    fixed_bus_power[bus_index, :] += (
+                        phase_power - self._equivalent_admittance_matrix_powers[injection.idtag])
                 else:
                     fixed_bus_power[bus_index, :] += phase_power
 

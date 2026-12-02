@@ -2368,7 +2368,8 @@ def get_load_constant_impedance_emt_template(
     solved PF3 neutral when supplied. Otherwise it starts from the phase-voltage
     mean, which is exact for equal phase admittances.
 
-    A static shunt supplies ``phase_admittances_pu`` instead of P/Q: its
+    A static shunt, or a Load sized by the EMT problem from its PF operating
+    point, supplies ``phase_admittances_pu`` instead of P/Q: the
     admittance ``y = G + jB`` is the power consumed at 1 pu, so each branch
     uses ``P = G`` and ``Q = -B`` (B > 0 is capacitive) at the nominal branch
     voltage, ``V^2 = 1`` for a star and ``V^2 = 3`` for a delta branch (the
@@ -2390,7 +2391,7 @@ def get_load_constant_impedance_emt_template(
     :param name: Symbolic model name.
     :param floating_star_pf_voltages: Optional solved voltage phasors in NABC
         order, with the internal floating neutral as N, on the EMT voltage base.
-    :param phase_admittances_pu: Optional shunt admittance ``G + jB`` of the
+    :param phase_admittances_pu: Optional admittance ``G + jB`` of the
         branch of phase A, B and C on the system base, fixed by the caller at
         this build; ``None`` sizes the branches from the Load P/Q references.
     :param direct_rp_value: Optional direct resistance in pu in parallel with
