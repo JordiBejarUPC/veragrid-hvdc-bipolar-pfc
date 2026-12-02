@@ -3863,7 +3863,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 
     if opf_results is not None:
-        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, circuit=circuit, t_idx=t_idx)
+        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, t_idx=t_idx)
     else:
         pass
 
@@ -4149,7 +4149,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                     logger.add_error("Could not find investment device", value=investment.device_idtag)
 
     if opf_results is not None:
-        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, circuit=circuit, t_idx=t_idx)
+        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, t_idx=t_idx)
     else:
         pass
 

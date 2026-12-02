@@ -215,6 +215,11 @@ class PseudoTransientOptions(OptionsTemplate):
         self.residual_reset_improvement_tol: float = float(residual_reset_improvement_tol)
 
 
+def _piecewise_residual_abs_key(entry: Tuple[int, float, str]) -> float:
+    """Sort key returning the absolute residual magnitude."""
+    return abs(entry[1])
+
+
 class PseudoTransient:
     """
     Pseudo-transient solver.
@@ -470,19 +475,13 @@ class PseudoTransient:
         if isinstance(self.problem, RmsProblemDae):
             return list(self.problem.state_eqs)
         else:
-            if isinstance(self.problem, RmsProblemTemplate):
-                return list()
-            else:
-                return list(self.problem._state_eqs)
+            return list(self.problem.get_state_eqs())
 
     def _get_problem_algebraic_eqs(self):
         if isinstance(self.problem, RmsProblemDae):
             return list(self.problem.algebraic_eqs)
         else:
-            if isinstance(self.problem, RmsProblemTemplate):
-                return list()
-            else:
-                return list(self.problem._algebraic_eqs)
+            return list(self.problem.get_algebraic_eqs())
 
     def _get_problem_state_vars(self):
         return self._problem_state_vars()
@@ -546,21 +545,21 @@ class PseudoTransient:
         else:
             pass
 
-        uid2idx_vars = self.problem._uid2idx_vars
+        uid2idx_vars = self.problem.uid2idx_vars
         if isinstance(uid2idx_vars, dict) and var.uid in uid2idx_vars:
             i = uid2idx_vars[var.uid]
             if 0 <= i < len(x):
                 return f"{var.name}={x[i]}(x_global[{i}])"
 
-        uid2idx_evt = self.problem._uid2idx_event_params
-        vparams = self.problem._variable_parameters_values
+        uid2idx_evt = self.problem.uid2idx_event_params
+        vparams = self.problem.variable_parameters_values
         if isinstance(uid2idx_evt, dict) and var.uid in uid2idx_evt and vparams is not None:
             i = uid2idx_evt[var.uid]
             if 0 <= i < len(vparams):
                 return f"{var.name}={vparams[i]}(vprms[{i}])"
 
-        uid2idx_params = self.problem._uid2idx_params
-        cparams = self.problem._constant_params
+        uid2idx_params = self.problem.uid2idx_params
+        cparams = self.problem.constant_params
         if isinstance(uid2idx_params, dict) and var.uid in uid2idx_params and cparams is not None:
             i = uid2idx_params[var.uid]
             if 0 <= i < len(cparams):
@@ -605,19 +604,13 @@ class PseudoTransient:
         if isinstance(self.problem, RmsProblemDae):
             return list(self.problem.algebraic_vars)
         else:
-            if isinstance(self.problem, RmsProblemTemplate):
-                return list(self.problem.get_algebraic_vars())
-            else:
-                return list(self.problem._algebraic_vars)
+            return list(self.problem.get_algebraic_vars())
 
     def _problem_state_vars(self):
         if isinstance(self.problem, RmsProblemDae):
             return list(self.problem.state_vars)
         else:
-            if isinstance(self.problem, RmsProblemTemplate):
-                return list(self.problem.state_vars())
-            else:
-                return list(self.problem._state_vars)
+            return list(self.problem.state_vars())
 
     def _artificial_algebraic_mass_diag(self, n_rows: int, n_cols: int, h: float) -> sp.csc_matrix:
         """
@@ -672,7 +665,7 @@ class PseudoTransient:
         if len(piecewise_rows) == 0:
             return
 
-        piecewise_rows.sort(key=lambda t: abs(t[1]), reverse=True)
+        piecewise_rows.sort(key=_piecewise_residual_abs_key, reverse=True)
         top = piecewise_rows[:12]
         payload = [f"rhs[{i}]={v:+.3e} | {eq}" for i, v, eq in top]
         print(
@@ -769,6 +762,18 @@ class PseudoTransient:
         except Exception as e:
             print(f"[PseudoTransient][Singular] diagnostics failed: {e}", file=sys.stderr)
 
+    def _emit_svd_diag(self, msg: str, force: bool) -> None:
+        """
+        Emit an SVD diagnostic line either to stderr when forced or to debug log.
+
+        :param msg: Diagnostic message.
+        :param force: Whether to print unconditionally to stderr.
+        """
+        if force:
+            print(f"[PseudoTransient]{msg}", file=sys.stderr)
+        else:
+            self._dbg(msg)
+
     def _report_svd_diagnostics(self,
                                 J: sp.csc_matrix,
                                 rhs: Vec,
@@ -776,25 +781,23 @@ class PseudoTransient:
                                 rhs_solve: Vec,
                                 context: str,
                                 force: bool = False) -> None:
-        def emit(msg: str) -> None:
-            if force:
-                print(f"[PseudoTransient]{msg}", file=sys.stderr)
-            else:
-                self._dbg(msg)
-
         if not force and not self.use_svd_diagnostics:
             return
         if not force and self._svd_report_count >= self.svd_diagnostics_limit:
             return
         if J_solve.shape[0] == 0 or J_solve.shape[1] == 0 or J_solve.shape[0] > 240 or J_solve.shape[1] > 240:
             if force:
-                emit(f"[SVD] {context}: skipped, solve matrix shape={J_solve.shape} outside diagnostic limit")
+                self._emit_svd_diag(
+                    f"[SVD] {context}: skipped, solve matrix shape={J_solve.shape} outside diagnostic limit",
+                    force,
+                )
             return
         if rhs_solve.size != J_solve.shape[0] or not np.all(np.isfinite(rhs_solve)):
             if force:
-                emit(
+                self._emit_svd_diag(
                     f"[SVD] {context}: skipped, rhs size/finite check failed "
-                    f"(rhs_size={rhs_solve.size}, matrix_rows={J_solve.shape[0]})"
+                    f"(rhs_size={rhs_solve.size}, matrix_rows={J_solve.shape[0]})",
+                    force,
                 )
             return
 
@@ -817,17 +820,18 @@ class PseudoTransient:
             preview_s = [f"{val:.3e}" for val in s[:min(6, s.size)]]
             tail_s = [f"{val:.3e}" for val in s[max(0, s.size - 6):]]
 
-            emit(
+            self._emit_svd_diag(
                 f"[SVD] {context}: shape={A.shape}, rank={rank}, sigma_max={smax:.3e}, "
                 f"sigma_min={smin:.3e}, cond~={cond:.3e}, weighted_lstsq_res={residual_norm:.3e}, "
-                f"weighted_res_frac={residual_frac:.3e}, sigma_head={preview_s}, sigma_tail={tail_s}"
+                f"weighted_res_frac={residual_frac:.3e}, sigma_head={preview_s}, sigma_tail={tail_s}",
+                force,
             )
 
             if vh.size > 0 and s.size > 0:
                 v_min = vh[min(rank, vh.shape[0] - 1), :] if rank < vh.shape[0] else vh[-1, :]
                 dom = np.argsort(np.abs(v_min), kind="stable")[::-1][:8]
                 dom_vars = [f"{self._var_index_name(int(j))}: {v_min[int(j)]:+.3e}" for j in dom]
-                emit(f"[SVD] {context}: weak right-singular variables={dom_vars}")
+                self._emit_svd_diag(f"[SVD] {context}: weak right-singular variables={dom_vars}", force)
 
             if u.size > 0 and s.size > 0:
                 n_weak = min(3, s.size, u.shape[1])
@@ -838,9 +842,10 @@ class PseudoTransient:
                         f"{self._rhs_index_equation_begin(int(i))}: {left_vec[int(i)]:+.3e}, rhs={rhs_solve[int(i)]:+.3e}"
                         for i in dom_rows
                     ]
-                    emit(
+                    self._emit_svd_diag(
                         f"[SVD] {context}: weak equation rows sigma[{sv_idx}]={s[sv_idx]:.3e}, "
-                        f"dominant_rows={row_labels}"
+                        f"dominant_rows={row_labels}",
+                        force,
                     )
 
             left_null_start = rank
@@ -856,9 +861,10 @@ class PseudoTransient:
                             f"{self._rhs_index_equation_begin(int(i))}: {left_vec[int(i)]:+.3e}"
                             for i in dom_rows
                         ]
-                        emit(
+                        self._emit_svd_diag(
                             f"[SVD] {context}: left-null coeff={coeff:+.3e}, "
-                            f"dominant_rows={row_labels}"
+                            f"dominant_rows={row_labels}",
+                            force,
                         )
 
             if J.shape == J_solve.shape and rhs.size == rhs_solve.size:
@@ -871,12 +877,13 @@ class PseudoTransient:
                 r0 = A0 @ delta0 - b0
                 r0_norm = float(np.linalg.norm(r0))
                 b0_norm = float(np.linalg.norm(b0))
-                emit(
+                self._emit_svd_diag(
                     f"[SVD] {context}: unweighted_lstsq_res={r0_norm:.3e}, "
-                    f"unweighted_res_frac={r0_norm / max(b0_norm, 1e-30):.3e}"
+                    f"unweighted_res_frac={r0_norm / max(b0_norm, 1e-30):.3e}",
+                    force,
                 )
         except Exception as exc:
-            emit(f"[SVD] {context}: diagnostics failed ({exc})")
+            self._emit_svd_diag(f"[SVD] {context}: diagnostics failed ({exc})", force)
 
     def _jacobian_pseudo_transient(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
         """
@@ -899,7 +906,7 @@ class PseudoTransient:
         # For initialization problems with numerical Jacobian, compute once and split.
         # This avoids recomputing 4 separate finite-difference Jacobians and mixing them.
         if not isinstance(self.problem, RmsProblemDae):
-            j_full = self.problem._compute_numerical_jacobian(x, dx, h).tocsc()
+            j_full = self.problem.compute_numerical_jacobian(x, dx, h).tocsc()
             n_total = j_full.shape[0]
             n_alg = n_total - n_states
             tau_diag = self._state_tau_inv_diag(n_states, h)
@@ -972,7 +979,7 @@ class PseudoTransient:
 
     def _jacobian_steady(self, x: Vec, dx: Vec) -> sp.csc_matrix:
         if not isinstance(self.problem, RmsProblemDae):
-            return self.problem._compute_numerical_jacobian(x, dx, self.h).tocsc()
+            return self.problem.compute_numerical_jacobian(x, dx, self.h).tocsc()
         else:
             pass
 
@@ -986,6 +993,41 @@ class PseudoTransient:
 
         return pack_4_by_4_scipy(j11, j12, j21, j22)
 
+    def _solve_lsqr_fallback(self,
+                             J_solve: sp.csc_matrix,
+                             rhs_solve: Vec,
+                             m: int,
+                             n: int,
+                             context: str,
+                             reason: str) -> np.ndarray:
+        """
+        Solve the weighted linear system via LSQR fallback when sparse direct solve is unavailable.
+
+        :param J_solve: Weighted Jacobian matrix.
+        :param rhs_solve: Weighted residual vector.
+        :param m: Row count of J.
+        :param n: Column count of J.
+        :param context: Diagnostic context string.
+        :param reason: Reason why fallback was triggered.
+        :return: Step vector.
+        """
+        if not self.allow_lsqr_fallback:
+            raise RuntimeError(f"{context}: singular linear system in pseudo-transient ({reason})")
+
+        self._dbg(f"{context}: {reason}; trying lsqr fallback")
+        delta_lsqr, *_ = spla.lsqr(
+            J_solve,
+            -rhs_solve,
+            damp=self.linear_solve_damp,
+            atol=1e-10,
+            btol=1e-10,
+            iter_lim=max(200, 2 * max(m, n)),
+        )
+        if np.all(np.isfinite(delta_lsqr)):
+            self._dbg(f"{context}: lsqr fallback succeeded")
+            return np.asarray(delta_lsqr, dtype=float)
+        raise RuntimeError(f"{context}: lsqr fallback failed after {reason}")
+
     def _solve_linear_system(self, J: sp.csc_matrix, rhs: Vec, x: Vec, context: str) -> np.ndarray:
         solve_weights = self._build_linear_solve_weights(rhs.size)
         J_solve, rhs_solve = self._apply_linear_solve_weights(J, rhs, solve_weights)
@@ -996,30 +1038,15 @@ class PseudoTransient:
 
         self._report_svd_diagnostics(J, rhs, J_solve, rhs_solve, context)
 
-        def solve_lsqr(reason: str) -> np.ndarray:
-            if not self.allow_lsqr_fallback:
-                raise RuntimeError(f"{context}: singular linear system in pseudo-transient ({reason})")
-
-            self._dbg(f"{context}: {reason}; trying lsqr fallback")
-            delta_lsqr, *_ = spla.lsqr(
-                J_solve,
-                -rhs_solve,
-                damp=self.linear_solve_damp,
-                atol=1e-10,
-                btol=1e-10,
-                iter_lim=max(200, 2 * max(m, n)),
-            )
-            if np.all(np.isfinite(delta_lsqr)):
-                self._dbg(f"{context}: lsqr fallback succeeded")
-                return np.asarray(delta_lsqr, dtype=float)
-            raise RuntimeError(f"{context}: lsqr fallback failed after {reason}")
-
         # Rectangular systems cannot be solved by spsolve; use least-squares.
         if m != n:
-            return solve_lsqr(f"rectangular Jacobian {J.shape}")
+            return self._solve_lsqr_fallback(J_solve, rhs_solve, m, n, context, f"rectangular Jacobian {J.shape}")
 
         if self.linear_solve_damp > 0.0:
-            return solve_lsqr(f"regularized damped solve requested (damp={self.linear_solve_damp:.3e})")
+            return self._solve_lsqr_fallback(
+                J_solve, rhs_solve, m, n, context,
+                f"regularized damped solve requested (damp={self.linear_solve_damp:.3e})",
+            )
 
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="Matrix is exactly singular")
@@ -1029,13 +1056,13 @@ class PseudoTransient:
             except Exception as exc:
                 self._report_singularity_diagnostics(J, rhs, x=x, context=context)
                 try:
-                    return solve_lsqr(f"spsolve failed ({exc})")
+                    return self._solve_lsqr_fallback(J_solve, rhs_solve, m, n, context, f"spsolve failed ({exc})")
                 except RuntimeError as fallback_exc:
                     raise fallback_exc from exc
 
         if not np.all(np.isfinite(delta)):
             self._report_singularity_diagnostics(J, rhs, x=x, context=context)
-            return solve_lsqr("non-finite spsolve result")
+            return self._solve_lsqr_fallback(J_solve, rhs_solve, m, n, context, "non-finite spsolve result")
 
         return np.asarray(delta, dtype=float)
 
@@ -1235,14 +1262,11 @@ class PseudoTransient:
                         "PseudoTransient linear step size mismatch: "
                         f"delta={delta.size}, x={x_new.size}, J={Jf.shape}, rhs={rhs.size}"
                     )
-                if isinstance(self.problem, RmsProblemDae) or isinstance(self.problem, RmsProblemTemplate):
-                    pass
-                else:
-                    for param_idx in self.problem._equilibrium_reference_update_indices:
-                        if isinstance(param_idx, int) and 0 <= param_idx < delta.size:
-                            delta[param_idx] = 0.0
-                        else:
-                            pass
+                for param_idx in self.problem.get_equilibrium_reference_update_indices():
+                    if isinstance(param_idx, int) and 0 <= param_idx < delta.size:
+                        delta[param_idx] = 0.0
+                    else:
+                        pass
                 solved = np.all(np.isfinite(delta))
 
                 if not solved:  # or not np.all(np.isfinite(delta)):

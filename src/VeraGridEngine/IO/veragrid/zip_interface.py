@@ -687,6 +687,7 @@ def save_results_only(filename_zip: str,
         # Save the results into the zip file
         save_results_in_zip(f_zip_ptr=f_zip_ptr,
                             filename_zip=filename_zip,
+                            folder="sessions",
                             sessions_data=sessions_data,
                             text_func=text_func,
                             progress_func=progress_func)

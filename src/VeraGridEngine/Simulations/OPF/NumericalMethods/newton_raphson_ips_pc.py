@@ -238,7 +238,7 @@ def interior_point_solver_pc_core(problem,
     alphad_history = np.full(max_iter + 1, np.nan, dtype=float)
     step_norm_history = np.full(max_iter + 1, np.nan, dtype=float)
 
-    objective_scale = getattr(problem, "objective_scale", 1.0)
+    objective_scale: float = problem.objective_scale
     feas_cond_evolution[iter_counter] = feas_cond
     error_evolution[0] = error
     objective_history[0] = f / objective_scale

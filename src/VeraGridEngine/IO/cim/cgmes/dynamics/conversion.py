@@ -9866,7 +9866,6 @@ def attach_cgmes_dynamic_associations(
                             machine_template=attached_device.rms_template,
                             exciter_template=exciter_template,
                             limiter_template=limiter_template,
-                            stabilizer_template=stabilizer_template,
                         )
                         if composite_template is not None:
                             composite_template.device = attached_device

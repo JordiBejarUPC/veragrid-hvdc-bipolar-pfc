@@ -200,7 +200,8 @@ class BackEulerImplicitTensygrid:
                     if not solved:
                         nan_indices = np.where(np.isnan(rhs))[0]
                         # nan_indices = np.where(np.abs(rhs) > 1e-2)[0]
-                        nan_eqs = [self.problem._algebraic_eqs[i] for i in nan_indices]
+                        algeb_eqs = self.problem.get_algebraic_eqs()
+                        nan_eqs = [algeb_eqs[i] for i in nan_indices if i < len(algeb_eqs)]
                         print(f'Jf is {Jf}')
                         raise ValueError(
                             f"spsolve returned non-finite values (NaN or Inf).\n"

@@ -680,15 +680,13 @@ class OptimalNetTransferCapacityTimeSeriesResults(ResultsTemplate):
     def apply_to_nc(
         self,
         nc: NumericalCircuit,
-        circuit: MultiCircuit,
         t_idx: int | None = None,
     ) -> None:
         """
         Apply these time-series NTC results non-destructively onto a NumericalCircuit.
 
         :param nc: Target NumericalCircuit instance.
-        :param circuit: Source MultiCircuit instance.
         :param t_idx: Time index, or None for snapshot.
         :return: None.
         """
-        apply_ntc_arrays_to_nc(ntc_results=self, nc=nc, circuit=circuit, t_idx=t_idx)
+        apply_ntc_arrays_to_nc(ntc_results=self, nc=nc, t_idx=t_idx)

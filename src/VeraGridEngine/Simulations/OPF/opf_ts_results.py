@@ -1145,15 +1145,13 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
     def apply_to_nc(
         self,
         nc: NumericalCircuit,
-        circuit: MultiCircuit,
         t_idx: int | None = None,
     ) -> None:
         """
         Apply these time-series OPF results non-destructively onto a NumericalCircuit.
 
         :param nc: Target NumericalCircuit instance.
-        :param circuit: Source MultiCircuit instance.
         :param t_idx: Time index, or None for snapshot.
         :return: None.
         """
-        apply_opf_arrays_to_nc(opf_results=self, nc=nc, circuit=circuit, t_idx=t_idx)
+        apply_opf_arrays_to_nc(opf_results=self, nc=nc, t_idx=t_idx)

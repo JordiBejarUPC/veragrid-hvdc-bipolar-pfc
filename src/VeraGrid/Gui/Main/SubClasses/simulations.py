@@ -5515,8 +5515,8 @@ class SimulationsMain(TimeEventsMain):
                 # Restore baseline first, then apply: matches the click handler
                 # so the auto-displayed state is identical to what clicking the
                 # same Pareto row would produce.
-                driver.problem._restore_baseline()
-                driver.problem._apply_combination(x=best_x)
+                driver.problem.restore_baseline()
+                driver.problem.apply_combination(x=best_x)
             else:
                 # No Pareto results available - leave the grid at baseline.
                 pass

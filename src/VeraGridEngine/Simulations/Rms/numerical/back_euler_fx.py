@@ -334,8 +334,8 @@ class BackEulerImplicitIntegration:
         # External adapters carry state beyond the numerical snapshot. Avoid
         # evaluating their equations before the finite-candidate guards and
         # preserve their fresh-Jacobian convergence path.
-        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
-                               and len(self.problem._fmu_cs_adapters) == 0)
+        reuse_enabled: bool = (len(self.problem.fmu_me_adapters) == 0
+                               and len(self.problem.fmu_cs_adapters) == 0)
         state_count: int = self.problem.get_states_number()
         initial_equations: Vec
         initial_condition_unchanged: bool
@@ -383,11 +383,11 @@ class BackEulerImplicitIntegration:
         factorization_step: float = 0.0
         factorization_reference: tuple[int, int] | None = None
         last_macro_iterations: int = 0
-        runtime_count: int = self.problem._variable_parameters_values.shape[0]
-        if self.problem._constant_params is None:
+        runtime_count: int = self.problem.variable_parameters_values.shape[0]
+        if self.problem.constant_params is None:
             constant_count: int = 0
         else:
-            constant_count = self.problem._constant_params.shape[0]
+            constant_count = self.problem.constant_params.shape[0]
         full_parameters: Vec = np.empty(runtime_count + constant_count, dtype=np.float64)
         factorization_parameters: Vec = np.empty_like(full_parameters)
         attempt_seed: Vec = np.empty_like(x0)
@@ -491,9 +491,9 @@ class BackEulerImplicitIntegration:
                     # Retained factors are valid only for the same step, parameters and gauge.
                     allow_reuse: bool = reuse_enabled
                     current_reference: tuple[int, int] | None = self.problem.get_small_signal_reference_indices()
-                    full_parameters[:runtime_count] = self.problem._variable_parameters_values
+                    full_parameters[:runtime_count] = self.problem.variable_parameters_values
                     if constant_count > 0:
-                        full_parameters[runtime_count:] = self.problem._constant_params
+                        full_parameters[runtime_count:] = self.problem.constant_params
                     else:
                         pass
                     if cached_jacobian is not None:

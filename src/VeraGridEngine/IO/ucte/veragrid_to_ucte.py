@@ -499,6 +499,7 @@ def update_aggregate_from_external_grid(aggregate: UcteBusAggregate,
         add_load_like_device(aggregate=aggregate,
                              device=external_grid,
                              t_idx=t_idx,
+                             scn_idx=scn_idx,
                              logger=logger)
     elif external_grid.mode == ExternalGridMode.PV:
         if aggregate.node_type != 3:

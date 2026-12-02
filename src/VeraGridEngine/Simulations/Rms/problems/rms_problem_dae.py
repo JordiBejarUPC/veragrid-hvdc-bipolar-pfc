@@ -432,7 +432,10 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_t: Dict[int, int] = dict()
 
         # We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
+        self._algebraic_vars = (
+            [var for var in self._algebraic_vars if var.diff_var is not None]
+            + [var for var in self._algebraic_vars if var.diff_var is None]
+        )
         diff_vars_from_states = [var.diff_var for var in self._state_vars]
         for i, var in enumerate(diff_vars_from_states):
             state_var = self._state_vars[i]

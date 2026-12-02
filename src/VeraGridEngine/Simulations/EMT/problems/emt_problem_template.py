@@ -589,6 +589,8 @@ class EmtProblemTemplate(ABC):
         "_procedural_expression_compiler",
         "_vars_glob_name2uid",
         "init_guess",
+        "_temp_post_init_guess",
+        "_temp_post_diff_init_guess",
         "event_params_init_dict",
         "diff_init_guess",
         "_event_params_values",
@@ -619,6 +621,10 @@ class EmtProblemTemplate(ABC):
                  init_eqs_flat: Dict[Var, Any] | None = None,
                  diff_init_eqs_flat: Dict[Var, Any] | None = None,
                  vars_glob_name2uid: Dict[str, int] | None = None,
+                 grid: MultiCircuit | None = None,
+                 emt_equivalent_models: Dict[str, Block] | None = None,
+                 temp_post_init_guess: Dict[int, float] | None = None,
+                 temp_post_diff_init_guess: Dict[int, float] | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
                  sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
@@ -636,6 +642,10 @@ class EmtProblemTemplate(ABC):
         :param init_eqs_flat: Optional pre-collected initialization equations.
         :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.
         :param vars_glob_name2uid: Optional pre-collected variable-name lookup.
+        :param grid: Optional MultiCircuit owning this EMT problem.
+        :param emt_equivalent_models: Optional pre-populated device-equivalent block map.
+        :param temp_post_init_guess: Optional pre-populated post-initialization guess map.
+        :param temp_post_diff_init_guess: Optional pre-populated post-initialization derivative guess map.
         :param sparse_solver_backend_provider: Available phase factory resolved before initialization.
         :param sparse_solver: Requested LU enum retained independently of an effective fallback.
         :param external_plugin_name: Plugin name used to resolve the supplied provider.
@@ -651,18 +661,11 @@ class EmtProblemTemplate(ABC):
         self._external_sparse_plugin_directory: str = external_plugin_directory
         self._allow_internal_sparse_fallback: bool = allow_internal_fallback
         self.sys_block: Block = sys_block
-        existing_grid: MultiCircuit | None
-        try:
-            existing_grid = self.grid
-        except AttributeError:
-            existing_grid = None
-        self.grid: MultiCircuit | None = existing_grid
-        existing_equivalents: Dict[str, Block]
-        try:
-            existing_equivalents = self._emt_equivalent_models
-        except AttributeError:
-            existing_equivalents = dict()
-        self._emt_equivalent_models: Dict[str, Block] = existing_equivalents
+        self.grid: MultiCircuit | None = grid
+        if emt_equivalent_models is None:
+            self._emt_equivalent_models: Dict[str, Block] = dict()
+        else:
+            self._emt_equivalent_models = emt_equivalent_models
         self._glob_time: Var = glob_time
         self._newton_trace_collector: Optional[Any] = None
         self._init_eqs_flat: Dict[Var, Any] = dict()
@@ -771,6 +774,14 @@ class EmtProblemTemplate(ABC):
         self._runtime_parameter_kernel_enabled: bool = False
         self._runtime_fixed_uid2idx: Dict[int, int] = dict()
         self._runtime_fixed_values: Vec = np.zeros(0, dtype=np.float64)
+        if temp_post_init_guess is None:
+            self._temp_post_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_init_guess = temp_post_init_guess
+        if temp_post_diff_init_guess is None:
+            self._temp_post_diff_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_diff_init_guess = temp_post_diff_init_guess
 
         if vars_glob_name2uid is None:
             self._vars_glob_name2uid: Dict[str, int] = dict()
@@ -812,11 +823,7 @@ class EmtProblemTemplate(ABC):
         :param device: Grid device instance.
         :return: EMT symbolic block.
         """
-        override: Block | None
-        try:
-            override = self._emt_equivalent_models.get(device.idtag, None)
-        except AttributeError:
-            override = None
+        override: Block | None = self._emt_equivalent_models.get(device.idtag, None)
         if override is not None:
             return override
         else:

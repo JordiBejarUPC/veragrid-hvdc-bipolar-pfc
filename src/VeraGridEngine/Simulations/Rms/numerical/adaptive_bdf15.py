@@ -25,10 +25,103 @@ from numpy.polynomial.polynomial import polymul, polyval, polyder
 from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
 from VeraGridEngine.Utils.Sparse.sparse_solve import solve_sparse_system_once
+
+
+class _WeightedJvpOperator:
+    """Matrix-vector product operator for GMRES in weighted BDF coordinates."""
+
+    __slots__ = ("_integrator", "_target", "_value", "_slope", "_residual")
+
+    def __init__(self, integrator: "AdaptiveBdf15Integration", target: float, value: np.ndarray, slope: np.ndarray, residual: np.ndarray) -> None:
+        self._integrator = integrator
+        self._target = target
+        self._value = value
+        self._slope = slope
+        self._residual = residual
+
+    def matvec(self, vector: np.ndarray) -> np.ndarray:
+        """Apply the weighted Jacobian-vector product.
+
+        :param vector: Weighted Krylov vector.
+        :return: Weighted residual directional derivative.
+        """
+        physical = vector / self._integrator.weights
+        if self._integrator.jvp is not None:
+            result = self._integrator.jvp(self._target, self._value, self._slope, self._integrator.cj, physical)
+        else:
+            length = self._integrator.norm(physical)
+            if length == 0:
+                return np.zeros_like(vector)
+            epsilon = np.sqrt(np.finfo(float).eps) / length
+            perturbed = self._integrator._evaluate_residual(
+                self._target,
+                self._value + epsilon * physical,
+                self._slope + self._integrator.cj * epsilon * physical,
+            )
+            result = (perturbed - self._residual) / epsilon
+        return result * self._integrator.weights
+
+
+class _WeightedPrecondOperator:
+    """Weighted preconditioner operator for GMRES."""
+
+    __slots__ = ("_weights", "_supplied")
+
+    def __init__(self, weights: np.ndarray, supplied: np.ndarray) -> None:
+        self._weights = weights
+        self._supplied = supplied
+
+    def matvec(self, vector: np.ndarray) -> np.ndarray:
+        """Apply the weighted preconditioner.
+
+        :param vector: Weighted Krylov vector.
+        :return: Preconditioned weighted vector.
+        """
+        return self._weights * (self._supplied @ (vector / self._weights))
+
+
+class _RootValuesEvaluator:
+    """Callable evaluator for BDF root-finding along a trial polynomial."""
+
+    __slots__ = ("_integrator", "_endpoint", "_phi", "_index")
+
+    def __init__(self, integrator: "AdaptiveBdf15Integration", endpoint: float, phi: np.ndarray) -> None:
+        self._integrator = integrator
+        self._endpoint = endpoint
+        self._phi = phi
+        self._index: int = 0
+
+    def set_index(self, index: int) -> None:
+        """Select the root component index for scalar root-finding.
+
+        :param index: Component index.
+        """
+        self._index = index
+
+    def values_at(self, time: float) -> np.ndarray:
+        """Evaluate all root functions at the given time.
+
+        :param time: Evaluation time.
+        :return: Root function vector.
+        """
+        return self._integrator._root_values_at(
+            time,
+            self._integrator._trial_polynomial(time, self._endpoint, self._phi),
+            self._integrator._trial_polynomial(time, self._endpoint, self._phi, 1),
+        )
+
+    def component_at(self, time: float) -> float:
+        """Evaluate the selected root component at the given time.
+
+        :param time: Evaluation time.
+        :return: Scalar root value.
+        """
+        return float(self.values_at(time)[self._index])
 
 
 @njit(cache=True)
@@ -218,7 +311,7 @@ class AdaptiveBdf15Integration:
                     self._trial_time, y[indices], adapter._build_input_values(network),
                     self._fmu_budget,
                 )
-                adapter.apply_outputs(self.problem._variable_parameters_values, outputs)
+                adapter.apply_outputs(self.problem.variable_parameters_values, outputs)
                 residual[indices] = yp[indices] - derivatives
         residual[:self.network_count] = self.problem.evaluate_equations(network, dx)
         if self.problem.get_diff_var_number() == 0:
@@ -284,7 +377,7 @@ class AdaptiveBdf15Integration:
             outputs = runtime.prepare_external_candidate(
                 now, target, candidate[indices],
                 adapter._build_input_values(candidate[:self.network_count]), self._fmu_budget)
-            adapter.apply_outputs(self.problem._variable_parameters_values, outputs)
+            adapter.apply_outputs(self.problem.variable_parameters_values, outputs)
             crossings.append(bool(runtime._get_pending_state_event_crossing_indices()))
         return crossings
 
@@ -303,7 +396,7 @@ class AdaptiveBdf15Integration:
             if readings is not None:
                 outputs = runtime.map_bound_output_values(readings)
                 adapter.last_outputs = dict(outputs)
-                adapter.apply_outputs(self.problem._variable_parameters_values, outputs)
+                adapter.apply_outputs(self.problem.variable_parameters_values, outputs)
             if accepted:
                 changed |= readings != before_readings
                 states = runtime.get_state_vector()
@@ -591,34 +684,23 @@ class AdaptiveBdf15Integration:
                     return correction
         return None
 
+    def _count_linear_iteration(self, _residual: np.ndarray) -> None:
+        """Increment the GMRES linear iteration counter."""
+        self.linear_iterations += 1
+
     def _krylov_correction(self, target, value, slope, residual):
         """Solve Newton's equation in weighted coordinates using GMRES."""
-        def product(vector):
-            physical = vector / self.weights
-            if self.jvp is not None:
-                result = self.jvp(target, value, slope, self.cj, physical)
-            else:
-                length = self.norm(physical)
-                if length == 0:
-                    return np.zeros_like(vector)
-                epsilon = np.sqrt(np.finfo(float).eps) / length
-                perturbed = self._evaluate_residual(target, value + epsilon * physical,
-                                                    slope + self.cj * epsilon * physical)
-                result = (perturbed - residual) / epsilon
-            return result * self.weights
-
-        matrix = LinearOperator((self._size, self._size), matvec=product)
+        jvp_op = _WeightedJvpOperator(self, target, value, slope, residual)
+        matrix = LinearOperator((self._size, self._size), matvec=jvp_op.matvec)
         inverse = None
         if self.preconditioner is not None:
             supplied = self.preconditioner(target, value, slope, self.cj)
-            inverse = LinearOperator((self._size, self._size),
-                                     matvec=lambda vector: self.weights * (supplied @ (vector / self.weights)))
-        def count_iteration(_residual):
-            self.linear_iterations += 1
+            precond_op = _WeightedPrecondOperator(self.weights, supplied)
+            inverse = LinearOperator((self._size, self._size), matvec=precond_op.matvec)
 
         delta, status = gmres(matrix, -residual * self.weights, M=inverse, rtol=0.,
                               atol=.05 * .33 * np.sqrt(self._size), maxiter=100,
-                              callback=count_iteration, callback_type="pr_norm")
+                              callback=self._count_linear_iteration, callback_type="pr_norm")
         return None if status else delta / self.weights
 
     def _initialize_history(self, time, value, first_output):
@@ -686,16 +768,15 @@ class AdaptiveBdf15Integration:
             return [], None
         phi = self._phi.copy()
         update_history(phi, correction, self.order, self.max_order)
-        def values_at(time):
-            return self._root_values_at(time, self._trial_polynomial(time, endpoint, phi),
-                                       self._trial_polynomial(time, endpoint, phi, 1))
-        new_values = values_at(endpoint)
+        evaluator = _RootValuesEvaluator(self, endpoint, phi)
+        new_values = evaluator.values_at(endpoint)
         located = []
         for index, (left, right) in enumerate(zip(self.root_values, new_values)):
             direction = int(np.sign(right - left))
             if left != 0 and (right == 0 or np.signbit(left) != np.signbit(right)) and (
                     self.root_directions[index] == 0 or self.root_directions[index] == direction):
-                root = brentq(lambda time: values_at(time)[index], self._time, endpoint,
+                evaluator.set_index(index)
+                root = brentq(evaluator.component_at, self._time, endpoint,
                               xtol=self.root_time_tolerance, rtol=4*np.finfo(float).eps,
                               maxiter=self.maximum_root_iterations)
                 located.append((root, index, direction))
@@ -797,12 +878,13 @@ class AdaptiveBdf15Integration:
             trial_time = min(now + step, boundary)
             at_event = forced is not None and trial_time == forced
             evaluation_time = np.nextafter(trial_time, now) if at_event else trial_time
-            parameters = problem._variable_parameters_values.copy()
+            parameters = problem.variable_parameters_values.copy()
             # A rejected or shortened trial must not consume a latched mode event either.
-            mode_cursor = dict(getattr(problem, "_mode_event_cursor", dict()))
+            is_rms_template: bool = isinstance(problem, RmsProblemTemplate)
+            mode_cursor: dict = problem.snapshot_mode_event_cursor() if is_rms_template else dict()
             self._begin_fmu_step(now, current)
             problem.update_variable_params(evaluation_time, x_snapshot=current[:self.network_count], scheduled_t=now)
-            problem.update(evaluation_time, current[:self.network_count], problem._variable_parameters_values)
+            problem.update(evaluation_time, current[:self.network_count], problem.variable_parameters_values)
             ck = self._coefficients()
             prediction, derivative = predict(self._phi, self._gamma, self.order)
             correction = self._newton(evaluation_time, prediction, derivative)
@@ -816,12 +898,9 @@ class AdaptiveBdf15Integration:
                     kind = "accepted" if np.isfinite(tested) and tested <= 1. else "error"
             if kind != "accepted":
                 self._resolve_fmu_step(False, current)
-                problem._variable_parameters_values[:] = parameters
-                if hasattr(problem, "_mode_event_cursor"):
-                    problem._mode_event_cursor.clear()
-                    problem._mode_event_cursor.update(mode_cursor)
-                else:
-                    pass
+                problem.set_variable_parameters_values(parameters)
+                if is_rms_template:
+                    problem.restore_mode_event_cursor(mode_cursor)
                 if not self._reject_step(kind, attempted_order, error, lower_error, proposed, failures):
                     return self._failure_result(output_index, f"Too many BDF {kind} failures at t={now:g}")
                 continue
@@ -835,12 +914,9 @@ class AdaptiveBdf15Integration:
             shorten_terminal = terminal is not None and trial_time - terminal > max(2*self.root_time_tolerance, 32*np.spacing(max(1., abs(trial_time))))
             if shorten_fmu or shorten_terminal:
                 self._resolve_fmu_step(False, current)
-                problem._variable_parameters_values[:] = parameters
-                if hasattr(problem, "_mode_event_cursor"):
-                    problem._mode_event_cursor.clear()
-                    problem._mode_event_cursor.update(mode_cursor)
-                else:
-                    pass
+                problem.set_variable_parameters_values(parameters)
+                if is_rms_template:
+                    problem.restore_mode_event_cursor(mode_cursor)
                 self._restore()
                 root_iterations += 1
                 limit = (problem.options.fmi_state_event_max_iterations if shorten_fmu
@@ -858,17 +934,13 @@ class AdaptiveBdf15Integration:
             pre_event = candidate.copy()
             runtime_changed = self._resolve_fmu_step(True, candidate, crossings)
             # Retained assignments commit at the accepted point, as in Backward
-            # Euler; a write is a discontinuity that restarts the history. A
-            # problem without the hook has nothing to commit.
-            boundary_changed: bool = False
-            if hasattr(problem, "resolve_manufacturer_native_boundary"):
-                committed_params = problem._variable_parameters_values.copy()
-                committed_state = candidate[:self.network_count].copy()
+            # Euler; a write is a discontinuity that restarts the history.
+            committed_params = problem.variable_parameters_values.copy()
+            committed_state = candidate[:self.network_count].copy()
+            if is_rms_template:
                 problem.resolve_manufacturer_native_boundary(t=float(trial_time), x=candidate[:self.network_count])
-                boundary_changed = (not np.array_equal(committed_params, problem._variable_parameters_values)
-                                    or not np.array_equal(committed_state, candidate[:self.network_count]))
-            else:
-                pass
+            boundary_changed: bool = (not np.array_equal(committed_params, problem.variable_parameters_values)
+                                      or not np.array_equal(committed_state, candidate[:self.network_count]))
             at_event = at_event or any(crossings) or runtime_changed or boundary_changed
             self._time = trial_time
             self.last_error = tested
