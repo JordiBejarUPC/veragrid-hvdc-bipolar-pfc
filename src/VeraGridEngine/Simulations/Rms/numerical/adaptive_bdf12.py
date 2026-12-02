@@ -14,6 +14,7 @@ from scipy.sparse.linalg import MatrixRankWarning
 
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
@@ -240,7 +241,7 @@ class AdaptiveBdf12Integration:
     def _candidate(self, current: np.ndarray, previous: np.ndarray | None,
                    previous_h: float | None, step: float,
                    now: float, target_time: float) -> tuple[np.ndarray | None, float, int]:
-        target_params = self.problem._variable_parameters_values.copy()
+        target_params = self.problem.variable_parameters_values.copy()
         if previous is not None and previous_h is not None and 0.5 <= step / previous_h <= 2.0:
             full = self._bdf2_step(current, previous, previous_h, step)
             if full is None:
@@ -250,12 +251,12 @@ class AdaptiveBdf12Integration:
                 self.problem.update_variable_params(midpoint, x_snapshot=current,
                                                     scheduled_t=now)
                 self.problem.update(midpoint, current,
-                                    self.problem._variable_parameters_values)
+                                    self.problem.variable_parameters_values)
                 middle = self._bdf2_step(current, previous, previous_h, step / 2.0)
             finally:
-                self.problem._variable_parameters_values[:] = target_params
+                self.problem.set_variable_parameters_values(target_params)
                 self.problem.update(target_time, current,
-                                    self.problem._variable_parameters_values)
+                                    self.problem.variable_parameters_values)
             if middle is None:
                 return None, np.inf, 2
             half = self._bdf2_step(middle, current, step / 2.0, step / 2.0)
@@ -275,14 +276,14 @@ class AdaptiveBdf12Integration:
             self.problem.update_variable_params(midpoint, x_snapshot=current,
                                                 scheduled_t=now)
             self.problem.update(midpoint, current,
-                                self.problem._variable_parameters_values)
+                                self.problem.variable_parameters_values)
             prepare_bdf_history(current, current, -2.0 / step, 0.0,
                                 self._history_work)
             middle = self._solve(2.0 / step, self._history_work, current)
         finally:
-            self.problem._variable_parameters_values[:] = target_params
+            self.problem.set_variable_parameters_values(target_params)
             self.problem.update(target_time, current,
-                                self.problem._variable_parameters_values)
+                                self.problem.variable_parameters_values)
         if middle is None:
             return None, np.inf, 1
         prepare_bdf_history(middle, middle, -2.0 / step, 0.0,
@@ -334,22 +335,20 @@ class AdaptiveBdf12Integration:
                 trial_time = now + step
                 at_event = forced is not None and abs(trial_time - forced) < 1e-12
                 evaluation_time = np.nextafter(trial_time, now) if at_event else trial_time
-                params_before = problem._variable_parameters_values.copy()
+                params_before = problem.variable_parameters_values.copy()
                 # A rejected trial must not consume a latched mode event either.
-                cursor_before = dict(getattr(problem, "_mode_event_cursor", dict()))
+                is_rms_template: bool = isinstance(problem, RmsProblemTemplate)
+                cursor_before: dict = problem.snapshot_mode_event_cursor() if is_rms_template else dict()
                 problem.update_variable_params(evaluation_time, x_snapshot=current,
                                                scheduled_t=now)
-                problem.update(evaluation_time, current, problem._variable_parameters_values)
+                problem.update(evaluation_time, current, problem.variable_parameters_values)
                 candidate, error, order = self._candidate(current, previous, previous_h,
                                                          step, now, evaluation_time)
                 if candidate is None or not np.isfinite(error) or error > 1.0:
                     self.rejected_steps += 1
-                    problem._variable_parameters_values[:] = params_before
-                    if hasattr(problem, "_mode_event_cursor"):
-                        problem._mode_event_cursor.clear()
-                        problem._mode_event_cursor.update(cursor_before)
-                    else:
-                        pass
+                    problem.set_variable_parameters_values(params_before)
+                    if is_rms_template:
+                        problem.restore_mode_event_cursor(cursor_before)
                     next_h = step * max(0.1, min(0.5, 0.8 / max(error, 1e-12) ** (1.0 / (order + 1))))
                     if next_h < max(1e-12, self.h * 1e-9):
                         problem.logger.add_error("Adaptive BDF minimum internal step reached",
@@ -361,17 +360,14 @@ class AdaptiveBdf12Integration:
                 previous_h = step
                 now = trial_time
                 # Retained assignments commit at the accepted point, as in Backward
-                # Euler; a write is a discontinuity that restarts the history. A
-                # problem without the hook has nothing to commit.
-                if hasattr(problem, "resolve_manufacturer_native_boundary"):
-                    committed_params = problem._variable_parameters_values.copy()
-                    committed_state = current.copy()
+                # Euler; a write is a discontinuity that restarts the history.
+                committed_params = problem.variable_parameters_values.copy()
+                committed_state = current.copy()
+                if is_rms_template:
                     problem.resolve_manufacturer_native_boundary(t=float(now), x=current)
-                    if (not np.array_equal(committed_params, problem._variable_parameters_values)
-                            or not np.array_equal(committed_state, current)):
-                        at_event = True
-                    else:
-                        pass
+                if (not np.array_equal(committed_params, problem.variable_parameters_values)
+                        or not np.array_equal(committed_state, current)):
+                    at_event = True
                 else:
                     pass
                 if at_event:

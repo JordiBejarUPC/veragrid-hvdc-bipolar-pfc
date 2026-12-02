@@ -3679,9 +3679,8 @@ def veragrid_to_cgmes(gc_model: MultiCircuit,
                       pf_results: Union[None, PowerFlowResults],
                       cgmes_model: CgmesCircuit,
                       logger: DataLogger,
-                      t_idx: int | None = None,
-                      *,
-                      scn_idx: int) -> CgmesCircuit:
+                      scn_idx: int,
+                      t_idx: int | None = None) -> CgmesCircuit:
     """
     Converts the input Multi circuit to a new CGMES Circuit.
 

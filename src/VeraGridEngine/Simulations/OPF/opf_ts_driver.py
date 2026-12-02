@@ -99,6 +99,10 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             bus_types=np.ones(self.grid.get_bus_number(), dtype=int),
             clustering_results=clustering_results
         )
+        if self.results.time_indices is None and self.time_indices is not None:
+            self.results.time_indices = self.time_indices
+        else:
+            pass
         populate_results_spatial_grouping_metadata(
             results=self.results,
             grid=self.grid,

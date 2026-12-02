@@ -32,11 +32,10 @@ class ReliabilityIterable:
     def __init__(
         self,
         grid: MultiCircuit,
+        scn_idx: int,
         forced_mttf: Union[None, float] = None,
         forced_mttr: Union[None, float] = None,
         logger: Logger = Logger(),
-        *,
-        scn_idx: int,
     ) -> None:
         """
         ReliabilityIterable constructor.

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import ast
 import os
-from typing import Union, List, Tuple, Dict, TYPE_CHECKING
+from typing import Any, Union, List, Tuple, Dict, TYPE_CHECKING
 import numpy as np
 import math
 from warnings import warn

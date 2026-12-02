@@ -168,6 +168,34 @@ class _CurrentPointCouplingProblem:
         self.residual_evaluations: int = 0
         self.last_update_time: float = 0.0
 
+    @property
+    def variable_parameters_values(self) -> np.ndarray:
+        """Return runtime variable parameters."""
+        return self._variable_parameters_values
+
+    def set_variable_parameters_values(self, values: np.ndarray) -> None:
+        """Overwrite runtime variable parameters in place."""
+        self._variable_parameters_values[:] = values
+
+    @property
+    def constant_params(self) -> np.ndarray | None:
+        """Return constant parameters."""
+        return self._constant_params
+
+    @property
+    def fmu_me_adapters(self) -> list[object]:
+        """Return active FMU-ME adapters."""
+        return self._fmu_me_adapters
+
+    @property
+    def fmu_cs_adapters(self) -> list[object]:
+        """Return active FMU-CS adapters."""
+        return self._fmu_cs_adapters
+
+    def get_algebraic_eqs(self) -> list[object]:
+        """Return algebraic equations."""
+        return list(self._algebraic_eqs)
+
     def get_x0(self) -> np.ndarray:
         """Return the accepted initial state.
 

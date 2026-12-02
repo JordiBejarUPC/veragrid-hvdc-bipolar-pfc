@@ -217,9 +217,8 @@ class AvailableTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                  grid: MultiCircuit,
                  options: AvailableTransferCapacityOptions | None,
                  time_indices: IntVec | None,
-                 clustering_results: Union[ClusteringResults, None] = None,
-                 *,
-                 scn_idx: int):
+                 scn_idx: int,
+                 clustering_results: Union[ClusteringResults, None] = None):
 
         """
         Power Transfer Distribution Factors class constructor

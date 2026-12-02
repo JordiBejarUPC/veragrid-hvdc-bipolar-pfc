@@ -471,6 +471,7 @@ class RmsProblemTemplate(ABC):
         "_circular_init_report",
         "_aligned_event_times",
         "_deenergised_buses",
+        "_mode_event_cursor",
     )
 
     def __init__(self,
@@ -511,6 +512,7 @@ class RmsProblemTemplate(ABC):
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
         # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
         self._deenergised_buses: frozenset[Bus] | None = None
+        self._mode_event_cursor: Dict[object, int] = dict()
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -1105,6 +1107,55 @@ class RmsProblemTemplate(ABC):
     def get_variable_parameter_number(self) -> int:
         return 0
 
+    @property
+    def variable_parameters_values(self) -> Vec:
+        """Return the runtime variable parameters vector."""
+        return self._variable_parameters_values
+
+    def set_variable_parameters_values(self, values: Vec) -> None:
+        """Overwrite the runtime variable parameters vector in place."""
+        self._variable_parameters_values[:] = values
+
+    @property
+    def constant_params(self) -> Vec | None:
+        """Return the constant parameters vector, or None if unused."""
+        return self._constant_params
+
+    @property
+    def fmu_me_adapters(self) -> list:
+        """Return the list of active FMU-ME adapters."""
+        return self._fmu_me_adapters
+
+    @property
+    def fmu_cs_adapters(self) -> list:
+        """Return the list of active FMU-CS adapters."""
+        return self._fmu_cs_adapters
+
+    def get_state_eqs(self) -> List:
+        """Return the symbolic state equations list."""
+        return list()
+
+    def get_algebraic_eqs(self) -> List:
+        """Return the symbolic algebraic equations list."""
+        return list()
+
+    def get_equilibrium_reference_update_indices(self) -> tuple[int, ...]:
+        """Return equilibrium reference parameter indices to freeze during initialization."""
+        return tuple()
+
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Compute the numerical Jacobian at ``(x, dx)`` for step size ``h``."""
+        return self._compute_numerical_jacobian(x, dx, h)
+
+    def snapshot_mode_event_cursor(self) -> Dict[object, int]:
+        """Return a shallow copy of the mode-event cursor dictionary."""
+        return dict(self._mode_event_cursor)
+
+    def restore_mode_event_cursor(self, cursor: Dict[object, int]) -> None:
+        """Restore the mode-event cursor dictionary from a prior snapshot."""
+        self._mode_event_cursor.clear()
+        self._mode_event_cursor.update(cursor)
+
     def algebraic_vars(self) -> List:
         return list()
 
@@ -1624,3 +1675,13 @@ class RmsProblemTemplate(ABC):
             self.progress_text.emit(text)
         else:
             pass
+
+    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
+        """
+        Optional hook for manufacturer-native boundary resolution at accepted steps.
+
+        :param t: Accepted simulation time.
+        :param x: Accepted state vector.
+        :return: None.
+        """
+        pass

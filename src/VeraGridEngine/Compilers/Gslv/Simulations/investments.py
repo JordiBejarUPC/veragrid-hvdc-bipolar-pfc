@@ -87,9 +87,8 @@ def translate_gslv_investments_evaluation_results(
 def gslv_investments_evaluation(
         circuit: MultiCircuit,
         options: InvestmentsEvaluationOptions,
-        logger: Logger = Logger(),
-        *,
         scn_idx: int,
+        logger: Logger = Logger(),
 ) -> InvestmentsEvaluationResults:
     """
     Run GSLV investments evaluation and translate its results back to VeraGrid.

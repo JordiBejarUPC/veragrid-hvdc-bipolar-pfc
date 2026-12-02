@@ -1264,12 +1264,7 @@ class StructuralVectorizedSolver:
         self.vectorized_ready = False
         self._last_sim_loop_time = 0.0
         self._vectorized_warmup_done = False
-        algebraic_predictor_derivatives = problem.algebraic_predictor_derivatives if hasattr(problem, "algebraic_predictor_derivatives") else {}
-        algebraic_derivative_by_index: Dict[int, float] = {}
-        for var_uid, derivative in algebraic_predictor_derivatives.items():
-            var_idx = self.uid2idx_vars.get(var_uid, None)
-            if var_idx is not None and var_idx >= self._n_state:
-                algebraic_derivative_by_index[var_idx] = float(derivative)
+        algebraic_derivative_by_index: Dict[int, float] = dict()
         self._predictor = Predictor(
             n_states=self._n_state,
             algebraic_derivative_by_index=algebraic_derivative_by_index,

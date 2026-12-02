@@ -29,9 +29,9 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
 from VeraGridEngine.Utils.Symbolic.jit_compiler import EquationCompiler
 
 from VeraGridEngine.Utils.Symbolic.diagnostic import (with_newton_diagnostics, NewtonDiagnosticsConfig,
-                                                       NewtonSolveContext, dense_lstsq_fallback,
-                                                        sparse_lsqr_fallback, maybe_check_index1,
-                                                        maybe_apply_backtracking)
+                                                       NewtonSolveContext, NewtonTraceCollector,
+                                                       dense_lstsq_fallback, sparse_lsqr_fallback,
+                                                       maybe_check_index1, maybe_apply_backtracking)
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.basic_structures import Vec, Mat, IntVec, CscMat
 
@@ -1331,7 +1331,7 @@ class JitSymbolicSolver:
                             )
 
                     ctx.res_norm_inf = float(res_norm_inf)
-                    if trace_collector is not None and hasattr(trace_collector, "record_residual_vector"):
+                    if isinstance(trace_collector, NewtonTraceCollector):
                         trace_collector.record_residual_vector(
                             ctx=ctx,
                             residual=res,

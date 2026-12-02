@@ -13,7 +13,7 @@ from VeraGridEngine.Templates.Rms.power_system_stabilizers.pss_pti_tap_selection
     build_pti_tap_selection_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
-from VeraGridEngine.Utils.procedural_logic import PeriodicSampleLogic
+from VeraGridEngine.Utils.procedural_logic import PeriodicSampleLogic, sampled_value
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 

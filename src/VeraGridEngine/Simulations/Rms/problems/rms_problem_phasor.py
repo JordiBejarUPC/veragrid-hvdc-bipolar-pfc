@@ -125,6 +125,18 @@ def setIi(Ii: ObjVec, Ii_used: BoolVec, k: int, val: object):
         Ii[k] += val
 
 
+def _s_to_i_components(S: complex, V: complex) -> tuple[float, float]:
+    """Convert complex power S and bus voltage V into real and imaginary current components."""
+    v2 = np.abs(V) ** 2
+    if v2 > 0:
+        ir_val = (S.real * V.real + S.imag * V.imag) / v2
+        ii_val = (S.real * V.imag - S.imag * V.real) / v2
+    else:
+        ir_val = 0.0
+        ii_val = 0.0
+    return ir_val, ii_val
+
+
 class RmsProblemPhasor(RmsProblemTemplate):
     """
     Phasor-based DAE (Differential-Algebraic Equation) class.
@@ -660,16 +672,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 # Initialization must not add a second procedural owner.
 
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
-
-        def _s_to_i(S: complex, V: complex) -> tuple[float, float]:
-            v2 = np.abs(V) ** 2
-            if v2 > 0:
-                ir_val = (S.real * V.real + S.imag * V.imag) / v2
-                ii_val = (S.real * V.imag - S.imag * V.real) / v2
-            else:
-                ir_val = 0.0
-                ii_val = 0.0
-            return ir_val, ii_val
+        _s_to_i = _s_to_i_components
 
         # Build per-bus residual current budget for load-current devices (Ir0/Ii0 templates)
         n_bus = len(self.grid.buses)
@@ -955,8 +958,11 @@ class RmsProblemPhasor(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        #We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
+        # We put algebraic_vars that are actually states first
+        self._algebraic_vars = (
+            [var for var in self._algebraic_vars if var.diff_var is not None]
+            + [var for var in self._algebraic_vars if var.diff_var is None]
+        )
         diff_vars_from_states    = [var.diff_var for var in self._state_vars]
         for i, var in enumerate(diff_vars_from_states):
             state_var = self._state_vars[i]

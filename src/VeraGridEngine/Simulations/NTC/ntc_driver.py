@@ -343,7 +343,6 @@ class OptimalNetTransferCapacityDriver(SimulationDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: OptimalNetTransferCapacityOptions,
-                 *,
                  scn_idx: int):
         """
         PowerFlowDriver class constructor
@@ -419,6 +418,7 @@ class OptimalNetTransferCapacityDriver(SimulationDriverTemplate):
             vsc_names=self.grid.get_vsc_names(),
             contingency_group_names=self.grid.get_contingency_group_names(),
             transmission_reliability_margin=self.options.transmission_reliability_margin,
+            transfer_method=self.options.transfer_method,
         )
 
         self.results.phase_shifter_indices = collect_phase_shifter_indices(

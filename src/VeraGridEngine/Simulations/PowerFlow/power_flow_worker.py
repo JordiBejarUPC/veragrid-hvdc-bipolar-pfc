@@ -1445,8 +1445,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
                     bus_dict: Union[Dict[Bus, int], None] = None,
                     areas_dict: Union[Dict[Area, int], None] = None,
                     numerical_circuit: NumericalCircuit | None = None,
-                    investments_modifiers: InvestmentsModifiers | None = None,
-                    *, apply_snapshot_reference_policy: bool = False) -> PowerFlowResults:
+                    investments_modifiers: InvestmentsModifiers | None = None, apply_snapshot_reference_policy: bool = False) -> PowerFlowResults:
     """
     Multiple islands power flow (this is the most generic power flow function)
     :param multi_circuit: MultiCircuit instance

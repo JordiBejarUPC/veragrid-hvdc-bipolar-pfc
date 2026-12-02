@@ -1,0 +1,156 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+from typing import Iterator
+
+SRC_ROOT: Path = Path(__file__).resolve().parents[2]
+ENGINE_ROOT: Path = SRC_ROOT / "VeraGridEngine"
+GUI_ROOT: Path = SRC_ROOT / "VeraGrid"
+
+# Files in Simulations/ where getattr/setattr are genuinely required for generic results serialization
+GETATTR_ALLOWLIST: frozenset[str] = frozenset({
+    "VeraGridEngine/Simulations/results_template.py",
+})
+
+
+def _iter_python_files(roots: tuple[Path, ...]) -> Iterator[tuple[Path, str, ast.AST]]:
+    """
+    Yield ``(path, relative_posix_path, parsed_ast)`` for all Python files under ``roots``,
+    excluding ``ThirdParty`` directories.
+
+    :param roots: Root directories to walk.
+    :return: Iterator of parsed module tuples.
+    """
+    root: Path
+    for root in roots:
+        if not root.exists():
+            continue
+        p: Path
+        for p in sorted(root.rglob("*.py")):
+            if "ThirdParty" in p.parts:
+                continue
+            rel: str = p.relative_to(SRC_ROOT).as_posix()
+            tree: ast.AST = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+            yield p, rel, tree
+
+
+def test_no_keyword_only_star_comma() -> None:
+    """
+    Forbid ``*,`` keyword-only separators in function signatures across engine and GUI code.
+    """
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.args.kwonlyargs and node.args.vararg is None:
+                    violations.append(f"{rel}:{node.lineno}: {node.name}")
+
+    assert not violations, "Keyword-only '*' separator found:\n" + "\n".join(violations)
+
+
+def test_no_getattr_setattr_hasattr_in_engine_core() -> None:
+    """
+    Forbid getattr/setattr/hasattr in Compilers, DataStructures, and Simulations
+    (outside documented legacy allowlist). Dynamic attribute access belongs in
+    EditableDevice, serialization/IO, or explicit infrastructure.
+    """
+    core_roots: tuple[Path, ...] = (
+        ENGINE_ROOT / "Compilers",
+        ENGINE_ROOT / "DataStructures",
+        ENGINE_ROOT / "Simulations",
+    )
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files(core_roots):
+        if rel in GETATTR_ALLOWLIST:
+            continue
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id in ("getattr", "setattr", "hasattr"):
+                    violations.append(f"{rel}:{node.lineno}: {node.func.id}()")
+
+    assert not violations, "Disallowed getattr/setattr/hasattr in engine core:\n" + "\n".join(violations)
+
+
+def test_no_lambdas_in_engine_core() -> None:
+    """
+    Forbid lambda expressions in Compilers, DataStructures, and Simulations,
+    keeping lambdas restricted to GUI Qt action wiring, plugins, and IO helpers.
+    """
+    core_roots: tuple[Path, ...] = (
+        ENGINE_ROOT / "Compilers",
+        ENGINE_ROOT / "DataStructures",
+        ENGINE_ROOT / "Simulations",
+    )
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files(core_roots):
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Lambda):
+                violations.append(f"{rel}:{node.lineno}: lambda")
+
+    assert not violations, "Disallowed lambda in engine core:\n" + "\n".join(violations)
+
+
+def test_no_nested_functions() -> None:
+    """
+    Forbid nested function definitions across engine and GUI code.
+    """
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                child: ast.AST
+                for child in node.body:
+                    if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        violations.append(f"{rel}:{child.lineno}: nested {child.name} inside {node.name}")
+
+    assert not violations, "Nested function definition found:\n" + "\n".join(violations)
+
+
+def test_no_any_in_opf_nc_applier_and_power_flow_drivers() -> None:
+    """
+    Ensure OPF-to-NC application, circuit compilers, and power flow drivers avoid ``Any``.
+    """
+    checked_files: tuple[Path, ...] = (
+        ENGINE_ROOT / "Compilers" / "opf_nc_applier.py",
+        ENGINE_ROOT / "Compilers" / "circuit_to_data.py",
+        ENGINE_ROOT / "Compilers" / "update_data.py",
+        ENGINE_ROOT / "Simulations" / "PowerFlow" / "power_flow_worker.py",
+        ENGINE_ROOT / "Simulations" / "PowerFlow" / "power_flow_driver.py",
+        ENGINE_ROOT / "Simulations" / "PowerFlow" / "power_flow_ts_driver.py",
+    )
+    violations: list[str] = list()
+    p: Path
+    for p in checked_files:
+        rel: str = p.relative_to(SRC_ROOT).as_posix()
+        tree: ast.AST = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and node.id == "Any":
+                violations.append(f"{rel}:{node.lineno}: Any")
+
+    assert not violations, "Disallowed Any annotation/import:\n" + "\n".join(violations)
+
+
+def test_no_private_problem_attribute_access() -> None:
+    """
+    Forbid accessing private/protected ``.problem._*`` attributes from outside the problem class;
+    use public properties or methods on the problem instead.
+    """
+    violations: list[str] = list()
+    for _, rel, tree in _iter_python_files((ENGINE_ROOT, GUI_ROOT)):
+        node: ast.AST
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr.startswith("_") and not node.attr.startswith("__"):
+                if isinstance(node.value, ast.Attribute) and node.value.attr == "problem":
+                    violations.append(f"{rel}:{node.lineno}: .problem.{node.attr}")
+
+    assert not violations, "Disallowed private .problem._* access:\n" + "\n".join(violations)

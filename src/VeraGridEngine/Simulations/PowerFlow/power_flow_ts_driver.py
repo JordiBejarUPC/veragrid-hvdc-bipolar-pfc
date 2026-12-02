@@ -26,6 +26,7 @@ from VeraGridEngine.basic_structures import IntVec
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:
+    from VeraGridEngine.Compilers.circuit_to_data import VALID_OPF_RESULTS
     from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
@@ -43,15 +44,14 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
+                 scn_idx: int,
                  options: Union[PowerFlowOptions, None] = None,
                  time_indices: Union[IntVec, None] = None,
-                 opf_time_series_results=None,
+                 opf_time_series_results: VALID_OPF_RESULTS | None = None,
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
                  ntc_operating_points: NtcOperatingPoints | None = None,
-                 investments_modifiers: InvestmentsModifiers | None = None,
-                 *,
-                 scn_idx: int):
+                 investments_modifiers: InvestmentsModifiers | None = None):
         """
         PowerFlowTimeSeries constructor
         :param grid: MultiCircuit instance
@@ -74,7 +74,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.options = PowerFlowOptions() if options is None else options
         self.scn_idx: int = scn_idx
 
-        self.opf_time_series_results = opf_time_series_results
+        self.opf_time_series_results: VALID_OPF_RESULTS | None = opf_time_series_results
         self.ntc_operating_points: NtcOperatingPoints | None = ntc_operating_points
         self.investments_modifiers: InvestmentsModifiers | None = investments_modifiers
 
@@ -151,8 +151,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.report_text('Time series at ' + str(self.grid.time_profile[t]) + '...')
             self.report_progress2(it, len(time_indices))
 
-            # the NTC operating point of this step, if any, or else the OPF results
-            opf_results: OptimalPowerFlowResults | OptimalPowerFlowTimeSeriesResults | None
+            # the NTC operating point of this step, if any, or else the OPF/NTC/SDDP results
+            opf_results: VALID_OPF_RESULTS | None
             if self.ntc_operating_points is not None:
                 opf_results = self.ntc_operating_points.get_at(int(t))
             else:

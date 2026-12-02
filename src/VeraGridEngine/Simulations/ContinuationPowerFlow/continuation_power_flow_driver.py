@@ -39,10 +39,9 @@ class ContinuationPowerFlowDriver(SimulationDriverTemplate):
                  options: ContinuationPowerFlowOptions,
                  inputs: ContinuationPowerFlowInput,
                  pf_options: PowerFlowOptions,
+                 scn_idx: int,
                  opf_results: OptimalPowerFlowResults | None = None,
-                 t: int | None = None,
-                 *,
-                 scn_idx: int):
+                 t: int | None = None):
         """
         ContinuationPowerFlowDriver constructor
         :param grid: NumericalCircuit instance

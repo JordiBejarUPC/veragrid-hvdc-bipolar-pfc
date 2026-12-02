@@ -195,10 +195,10 @@ class TrapezoidalImplicitIntegration:
 
         # Initialize runtime parameters at the same time as x0 before tracking native rates.
         self.problem.update_variable_params(t=self.t0, x_snapshot=x0, scheduled_t=self.t0)
-        self.problem.update(self.t0, x0, self.problem._variable_parameters_values)
+        self.problem.update(self.t0, x0, self.problem.variable_parameters_values)
         state_count: int = self.problem.get_states_number()
-        native_problem: bool = (len(self.problem._fmu_me_adapters) == 0
-                                and len(self.problem._fmu_cs_adapters) == 0)
+        native_problem: bool = (len(self.problem.fmu_me_adapters) == 0
+                                and len(self.problem.fmu_cs_adapters) == 0)
         initial_equations: Vec
         initial_condition_unchanged: bool
         if native_problem and state_count > 0:
@@ -271,7 +271,7 @@ class TrapezoidalImplicitIntegration:
                     except TypeError:
                         self.problem.update_variable_params(t_local_prev)
 
-                    self.problem.update(t_curr, x_new, self.problem._variable_parameters_values)
+                    self.problem.update(t_curr, x_new, self.problem.variable_parameters_values)
 
                     if has_fmu_me:
                         self.problem.advance_fmu_me_devices(t=t_local_prev, x_snapshot=x_prev, h=h_eff)

@@ -23,6 +23,15 @@ class DecayDae:
         self._manufacturer_native_runtime_session = None
         self.logger = None
         self.scale = algebraic_scale
+    @property
+    def variable_parameters_values(self): return self._variable_parameters_values
+    def set_variable_parameters_values(self, values): self._variable_parameters_values[:] = values
+    @property
+    def constant_params(self): return None
+    @property
+    def fmu_me_adapters(self): return self._fmu_me_adapters
+    @property
+    def fmu_cs_adapters(self): return self._fmu_cs_adapters
     def get_sparse_solver_backend_provider(self): return None
     def get_all_vars_number(self): return 2
     def get_states_number(self): return 1

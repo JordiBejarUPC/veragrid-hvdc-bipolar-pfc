@@ -1413,8 +1413,8 @@ class ProceduralGridComputationEngine:
         #    on a deterministic, optimiser-chosen state.
         if len(driver.results.sorting_indices) > 0:
             best_x = driver.results.x[driver.results.sorting_indices[0], :]
-            driver.problem._restore_baseline()
-            driver.problem._apply_combination(x=best_x)
+            driver.problem.restore_baseline()
+            driver.problem.apply_combination(x=best_x)
         else:
             # No Pareto results available (e.g. budget too small) - leave the
             # grid at baseline templates.

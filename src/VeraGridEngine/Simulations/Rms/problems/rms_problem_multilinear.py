@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 from dataclasses import dataclass
+from operator import itemgetter
 import numpy as np
 import scipy.linalg as la
 from numba import njit
@@ -1302,7 +1303,7 @@ class RmsProblemMultilinear(RmsProblemPhasor):
 
         all_vars = self._ml_all_vars_sa
         idx_vars = self._ml_idx_vars
-        ordered_pairs = sorted(zip(idx_vars, all_vars), key=lambda t: t[0])
+        ordered_pairs = sorted(zip(idx_vars, all_vars), key=itemgetter(0))
         idx_vars_ordered = [idx for idx, _ in ordered_pairs]
         vars_ordered = [v for _, v in ordered_pairs]
 

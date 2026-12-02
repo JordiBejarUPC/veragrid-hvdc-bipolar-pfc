@@ -20,8 +20,8 @@ def convert_line(elm: Line,
                  n_time: int,
                  bus_dict: Dict[str, "pg.Bus"],
                  branch_groups_dict: Dict[BranchGroup, "pg.BranchGroup"],
-                 use_time_series: bool, time_indices: IntVec | None = None,
-                 add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Line":
+                 use_time_series: bool, scn_idx: int, time_indices: IntVec | None = None,
+                 add_three_phase_data: bool = False) -> "pg.Line":
     """
     Convert one VeraGrid line into one GSLV line.
 
@@ -116,9 +116,10 @@ def add_lines(circuit: MultiCircuit,
               bus_dict: Dict[str, "pg.Bus"],
               branch_groups_dict: Dict[BranchGroup, "pg.BranchGroup"],
               time_series: bool,
+              scn_idx: int,
               n_time: int = 1,
               time_indices: Union[IntVec, None] = None,
-              add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+              add_three_phase_data: bool = False) -> None:
     """
 
     :param circuit: VeraGrid circuit

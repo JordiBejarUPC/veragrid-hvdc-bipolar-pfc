@@ -190,7 +190,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import (
 )
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs import DynamicEditorDocument, DynamicEditorTab
+    from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument, DynamicEditorTab
 else:
     pass
 

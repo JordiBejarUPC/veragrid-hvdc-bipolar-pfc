@@ -103,15 +103,14 @@ class AdequacyInvestmentProblem(BlackBoxProblemTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
+                 scn_idx: int,
                  n_monte_carlo_sim: int = 10000,
                  use_monte_carlo: bool = True,
                  minimum_firm_share: float = 0.2,
                  use_firm_capacity_penalty: bool = True,
                  save_file: bool = True,
                  time_indices: IntVec | None = None,
-                 clustering_results: ClusteringResults | None = None,
-                 *,
-                 scn_idx: int) -> None:
+                 clustering_results: ClusteringResults | None = None) -> None:
         """
 
         :param grid:

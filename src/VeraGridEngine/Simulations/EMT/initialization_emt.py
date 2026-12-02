@@ -1546,9 +1546,8 @@ def run_emt_device_pseudo_transient_initialization(
     if report.status != InitializationStatus.FAILED:
         problem.init_guess.update(solved_values)
         problem.diff_init_guess.update(solved_derivatives)
-        if hasattr(problem, "_temp_post_init_guess"):
-            problem._temp_post_init_guess.update(solved_values)
-            problem._temp_post_diff_init_guess.update(solved_derivatives)
+        problem._temp_post_init_guess.update(solved_values)
+        problem._temp_post_diff_init_guess.update(solved_derivatives)
         for uid, value in solved_references.items():
             problem.event_params_init_dict[uid] = value
             problem._set_runtime_parameter_value_by_uid(uid=uid, value=value)

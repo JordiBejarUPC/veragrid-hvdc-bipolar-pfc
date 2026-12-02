@@ -35,7 +35,7 @@ from VeraGridEngine.IO.dgs.devices.types.typtr4 import TypTr4
 import math
 import numpy as np
 from scipy.interpolate import CubicSpline
-from typing import Tuple, Dict
+from typing import Tuple, Dict, List
 
 from VeraGridEngine.enumerations import SwitchGraphicType, TapChangerTypes, TapModuleControl, WindingType, GeneratorControlMode, StaticGeneratorControlMode, BusGraphicType, ShuntConnectionType
 

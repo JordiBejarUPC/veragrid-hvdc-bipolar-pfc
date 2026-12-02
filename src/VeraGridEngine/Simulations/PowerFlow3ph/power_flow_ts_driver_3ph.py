@@ -44,13 +44,12 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
     def __init__(
         self,
         grid: MultiCircuit,
+        scn_idx: int,
         options: Union[PowerFlowOptions, None] = None,
         time_indices: Union[IntVec, None] = None,
         opf_time_series_results: Union[OptimalPowerFlowTimeSeriesResults, None] = None,
         clustering_results: Union[ClusteringResults, None] = None,
         engine: EngineType = EngineType.VeraGrid,
-        *,
-        scn_idx: int,
     ) -> None:
         """
         Build one three-phase power-flow time-series driver.

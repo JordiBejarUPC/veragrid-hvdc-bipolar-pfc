@@ -25,7 +25,7 @@ from VeraGridEngine.IO.dgs.devices.types.typtr4 import TypTr4
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 
 import numpy as np
-from typing import Set, Tuple, Dict
+from typing import Set, Tuple, Dict, List
 
 from VeraGridEngine.enumerations import ConverterControlType
 
