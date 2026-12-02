@@ -884,30 +884,27 @@ def get_dgs_standard_ac_template(
     :param templates: Import-local cache, or None for standalone construction.
     :return: Shared declaration for this variant.
     """
-    template: RmsModelTemplate | None = None
-    if templates is not None:
-        template = templates.get(kind, None)
+    cached: RmsModelTemplate | None = templates.get(kind, None) if templates is not None else None
+    template: RmsModelTemplate
+    if cached is not None:
+        template = cached
+    elif kind is DgsStandardAcTemplate.TRANSFORMER:
+        template = get_transformer2w_rms(vf=circuit.var_factory, use_phasor_template=False)
+    elif kind is DgsStandardAcTemplate.PASSIVE_BRANCH:
+        template = get_line_rms_template(
+            vfactory=circuit.var_factory, name="DGS passive branch RMS shell")
+    elif kind is DgsStandardAcTemplate.CONNECTOR:
+        template = get_ideal_ac_connector_rms_template(
+            vfactory=circuit.var_factory, name="DGS ideal AC connector RMS shell",
+            enforce_voltage_constraint=True)
     else:
-        pass
+        template = get_ideal_ac_connector_rms_template(
+            vfactory=circuit.var_factory, name="DGS redundant ideal AC connector RMS shell",
+            enforce_voltage_constraint=False)
 
-    if template is None:
-        if kind is DgsStandardAcTemplate.TRANSFORMER:
-            template = get_transformer2w_rms(vf=circuit.var_factory, use_phasor_template=False)
-        elif kind is DgsStandardAcTemplate.PASSIVE_BRANCH:
-            template = get_line_rms_template(
-                vfactory=circuit.var_factory, name="DGS passive branch RMS shell")
-        else:
-            enforce_constraint: bool = kind is DgsStandardAcTemplate.CONNECTOR
-            template = get_ideal_ac_connector_rms_template(
-                vfactory=circuit.var_factory,
-                name=("DGS ideal AC connector RMS shell" if enforce_constraint
-                      else "DGS redundant ideal AC connector RMS shell"),
-                enforce_voltage_constraint=enforce_constraint,
-            )
-        if templates is not None:
-            templates[kind] = template
-        else:
-            pass
+    # Storing a cached template again leaves the cache unchanged.
+    if templates is not None:
+        templates[kind] = template
     else:
         pass
     return template

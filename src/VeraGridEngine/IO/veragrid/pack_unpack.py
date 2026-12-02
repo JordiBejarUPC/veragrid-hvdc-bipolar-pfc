@@ -2140,6 +2140,26 @@ def handle_legacy_jsons(model_data: Dict[str, List],
 
 
 
+def _get_block_links(blocks: MutableMapping[int, Dict[str, Any]], uid: int) -> StoredBlockInfo | None:
+    """Get a block's children and parameter UIDs from either table kind.
+
+    The streamed store already indexed them; a plain dict record is indexed on
+    the spot with the same rules, so callers walk both tables the same way.
+
+    :param blocks: Persisted block lookup, possibly backed by a temporary file.
+    :param uid: Block identity.
+    :return: Children and parameter UIDs, or None for an absent block.
+    """
+    if isinstance(blocks, SymbolicBlockStore):
+        return blocks.get_info(uid)
+    else:
+        record: Dict[str, Any] | None = blocks.get(uid, None)
+        if record is None:
+            return None
+        else:
+            return StoredBlockInfo(offset=0, length=0, record=record)
+
+
 def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
                                children: List[int]) -> set[int]:
     """Find descendant parameter owners without decoding indexed equations.
@@ -2153,37 +2173,14 @@ def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
     pending: List[int] = list(children)
     while len(pending) > 0:
         uid: int = pending.pop()
-        if uid in visited:
-            pass
+        # A block reached twice (shared child or cycle) is walked only once.
+        links: StoredBlockInfo | None = None if uid in visited else _get_block_links(blocks, uid)
+        visited.add(uid)
+        if links is not None:
+            parameters.update(links.parameter_uids)
+            pending.extend(links.children)
         else:
-            visited.add(uid)
-            if isinstance(blocks, SymbolicBlockStore):
-                info: StoredBlockInfo | None = blocks.get_info(uid)
-                if info is not None:
-                    parameters.update(info.parameter_uids)
-                    pending.extend(info.children)
-                else:
-                    pass
-            else:
-                record: Dict[str, Any] | None = blocks.get(uid, None)
-                if record is not None:
-                    raw_parameters: Any = record.get("parameters", list())
-                    if isinstance(raw_parameters, list):
-                        parameter: Any
-                        for parameter in raw_parameters:
-                            if isinstance(parameter, dict):
-                                parameter_uid: int | None = parameter.get("var", None)
-                                if parameter_uid is not None:
-                                    parameters.add(parameter_uid)
-                                else:
-                                    pass
-                            else:
-                                pass
-                    else:
-                        pass
-                    pending.extend(record.get("children", list()))
-                else:
-                    pass
+            pass
     return parameters
 
 
@@ -2271,8 +2268,9 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                         device_class=f"Block:{block_uid}",
                     )
 
-                if isinstance(blocks_data, SymbolicBlockStore) and converted_mapping_count != record_conversion_count:
-                    # Indexed records are independent reads: explicitly persist migrations.
+                if converted_mapping_count != record_conversion_count:
+                    # Streamed records are independent reads, so migrations are
+                    # written back; for a plain dict this stores the same object.
                     blocks_data[block_uid] = block_data
                 else:
                     pass
@@ -2340,10 +2338,8 @@ def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
                                 filtered_root_parameters.append(root_parameter_entry)
 
                         block_data["parameters"] = filtered_root_parameters
-                        if isinstance(blocks_data, SymbolicBlockStore):
-                            blocks_data[block_uid] = block_data
-                        else:
-                            pass
+                        # Write back for the streamed store; a no-op for a plain dict.
+                        blocks_data[block_uid] = block_data
                     else:
                         pass
                 else:

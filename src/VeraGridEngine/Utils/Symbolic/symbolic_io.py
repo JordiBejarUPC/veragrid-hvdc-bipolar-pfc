@@ -6,7 +6,7 @@
 from __future__ import annotations
 import copy
 from typing import Dict, Any, List
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, Tuple
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import (
@@ -2410,6 +2410,35 @@ class BlockParser:
         blocks_data: Mapping[int | str, Dict[str, Any]] = data["blocks"]
         return self._parse_blocks(blocks_data=blocks_data, block_child_uids=block_child_uids)
 
+    def _index_decoded_blocks(self,
+                              blocks_data: Mapping[int | str, Dict[str, Any]]
+                              ) -> Tuple[Dict[int, Dict[str, Any]], set[int]]:
+        """Index an in-memory block table by record UID and collect its child links.
+
+        JSON may rewrite the outer key as a string, so records are re-keyed by
+        their own UID. Records without a valid UID are reported and skipped.
+
+        :param blocks_data: Flat persisted block table already decoded in memory.
+        :return: Records keyed by UID, and every UID referenced as a child.
+        """
+        decoded_by_uid: Dict[int, Dict[str, Any]] = dict()
+        block_data: Dict[str, Any]
+        for block_data in blocks_data.values():
+            if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
+                block_uid: int = block_data["uid"]
+                decoded_by_uid[block_uid] = block_data
+            else:
+                self._add_warning(msg="Invalid dynamic block UID",
+                                  block_name="",
+                                  block_uid=0,
+                                  field_name="uid",
+                                  missing_uid=None)
+
+        child_uids: set[int] = set()
+        for block_data in decoded_by_uid.values():
+            child_uids.update(block_data.get("children", list()))
+        return decoded_by_uid, child_uids
+
     def _parse_blocks(self,
                       blocks_data: Mapping[int | str, Dict[str, Any]],
                       block_child_uids: set[int] | None) -> List[Block]:
@@ -2426,35 +2455,17 @@ class BlockParser:
         :return: Parsed root blocks.
         """
         blocks_by_uid: Mapping[int, Dict[str, Any]]
-        child_uids: set[int] = set()
+        child_uids: set[int]
         if block_child_uids is not None:
             # The archive reader already indexed both the records and their
             # child links. Find roots without decoding any record.
             blocks_by_uid = blocks_data
             child_uids = block_child_uids
         else:
-            decoded_by_uid: Dict[int, Dict[str, Any]] = dict()
-            block_data: Dict[str, Any]
-            for block_data in blocks_data.values():
-                if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
-                    block_uid: int = block_data["uid"]
-                    decoded_by_uid[block_uid] = block_data
-                else:
-                    self._add_warning(msg="Invalid dynamic block UID",
-                                      block_name="",
-                                      block_uid=0,
-                                      field_name="uid",
-                                      missing_uid=None)
+            blocks_by_uid, child_uids = self._index_decoded_blocks(blocks_data=blocks_data)
 
-            # A root is the only structural block that no other block references as
-            # a child, so the flat table already contains the complete root index.
-            child_uid: int
-            for block_data in decoded_by_uid.values():
-                for child_uid in block_data.get("children", list()):
-                    child_uids.add(child_uid)
-
-            blocks_by_uid = decoded_by_uid
-
+        # A root is the only structural block that no other block references as
+        # a child, so the flat table already contains the complete root index.
         root_block_uids: List[int] = list()
         for block_uid in blocks_by_uid:
             if block_uid not in child_uids:

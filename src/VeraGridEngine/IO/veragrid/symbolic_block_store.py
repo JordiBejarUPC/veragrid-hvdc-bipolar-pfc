@@ -48,8 +48,11 @@ class StoredBlockInfo:
         self.offset: int = offset
         self.length: int = length
         self.children: tuple[int, ...] = tuple(record.get("children", tuple()))
+        # Malformed parameter containers are ignored, as the legacy migrations did.
+        raw_parameters: Any = record.get("parameters", list())
+        parameter_items: list[Any] = raw_parameters if isinstance(raw_parameters, list) else list()
         self.parameter_uids: frozenset[int] = frozenset(
-            item["var"] for item in record.get("parameters", tuple())
+            item["var"] for item in parameter_items
             if isinstance(item, dict) and isinstance(item.get("var", None), int))
 
 
@@ -172,14 +175,11 @@ def _get_record_uid(record: Any) -> int:
     :param record: Decoded JSON value.
     :return: Block UID.
     """
-    if isinstance(record, dict):
-        uid: Any = record.get("uid", None)
-        if isinstance(uid, int) and not isinstance(uid, bool):
-            return uid
-        else:
-            raise ValueError("Invalid symbolic block UID")
+    uid: Any = record.get("uid", None) if isinstance(record, dict) else None
+    if isinstance(uid, int) and not isinstance(uid, bool):
+        return uid
     else:
-        raise ValueError("Symbolic block records must be JSON objects")
+        raise ValueError("Symbolic block records must be JSON objects with an integer uid")
 
 
 class _BlockTableReader:
@@ -321,13 +321,11 @@ def read_symbolic_block_store(source: BinaryIO, chunk_size: int = 1 << 22) -> Sy
             else:
                 encoded = record_text.encode("utf-8")
             store.add_encoded(uid=uid, record=record, encoded=encoded)
+            # After a comma the next key is decoded; a trailing comma leaves "}"
+            # there, which the decoder rejects.
             separator: str = reader.peek()
             if separator == ",":
                 reader.consume(",")
-                if reader.peek() == "}":
-                    raise ValueError("Trailing comma in symbolic block table")
-                else:
-                    pass
             elif separator == "}":
                 closed = True
             else:

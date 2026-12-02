@@ -261,11 +261,10 @@ def _write_model_member(f_zip_ptr: zipfile.ZipFile,
     :param object_data: JSON-serializable member content.
     :return: None.
     """
-    if data_key == "symbolic_data":
-        if object_type_name == "blocks":
-            write_symbolic_block_table(f_zip_ptr=f_zip_ptr, filename=filename, blocks=object_data)
-        else:
-            f_zip_ptr.writestr(filename, json.dumps(object_data, separators=(",", ":"), cls=CustomJSONizer))
+    if data_key == "symbolic_data" and object_type_name == "blocks":
+        write_symbolic_block_table(f_zip_ptr=f_zip_ptr, filename=filename, blocks=object_data)
+    elif data_key == "symbolic_data":
+        f_zip_ptr.writestr(filename, json.dumps(object_data, separators=(",", ":"), cls=CustomJSONizer))
     else:
         f_zip_ptr.writestr(filename, json.dumps(object_data, indent=4, cls=CustomJSONizer))
 
