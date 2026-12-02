@@ -15,7 +15,7 @@ from numba.core.registry import CPUDispatcher
 from numba.core.typing.templates import Signature
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import (
-    RmsEagerEquationCompiler, _compile_to_file,
+    RmsEagerEquationCompiler, compile_to_file,
 )
 from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import greedy_color_columns
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Func, Func2, UnOp, Var
@@ -122,7 +122,7 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
     name: str = f"rms_category_rhs_{digest}"
     source = source.replace("def category_residual(", f"def {name}(", 1)
-    python_kernel: FunctionType = _compile_to_file(source, name)
+    python_kernel: FunctionType = compile_to_file(source, name)
     vector: nb.types.Array = nb.float64[::1]
     matrix: nb.types.Array = nb.float64[:, ::1]
     integers: nb.types.Array = nb.int64[::1]
@@ -246,7 +246,7 @@ class RmsCategoryAdCompiler:
         digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
         name: str = f"rms_category_ad_{digest}"
         source = source.replace("def category_kernel(", f"def {name}(", 1)
-        python_kernel: FunctionType = _compile_to_file(source, name)
+        python_kernel: FunctionType = compile_to_file(source, name)
         vector: nb.types.Array = nb.float64[::1]
         matrix: nb.types.Array = nb.float64[:, ::1]
         integers: nb.types.Array = nb.int64[::1]
@@ -326,5 +326,5 @@ def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispa
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
     name: str = f"rms_category_coordinator_{digest}"
     source = source.replace("def category_coordinator(", f"def {name}(", 1)
-    function: FunctionType = _compile_to_file(source, name)
+    function: FunctionType = compile_to_file(source, name)
     return nb.njit(cache=True, fastmath=False, error_model="numpy")(function)

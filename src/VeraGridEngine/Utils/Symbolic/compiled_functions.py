@@ -15,7 +15,7 @@ import concurrent.futures
 from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, heaviside_num, expression2numba,
                                                     get_expression_vars)
 from VeraGridEngine.basic_structures import Vec, IntVec
-from VeraGridEngine.Utils.Symbolic.jit_compiler import (SubexpressionAnalyzer, _collect_candidate_wrt_uids,
+from VeraGridEngine.Utils.Symbolic.jit_compiler import (SubexpressionAnalyzer, collect_candidate_wrt_uids,
                                                        collect_batch_binding_names)
 
 
@@ -254,7 +254,7 @@ class SymbolicJacobian:
             # Reuse the RMS compiler's dependency selection, including related
             # derivative UIDs, before differentiating. Unrelated coordinates
             # must not expand large initialization formulas into zero terms.
-            candidates = _collect_candidate_wrt_uids(eq, wrt_map)
+            candidates = collect_candidate_wrt_uids(eq, wrt_map)
             for uid in candidates:
                 for col in columns_of_uid.get(uid, ()):
                     d_expression = eq.diff(variables[col], dt=h)

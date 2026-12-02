@@ -167,7 +167,7 @@ def _collect_related_wrt_uids(var: Var,
         pass
 
 
-def _collect_candidate_wrt_uids(eq: Expr, wrt_map: Dict[int, Tuple[int, Var]]) -> Set[int]:
+def collect_candidate_wrt_uids(eq: Expr, wrt_map: Dict[int, Tuple[int, Var]]) -> Set[int]:
     """
     Return the differentiated variable UIDs that appear in one equation.
 
@@ -434,7 +434,7 @@ def _build_equation_compiler_residual_cache_key(equations: List[Expr],
 
     while equation_index < len(equations):
         expr_fingerprints.append(
-            _fingerprint_codegen_expr(
+            fingerprint_codegen_expr(
                 equations[equation_index],
                 var_map,
                 param_map,
@@ -492,7 +492,7 @@ def _build_equation_compiler_ad_cache_key(equations: List[Expr],
 
     while equation_index < len(equations):
         expr_fingerprints.append(
-            _fingerprint_codegen_expr(
+            fingerprint_codegen_expr(
                 equations[equation_index],
                 var_map,
                 param_map,
@@ -557,7 +557,7 @@ def _build_equation_compiler_matrix_cache_key(template_eq: Expr,
         str(len(var_map)),
         str(len(param_map)),
         ",".join(sorted_col_items),
-        _fingerprint_codegen_expr(template_eq, var_map, param_map, method_name, col_map),
+        fingerprint_codegen_expr(template_eq, var_map, param_map, method_name, col_map),
     ])
     return _build_codegen_cache_key(payload)
 
@@ -652,7 +652,7 @@ def _stable_digest(payload: str, length: int | None = None) -> str:
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return digest if length is None else digest[:length]
 
-def _compile_to_file(full_source: str, func_name: str) -> Callable:
+def compile_to_file(full_source: str, func_name: str) -> Callable:
     """
     Writes source code to a file in __pycache_jit__ and imports it.
     This allows Numba's cache=True to work.
@@ -780,7 +780,7 @@ def _fingerprint_codegen_var(node: Var,
         return f"N:{node.name}"
 
 
-class _StructuralExpressionContext:
+class StructuralExpressionContext:
     """
     Bind structural variable occurrences during one expression fingerprint walk.
 
@@ -857,13 +857,13 @@ class _StructuralExpressionContext:
             )
 
 
-def _fingerprint_codegen_expr(node: Expr,
+def fingerprint_codegen_expr(node: Expr,
                               var_map: Dict[int, int],
                               param_map: Dict[int, int],
                               method_name: str,
                               col_map: Dict[int, int] | None = None,
                               diff_var_map: Dict[int, int] | None = None,
-                              structural_context: _StructuralExpressionContext | None = None) -> str:
+                              structural_context: StructuralExpressionContext | None = None) -> str:
     """
     Return a stable code-generation fingerprint for one symbolic expression.
 
@@ -897,9 +897,9 @@ def _fingerprint_codegen_expr(node: Expr,
     elif isinstance(node, BinOp):
         # Visit operands before sorting their tokens: runtime gather columns must
         # stay in source occurrence order for the corresponding compiled template.
-        left_fp: str = _fingerprint_codegen_expr(
+        left_fp: str = fingerprint_codegen_expr(
             node.left, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
-        right_fp: str = _fingerprint_codegen_expr(
+        right_fp: str = fingerprint_codegen_expr(
             node.right, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
 
         if node.op in ['+', '*'] and left_fp > right_fp:
@@ -909,17 +909,17 @@ def _fingerprint_codegen_expr(node: Expr,
 
         return f"B[{node.op}|{left_fp}|{right_fp}]"
     elif isinstance(node, UnOp):
-        operand_fp: str = _fingerprint_codegen_expr(
+        operand_fp: str = fingerprint_codegen_expr(
             node.operand, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         return f"U[{node.op}|{operand_fp}]"
     elif isinstance(node, Func):
-        arg_fp: str = _fingerprint_codegen_expr(
+        arg_fp: str = fingerprint_codegen_expr(
             node.arg, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         return f"F[{node.op}|{arg_fp}]"
     elif isinstance(node, Func2):
-        first_fp: str = _fingerprint_codegen_expr(
+        first_fp: str = fingerprint_codegen_expr(
             node.arg1, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
-        second_fp: str = _fingerprint_codegen_expr(
+        second_fp: str = fingerprint_codegen_expr(
             node.arg2, var_map, param_map, method_name, col_map, diff_var_map, structural_context)
         # Bindings and argument order are part of both residual and AD cache identity.
         return f"F2[{node.name}|{first_fp}|{second_fp}]"
@@ -964,7 +964,7 @@ def _build_residual_codegen_cache_key(equations: List[Expr],
     equation_index: int = 0
 
     while equation_index < len(equations):
-        expr_fingerprints.append(_fingerprint_codegen_expr(
+        expr_fingerprints.append(fingerprint_codegen_expr(
             equations[equation_index], var_map, param_map, method_name, None, diff_var_map))
         equation_index += 1
 
@@ -1020,7 +1020,7 @@ def _build_ad_codegen_cache_key(equations: List[Expr],
     equation_index: int = 0
 
     while equation_index < len(equations):
-        expr_fingerprints.append(_fingerprint_codegen_expr(
+        expr_fingerprints.append(fingerprint_codegen_expr(
             equations[equation_index], var_map, param_map, method_name, None, diff_var_map))
         equation_index += 1
 
@@ -1071,7 +1071,7 @@ def _build_matrix_codegen_cache_key(template_eq: Expr,
     :return: Deterministic cache key.
     :rtype: str
     """
-    expr_fingerprint: str = _fingerprint_codegen_expr(template_eq, var_map, param_map, method_name, col_map)
+    expr_fingerprint: str = fingerprint_codegen_expr(template_eq, var_map, param_map, method_name, col_map)
     sorted_col_items: List[str] = list()
     col_index: int
 
@@ -1811,7 +1811,7 @@ class RuntimeParameterCompiler:
             pass
 
         full_source = "\n".join(source_lines)
-        python_function = _compile_to_file(full_source, "runtime_parameter_update")
+        python_function = compile_to_file(full_source, "runtime_parameter_update")
         # Large update sweeps cost little as generated Python assignments,
         # while eager specialization can dominate short EMT studies. Callers
         # can explicitly request JIT for long simulations that amortize it.
@@ -1901,7 +1901,7 @@ class ProceduralExpressionCompiler:
             "def procedural_expression(states, runtime_values, fixed_values, sample_time, target_time):\n"
             + f"    return float({expression_code})"
         )
-        python_function: Callable[..., float] = _compile_to_file(
+        python_function: Callable[..., float] = compile_to_file(
             function_source,
             "procedural_expression",
         )
@@ -1963,7 +1963,7 @@ class ProceduralExpressionCompiler:
         :param function_source: Complete source defining ``procedural_boundary_update``.
         :return: Eager Numba kernel returning zero or a one-based logic error index.
         """
-        python_function: Callable[..., int] = _compile_to_file(
+        python_function: Callable[..., int] = compile_to_file(
             function_source,
             "procedural_boundary_update",
         )
@@ -2408,7 +2408,7 @@ class EquationCompiler:
         self.visitor._str_cache = dict()
 
         full_source = "\n".join(lines)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("residual", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2482,7 +2482,7 @@ class EquationCompiler:
         adv._str_cache = dict()
 
         full_source: str = "\n".join(lines)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("ad", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2643,7 +2643,7 @@ class MatrixVectorizedCompiler(EquationCompiler):
         full_source: str = "\n".join(lines)
 
         # 4. Compile to file (enabling Numba's persistent cache)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("matrix", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2944,7 +2944,7 @@ class EagerEquationCompiler(EquationCompiler):
             lines.append(f"    data_out[{offset + i}] = {expr_code}")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.Residual,
             n_variables=len(self.variables_objs),
@@ -3036,7 +3036,7 @@ class EagerEquationCompiler(EquationCompiler):
                 lines.append(f"    data_out[{i}] = 0.0")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.AutomaticDifferentiation,
             n_variables=len(self.variables_objs),
@@ -3111,7 +3111,7 @@ class EagerEquationCompiler(EquationCompiler):
         lines.append(f"    data_out[:indices.shape[0]] = {rhs_code}")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.MatrixVectorized,
             n_variables=len(self.variables_objs),
@@ -3171,10 +3171,10 @@ class EagerEquationCompiler(EquationCompiler):
 
         kernel_tpe: EagerKernelKind = (EagerKernelKind.ClassAutomaticDifferentiation if automatic_differentiation
                                        else EagerKernelKind.ClassResidual)
-        context: _StructuralExpressionContext = _StructuralExpressionContext(
+        context: StructuralExpressionContext = StructuralExpressionContext(
             set(runtime_columns.keys()), set(parameter_columns.keys()), slot_parameters=True)
         fingerprints: List[str] = list(
-            _fingerprint_codegen_expr(eq, dict(), dict(), "", None, None, context) for eq in template_eqs)
+            fingerprint_codegen_expr(eq, dict(), dict(), "", None, None, context) for eq in template_eqs)
         cache_key: str = _build_codegen_cache_key("|".join(
             [kernel_tpe.value, type(self.strategy).__name__, str(use_cse)] + fingerprints))
         cache_entry: GeneratedKernelCacheEntry | None = GENERATED_KERNEL_CACHE.get_entry("class", cache_key)
@@ -3225,7 +3225,7 @@ class EagerEquationCompiler(EquationCompiler):
             output_code: str = equation_code[1] if automatic_differentiation else equation_code
             lines.append(f"{body_indent}data_out[r[{equation_index}]] = {output_code}")
 
-        py_func: Callable = _compile_to_file("\n".join(lines), canonical_func_name)
+        py_func: Callable = compile_to_file("\n".join(lines), canonical_func_name)
         signature_tpe: Signature = self.generate_signature(
             kernel_tpe=kernel_tpe,
             n_variables=len(self.variables_objs),
@@ -3461,7 +3461,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        return _compile_to_file("\n".join(lines), func_name)
+        return compile_to_file("\n".join(lines), func_name)
 
     def compile_sparse_jacobian(self, eqs: List[Expr],
                                 wrt_vars: List[Var],
@@ -3504,7 +3504,7 @@ class RMSCompiler(EquationCompiler):
                 pass
 
             uid: int
-            for uid in _collect_candidate_wrt_uids(eq, wrt_map):
+            for uid in collect_candidate_wrt_uids(eq, wrt_map):
                 column_index: int
                 derivative_var: Var
                 column_index, derivative_var = wrt_map[uid]
@@ -3600,7 +3600,7 @@ class RMSCompiler(EquationCompiler):
             lines.extend(derivative_lines[:-1])
             lines.append(f"    data_out[{triplet_index}] = {derivative_lines[-1]}")
 
-        filler_fn = _compile_to_file("\n".join(lines), f"{func_name}_filler")
+        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler")
 
         return SparseJacobianEvaluatorWrapper(filler_fn=filler_fn, matrix=J_template)
 
@@ -3647,7 +3647,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
 
     def compile_derivative_fn(self, uid2idx_vars: Dict[int, int],
@@ -3682,7 +3682,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))
 
 
@@ -3748,7 +3748,7 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        return _compile_to_file("\n".join(lines), func_name)
+        return compile_to_file("\n".join(lines), func_name)
 
     def compile_sparse_jacobian(self, eqs: List[Expr],
                                 wrt_vars: List[Var],
@@ -3769,7 +3769,7 @@ class RMSCompilerVec(EquationCompiler):
         triplets: List[Tuple[int, int, Expr]] = list()
 
         for row, eq in enumerate(eqs):
-            for uid in _collect_candidate_wrt_uids(eq, wrt_map):
+            for uid in collect_candidate_wrt_uids(eq, wrt_map):
                 col, var = wrt_map[uid]
                 d_expr = eq.diff(var, dt=None if independent_partials else self.dt_var)
                 if not (isinstance(d_expr, Const) and d_expr.value == 0):
@@ -3792,7 +3792,7 @@ class RMSCompilerVec(EquationCompiler):
             expr_str = expression2numba(expr, self.compiler_names_dict)
             lines.append(f"    data_out[{i}, :] = {expr_str}")
 
-        filler_fn = _compile_to_file("\n".join(lines), f"{func_name}_filler")
+        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler")
 
         rows_sorted = [t[1] for t in triplets]
         cols_sorted = [t[0] for t in triplets]
@@ -3856,7 +3856,7 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
 
     def compile_derivative_fn(self, uid2idx_vars: Dict[int, int],
@@ -3891,5 +3891,5 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))

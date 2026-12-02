@@ -170,6 +170,7 @@ from VeraGridEngine.IO.dgs.parser.core.dgs_import_metadata import (
     DgsImportMetadata,
     set_import_field,
 )
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmsym_block
 
 
 class DgsDynamicParserContractError(RuntimeError):
@@ -3770,7 +3771,6 @@ class DynamicModelImport:
         its active machine holds its initialized mechanical power and field
         voltage just like a standalone source.
         """
-        from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmsym_block
 
         controlled_ids = {str(fid).lstrip('#') for root in self._dgs_circuit.elmcomps
                           if root.outserv == 0

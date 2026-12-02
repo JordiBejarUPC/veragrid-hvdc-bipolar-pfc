@@ -27,7 +27,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized imp
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
-from VeraGridEngine.Simulations.Rms.initialization import _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization import select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
     run_rms_consistent_initialization,
@@ -451,13 +451,13 @@ def test_auto_reuses_complete_explicit_selection() -> None:
     model: Block = Block(algebraic_vars=list((variable,)), algebraic_eqs=list((variable,)))
     indices: dict[int, int] = dict(((variable.uid, 0),))
     seeds: dict[int, float | int | complex | None] = dict()
-    assert _select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.PseudoTransient
+    assert select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.PseudoTransient
     seeds[variable.uid] = np.nan
-    assert _select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.Explicit
+    assert select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.Explicit
     seeds[variable.uid] = None
     model.init_eqs[variable] = Const(np.inf)
-    assert _select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.Explicit
-    assert _select_rms_initialization_method(RmsInitializationMethod.ConsistentNewton, model, seeds, indices) == RmsInitializationMethod.ConsistentNewton
+    assert select_rms_initialization_method(RmsInitializationMethod.Auto, model, seeds, indices) == RmsInitializationMethod.Explicit
+    assert select_rms_initialization_method(RmsInitializationMethod.ConsistentNewton, model, seeds, indices) == RmsInitializationMethod.ConsistentNewton
 
 
 @pytest.mark.parametrize("formulation", (RmsProblemTypes.CurrentBalance, RmsProblemTypes.Multilinear))

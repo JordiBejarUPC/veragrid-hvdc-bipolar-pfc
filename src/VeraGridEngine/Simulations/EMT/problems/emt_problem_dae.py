@@ -79,8 +79,8 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
     split_slack_bus_quantity_between_generators_and_batteries,
 )
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, \
-    run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, \
-    _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
+    run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, compute_missing_dx0, \
+    build_hierarchical_event_equation_list, build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     ExplicitInitializationResult,
     build_symbolic_vector_single_equation_compiler,
@@ -100,7 +100,7 @@ from VeraGridEngine.IO.fmu import (
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
-    _collect_hierarchical_init_equations,
+    collect_hierarchical_init_equations,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
     assemble_emt_mapped_current_references,
@@ -1536,7 +1536,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # collection, which makes the construction flow closer to RMS: the DAE
         # builder performs the structural traversal and the template receives the
         # already-decided symbolic inputs needed for generic bookkeeping.
-        init_eqs_flat, diff_init_eqs_flat = _collect_hierarchical_init_equations(sys_block)
+        init_eqs_flat, diff_init_eqs_flat = collect_hierarchical_init_equations(sys_block)
 
         super().__init__(sys_block=sys_block,
                          static_parameter_values_mapping=static_parameter_values_mapping,
@@ -1752,7 +1752,7 @@ class EmtProblemDae(EmtProblemTemplate):
         if self.initialization_report is None:
             pass
         else:
-            _compute_missing_dx0(
+            compute_missing_dx0(
                 problem=self,
                 report=self.initialization_report,
                 x_full=self.get_x0(),
@@ -1829,7 +1829,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # supplied differential equation from the final state and parameter
         # vectors so dx0 remains owned by, and consistent with, the model.
         if self.initialization_report is not None:
-            _compute_missing_dx0(
+            compute_missing_dx0(
                 problem=self,
                 report=self.initialization_report,
                 x_full=self.get_x0(),
@@ -2289,11 +2289,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         [float(const.value) for const in self.get_parameters_values()],
                         dtype=np.float64,
                     )
-                    canonical_event_equation_lookup: Dict[int, Any] = _build_event_equation_lookup_from_problem_order(
+                    canonical_event_equation_lookup: Dict[int, Any] = build_event_equation_lookup_from_problem_order(
                         variable_parameters=self._variable_parameters,
                         event_parameters_eqs=self._event_parameters_eqs,
                     )
-                    explicit_event_parameters_eqs: List[Any] = _build_hierarchical_event_equation_list(
+                    explicit_event_parameters_eqs: List[Any] = build_hierarchical_event_equation_list(
                         mdl=mdl,
                         variable_parameters=self._variable_parameters,
                         fallback_event_parameters_eqs=self._event_parameters_eqs,

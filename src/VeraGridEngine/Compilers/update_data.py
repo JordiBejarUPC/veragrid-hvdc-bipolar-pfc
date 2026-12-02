@@ -12,8 +12,8 @@ from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_
                                                        set_control_dev,
                                                        get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
-                                                       _initialize_bus_angles_from_branch_shifts,
-                                                       _compute_dangling_line_zip)
+                                                       initialize_bus_angles_from_branch_shifts,
+                                                       compute_dangling_line_zip)
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
@@ -562,7 +562,7 @@ def update_load_data(data: LoadData,
             if data.active[ii] and elm.bus is not None and elm.bus.Vnom > 0.0:
                 if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
                     # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
-                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                    s_eq, i_eq, y_eq = compute_dangling_line_zip(
                         elm=elm,
                         s_base=circuit.Sbase,
                         t_idx=t_idx,
@@ -2575,7 +2575,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:

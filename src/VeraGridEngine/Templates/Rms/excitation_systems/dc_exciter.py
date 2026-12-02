@@ -12,7 +12,7 @@ from enum import Enum
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
-from VeraGridEngine.Templates.Rms.excitation_systems.ieeex1_ieeest_rms_template import _quadratic_saturation_coefficients
+from VeraGridEngine.Templates.Rms.excitation_systems.ieeex1_ieeest_rms_template import quadratic_saturation_coefficients
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, Const
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
@@ -215,9 +215,9 @@ def build_dc_exciter(vf: VarFactory, name: str, kind: DcExciterKind,
         gain: Expr
         if bounded_field and p.e1 > p.e2:
             # The physical fit accepts either sample order while retaining named coefficients.
-            threshold,gain = _quadratic_saturation_coefficients(e2,s2,e1,s1)
+            threshold,gain = quadratic_saturation_coefficients(e2,s2,e1,s1)
         else:
-            threshold,gain = _quadratic_saturation_coefficients(e1,s1,e2,s2)
+            threshold,gain = quadratic_saturation_coefficients(e1,s1,e2,s2)
         loss = gain*sym.max(field_voltage-threshold,Const(0.0))**2
         initial_loss = gain*sym.max(initial_field-threshold,Const(0.0))**2
     ke: Var = vf.add_var('KE_'+name)

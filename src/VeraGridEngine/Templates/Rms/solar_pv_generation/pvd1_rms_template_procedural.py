@@ -11,6 +11,8 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.procedural_logic import sampled_value
 import numpy as np
+from VeraGridEngine.Utils.procedural_logic import sampled_value
+from VeraGridEngine.Utils.procedural_logic import flipflop, bool_and, bool_or, sampled_value
 
 
 def _register_sampled(
@@ -42,7 +44,6 @@ def get_pvd1_rms_template(vfactory: VarFactory, name: str = "PVD1 RMS template")
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.GeneratorDevice
 
-    from VeraGridEngine.Utils.procedural_logic import sampled_value
 
     vm = vfactory.add_var("Vm", VarPowerFlowReferenceType.Vm)
     va = vfactory.add_var("Va", VarPowerFlowReferenceType.Va)
@@ -238,7 +239,6 @@ def get_pvd1_complete_rms_template(vfactory: VarFactory, name: str = "PVD1 compl
     templ.tpe = DeviceType.GeneratorDevice
 
     # Local import avoids a package import cycle at module load time.
-    from VeraGridEngine.Utils.procedural_logic import flipflop, bool_and, bool_or, sampled_value
 
     vm = vfactory.add_var("Vm", VarPowerFlowReferenceType.Vm)
     va = vfactory.add_var("Va", VarPowerFlowReferenceType.Va)
@@ -584,7 +584,6 @@ def get_pvd1_dc_mppt_rms_template(vfactory: VarFactory, name: str = "PVD1 DC-MPP
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.GeneratorDevice
 
-    from VeraGridEngine.Utils.procedural_logic import sampled_value
 
     vm = vfactory.add_var("Vm", VarPowerFlowReferenceType.Vm)
     va = vfactory.add_var("Va", VarPowerFlowReferenceType.Va)
@@ -796,7 +795,6 @@ def get_pvd1_dc_link_mppt_rms_template(vfactory: VarFactory, name: str = "PVD1 D
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.GeneratorDevice
 
-    from VeraGridEngine.Utils.procedural_logic import sampled_value
 
     vm = vfactory.add_var("Vm", VarPowerFlowReferenceType.Vm)
     va = vfactory.add_var("Va", VarPowerFlowReferenceType.Va)
@@ -1105,7 +1103,6 @@ def get_pvd1_dc_link_bess_rms_template(vfactory: VarFactory, name: str = "PVD1 D
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.BatteryDevice
 
-    from VeraGridEngine.Utils.procedural_logic import sampled_value
 
     vm = vfactory.add_var("Vm", VarPowerFlowReferenceType.Vm)
     va = vfactory.add_var("Va", VarPowerFlowReferenceType.Va)

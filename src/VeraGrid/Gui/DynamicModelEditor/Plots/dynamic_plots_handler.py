@@ -919,7 +919,7 @@ def _escape_tree_key_part(part: str) -> str:
     return escaped_part
 
 
-def _build_tree_state_key(node_kind: TreeStateNodeKind, parts: Sequence[str]) -> str:
+def build_tree_state_key(node_kind: TreeStateNodeKind, parts: Sequence[str]) -> str:
     """
     Build one stable semantic tree-node key.
 
@@ -1090,13 +1090,13 @@ def _build_parameter_candidate_chain_key(device_tpe: DeviceType,
     parameter names across different devices, which makes double-click and drag
     operations select the wrong device parameter.
     """
-    return _build_tree_state_key(
+    return build_tree_state_key(
         node_kind=TreeStateNodeKind.PARAMETER,
         parts=[str(device_tpe.value), str(device_state_id), str(parameter_canonical_name)],
     )
 
 
-def _capture_tree_view_state(view: QtWidgets.QTreeView, model: QtGui.QStandardItemModel, key_role: int) -> TreeStateSnapshot:
+def capture_tree_view_state(view: QtWidgets.QTreeView, model: QtGui.QStandardItemModel, key_role: int) -> TreeStateSnapshot:
     """
     Capture expansion and current-item state from one tree view.
 
@@ -1181,7 +1181,7 @@ def _capture_tree_view_state_recursive(view: QtWidgets.QTreeView,
         pass
 
 
-def _restore_tree_view_state(view: QtWidgets.QTreeView,
+def restore_tree_view_state(view: QtWidgets.QTreeView,
                              model: QtGui.QStandardItemModel,
                              key_role: int,
                              snapshot: TreeStateSnapshot) -> None:
@@ -1885,7 +1885,7 @@ def _apply_ramp_event_to_parameter_series(time_axis: np.ndarray,
         pass
 
 
-def _build_parameter_plot_data_from_events(circuit: MultiCircuit,
+def build_parameter_plot_data_from_events(circuit: MultiCircuit,
                                            entry: DynamicPlotEntry,
                                            time_axis: np.ndarray,
                                            base_value: float) -> tuple[np.ndarray, np.ndarray] | None:
@@ -2724,7 +2724,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
         # The first level groups all devices by their type so the tree remains navigable.
         device_type_item: QtGui.QStandardItem = _build_tree_item(text=_get_device_type_label(device_tpe=device_tpe))
         device_type_item.setData(
-            _build_tree_state_key(node_kind=TreeStateNodeKind.DEVICE_TYPE,
+            build_tree_state_key(node_kind=TreeStateNodeKind.DEVICE_TYPE,
                                   parts=[str(device_tpe.value)]),
             state_key_role,
         )
@@ -2738,7 +2738,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
             device_item: QtGui.QStandardItem = _build_tree_item(text=_get_device_label(device=device))
             device_state_id: str = _get_device_state_id(device=device)
             device_item.setData(
-                _build_tree_state_key(node_kind=TreeStateNodeKind.DEVICE,
+                build_tree_state_key(node_kind=TreeStateNodeKind.DEVICE,
                                       parts=[str(device_tpe.value), device_state_id]),
                 state_key_role,
             )
@@ -2747,12 +2747,12 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
             variables_section_item: QtGui.QStandardItem = _build_tree_item(text=DynamicEntrySection.VARIABLES)
             parameters_section_item: QtGui.QStandardItem = _build_tree_item(text=DynamicEntrySection.PARAMETERS)
             variables_section_item.setData(
-                _build_tree_state_key(node_kind=TreeStateNodeKind.SECTION,
+                build_tree_state_key(node_kind=TreeStateNodeKind.SECTION,
                                       parts=[str(device_tpe.value), device_state_id, DynamicEntrySection.VARIABLES]),
                 state_key_role,
             )
             parameters_section_item.setData(
-                _build_tree_state_key(node_kind=TreeStateNodeKind.SECTION,
+                build_tree_state_key(node_kind=TreeStateNodeKind.SECTION,
                                       parts=[str(device_tpe.value), device_state_id, DynamicEntrySection.PARAMETERS]),
                 state_key_role,
             )
@@ -2763,7 +2763,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
             for variable in entry_collection.get_variables():
                 variable_item: QtGui.QStandardItem = _build_tree_item(text=_get_var_label(variable=variable))
                 variable_item.setData(
-                    _build_tree_state_key(node_kind=TreeStateNodeKind.VARIABLE,
+                    build_tree_state_key(node_kind=TreeStateNodeKind.VARIABLE,
                                           parts=[str(device_tpe.value), device_state_id, variable.name]),
                     state_key_role,
                 )
@@ -2777,7 +2777,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
                             text=series.get_tree_leaf_label(has_multiple_sources=True)
                         )
                         source_item.setData(
-                            _build_tree_state_key(node_kind=TreeStateNodeKind.SOURCE,
+                            build_tree_state_key(node_kind=TreeStateNodeKind.SOURCE,
                                                   parts=[str(device_tpe.value),
                                                          device_state_id,
                                                          variable.name,
@@ -2795,7 +2795,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
             for parameter in entry_collection.get_parameters():
                 parameter_item: QtGui.QStandardItem = _build_tree_item(text=parameter.get_display_name())
                 parameter_item.setData(
-                    _build_tree_state_key(node_kind=TreeStateNodeKind.PARAMETER,
+                    build_tree_state_key(node_kind=TreeStateNodeKind.PARAMETER,
                                           parts=[str(device_tpe.value), device_state_id, parameter.get_canonical_name()]),
                     state_key_role,
                 )
@@ -2812,7 +2812,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
                         for parameter_candidate in parameter_candidate_list:
                             source_item = _build_tree_item(text=parameter_candidate.get_tree_leaf_label(has_multiple_sources=True))
                             source_item.setData(
-                                _build_tree_state_key(node_kind=TreeStateNodeKind.SOURCE,
+                                build_tree_state_key(node_kind=TreeStateNodeKind.SOURCE,
                                                       parts=[str(device_tpe.value),
                                                              device_state_id,
                                                              parameter.get_canonical_name(),
@@ -3033,7 +3033,7 @@ class DynamicsResultsHandler:
         :return: Captured tree state, or ``None``.
         """
         if view is not None:
-            return _capture_tree_view_state(view=view, model=self.plots_model, key_role=self.tree_state_role)
+            return capture_tree_view_state(view=view, model=self.plots_model, key_role=self.tree_state_role)
         else:
             return None
 
@@ -3049,7 +3049,7 @@ class DynamicsResultsHandler:
         """
         if view is not None:
             if snapshot is not None:
-                _restore_tree_view_state(view=view,
+                restore_tree_view_state(view=view,
                                          model=self.plots_model,
                                          key_role=self.tree_state_role,
                                          snapshot=snapshot)
@@ -4446,7 +4446,7 @@ class DynamicsResultsHandler:
             group_item.setData(group.get_name(), self.group_name_role)
             group_item.setData(DynamicPlotDropTargetKind.GROUP, self.drop_target_role)
             group_item.setData(
-                _build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_GROUP, parts=[group.get_name()]),
+                build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_GROUP, parts=[group.get_name()]),
                 self.tree_state_role,
             )
             icon_path: str | None = CATEGORY_ICONS_DICT.get('Dynamic', None)
@@ -4714,7 +4714,7 @@ class DynamicsResultsHandler:
             else:
                 key_fragment = "legacy-var:" + str(entry.uid)
         variable_item.setData(
-            _build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_ENTRY,
+            build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_ENTRY,
                                   parts=[group.get_name(), key_fragment]),
             self.tree_state_role,
         )
@@ -4771,7 +4771,7 @@ class DynamicsResultsHandler:
         else:
             pass
         slot_item.setData(
-            _build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_ENTRY,
+            build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_ENTRY,
                                   parts=[group.get_name(), slot_key]),
             self.tree_state_role,
         )
@@ -6122,7 +6122,7 @@ class DynamicsResultsHandler:
                     else:
                         pass
 
-                    event_plot_data = _build_parameter_plot_data_from_events(
+                    event_plot_data = build_parameter_plot_data_from_events(
                         circuit=self.circuit,
                         entry=entry,
                         time_axis=x_values,

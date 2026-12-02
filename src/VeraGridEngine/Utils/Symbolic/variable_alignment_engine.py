@@ -16,7 +16,7 @@ from typing import Dict, List, Sequence, Set, Tuple
 
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Const, Var, BinOp, UnOp, Func, Func2
 from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import (
-    _canonical_const,
+    canonical_const,
     canonical,
     structural_hash,
 )
@@ -580,7 +580,7 @@ def _pair_expression_variables(left: Expr, right: Expr, pairs: Dict[int, int], c
                 pass
             candidate_vars.add(target.uid)
         elif isinstance(source, Const):
-            if _canonical_const(source.value) != _canonical_const(target.value):
+            if canonical_const(source.value) != canonical_const(target.value):
                 return False
             else:
                 pass

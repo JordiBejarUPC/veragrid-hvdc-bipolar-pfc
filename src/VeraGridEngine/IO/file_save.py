@@ -42,6 +42,7 @@ from VeraGridEngine.enumerations import (CGMESVersions, SimulationTypes, FileTyp
                                          PsseTopologyExportMode, PsseExportMode, DgsExportMode,
                                          MatpowerExportMode, UcteExportMode, CgmesExportMode)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.circuit_to_pgm import save_pgm as save_pgm_circuit
 
 
 class FileSavingOptions:
@@ -765,14 +766,13 @@ def save_pgm(circuit: MultiCircuit, file_name: str, scn_idx: int) -> Logger:
     :param scn_idx: Stochastic scenario column to export.
     :return: Export logger.
     """
-    from VeraGridEngine.Compilers.circuit_to_pgm import save_pgm
     logger = Logger()
 
-    save_pgm(filename=file_name,
-             circuit=circuit,
-             logger=logger,
-             scn_idx=scn_idx,
-             time_series=circuit.has_time_series)
+    save_pgm_circuit(filename=file_name,
+                     circuit=circuit,
+                     logger=logger,
+                     scn_idx=scn_idx,
+                     time_series=circuit.has_time_series)
 
     return logger
 

@@ -32,10 +32,10 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_templa
     get_genrou_rms_template, get_tgov1_rms_template, get_exst1_rms_template,
     get_esst3a_rms_template, GenrouRmsParameters, Tgov1RmsParameters,
     configure_genrou_block, configure_tgov1_block, set_rms_model_parameter, GenrouSaturationMode,
-    _anti_windup_state_derivative, _esst3a_fex,
+    anti_windup_state_derivative, esst3a_fex,
 )
 from VeraGridEngine.Templates.Rms import (
-    build_international_standard_template, _normalize_imported_variable_names,
+    build_international_standard_template, normalize_imported_variable_names,
 )
 from VeraGridEngine.Templates.Rms.governors.ivogo import build_ivogo_template
 from VeraGridEngine.Templates.Rms.governors.degov1 import DieselGovernorParameters, EngineDroopFeedback, build_degov1_template
@@ -1611,7 +1611,7 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 variable.set_name(variable.name[:-len('_Uel2c')] + '_' + name)
             else:
                 pass
-        _normalize_imported_variable_names(vf,existing_uids)
+        normalize_imported_variable_names(vf,existing_uids)
         bind_parameters(block,record,binding,vf,name)
     elif record.model.upper() in ('MAXEX1','MAXEX2'):
         measurement: Maxex2Measurement
@@ -1655,7 +1655,7 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 variable.set_name(variable.name[:-len('_Oel2c')] + '_' + name)
             else:
                 pass
-        _normalize_imported_variable_names(vf, existing_uids)
+        normalize_imported_variable_names(vf, existing_uids)
         bind_parameters(block, record, binding, vf, name)
         set_rms_model_parameter(block, 'oel_Sw1_' + name, float(record.icons[1] - 1), vf)
     elif dynamic_record_name(record) in ('IEEEG1','IEEEG1D','IEEEG1SDU'):
@@ -1695,7 +1695,7 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
             # catalogue's zero-TA realization, using its existing anti-windup helper.
             block.algebraic_eqs[5] = sym.hard_sat(parameters_by_name['KA']*block.algebraic_vars[4],
                 parameters_by_name['VRMIN'],parameters_by_name['VRMAX'])-block.algebraic_vars[5]
-            block.state_eqs[2] = _anti_windup_state_derivative(block.state_vars[2],block.state_eqs[2],
+            block.state_eqs[2] = anti_windup_state_derivative(block.state_vars[2],block.state_eqs[2],
                 parameters_by_name['VMMIN'],parameters_by_name['VMMAX'])
             if named_parameter(record,'TR') == 0:
                 state: Var = block.state_vars.pop(0)
@@ -2539,12 +2539,12 @@ def build_controller(record: DyrRecord, binding: PsseDynamicBinding, vf: VarFact
                 template = build_ac2c_template(vf,name,RotatingLimiterLocation(record.icons[1]),RotatingLimiterLocation(record.icons[0]))
             else:
                 template = build_ac5c_template(vf,name,RotatingLimiterLocation(record.icons[1]),RotatingLimiterLocation(record.icons[0]))
-            _normalize_imported_variable_names(vf,existing_uids)
+            normalize_imported_variable_names(vf,existing_uids)
         elif record.model.upper() == 'SCRX':
             existing_uids: set[int] = set(vf.get_vars_dict().keys())
             existing_uids.update(vf.get_diff_var_dict().keys())
             template = build_scrx_template(vf,name,exciter_time=named_parameter(record,'TE'))
-            _normalize_imported_variable_names(vf,existing_uids)
+            normalize_imported_variable_names(vf,existing_uids)
         else:
             template = build_international_standard_template(binding.standard, vf, name)
         bind_parameters(template.block,record,binding,vf,name)
@@ -3276,7 +3276,7 @@ def attach_controller(template: RmsModelTemplate, machine: Block, controller: Rm
         )
         supply_initial: Expr = sym.min(
             supply_limit,
-            potential_source_magnitude * _esst3a_fex(
+            potential_source_magnitude * esst3a_fex(
                 sym.safe_divide(
                     loading_gain * machine.out_vars[3], potential_source_magnitude,
                     Const(1.0),

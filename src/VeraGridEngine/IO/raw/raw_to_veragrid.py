@@ -33,6 +33,7 @@ from VeraGridEngine.enumerations import (
     TapChangerTypes, TapPhaseControl, TapModuleControl, ShuntControlMode, SwitchGraphicType,
     GeneratorControlMode, LccControlType, LccOperatingMode
 )
+from VeraGridEngine.IO.raw.auxiliary_to_veragrid import PsseAuxiliaryConverter
 
 
 def _get_branch_ratings(psse_elm: RawBranchLike) -> tuple[float, float, float]:
@@ -2075,7 +2076,6 @@ def psse_to_veragrid(psse_circuit: PsseCircuit,
 
     # Resolve auxiliary identities only after canonical RAW-derived devices exist.
     if psse_circuit.get_auxiliary_documents():
-        from VeraGridEngine.IO.raw.auxiliary_to_veragrid import PsseAuxiliaryConverter
         PsseAuxiliaryConverter(psse_circuit, circuit, psse_bus_dict, logger).convert()
     else:
         pass

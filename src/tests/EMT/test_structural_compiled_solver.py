@@ -18,7 +18,7 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
     maybe_check_index1,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
-from VeraGridEngine.Utils.Symbolic.jit_compiler import EagerEquationCompiler, _fingerprint_codegen_expr
+from VeraGridEngine.Utils.Symbolic.jit_compiler import EagerEquationCompiler, fingerprint_codegen_expr
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import (
     StructuralVectorizedSolver,
@@ -998,7 +998,7 @@ def test_structural_signatures_preserve_binding_semantics(compiled: bool) -> Non
     diff_map: Dict[int, int] | None
     for context_index, (col_map, diff_map) in enumerate(contexts):
         for index, expression in enumerate(default_expressions):
-            assert _fingerprint_codegen_expr(
+            assert fingerprint_codegen_expr(
                 expression, var_map, param_map, "Trapezoidal", col_map, diff_map,
             ) == expected_fingerprints[context_index][index]
 
