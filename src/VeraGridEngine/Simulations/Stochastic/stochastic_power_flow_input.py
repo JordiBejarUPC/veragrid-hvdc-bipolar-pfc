@@ -24,7 +24,7 @@ class StochasticPowerFlowInput:
         "_has_profile_samples",
     )
 
-    def __init__(self, grid: MultiCircuit, *, scn_idx: int) -> None:
+    def __init__(self, grid: MultiCircuit, scn_idx: int) -> None:
         """
         Build the stochastic power flow input sampler.
 

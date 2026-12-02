@@ -23,11 +23,10 @@ def optimal_linear_contingency_analysis(grid: MultiCircuit,
                                         opf_options: OptimalPowerFlowOptions,
                                         linear_multiple_contingencies: LinearMultiContingencies,
                                         calling_class: ContingencyAnalysisDriver,
+                                        scn_idx: int,
                                         t: Union[None, int] = None,
                                         t_prob: float = 1.0,
-                                        logger: Logger = Logger(),
-                                        *,
-                                        scn_idx: int) -> ContingencyAnalysisResults:
+                                        logger: Logger = Logger()) -> ContingencyAnalysisResults:
     """
     Run N-1 simulation in series with HELM, non-linear solution
     :param grid: MultiCircuit

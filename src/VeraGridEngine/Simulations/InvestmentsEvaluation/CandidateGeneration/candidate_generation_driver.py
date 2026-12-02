@@ -60,10 +60,9 @@ class CandidateGenerationDriver(SimulationDriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
+                 scn_idx: int,
                  options: Optional[CandidateGenerationOptions] = None,
-                 pf_options: Optional[PowerFlowOptions] = None,
-                 *,
-                 scn_idx: int):
+                 pf_options: Optional[PowerFlowOptions] = None):
         """
         :param grid: MultiCircuit to analyse.
         :param options: Candidate-generation options.

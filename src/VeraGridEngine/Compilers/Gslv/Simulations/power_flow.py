@@ -111,12 +111,11 @@ def get_gslv_pf_options(opt: PowerFlowOptions) -> "pg.PowerFlowOptions":
 
 def gslv_pf(circuit: MultiCircuit,
             pf_opt: PowerFlowOptions,
+            scn_idx: int,
             time_series: bool = False,
             time_indices: Union[IntVec, None] = None,
             opf_results: Union[None, OptimalPowerFlowResults] = None,
-            logger: Logger | None = None,
-            *,
-            scn_idx: int) -> "pg.PowerFlowResults":
+            logger: Logger | None = None) -> "pg.PowerFlowResults":
     """
     GSLV power flow
     :param logger: Optional execution logger.

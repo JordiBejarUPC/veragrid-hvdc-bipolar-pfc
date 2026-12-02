@@ -1363,20 +1363,22 @@ class SimulationsMain(TimeEventsMain):
 
         return selected
 
-    def get_opf_results(self, use_opf: bool) -> sim.OptimalPowerFlowResults | None:
+    def get_opf_results(
+        self,
+        use_opf: bool,
+    ) -> sim.OptimalPowerFlowResults | sim.OptimalNetTransferCapacityResults | None:
         """
-        Get the snapshot optimization results the power flow must reproduce: the OPF results, or the
-        NTC results expressed as OPF results
+        Get the snapshot optimization results the power flow must reproduce (OPF or NTC).
+
         :param use_opf: use OPF flag
-        :return: sim.OptimalPowerFlowResults | None
+        :return: Snapshot OPF or NTC results, or None
         """
-        opf_results: sim.OptimalPowerFlowResults | None
+        opf_results: sim.OptimalPowerFlowResults | sim.OptimalNetTransferCapacityResults | None
         if use_opf:
 
-            drv, results = self.session.optimal_power_flow
-            ntc_drv: sim.OptimalNetTransferCapacityDriver | None
+            _, results = self.session.optimal_power_flow
             ntc_results: sim.OptimalNetTransferCapacityResults | None
-            ntc_drv, ntc_results = self.session.optimal_net_transfer_capacity
+            _, ntc_results = self.session.optimal_net_transfer_capacity
 
             # the results computed so far, which the user chooses from when there are several
             computed: List[SimulationTypes] = list()
@@ -1393,17 +1395,7 @@ class SimulationsMain(TimeEventsMain):
             if selected == SimulationTypes.OPF_run:
                 opf_results = results
             elif selected == SimulationTypes.OPF_NTC_run:
-                # the NTC operating point, so the power flow shows the NTC flows
-                opf_results = get_ntc_operating_point_as_opf_results(
-                    grid=self.circuit,
-                    t_idx=None,
-                    scn_idx=self.get_time_series_scn_idx(),
-                    bus_change=ntc_results.dSbus,
-                    phase_shift=ntc_results.phase_shift,
-                    hvdc_flow=ntc_results.hvdc_Pf,
-                    vsc_flow=ntc_results.vsc_Pf,
-                    transfer_method=ntc_drv.options.transfer_method
-                )
+                opf_results = ntc_results
             else:
                 opf_results = None
         else:
@@ -3241,16 +3233,22 @@ class SimulationsMain(TimeEventsMain):
                     self.ui.progress_label.setText(
                         QtCore.QCoreApplication.translate("SimulationsMain", "Compiling the grid..."))
 
-                    # the OPF or the NTC time series results, when the option is checked
+                    # the OPF, SDDP, or NTC time series results, when the option is checked
                     selected: SimulationTypes | None = self.select_time_series_optimization_results(
                         use_opf=self.ui.actionOpf_to_Power_flow.isChecked()
                     )
-                    opf_time_series_results: sim.OptimalPowerFlowTimeSeriesResults | None = self.get_opf_ts_results(
-                        use_opf=selected in (SimulationTypes.OPFTimeSeries_run, SimulationTypes.SDDP_run)
+                    opf_time_series_results: (
+                        sim.OptimalPowerFlowTimeSeriesResults
+                        | sim.SddpResults
+                        | sim.OptimalNetTransferCapacityTimeSeriesResults
+                        | None
                     )
-                    ntc_operating_points: NtcOperatingPoints | None = self.get_ntc_operating_points(
-                        use_ntc=selected == SimulationTypes.OptimalNetTransferCapacityTimeSeries_run
-                    )
+                    if selected == SimulationTypes.OptimalNetTransferCapacityTimeSeries_run:
+                        _, opf_time_series_results = self.session.optimal_net_transfer_capacity_ts
+                    elif selected in (SimulationTypes.OPFTimeSeries_run, SimulationTypes.SDDP_run):
+                        opf_time_series_results = self.get_opf_ts_results(use_opf=True)
+                    else:
+                        opf_time_series_results = None
 
                     options = self.get_selected_power_flow_options()
 
@@ -3260,8 +3258,7 @@ class SimulationsMain(TimeEventsMain):
                                                         time_indices=self.get_time_indices(),
                                                         opf_time_series_results=opf_time_series_results,
                                                         clustering_results=self.get_clustering_results(),
-                                                        engine=self.get_preferred_engine(),
-                                                        ntc_operating_points=ntc_operating_points)
+                                                        engine=self.get_preferred_engine())
 
                     self.session.run(drv,
                                      post_func=self.post_power_flow_time_series,
@@ -4342,6 +4339,7 @@ class SimulationsMain(TimeEventsMain):
                         if self.circuit.has_time_series:
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
+                                scn_idx=self.get_time_series_scn_idx(),
                                 n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
                                 use_monte_carlo=True,
                                 save_file=False,
@@ -4357,6 +4355,7 @@ class SimulationsMain(TimeEventsMain):
                         if self.circuit.has_time_series:
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
+                                scn_idx=self.get_time_series_scn_idx(),
                                 n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
                                 use_firm_capacity_penalty=self.ui.firmCapacityShareSpinBox.value() > 0,
                                 minimum_firm_share=self.ui.firmCapacityShareSpinBox.value() / 100.0,

@@ -454,10 +454,9 @@ class AvailableTransferCapacityDriver(SimulationDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: AvailableTransferCapacityOptions | None,
+                 scn_idx: int,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
-                 t_idx: int | None = None,
-                 *,
-                 scn_idx: int):
+                 t_idx: int | None = None):
         """
         Power Transfer Distribution Factors class constructor
         @param grid: MultiCircuit Object

@@ -998,9 +998,9 @@ def get_branches(circuit: MultiCircuit, bus_dict: Dict[dev.Bus, int]) -> List[Di
 
 
 def to_matpower(circuit: MultiCircuit,
+                scn_idx: int,
                 logger: Logger = Logger(),
-                t_idx: int | None = None,
-                *, scn_idx: int) -> Dict[str, Union[float, List]]:
+                t_idx: int | None = None) -> Dict[str, Union[float, List]]:
     """
 
     :param circuit:

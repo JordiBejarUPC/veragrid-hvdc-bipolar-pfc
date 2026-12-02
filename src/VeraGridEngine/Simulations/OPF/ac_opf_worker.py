@@ -71,6 +71,7 @@ def prefer_retry_result(base_results: NonlinearOPFResults,
 
 def run_nonlinear_opf(grid: MultiCircuit,
                       opf_options: OptimalPowerFlowOptions,
+                      scn_idx: int,
                       t_idx: Union[None, int] = None,
                       plot_error: bool = False,
                       optimize_nodal_capacity: bool = False,
@@ -78,8 +79,6 @@ def run_nonlinear_opf(grid: MultiCircuit,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       logger: Logger = Logger(),
                       allow_seed_retries: bool = True,
-                      *,
-                      scn_idx: int,
                       numerical_circuit: NumericalCircuit | None = None) -> NonlinearOPFResults:
     """
     Run optimal power flow for a MultiCircuit

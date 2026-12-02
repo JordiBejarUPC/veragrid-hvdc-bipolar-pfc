@@ -39,6 +39,7 @@ class AiIterable:
     def __init__(
         self,
         grid: MultiCircuit,
+        scn_idx: int,
         forced_mttf: Union[None, float] = None,
         forced_mttr: Union[None, float] = None,
         pf_options: PowerFlowOptions = PowerFlowOptions(),
@@ -47,8 +48,6 @@ class AiIterable:
         opf_results: Union[OptimalPowerFlowResults, None] = None,
         t_idx: int | None = None,
         logger: Logger = Logger(),
-        *,
-        scn_idx: int,
     ) -> None:
         """
         AiIterable constructor.

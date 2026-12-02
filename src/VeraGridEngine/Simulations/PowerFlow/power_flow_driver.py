@@ -18,7 +18,7 @@ from VeraGridEngine.Simulations.ShortCircuitStudies.study_signature import short
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
-    from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+    from VeraGridEngine.Compilers.circuit_to_data import VALID_OPF_RESULTS
     from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
@@ -41,10 +41,9 @@ class PowerFlowDriver(SimulationDriverTemplate):
 
     def __init__(self, grid: MultiCircuit,
                  options: Union[PowerFlowOptions, None] = None,
-                 opf_results: Union[OptimalPowerFlowResults, None] = None,
+                 opf_results: VALID_OPF_RESULTS | None = None,
                  t_idx: int | None = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *, apply_snapshot_reference_policy: bool = False,
+                 engine: EngineType = EngineType.VeraGrid, apply_snapshot_reference_policy: bool = False,
                  investments_modifiers: InvestmentsModifiers | None = None) -> None:
         """
         PowerFlowDriver class constructor
@@ -61,7 +60,7 @@ class PowerFlowDriver(SimulationDriverTemplate):
         # Options to use
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options
 
-        self.opf_results: Union[OptimalPowerFlowResults, None] = opf_results
+        self.opf_results: VALID_OPF_RESULTS | None = opf_results
 
         self.t_idx: int | None = t_idx
         self.apply_snapshot_reference_policy: bool = apply_snapshot_reference_policy

@@ -38,12 +38,11 @@ class NodalCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
+                 scn_idx: int,
                  options: Union[NodalCapacityOptions, None] = None,
                  time_indices: Union[IntVec, None] = None,
                  clustering_results: Union[ClusteringResults, None] = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 engine: EngineType = EngineType.VeraGrid):
         """
         Initialize the nodal capacity time-series driver.
 

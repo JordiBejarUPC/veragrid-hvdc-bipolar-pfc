@@ -966,15 +966,14 @@ def solve_se_lm(nc: NumericalCircuit,
                 vd: IntVec,
                 pv: IntVec,
                 no_slack: IntVec,
+                scn_idx: int,
                 tol=1e-9,
                 max_iter=100,
                 verbose: int = 0,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None,
-                *,
-                scn_idx: int) -> NumericStateEstimationResults:
+                logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -1271,15 +1270,14 @@ def solve_se_nr(nc: NumericalCircuit,
                 vd: IntVec,
                 pv: IntVec,
                 no_slack: IntVec,
+                scn_idx: int,
                 tol=1e-9,
                 max_iter=100,
                 verbose: int = 0,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None,
-                *,
-                scn_idx: int) -> NumericStateEstimationResults:
+                logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -1513,15 +1511,14 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
                           vd: IntVec,
                           pv: IntVec,
                           no_slack: IntVec,
+                          scn_idx: int,
                           tol=1e-9,
                           max_iter=100,
                           verbose: int = 0,
                           c_threshold: float = 4.0,
                           prefer_correct: bool = False,
                           fixed_slack: bool = False,
-                          logger: Logger | None = None,
-                          *,
-                          scn_idx: int) -> NumericStateEstimationResults:
+                          logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Linearize the non-linear measurement model around the current state estimate (Jacobian H)
 
@@ -1710,15 +1707,14 @@ def decoupled_state_estimation(nc: NumericalCircuit,
                                vd: IntVec,
                                pv: IntVec,
                                no_slack: IntVec,
+                               scn_idx: int,
                                tol=1e-9,
                                max_iter=100,
                                verbose: int = 0,
                                c_threshold: float = 4.0,
                                prefer_correct: bool = False,
                                fixed_slack: bool = False,
-                                   logger: Logger | None = None,
-                                   *,
-                                   scn_idx: int) -> NumericStateEstimationResults:
+                                   logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Fast decoupled WLS state estimator using LU decomposition.
     Active power -> angles

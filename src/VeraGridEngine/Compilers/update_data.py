@@ -39,6 +39,7 @@ from VeraGridEngine.DataStructures.fluid_pump_data import FluidPumpData
 from VeraGridEngine.DataStructures.fluid_p2x_data import FluidP2XData
 from VeraGridEngine.DataStructures.fluid_path_data import FluidPathData
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Compilers.opf_nc_applier import apply_opf_results_to_nc
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
@@ -48,13 +49,14 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
     from VeraGridEngine.Simulations.NTC.ntc_results import OptimalNetTransferCapacityResults
     from VeraGridEngine.Simulations.NTC.ntc_ts_results import OptimalNetTransferCapacityTimeSeriesResults
-    from VeraGridEngine.Simulations import OptimalNetTransferCapacityResults
+    from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 
     VALID_OPF_RESULTS = Union[
         OptimalPowerFlowResults,
         OptimalPowerFlowTimeSeriesResults,
         OptimalNetTransferCapacityResults,
-        OptimalNetTransferCapacityTimeSeriesResults
+        OptimalNetTransferCapacityTimeSeriesResults,
+        SddpResults,
     ]
 
 
@@ -174,12 +176,6 @@ def update_load_data(data: LoadData,
                 data.S[ii] = (elm.get_Sa_at(t_idx, scn_idx=scn_idx)
                               + elm.get_Sb_at(t_idx, scn_idx=scn_idx)
                               + elm.get_Sc_at(t_idx, scn_idx=scn_idx))
-
-            if opf_results is not None:
-                if opf_results.load_shedding.ndim == 1:
-                    data.S[ii] -= opf_results.load_shedding[ii]
-                elif opf_results.load_shedding.ndim == 2:
-                    data.S[ii] -= opf_results.load_shedding[t_idx, ii]
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
@@ -1237,13 +1233,6 @@ def update_generator_data(
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
 
-        if opf_results is not None:
-            # Overwrite P with the OPF results.
-            if opf_results.generator_power.ndim == 2:
-                data.p[k] = opf_results.generator_power[t_idx, k] - opf_results.generator_shedding[t_idx, k]
-            else:
-                data.p[k] = opf_results.generator_power[k] - opf_results.generator_shedding[k]
-
     return gen_index_dict
 
 
@@ -1289,14 +1278,6 @@ def update_battery_data(
                               scn_idx=scn_idx,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
-
-
-        if opf_results is not None:
-            # overwrite P with the OPF results.
-            if opf_results.battery_power.ndim == 2:
-                data.p[k] = opf_results.battery_power[t_idx, k]
-            else:
-                data.p[k] = opf_results.battery_power[k]
 
 
 def update_parent_branch(i: int,
@@ -1404,18 +1385,8 @@ def update_controllable_branch(
     ctrl_data.Qset[ii] = elm.get_Qset_at(t_idx, scn_idx=scn_idx) / Sbase
     ctrl_data.vset[ii] = elm.get_vset_at(t_idx, scn_idx=scn_idx)
 
-    if opf_results is not None:
-        if opf_results.tap_angle.ndim == 1:
-            ctrl_data.tap_angle[ii] = opf_results.tap_angle[ii]
-        else:
-            ctrl_data.tap_angle[ii] = opf_results.tap_angle[t_idx, ii]
-
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
-        ctrl_data.tap_phase_control_mode[ii] = TapPhaseControl.fixed.idx()
-        ctrl_data.tap_module_control_mode[ii] = TapModuleControl.fixed.idx()
-    else:
-        ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx, scn_idx=scn_idx)
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
+    ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx, scn_idx=scn_idx)
+    ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
 
 
     if ctrl_data.tap_module_control_mode[ii] != TapModuleControl.fixed.idx():
@@ -1885,31 +1856,6 @@ def update_vsc_data(
 
         control1_dev: Bus | BRANCH_TYPES | None = elm.get_control1_dev_at(t_idx, scn_idx=scn_idx)
         control2_dev: Bus | BRANCH_TYPES | None = elm.get_control2_dev_at(t_idx, scn_idx=scn_idx)
-        if opf_results is not None:
-            # Reproduce the optimized converter flow. The converter holding the DC voltage keeps
-            # closing its link balance, and every other one injects the optimized power at unit
-            # power factor. The AC side power is minus the flow leaving the DC (from) side.
-            if opf_results.vsc_Pf.ndim == 1:
-                vsc_flow: float = float(opf_results.vsc_Pf[i])
-            else:
-                vsc_flow = float(opf_results.vsc_Pf[t_idx, i])
-            if data.control1_int[ii] == ConverterControlType.Vm_dc.idx():
-                data.control2_int[ii] = ConverterControlType.Qac.idx()
-                data.control2_val[ii] = 0.0
-                control2_dev = None
-            elif data.control2_int[ii] == ConverterControlType.Vm_dc.idx():
-                data.control1_int[ii] = ConverterControlType.Qac.idx()
-                data.control1_val[ii] = 0.0
-                control1_dev = None
-            else:
-                data.control1_int[ii] = ConverterControlType.Pac.idx()
-                data.control1_val[ii] = -vsc_flow
-                data.control2_int[ii] = ConverterControlType.Qac.idx()
-                data.control2_val[ii] = 0.0
-                control1_dev = None
-                control2_dev = None
-        else:
-            pass  # keep the converter controls of the grid
 
         # Keep the measured passive branch separate from the VSC's own index.
         # Resolve after OPF overrides so their deliberately local targets stay local.
@@ -2024,16 +1970,6 @@ def update_vsc_data(
         data.lcc_scheduled_voltage[ii] = elm.dc_scheduled_voltage
         data.lcc_participation[ii] = elm.dc_participation
         data.lcc_margin[ii] = elm.dc_margin
-        if opf_results is not None and elm.lcc_control != LccControlType.DcVoltage:
-            optimized_flow: float = get_converter_opf_flow(opf_results, circuit, t_idx, ii)
-            optimized_power: float = -optimized_flow
-            if elm.operating_mode.idx() * optimized_power < -1e-7:
-                raise ValueError(f"{elm.name}: OPF converter flow reverses the LCC operating direction")
-            else:
-                data.lcc_control[ii] = LccControlType.DcPower.idx()
-                data.lcc_setpoint[ii] = optimized_power
-        else:
-            pass
         data.lcc_bridges[ii] = elm.bridges
         data.lcc_resistance[ii] = elm.commutation_resistance
         data.lcc_reactance[ii] = elm.commutation_reactance
@@ -2082,14 +2018,7 @@ def update_hvdc_data(data: HvdcData,
         data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
         data.angle_droop[i] = elm.get_angle_droop_at(t_idx, scn_idx=scn_idx)
 
-        if opf_results is not None:
-            # a single operating point, or one row per time step
-            if opf_results.hvdc_Pf.ndim == 1:
-                data.Pset[i] = opf_results.hvdc_Pf[i]
-            else:
-                data.Pset[i] = opf_results.hvdc_Pf[t_idx, i]
-        else:
-            data.Pset[i] = elm.get_Pset_at(t_idx, scn_idx=scn_idx)
+        data.Pset[i] = elm.get_Pset_at(t_idx, scn_idx=scn_idx)
 
         data.Vset_f[i] = elm.get_Vset_f_at(t_idx, scn_idx=scn_idx)
         data.Vset_t[i] = elm.get_Vset_t_at(t_idx, scn_idx=scn_idx)
@@ -2692,6 +2621,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
             scn_idx=scn_idx,
             logger=logger,
         )
+
+    if opf_results is not None:
+        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, circuit=circuit, t_idx=t_idx)
+    else:
+        pass
 
     if investments_modifiers is not None:
         investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)

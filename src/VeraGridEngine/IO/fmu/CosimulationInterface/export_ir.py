@@ -275,7 +275,6 @@ def _sorted_param_items(mapping: Any) -> list[tuple[Any, Any]]:
 
 
 def _make_variable(
-    *,
     var: Any,
     category: VariableCategory,
     storage_segment: StorageSegment,

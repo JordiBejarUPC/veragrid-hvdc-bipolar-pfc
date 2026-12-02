@@ -375,7 +375,8 @@ def test_contingency_helm() -> None:
                                         control_q=False),
             contingency_method=ContingencyMethod.HELM
         ),
-        linear_multiple_contingencies=None
+        linear_multiple_contingencies=None,
+        scn_idx=0,
     )
     con_helm.run()
 
@@ -391,7 +392,8 @@ def test_contingency_helm() -> None:
                                         control_q=False),
             contingency_method=ContingencyMethod.PowerFlow
         ),
-        linear_multiple_contingencies=None
+        linear_multiple_contingencies=None,
+        scn_idx=0,
     )
     con_nr.run()
 

@@ -3259,7 +3259,6 @@ def has_pmode3_control(nc: NumericalCircuit) -> bool:
 
 def run_linear_ntc_opf(grid: MultiCircuit,
                        t: Union[int, None],
-                       *,
                        scn_idx: int,
                        solver_type: MIPSolvers = MIPSolvers.HIGHS,
                        zonal_grouping: ZonalGrouping = ZonalGrouping.NoGrouping,

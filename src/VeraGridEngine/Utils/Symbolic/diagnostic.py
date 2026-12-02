@@ -205,7 +205,6 @@ def _format_ctx(ctx: NewtonSolveContext) -> str:
 
 def with_newton_diagnostics(
     primary_solve: Callable[[Any, Array1D], Array1D],
-    *,
     fallback_solve: Optional[Callable[[Any, Array1D], Array1D]] = None,
     collector: Optional["NewtonTraceCollector"] = None,
     config: Optional[NewtonDiagnosticsConfig] = None,
@@ -329,7 +328,6 @@ def with_newton_diagnostics(
 def maybe_check_index1(
     jacobian: Any,
     n_state: int,
-    *,
     ctx: Optional[NewtonSolveContext] = None,
     config: Optional[NewtonDiagnosticsConfig] = None,
     logger: Optional[logging.Logger] = None,
@@ -438,7 +436,6 @@ def maybe_apply_backtracking(
     res_norm: float,
     trial_x: Array1D,
     trial_res: Array1D,
-    *,
     evaluate_residual: Callable[[Array1D, Array1D], float],
     config: Optional[NewtonDiagnosticsConfig] = None,
 ) -> None:
@@ -537,7 +534,6 @@ class NewtonTraceCollector:
 
     def record(
         self,
-        *,
         ctx: NewtonSolveContext,
         res_norm: Optional[float] = None,
         dx: Optional[Array1D] = None,
@@ -579,7 +575,6 @@ class NewtonTraceCollector:
 
     def record_residual_vector(
         self,
-        *,
         ctx: NewtonSolveContext,
         residual: Array1D,
         top_k: int = 5,
