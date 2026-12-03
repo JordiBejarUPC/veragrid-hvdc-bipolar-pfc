@@ -10,9 +10,10 @@ from typing import Dict, List
 from collections.abc import Mapping
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmModelData
 from VeraGridEngine.Simulations.EMT.emt_results import EmtResults
 from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
@@ -127,7 +128,7 @@ def _collect_emt_group_parameter_values(problem: EmtProblemDae,
     return parameter_values
 
 
-class EmtSimulationDriver(DriverTemplate):
+class EmtSimulationDriver(SimulationDriverTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
@@ -138,6 +139,7 @@ class EmtSimulationDriver(DriverTemplate):
         "problem",
         "line_states",
         "jmarti_models",
+        "ulm_models",
     )
 
     name = 'EMT Simulation'
@@ -155,7 +157,8 @@ class EmtSimulationDriver(DriverTemplate):
                  engine: EngineType = EngineType.VeraGrid,
                  t_idx: int | None = None,
                  scn_idx: int = 0,
-                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> None:
+                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None,
+                 ulm_models: Mapping[str, UlmModelData] | None = None) -> None:
         """
         DynamicDriver class constructor
         :param grid: MultiCircuit instance
@@ -166,9 +169,10 @@ class EmtSimulationDriver(DriverTemplate):
         :param scn_idx: Scenario column matching the power-flow result.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
+        :param ulm_models: Continuous SI ULM inputs indexed by branch idtag.
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         self.t_idx: int | None = t_idx
         self.scn_idx: int = scn_idx
 
@@ -184,6 +188,8 @@ class EmtSimulationDriver(DriverTemplate):
         self.jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
             dict() if jmarti_models is None else dict(jmarti_models)
         )
+
+        self.ulm_models: dict[str, UlmModelData] = dict() if ulm_models is None else dict(ulm_models)
 
         self.results: EmtResults | None = None
         self.problem: EmtProblemDae | None = None
@@ -244,6 +250,7 @@ class EmtSimulationDriver(DriverTemplate):
             t_idx=self.t_idx,
             scn_idx=self.scn_idx,
             jmarti_models=self.jmarti_models,
+            ulm_models=self.ulm_models,
         )
         self.problem = problem
 

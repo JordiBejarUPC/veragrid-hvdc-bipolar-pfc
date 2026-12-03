@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+from typing import Tuple, List
 
 from VeraGridEngine.IO.dgs.devices._parsing import split_dgs_line
 from VeraGridEngine.IO.dgs.devices.base.dgselement import DGSElement

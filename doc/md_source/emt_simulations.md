@@ -151,7 +151,7 @@ This hands-on tutorial builds a 2-bus, 3-phase system (Thevenin generator, overh
 
 2. (If modeling VSCs or DC lines, mark DC buses with `is_dc = True` in **Properties** before connecting.) Enter all static parameters from {ref}`emt-device-parameters`.
 3. Configure the line either by entering balanced `R`, `X`, `B` directly or by building an unbalanced **Tower** template:
-   - Go to **Model → Add default catalogue** to load default wires, towers, and RMS/EMT templates.
+   - Press **Add default catalogue** in the main toolbar to load default wires, towers, and RMS/EMT templates.
 
 ![Add default catalogue](figures/dynamics/add_default_catalogue.png)
 

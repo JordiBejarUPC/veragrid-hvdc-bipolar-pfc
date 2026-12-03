@@ -569,6 +569,15 @@ def _build_acdc_se_jacobian(
     return H_aug, h_aug, Scalc
 
 
+def _match_bus_rows(buses_conv: IntVec, conv_locs: IntVec, meas_bus: IntVec, meas_row: IntVec):
+    """Match converter terminal buses against measurement bus indices."""
+    if len(meas_bus) == 0 or len(buses_conv) == 0:
+        return np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32)
+    eq = buses_conv[:, None] == meas_bus[None, :]
+    ci, mi = np.nonzero(eq)
+    return meas_row[mi], conv_locs[ci], buses_conv[ci]
+
+
 def _solve_se_acdc(
     nc: NumericalCircuit,
     Ybus: CscMat,
@@ -636,13 +645,6 @@ def _solve_se_acdc(
     Fdcp_act = cd.F[active_conv]
     Fdcn_act = cd.F_dcn[active_conv]
     T_act = cd.T[active_conv]
-
-    def _match_bus_rows(buses_conv: IntVec, conv_locs: IntVec, meas_bus: IntVec, meas_row: IntVec):
-        if len(meas_bus) == 0 or len(buses_conv) == 0:
-            return np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32)
-        eq = buses_conv[:, None] == meas_bus[None, :]
-        ci, mi = np.nonzero(eq)
-        return meas_row[mi], conv_locs[ci], buses_conv[ci]
 
     act_locs = np.arange(n_act, dtype=np.int32)
     fp_r, fp_c, fp_b = _match_bus_rows(Fdcp_act, act_locs, p_bus_arr, p_row_arr)
@@ -966,15 +968,14 @@ def solve_se_lm(nc: NumericalCircuit,
                 vd: IntVec,
                 pv: IntVec,
                 no_slack: IntVec,
+                scn_idx: int,
                 tol=1e-9,
                 max_iter=100,
                 verbose: int = 0,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None,
-                *,
-                scn_idx: int) -> NumericStateEstimationResults:
+                logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -1271,15 +1272,14 @@ def solve_se_nr(nc: NumericalCircuit,
                 vd: IntVec,
                 pv: IntVec,
                 no_slack: IntVec,
+                scn_idx: int,
                 tol=1e-9,
                 max_iter=100,
                 verbose: int = 0,
                 c_threshold: float = 4.0,
                 prefer_correct: bool = False,
                 fixed_slack: bool = False,
-                logger: Logger | None = None,
-                *,
-                scn_idx: int) -> NumericStateEstimationResults:
+                logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Solve the state estimation problem using the Levenberg-Marquadt method
     :param nc: instance of NumericalCircuit
@@ -1513,15 +1513,14 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
                           vd: IntVec,
                           pv: IntVec,
                           no_slack: IntVec,
+                          scn_idx: int,
                           tol=1e-9,
                           max_iter=100,
                           verbose: int = 0,
                           c_threshold: float = 4.0,
                           prefer_correct: bool = False,
                           fixed_slack: bool = False,
-                          logger: Logger | None = None,
-                          *,
-                          scn_idx: int) -> NumericStateEstimationResults:
+                          logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Linearize the non-linear measurement model around the current state estimate (Jacobian H)
 
@@ -1710,15 +1709,14 @@ def decoupled_state_estimation(nc: NumericalCircuit,
                                vd: IntVec,
                                pv: IntVec,
                                no_slack: IntVec,
+                               scn_idx: int,
                                tol=1e-9,
                                max_iter=100,
                                verbose: int = 0,
                                c_threshold: float = 4.0,
                                prefer_correct: bool = False,
                                fixed_slack: bool = False,
-                                   logger: Logger | None = None,
-                                   *,
-                                   scn_idx: int) -> NumericStateEstimationResults:
+                                   logger: Logger | None = None) -> NumericStateEstimationResults:
     """
     Fast decoupled WLS state estimator using LU decomposition.
     Active power -> angles

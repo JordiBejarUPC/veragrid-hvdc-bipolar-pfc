@@ -11,6 +11,7 @@ from VeraGridEngine.IO.dgs.devices.controls.blksig import BlkSig
 from VeraGridEngine.IO.dgs.devices.controls.elmcomp import ElmComp
 from VeraGridEngine.IO.dgs.devices.injections.elmgenstat import ElmGenstat
 from VeraGridEngine.IO.dgs.devices.injections.elmsvs import ElmSvs
+from VeraGridEngine.IO.dgs.devices.injections.elmsym import ElmSym
 from VeraGridEngine.IO.dgs.devices.injections.elmvsc import ElmVsc
 from VeraGridEngine.IO.dgs.devices.injections.elmvscmono import ElmVscmono
 

@@ -729,7 +729,7 @@ class CachedHighsStage:
 class SddpDriver(TimeSeriesDriverTemplate):
     """SDDP driver that reuses native HiGHS stage LPs across solves."""
 
-    __slots__ = ("options", "results", "_cached_stages", "_feasibility_cuts", "_stage_discounts", "_fluid_volume_scale_m3")
+    __slots__ = ("options", "_cached_stages", "_feasibility_cuts", "_stage_discounts", "_fluid_volume_scale_m3")
 
     name = "Stochastic Dual Dynamic Programming"
     tpe = SimulationTypes.SDDP_run

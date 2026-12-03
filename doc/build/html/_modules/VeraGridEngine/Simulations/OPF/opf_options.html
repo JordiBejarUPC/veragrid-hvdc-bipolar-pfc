@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeraGridEngine.Simulations.OPF.opf_options &mdash; VeraGrid 6.7.12 documentation</title>
+  <title>VeraGridEngine.Simulations.OPF.opf_options &mdash; VeraGrid 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
@@ -14,7 +14,7 @@
   
       <script src="../../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../../_static/documentation_options.js?v=b2832fc1"></script>
+      <script src="../../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/theme.js"></script>
@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -109,7 +114,7 @@
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TYPE_CHECKING</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">SolverType</span><span class="p">,</span> <span class="n">MIPSolvers</span><span class="p">,</span> <span class="n">ZonalGrouping</span><span class="p">,</span> <span class="n">TimeGrouping</span><span class="p">,</span> <span class="n">AcOpfMode</span><span class="p">,</span> <span class="n">DeviceType</span><span class="p">,</span>
                                          <span class="n">SubObjectType</span><span class="p">,</span> <span class="n">MIPFramework</span><span class="p">,</span> <span class="n">OpfDispatchMode</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>
@@ -118,6 +123,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.options_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptionsTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">CxVec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">GCProp</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Sddp.sddp_cut</span><span class="w"> </span><span class="kn">import</span> <span class="n">SddpCut</span>
 
 
 <div class="viewcode-block" id="OptimalPowerFlowOptions">
@@ -131,6 +139,7 @@
         <span class="s2">"verbose"</span><span class="p">,</span>
         <span class="s2">"solver"</span><span class="p">,</span>
         <span class="s2">"time_grouping"</span><span class="p">,</span>
+        <span class="s2">"use_numerical_circuit_update"</span><span class="p">,</span>
         <span class="s2">"zonal_grouping"</span><span class="p">,</span>
         <span class="s2">"mip_solver"</span><span class="p">,</span>
         <span class="s2">"power_flow_options"</span><span class="p">,</span>
@@ -146,6 +155,9 @@
         <span class="s2">"quadratic_costs"</span><span class="p">,</span>
         <span class="s2">"use_glsk_as_cost"</span><span class="p">,</span>
         <span class="s2">"add_losses_approximation"</span><span class="p">,</span>
+        <span class="s2">"consider_tap_module"</span><span class="p">,</span>
+        <span class="s2">"consider_branch_angle_limits"</span><span class="p">,</span>
+        <span class="s2">"consider_ancillary_services"</span><span class="p">,</span>
         <span class="s2">"max_va"</span><span class="p">,</span>
         <span class="s2">"max_vm"</span><span class="p">,</span>
         <span class="s2">"report_formulation"</span><span class="p">,</span>
@@ -162,12 +174,15 @@
         <span class="s2">"acopf_v0"</span><span class="p">,</span>
         <span class="s2">"acopf_S0"</span><span class="p">,</span>
         <span class="s2">"acopf_pf_converged"</span><span class="p">,</span>
+        <span class="s2">"sddp_cuts"</span><span class="p">,</span>
+        <span class="s2">"sddp_discount_factor"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">LOCAL_PROPERTY_DECLARATIONS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">GCProp</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"verbose"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"solver"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">SolverType</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"time_grouping"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">TimeGrouping</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"use_numerical_circuit_update"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"zonal_grouping"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">ZonalGrouping</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"mip_solver"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">MIPSolvers</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"dispatch_mode"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">OpfDispatchMode</span><span class="p">),</span>
@@ -177,6 +192,9 @@
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"contingency_groups_used"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">SubObjectType</span><span class="o">.</span><span class="n">Array</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"lodf_tolerance"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"add_losses_approximation"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"consider_tap_module"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"consider_branch_angle_limits"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"consider_ancillary_services"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"use_glsk_as_cost"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"inter_aggregation_info"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">InterAggregationInfo</span><span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"consider_ramps"</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
@@ -217,6 +235,8 @@
                  <span class="n">quadratic_costs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">use_glsk_as_cost</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">add_losses_approximation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">consider_branch_angle_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">consider_ancillary_services</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">report_formulation</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                  <span class="n">generate_report</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                  <span class="n">ips_method</span><span class="p">:</span> <span class="n">SolverType</span> <span class="o">=</span> <span class="n">SolverType</span><span class="o">.</span><span class="n">NR</span><span class="p">,</span>
@@ -230,12 +250,17 @@
                  <span class="n">acopf_S0</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                  <span class="n">acopf_pf_converged</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                  <span class="n">robust</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-                 <span class="n">mip_framework</span><span class="p">:</span> <span class="n">MIPFramework</span> <span class="o">=</span> <span class="n">MIPFramework</span><span class="o">.</span><span class="n">PuLP</span><span class="p">):</span>
+                 <span class="n">mip_framework</span><span class="p">:</span> <span class="n">MIPFramework</span> <span class="o">=</span> <span class="n">MIPFramework</span><span class="o">.</span><span class="n">PuLP</span><span class="p">,</span>
+                 <span class="n">sddp_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">sddp_discount_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+                 <span class="n">use_numerical_circuit_update</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+                 <span class="n">consider_tap_module</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Optimal power flow options</span>
 <span class="sd">        :param verbose:</span>
 <span class="sd">        :param solver:</span>
 <span class="sd">        :param time_grouping:</span>
+<span class="sd">        :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.</span>
 <span class="sd">        :param zonal_grouping:</span>
 <span class="sd">        :param mip_solver:</span>
 <span class="sd">        :param power_flow_options:</span>
@@ -249,6 +274,10 @@
 <span class="sd">        :param area_spinning_reserve:</span>
 <span class="sd">        :param quadratic_costs:</span>
 <span class="sd">        :param use_glsk_as_cost: if true, the GLSK values are used instead of the traditional costs</span>
+<span class="sd">        :param consider_tap_module: Include fixed transformer tap magnitudes in linear OPF branch coefficients.</span>
+<span class="sd">        :param add_losses_approximation: if true, add linear branch loss approximation</span>
+<span class="sd">        :param consider_branch_angle_limits: if true, enforce branch angle difference limits (min &lt;= theta_i - theta_j + phi_k &lt;= max)</span>
+<span class="sd">        :param consider_ancillary_services: if true, co-optimize AncillaryService reserve products</span>
 <span class="sd">        :param report_formulation:</span>
 <span class="sd">        :param generate_report:</span>
 <span class="sd">        :param ips_method:</span>
@@ -269,6 +298,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">solver</span> <span class="o">=</span> <span class="n">solver</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">time_grouping</span> <span class="o">=</span> <span class="n">time_grouping</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_numerical_circuit_update</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">use_numerical_circuit_update</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">zonal_grouping</span> <span class="o">=</span> <span class="n">zonal_grouping</span>
 
@@ -301,6 +332,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">use_glsk_as_cost</span> <span class="o">=</span> <span class="n">use_glsk_as_cost</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">add_losses_approximation</span> <span class="o">=</span> <span class="n">add_losses_approximation</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">consider_tap_module</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">consider_tap_module</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">consider_branch_angle_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">consider_branch_angle_limits</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">consider_ancillary_services</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">consider_ancillary_services</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">max_va</span> <span class="o">=</span> <span class="mf">6.28</span>
 
@@ -326,7 +362,9 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">acopf_v0</span> <span class="o">=</span> <span class="n">acopf_v0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">acopf_S0</span> <span class="o">=</span> <span class="n">acopf_S0</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">acopf_pf_converged</span> <span class="o">=</span> <span class="n">acopf_pf_converged</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">acopf_pf_converged</span> <span class="o">=</span> <span class="n">acopf_pf_converged</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sddp_cuts</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SddpCut</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">sddp_cuts</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sddp_discount_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">sddp_discount_factor</span><span class="p">)</span></div>
 
 </pre></div>
 

@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -137,7 +138,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="functional-mock-up-units-fmus">
-<span id="-functional-mock-up-units-fmus"></span><h1>🔌 Functional Mock-up Units (FMUs)<a class="headerlink" href="#functional-mock-up-units-fmus" title="Link to this heading"></a></h1>
+<h1>🔌 Functional Mock-up Units (FMUs)<a class="headerlink" href="#functional-mock-up-units-fmus" title="Link to this heading"></a></h1>
 <p>VeraGrid can export symbolic dynamic models as <a class="reference external" href="https://fmi-standard.org/">Functional Mock-up Units
 (FMUs)</a>, inspect existing FMUs, execute them through
 FMPy, and attach them to RMS or EMT devices.</p>
@@ -152,10 +153,10 @@ derivatives, and events.</p></li>
 library loading, and execution checks. FMU binaries are compiled through
 VeraGrid’s shared <code class="docutils literal notranslate"><span class="pre">Compiler</span></code> class.</p>
 <section id="zero-to-hero-guide-functional-mock-up-units-fmus">
-<span id="0-zero-to-hero-guide-functional-mock-up-units-fmus"></span><h2>0. Zero-to-Hero Guide: Functional Mock-up Units (FMUs)<a class="headerlink" href="#zero-to-hero-guide-functional-mock-up-units-fmus" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Functional Mock-up Units (FMUs)<a class="headerlink" href="#zero-to-hero-guide-functional-mock-up-units-fmus" title="Link to this heading"></a></h2>
 <p>This guide covers the Functional Mock-up Interface (FMI) architecture in VeraGrid and walks through exporting symbolic <code class="docutils literal notranslate"><span class="pre">Block</span></code> models as <code class="docutils literal notranslate"><span class="pre">.fmu</span></code> archives, validating them with FMPy, and attaching them to RMS or EMT devices.</p>
 <section id="conceptual-technical-foundations">
-<span id="01-conceptual--technical-foundations"></span><h3>0.1 Conceptual &amp; Technical Foundations<a class="headerlink" href="#conceptual-technical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Technical Foundations<a class="headerlink" href="#conceptual-technical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-fmus-cross-tool-portability-encapsulation">
 <h4>Level 1 — Why FMUs? (Cross-Tool Portability &amp; Encapsulation)<a class="headerlink" href="#level-1-why-fmus-cross-tool-portability-encapsulation" title="Link to this heading"></a></h4>
 <p>Power system studies often combine models authored in different environments. The <a class="reference external" href="https://fmi-standard.org/">Functional Mock-up Interface (FMI)</a> standard packages a dynamic model’s equations, metadata, and native compiled binaries into a single portable <code class="docutils literal notranslate"><span class="pre">.fmu</span></code> archive. With FMUs, you can export VeraGrid symbolic models for external tools or import third-party FMUs directly into VeraGrid RMS and EMT simulations.</p>
@@ -189,7 +190,7 @@ VeraGrid’s shared <code class="docutils literal notranslate"><span class="pre"
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

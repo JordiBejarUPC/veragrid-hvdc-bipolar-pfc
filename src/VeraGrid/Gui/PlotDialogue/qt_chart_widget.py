@@ -16,6 +16,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 import shiboken6
 from VeraGrid.Gui.PlotDialogue.qt_rhi_line_chart_widget import RhiLineChartWidget
+from VeraGrid.Gui.PlotDialogue.plot_export import save_chart_image
 
 
 class ChartSeriesType(Enum):
@@ -2268,7 +2269,6 @@ class GraphsWidget(QtWidgets.QWidget):
                 output_path = output_path.with_suffix(".svg" if "svg" in selected_filter else ".png")
             else:
                 pass
-            from VeraGrid.Gui.PlotDialogue.plot_export import save_chart_image
             save_chart_image(chart=self, file_name=str(output_path))
         else:
             pass

@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -121,8 +126,7 @@
     <span class="n">compute_fx_error</span><span class="p">,</span> <span class="n">power_flow_post_process_nonlinear_3ph</span><span class="p">,</span> <span class="n">floating_star_currents</span><span class="p">,</span> <span class="n">floating_star_powers</span><span class="p">,</span>
     <span class="n">asynchronous_gen_currents</span><span class="p">,</span> <span class="n">asynchronous_impedance</span><span class="p">,</span> <span class="n">active_power_mismatch</span><span class="p">,</span> <span class="n">solve_slip</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">control_q_inside_method</span><span class="p">,</span>
-                                                                                     <span class="n">compute_slack_distribution</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_slack_distribution</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">PfFormulationTemplate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">compute_current</span><span class="p">,</span>
                                                                                     <span class="n">compute_power</span><span class="p">,</span>
@@ -131,8 +135,8 @@
                                                                                     <span class="n">fortescue_012_to_abc</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Topology.simulation_indices</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_types</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">CxMat</span><span class="p">,</span> <span class="n">BoolVec</span><span class="p">,</span> <span class="n">Logger</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.csc2</span><span class="w"> </span><span class="kn">import</span> <span class="n">CSC</span><span class="p">,</span> <span class="n">scipy_to_mat</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">,</span> <span class="n">GeneratorType</span><span class="p">,</span> <span class="n">ShuntConnectionType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Sparse.csc2</span><span class="w"> </span><span class="kn">import</span> <span class="n">CscTuple</span><span class="p">,</span> <span class="n">csc_empty</span><span class="p">,</span> <span class="n">csc_resize</span><span class="p">,</span> <span class="n">scipy_to_mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusMode</span><span class="p">,</span> <span class="n">WindingType</span><span class="p">,</span> <span class="n">GeneratorType</span><span class="p">,</span> <span class="n">GeneratorControlMode</span><span class="p">,</span> <span class="n">ShuntConnectionType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control</span><span class="w"> </span><span class="kn">import</span> <span class="n">PositiveSequenceControl</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control</span><span class="w"> </span><span class="kn">import</span> <span class="n">CommonModeControl</span>
 
@@ -351,7 +355,7 @@
         <span class="n">Ifloating</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span>
         <span class="n">source_dVa</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">source_dVm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-        <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+        <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Pack the complex current derivatives into the real solver Jacobian.</span>
 
 <span class="sd">    Columns follow ``[angle(idx_dtheta), magnitude(idx_dVm)]``. Rows follow</span>
@@ -408,8 +412,7 @@
 
     <span class="n">nj</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_dtheta</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_dVm</span><span class="p">)</span>
     <span class="n">nnz_estimate</span> <span class="o">=</span> <span class="mi">5</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">dI_dVm_x</span><span class="p">)</span>
-    <span class="c1"># Numba jitclass constructors do not accept keyword arguments.</span>
-    <span class="n">J</span> <span class="o">=</span> <span class="n">CSC</span><span class="p">(</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">J_indices</span><span class="p">,</span> <span class="n">J_indptr</span><span class="p">,</span> <span class="n">J_data</span> <span class="o">=</span> <span class="n">csc_empty</span><span class="p">(</span>
         <span class="n">nj</span><span class="p">,</span>
         <span class="n">nj</span><span class="p">,</span>
         <span class="n">nnz_estimate</span><span class="p">,</span>
@@ -421,7 +424,7 @@
     <span class="c1"># nonzeros in J</span>
     <span class="n">nnz</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">p</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">J</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
+    <span class="n">J_indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
 
     <span class="c1"># J1 and J3 -----------------------------------------------------------------------------------------</span>
     <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">idx_dtheta</span><span class="p">:</span>  <span class="c1"># columns</span>
@@ -431,9 +434,10 @@
             <span class="n">i</span> <span class="o">=</span> <span class="n">Yi</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
             <span class="n">ii</span> <span class="o">=</span> <span class="n">lookup_dP</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
-            <span class="k">if</span> <span class="n">idx_dtheta</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVa_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span>
+            <span class="c1"># The lookup marks unselected rows with -1; an empty selection has no element to compare.</span>
+            <span class="k">if</span> <span class="n">ii</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">idx_dtheta</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
+                <span class="n">J_data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVa_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
+                <span class="n">J_indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span>
                 <span class="n">nnz</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="c1"># J3</span>
@@ -441,13 +445,14 @@
             <span class="n">i</span> <span class="o">=</span> <span class="n">Yi</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
             <span class="n">ii</span> <span class="o">=</span> <span class="n">lookup_dQ</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
-            <span class="k">if</span> <span class="n">idx_dQ</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVa_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">n_no_slack</span>
+            <span class="c1"># The lookup marks unselected rows with -1; an empty selection has no element to compare.</span>
+            <span class="k">if</span> <span class="n">ii</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">idx_dQ</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
+                <span class="n">J_data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVa_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span>
+                <span class="n">J_indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">n_no_slack</span>
                 <span class="n">nnz</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="n">p</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="n">J</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
+        <span class="n">J_indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
 
     <span class="c1"># J2 and J4 -----------------------------------------------------------------------------------------</span>
     <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">idx_dVm</span><span class="p">:</span>  <span class="c1"># columns</span>
@@ -457,9 +462,10 @@
             <span class="n">i</span> <span class="o">=</span> <span class="n">Yi</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>  <span class="c1"># row at Y</span>
             <span class="n">ii</span> <span class="o">=</span> <span class="n">lookup_dP</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
-            <span class="k">if</span> <span class="n">idx_dtheta</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVm_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span>
+            <span class="c1"># The lookup marks unselected rows with -1; an empty selection has no element to compare.</span>
+            <span class="k">if</span> <span class="n">ii</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">idx_dtheta</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
+                <span class="n">J_data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVm_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
+                <span class="n">J_indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span>
                 <span class="n">nnz</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="c1"># J4</span>
@@ -467,23 +473,23 @@
             <span class="n">i</span> <span class="o">=</span> <span class="n">Yi</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
             <span class="n">ii</span> <span class="o">=</span> <span class="n">lookup_dQ</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
 
-            <span class="k">if</span> <span class="n">idx_dQ</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVm_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span>
-                <span class="n">J</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">n_no_slack</span>
+            <span class="c1"># The lookup marks unselected rows with -1; an empty selection has no element to compare.</span>
+            <span class="k">if</span> <span class="n">ii</span> <span class="o">&gt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">idx_dQ</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">==</span> <span class="n">i</span><span class="p">:</span>
+                <span class="n">J_data</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">dI_dVm_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span>
+                <span class="n">J_indices</span><span class="p">[</span><span class="n">nnz</span><span class="p">]</span> <span class="o">=</span> <span class="n">ii</span> <span class="o">+</span> <span class="n">n_no_slack</span>
                 <span class="n">nnz</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="n">p</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="n">J</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
+        <span class="n">J_indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
 
-    <span class="n">J</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
-    <span class="n">J</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">nnz</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">J</span></div>
+    <span class="n">J_indptr</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">=</span> <span class="n">nnz</span>
+    <span class="k">return</span> <span class="n">csc_resize</span><span class="p">((</span><span class="n">nj</span><span class="p">,</span> <span class="n">nj</span><span class="p">,</span> <span class="n">J_indices</span><span class="p">,</span> <span class="n">J_indptr</span><span class="p">,</span> <span class="n">J_data</span><span class="p">),</span> <span class="n">nnz</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="calc_autodiff_jacobian">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph.calc_autodiff_jacobian">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">calc_autodiff_jacobian</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">],</span> <span class="n">Vec</span><span class="p">],</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">calc_autodiff_jacobian</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Vec</span><span class="p">],</span> <span class="n">Vec</span><span class="p">],</span> <span class="n">x</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute the Jacobian matrix of `func` at `x` using finite differences.</span>
 <span class="sd">    df/dx = (f(x+h) - f(x)) / h</span>
@@ -2310,7 +2316,7 @@
     <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="p">,</span> <span class="n">nc</span><span class="o">.</span><span class="n">battery_data</span><span class="p">,</span> <span class="n">nc</span><span class="o">.</span><span class="n">shunt_data</span><span class="p">):</span>
         <span class="n">remote</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">controllable_bus_idx</span><span class="p">[</span><span class="n">data</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)]</span>
         <span class="n">protected</span><span class="p">[</span><span class="n">remote</span><span class="p">[</span><span class="n">remote</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">,</span> <span class="n">nc</span><span class="o">.</span><span class="n">vsc_data</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">hvdc_data</span><span class="p">,</span> <span class="n">nc</span><span class="o">.</span><span class="n">converter_data</span><span class="p">):</span>
         <span class="n">active</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
         <span class="n">protected</span><span class="p">[</span><span class="n">data</span><span class="o">.</span><span class="n">F</span><span class="p">[</span><span class="n">active</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">protected</span><span class="p">[</span><span class="n">data</span><span class="o">.</span><span class="n">T</span><span class="p">[</span><span class="n">active</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
@@ -2556,7 +2562,7 @@
         <span class="n">phases</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">rotation</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span>
         <span class="n">limited</span><span class="p">:</span> <span class="n">BoolVec</span><span class="p">,</span>
-        <span class="n">source_dq</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+        <span class="n">source_dq</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Append controlled-Q columns and U1 or limited-Q rows to a CSC Jacobian.</span>
 
 <span class="sd">    :param Jx: Voltage-block CSC data.</span>
@@ -2639,60 +2645,60 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
-    <span class="c1"># Numba jitclass constructors do not accept keyword arguments.</span>
-    <span class="n">result</span><span class="p">:</span> <span class="n">CSC</span> <span class="o">=</span> <span class="n">CSC</span><span class="p">(</span>
-        <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">n_controls</span><span class="p">,</span>
-        <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">n_controls</span><span class="p">,</span>
+    <span class="n">res_dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">n_controls</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">,</span> <span class="n">res_indptr</span><span class="p">,</span> <span class="n">res_data</span> <span class="o">=</span> <span class="n">csc_empty</span><span class="p">(</span>
+        <span class="n">res_dim</span><span class="p">,</span>
+        <span class="n">res_dim</span><span class="p">,</span>
         <span class="n">nnz</span><span class="p">,</span>
         <span class="kc">False</span><span class="p">)</span>
     <span class="n">position</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_voltage</span><span class="p">):</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
         <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">Jp</span><span class="p">[</span><span class="n">column</span><span class="p">],</span> <span class="n">Jp</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]):</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Ji</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Jx</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+            <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Ji</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+            <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Jx</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
             <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">for</span> <span class="n">control</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_controls</span><span class="p">):</span>
             <span class="n">change</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">control_rows</span><span class="p">[</span><span class="n">control</span><span class="p">,</span> <span class="n">column</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">change</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">control</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span>
+                <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">control</span>
+                <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span>
                 <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
 
     <span class="k">for</span> <span class="n">control</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_controls</span><span class="p">):</span>
         <span class="n">column</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">control</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_voltage</span><span class="p">):</span>
             <span class="n">change</span> <span class="o">=</span> <span class="n">q_columns</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">control</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">change</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span>
+                <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+                <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span>
                 <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">if</span> <span class="n">limited</span><span class="p">[</span><span class="n">control</span><span class="p">]:</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">control</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+            <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">n_voltage</span> <span class="o">+</span> <span class="n">control</span>
+            <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
             <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
 
-    <span class="k">return</span> <span class="n">result</span></div>
+    <span class="k">return</span> <span class="n">res_dim</span><span class="p">,</span> <span class="n">res_dim</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">,</span> <span class="n">res_indptr</span><span class="p">,</span> <span class="n">res_data</span></div>
 
 
 
 <div class="viewcode-block" id="apply_common_mode_jacobian">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph.apply_common_mode_jacobian">[docs]</a>
-<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">apply_common_mode_jacobian</span><span class="p">(</span>
         <span class="n">Jx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Jp</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Ji</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">nrows</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">ncols</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
         <span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">idx_dVa</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
         <span class="n">constraints_x</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">constraints_p</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">constraints_i</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
-        <span class="n">real_rows</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">imag_rows</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+        <span class="n">real_rows</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">imag_rows</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Replace constrained KCL rows with exact linear complex-voltage derivatives.</span>
 
 <span class="sd">    The cached constraint matrix contains mean U0, complex U1 and scaled</span>
@@ -2719,18 +2725,18 @@
     <span class="n">replaced</span><span class="p">[</span><span class="n">imag_rows</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="c1"># Each stored complex voltage coefficient contributes at most four real</span>
     <span class="c1"># entries: real/imaginary parts in its angle and magnitude columns.</span>
-    <span class="n">result</span><span class="p">:</span> <span class="n">CSC</span> <span class="o">=</span> <span class="n">CSC</span><span class="p">(</span><span class="n">nrows</span><span class="p">,</span> <span class="n">ncols</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Jx</span><span class="p">)</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">constraints_x</span><span class="p">),</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">,</span> <span class="n">res_indptr</span><span class="p">,</span> <span class="n">res_data</span> <span class="o">=</span> <span class="n">csc_empty</span><span class="p">(</span><span class="n">nrows</span><span class="p">,</span> <span class="n">ncols</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Jx</span><span class="p">)</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">constraints_x</span><span class="p">),</span> <span class="kc">False</span><span class="p">)</span>
     <span class="n">position</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">n_angle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_dVa</span><span class="p">)</span>
     <span class="n">n_voltage</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">n_angle</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx_dVm</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ncols</span><span class="p">):</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
         <span class="n">column_start</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">position</span>
         <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">Jp</span><span class="p">[</span><span class="n">column</span><span class="p">],</span> <span class="n">Jp</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]):</span>
             <span class="n">row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Ji</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">replaced</span><span class="p">[</span><span class="n">row</span><span class="p">]:</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
-                <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Jx</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+                <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+                <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">Jx</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
                 <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
@@ -2742,14 +2748,14 @@
                 <span class="n">constraint</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">constraints_i</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
                 <span class="n">change</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">constraints_x</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">direction</span>
                 <span class="k">if</span> <span class="n">change</span><span class="o">.</span><span class="n">real</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">real_rows</span><span class="p">[</span><span class="n">constraint</span><span class="p">]</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span><span class="o">.</span><span class="n">real</span>
+                    <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">real_rows</span><span class="p">[</span><span class="n">constraint</span><span class="p">]</span>
+                    <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span><span class="o">.</span><span class="n">real</span>
                     <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="k">if</span> <span class="n">change</span><span class="o">.</span><span class="n">imag</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">:</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">imag_rows</span><span class="p">[</span><span class="n">constraint</span><span class="p">]</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span><span class="o">.</span><span class="n">imag</span>
+                    <span class="n">res_indices</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">imag_rows</span><span class="p">[</span><span class="n">constraint</span><span class="p">]</span>
+                    <span class="n">res_data</span><span class="p">[</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">change</span><span class="o">.</span><span class="n">imag</span>
                     <span class="n">position</span> <span class="o">+=</span> <span class="mi">1</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">pass</span>
@@ -2758,16 +2764,15 @@
         <span class="c1"># Replacement rows may precede copied KCL rows. Keep canonical CSC</span>
         <span class="c1"># ordering so solver conversion need not sort a second matrix.</span>
         <span class="k">if</span> <span class="n">position</span> <span class="o">-</span> <span class="n">column_start</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="n">order</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">])</span>
-            <span class="n">column_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">column_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">column_indices</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
-            <span class="n">result</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">column_values</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+            <span class="n">order</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">res_indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">])</span>
+            <span class="n">column_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">res_indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">column_values</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">res_data</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">res_indices</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">column_indices</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+            <span class="n">res_data</span><span class="p">[</span><span class="n">column_start</span><span class="p">:</span><span class="n">position</span><span class="p">]</span> <span class="o">=</span> <span class="n">column_values</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
-        <span class="n">result</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
-    <span class="n">result</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">result</span></div>
+        <span class="n">res_indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">position</span>
+    <span class="k">return</span> <span class="n">csc_resize</span><span class="p">((</span><span class="n">nrows</span><span class="p">,</span> <span class="n">ncols</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">,</span> <span class="n">res_indptr</span><span class="p">,</span> <span class="n">res_data</span><span class="p">),</span> <span class="n">position</span><span class="p">)</span></div>
 
 
 
@@ -2818,7 +2823,7 @@
         <span class="n">generator_rr</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">generator_xr</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">generator_snom</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
-        <span class="n">system_base</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+        <span class="n">system_base</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Assemble the complete analytic Jacobian from evaluated currents.</span>
 
 <span class="sd">    The current arrays must be the same ones used by ``fx``. This function</span>
@@ -2906,7 +2911,7 @@
     <span class="n">source_dVa</span> <span class="o">+=</span> <span class="n">asynchronous_dVa</span>
     <span class="n">source_dVm</span> <span class="o">+=</span> <span class="n">asynchronous_dVm</span>
 
-    <span class="n">Jvoltage</span><span class="p">:</span> <span class="n">CSC</span> <span class="o">=</span> <span class="n">pack_J_Ibus_csc</span><span class="p">(</span>
+    <span class="n">Jvoltage</span><span class="p">:</span> <span class="n">CscTuple</span> <span class="o">=</span> <span class="n">pack_J_Ibus_csc</span><span class="p">(</span>
         <span class="n">Yx</span><span class="o">=</span><span class="n">Yx</span><span class="p">,</span>
         <span class="n">Yp</span><span class="o">=</span><span class="n">Yp</span><span class="p">,</span>
         <span class="n">Yi</span><span class="o">=</span><span class="n">Yi</span><span class="p">,</span>
@@ -2933,10 +2938,10 @@
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">control_limited</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">Jcomplete</span><span class="p">:</span> <span class="n">CSC</span> <span class="o">=</span> <span class="n">append_positive_sequence_control_jacobian</span><span class="p">(</span>
-            <span class="n">Jx</span><span class="o">=</span><span class="n">Jvoltage</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
-            <span class="n">Jp</span><span class="o">=</span><span class="n">Jvoltage</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span>
-            <span class="n">Ji</span><span class="o">=</span><span class="n">Jvoltage</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span>
+        <span class="n">Jcomplete</span><span class="p">:</span> <span class="n">CscTuple</span> <span class="o">=</span> <span class="n">append_positive_sequence_control_jacobian</span><span class="p">(</span>
+            <span class="n">Jx</span><span class="o">=</span><span class="n">Jvoltage</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span>
+            <span class="n">Jp</span><span class="o">=</span><span class="n">Jvoltage</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span>
+            <span class="n">Ji</span><span class="o">=</span><span class="n">Jvoltage</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
             <span class="n">voltage</span><span class="o">=</span><span class="n">V</span><span class="p">,</span>
             <span class="n">idx_dVa</span><span class="o">=</span><span class="n">idx_dtheta</span><span class="p">,</span>
             <span class="n">idx_dVm</span><span class="o">=</span><span class="n">idx_dVm</span><span class="p">,</span>
@@ -3483,27 +3488,9 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">any_change</span> <span class="o">=</span> <span class="kc">False</span>
 
-            <span class="c1"># update Q limits control</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">control_Q</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pv</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-
-                <span class="c1"># check and adjust the reactive power</span>
-                <span class="c1"># this function passes pv buses to pq when the limits are violated,</span>
-                <span class="c1"># but not pq to pv because that is unstable</span>
-                <span class="n">changed</span><span class="p">,</span> <span class="n">pv</span><span class="p">,</span> <span class="n">pq</span><span class="p">,</span> <span class="n">pqv</span><span class="p">,</span> <span class="n">p</span> <span class="o">=</span> <span class="n">control_q_inside_method</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">Scalc</span><span class="p">,</span>
-                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">S0</span><span class="p">,</span>
-                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">pq</span><span class="p">,</span>
-                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">pqv</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">,</span>
-                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">Qmin</span><span class="p">,</span>
-                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">Qmax</span><span class="p">)</span>
-
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">changed</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                    <span class="n">any_change</span> <span class="o">=</span> <span class="kc">True</span>
-
-                    <span class="c1"># update the bus type lists</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">update_bus_types</span><span class="p">(</span><span class="n">pq</span><span class="o">=</span><span class="n">pq</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">pv</span><span class="p">,</span> <span class="n">pqv</span><span class="o">=</span><span class="n">pqv</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
-
-                    <span class="c1"># the composition of x may have changed, so recompute</span>
-                    <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">var2x</span><span class="p">()</span>
+            <span class="c1"># PositiveSequenceControl limits the equipment-Q unknown directly.</span>
+            <span class="c1"># Keep phase load KCL intact; a second balanced-net-Q transition</span>
+            <span class="c1"># would overwrite S0 without changing these current-injection laws.</span>
 
             <span class="c1"># update Slack control</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">distributed_slack</span><span class="p">:</span>
@@ -3570,7 +3557,7 @@
 
 <div class="viewcode-block" id="PfBasicFormulation3Ph.Jacobian">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow3ph.Formulations.html#VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph.PfBasicFormulation3Ph.Jacobian">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">autodiff</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CSC</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">Jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">autodiff</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscTuple</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Build the Jacobian of ``fx`` in the current solver coordinates.</span>
 
 <span class="sd">        Evaluate injections exactly as ``fx`` does, collect analytical source</span>
@@ -3619,7 +3606,7 @@
             <span class="n">q</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">,</span>
             <span class="n">bus_lookup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_lookup</span><span class="p">)</span>
 
-        <span class="n">jacobian</span><span class="p">:</span> <span class="n">CSC</span> <span class="o">=</span> <span class="n">create_J_Ibus_csc</span><span class="p">(</span>
+        <span class="n">jacobian</span><span class="p">:</span> <span class="n">CscTuple</span> <span class="o">=</span> <span class="n">create_J_Ibus_csc</span><span class="p">(</span>
             <span class="n">Yx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
             <span class="n">Yp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span>
             <span class="n">Yi</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">Ybus</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span>
@@ -3673,8 +3660,8 @@
             <span class="n">lookup_p</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lookup_p</span><span class="p">,</span> <span class="n">lookup_q</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lookup_q</span><span class="p">,</span> <span class="n">lookup_angle</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lookup_angle</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">constraint_real_rows</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">jacobian</span> <span class="o">=</span> <span class="n">apply_common_mode_jacobian</span><span class="p">(</span>
-                <span class="n">Jx</span><span class="o">=</span><span class="n">jacobian</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">Jp</span><span class="o">=</span><span class="n">jacobian</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span> <span class="n">Ji</span><span class="o">=</span><span class="n">jacobian</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span>
-                <span class="n">nrows</span><span class="o">=</span><span class="n">jacobian</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="n">jacobian</span><span class="o">.</span><span class="n">n_cols</span><span class="p">,</span>
+                <span class="n">Jx</span><span class="o">=</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">Jp</span><span class="o">=</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">Ji</span><span class="o">=</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+                <span class="n">nrows</span><span class="o">=</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ncols</span><span class="o">=</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
                 <span class="n">voltage</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="n">idx_dVa</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_dVa</span><span class="p">,</span> <span class="n">idx_dVm</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_dVm</span><span class="p">,</span>
                 <span class="n">constraints_x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">constraints</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
                 <span class="n">constraints_p</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">common_mode</span><span class="o">.</span><span class="n">constraints</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span>
@@ -3693,7 +3680,7 @@
         <span class="k">for</span> <span class="n">magnitude</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_dVm</span><span class="p">)):</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">Vm</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">idx_dVm</span><span class="p">[</span><span class="n">magnitude</span><span class="p">]]</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">:</span>
                 <span class="n">column</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">n_angle</span> <span class="o">+</span> <span class="n">magnitude</span>
-                <span class="n">jacobian</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">jacobian</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span><span class="p">]:</span><span class="n">jacobian</span><span class="o">.</span><span class="n">indptr</span><span class="p">[</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span> <span class="o">*=</span> <span class="o">-</span><span class="mf">1.0</span>
+                <span class="n">jacobian</span><span class="p">[</span><span class="mi">4</span><span class="p">][</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="n">column</span><span class="p">]:</span><span class="n">jacobian</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="n">column</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]]</span> <span class="o">*=</span> <span class="o">-</span><span class="mf">1.0</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">return</span> <span class="n">jacobian</span></div>
@@ -3763,6 +3750,20 @@
             <span class="n">branch_lookup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">branch_lookup</span>
         <span class="p">)</span>
 
+        <span class="c1"># Preserve unambiguous individual PV generator Q for downstream studies.</span>
+        <span class="n">generator_q_total</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">ngen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">group_index</span><span class="p">,</span> <span class="n">bus</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">):</span>
+            <span class="n">members</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">active</span>
+                                             <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">bus_idx</span> <span class="o">==</span> <span class="n">bus</span><span class="p">)</span>
+                                             <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">tpe_int</span> <span class="o">!=</span> <span class="n">GeneratorType</span><span class="o">.</span><span class="n">Asynchronous</span><span class="o">.</span><span class="n">idx</span><span class="p">())</span>
+                                             <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">generator_data</span><span class="o">.</span><span class="n">control_mode_int</span> <span class="o">==</span> <span class="n">GeneratorControlMode</span><span class="o">.</span><span class="n">V</span><span class="o">.</span><span class="n">idx</span><span class="p">()))</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">generator_q_total</span><span class="p">[</span><span class="n">members</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">generator_offset</span><span class="p">[</span><span class="n">group_index</span><span class="p">]</span>
+                                                 <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">generator_share</span><span class="p">[</span><span class="n">group_index</span><span class="p">]</span>
+                                                 <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">positive_sequence</span><span class="o">.</span><span class="n">q</span><span class="p">[</span><span class="n">group_index</span><span class="p">])</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+
         <span class="k">return</span> <span class="n">NumericPowerFlowResults</span><span class="p">(</span>
             <span class="n">V</span><span class="o">=</span><span class="n">V_expanded</span><span class="p">,</span>
             <span class="n">Scalc</span><span class="o">=</span><span class="n">Sbus</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">Sbase</span> <span class="o">/</span> <span class="mi">3</span><span class="p">),</span>
@@ -3774,13 +3775,13 @@
             <span class="n">It</span><span class="o">=</span><span class="n">It</span><span class="p">,</span>
             <span class="n">loading</span><span class="o">=</span><span class="n">loading</span><span class="p">,</span>
             <span class="n">losses</span><span class="o">=</span><span class="n">losses</span><span class="p">,</span>
-            <span class="n">Pfp_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
-            <span class="n">Pfn_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
-            <span class="n">St_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
-            <span class="n">If_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
-            <span class="n">It_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
-            <span class="n">losses_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
-            <span class="n">loading_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nvsc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">Pfp_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">Pfn_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">St_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
+            <span class="n">If_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">It_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
+            <span class="n">losses_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">loading_vsc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nconv</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
             <span class="n">Sf_hvdc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
             <span class="n">St_hvdc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
             <span class="n">losses_hvdc</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nc</span><span class="o">.</span><span class="n">nhvdc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span>
@@ -3788,7 +3789,8 @@
             <span class="n">norm_f</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">error</span><span class="p">,</span>
             <span class="n">converged</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">converged</span><span class="p">,</span>
             <span class="n">iterations</span><span class="o">=</span><span class="n">iterations</span><span class="p">,</span>
-            <span class="n">elapsed</span><span class="o">=</span><span class="n">elapsed</span>
+            <span class="n">elapsed</span><span class="o">=</span><span class="n">elapsed</span><span class="p">,</span>
+            <span class="n">generator_q_total</span><span class="o">=</span><span class="n">generator_q_total</span>
         <span class="p">)</span></div>
 </div>
 

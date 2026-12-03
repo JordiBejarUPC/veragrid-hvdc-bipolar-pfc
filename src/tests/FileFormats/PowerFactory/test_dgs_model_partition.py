@@ -344,11 +344,22 @@ def test_dfig_import_activates_both_devices_and_preserves_measurement_locations(
     assert dc_link.init_eqs[state].eval_uid(dict()) == pytest.approx(1150.0)
     # ElmVac 998 must supply a genuine solved operating point; an empty PF
     # convergence report with zero voltages used to masquerade as success.
-    assert any(source.idtag == "998" for source in grid.external_grids)
-    assert any(branch.idtag == "998:impedance" for branch in grid.series_reactances)
+    # Its controlled node is its own terminal BUS2 (982), so PowerFactory holds
+    # BUS2 at the setpoint with R1/X1 behind it: a slack generator, no internal bus.
+    source_generator: Generator = next(generator for generator in grid.generators if generator.idtag == "998")
+    assert source_generator.bus.idtag == "982" and source_generator.bus.is_slack
+    assert source_generator.rms_template.name == "DGS external grid Thevenin RMS shell"
+    assert not any(source.idtag == "998" for source in grid.external_grids)
+    assert not any(branch.idtag == "998:impedance" for branch in grid.series_reactances)
     pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert len(pf.convergence_reports) > 0 and pf.converged
     assert np.all(np.abs(pf.voltage) > 0.5)
+    # PowerFactory balanced load flow: BUS2 = 1 pu at 0 deg, source 31.2456 MW + j9.0375 Mvar.
+    source_bus_index: int = grid.buses.index(source_generator.bus)
+    assert pf.voltage[source_bus_index] == pytest.approx(1.0 + 0.0j, abs=1e-9)
+    source_index: int = grid.generators.index(source_generator)
+    assert pf.gen_p[source_index] == pytest.approx(31.2455741104902, abs=1e-3)
+    assert pf.gen_q[source_index] == pytest.approx(9.037535320953424, abs=1e-3)
     problem: RmsProblemDae = RmsProblemDae(
         grid, RmsOptions(time_step=0.001, simulation_time=0.01), pf, logger=logger)
     problem.set_events_group(None)

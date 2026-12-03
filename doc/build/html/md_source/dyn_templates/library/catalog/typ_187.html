@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="multiply-sqrt-k1-k2">
-<span id="multiply-sqrtk1k2"></span><h1>Multiply SQRT(K1/K2)<a class="headerlink" href="#multiply-sqrt-k1-k2" title="Link to this heading"></a></h1>
+<h1>Multiply SQRT(K1/K2)<a class="headerlink" href="#multiply-sqrt-k1-k2" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">187</span></code> (<code class="docutils literal notranslate"><span class="pre">Multiply</span> <span class="pre">SQRT(K1/K2)</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Multiply SQRT(K1/K2)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,7 +158,7 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/d86df28ea2e7c9a935adba5de6a091866178c7fb.svg" alt="0 = (yo - yi \cdot \sqrt{\frac{K1}{K2}})"/></p>
+<p><img src="../../../../_images/math/6a0f5e41fd4240a237eceeb3e1fecb5fb2c2ca84.svg" alt="0 = (yo - yi \cdot \sqrt{\frac{K1}{K2}})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

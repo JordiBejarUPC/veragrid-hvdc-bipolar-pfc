@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="k-1-stld-1-stlg-feedback">
-<span id="k1stld1stlg-feedback"></span><h1>K(1+sTld)/(1+sTlg) (feedback)<a class="headerlink" href="#k-1-stld-1-stlg-feedback" title="Link to this heading"></a></h1>
+<h1>K(1+sTld)/(1+sTlg) (feedback)<a class="headerlink" href="#k-1-stld-1-stlg-feedback" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">305</span></code> (<code class="docutils literal notranslate"><span class="pre">K(1+sTld)/(1+sTlg)</span> <span class="pre">_fb</span></code>). It processes measurement or control signals for use inside a dynamic control model.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>K(1+sTld)/(1+sTlg) (feedback)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,11 +158,11 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/7fc8b7dc4fb2577aac33af05d8a3781cf290e67c.svg" alt="\frac{d x}{dt} = K(1+sTld)/(1+sTlg) _{fb\_dx}"/></p>
+<p><img src="../../../../_images/math/2f24b5491f66f2ce0ba04e36fdcdad866af85bdc.svg" alt="\frac{d x}{dt} = K(1+sTld)/(1+sTlg) _{fb\_dx}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/fed60f84e3759beb19bf043241fd3cf0d1942389.svg" alt="0 = (K(1+sTld)/(1+sTlg) _{fb\_dx} - (proc_{selfix\_0} \cdot \frac{K \cdot yi - x}{Tlg} + (1 - proc_{selfix\_0}) \cdot \frac{K \cdot yi - x}{0.01}))"/></p>
+<p><img src="../../../../_images/math/f39105220804ace95f89f5eec29732e3c7010e39.svg" alt="0 = (K(1+sTld)/(1+sTlg) _{fb\_dx} - (proc_{selfix\_0} \cdot \frac{K \cdot yi - x}{Tlg} + (1 - proc_{selfix\_0}) \cdot \frac{K \cdot yi - x}{0.01}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/15ed73df795b016bba2b05bbe04b95a06420f0f4.svg" alt="0 = (yo - (x + Tld \cdot K(1+sTld)/(1+sTlg) _{fb\_dx}))"/></p>
+<p><img src="../../../../_images/math/a4ad7f4dbc173af8a1f27c98a3b20f03c67f4daa.svg" alt="0 = (yo - (x + Tld \cdot K(1+sTld)/(1+sTlg) _{fb\_dx}))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

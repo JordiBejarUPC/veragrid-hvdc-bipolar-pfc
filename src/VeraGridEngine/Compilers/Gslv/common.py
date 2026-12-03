@@ -74,9 +74,8 @@ def fill_profile(gslv_profile: "pg.Profiledouble|pg.Profilebool|pg.Profileint|pg
                  gc_profile: AnyProfile,
                  use_time_series: bool,
                  time_indices: Union[IntVec, None],
-                 n_time: int = 1,
-                 default_val: int | float | bool | TapPhaseControl | TapModuleControl | BatteryDispatchMode = 0,
-                 *,
+                 n_time: int,
+                 default_val: int | float | bool | TapPhaseControl | TapModuleControl | BatteryDispatchMode,
                  scn_idx: int,
                  ) -> "pg.Profiledouble|pg.Profilebool|pg.Profileint|pg.Profileuint|pg.ProfileBatteryDispatchMode":
     """
@@ -351,7 +350,6 @@ def get_single_three_phase_snapshot_index(
 def apply_three_phase_load_data(gslv_load: "pg.Load",
                                 elm: Load,
                                 time_index: int | None,
-                                *,
                                 scn_idx: int) -> None:
     """
     Copy explicit three-phase load data into one GSLV load object.
@@ -447,7 +445,6 @@ def apply_three_phase_shunt_data(
         gslv_shunt: "pg.Shunt | pg.ControllableShunt",
         elm: ShuntParent,
         time_index: int | None,
-        *,
         scn_idx: int) -> None:
     """
     Copy explicit three-phase shunt data into one GSLV shunt-like object.

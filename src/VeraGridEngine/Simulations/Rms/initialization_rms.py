@@ -586,29 +586,28 @@ def _solve_initialization_problem(
     max_iter = max(1, int(problem.options.max_iter))
     tol: float = float(problem.options.tolerance)
     optimizer_tolerance: float = max(min(tol * 0.01, 1.0e-12), 10.0 * np.finfo(np.float64).eps)
-    dense_root_skip_reported: bool = False
-
-    def residual(values: np.ndarray) -> np.ndarray:
-        _scatter_unknown_vector(problem, unknown_vars, x, values)
-        return residual_fn(x, dx, runtime_params, constant_params).copy()
-
-    def jacobian(values: np.ndarray) -> sp.csc_matrix:
-        residual(values)
-        return jacobian_fn(
-            x, dx, runtime_params, constant_params, 1.0
-        ).tocsc(copy=True)
+    evaluator = _RmsInitEvaluator(
+        problem=problem,
+        unknown_vars=unknown_vars,
+        x=x,
+        dx=dx,
+        runtime_params=runtime_params,
+        constant_params=constant_params,
+        residual_fn=residual_fn,
+        jacobian_fn=jacobian_fn,
+    )
 
     # Use inexpensive damped Newton while the system is square.
     if len(residual_eqs) == len(unknown_vars):
         for _ in range(max_iter):
-            current_residual = residual(reduced_x)
+            current_residual = evaluator.residual(reduced_x)
             residual_norm = _max_abs_value(current_residual)
             if np.all(np.isfinite(reduced_x)) and np.all(np.isfinite(current_residual)) and residual_norm <= tol:
                 return True
             else:
                 pass
             delta = _solve_square_linear_system(
-                jacobian(reduced_x), -current_residual,
+                evaluator.jacobian(reduced_x), -current_residual,
                 linear_solver=linear_solver)
             if not np.all(np.isfinite(delta)):
                 break
@@ -616,7 +615,7 @@ def _solve_initialization_problem(
             accepted = False
             while alpha >= 1.0e-4:
                 trial_x = reduced_x + alpha * delta
-                if _max_abs_value(residual(trial_x)) < residual_norm:
+                if _max_abs_value(evaluator.residual(trial_x)) < residual_norm:
                     reduced_x = trial_x
                     accepted = True
                     break
@@ -624,71 +623,14 @@ def _solve_initialization_problem(
             if not accepted:
                 break
 
-    def finish_consistent(start_values: np.ndarray) -> Tuple[bool, np.ndarray]:
-        nonlocal dense_root_skip_reported
-        start_residual: np.ndarray = residual(start_values)
-        if np.all(np.isfinite(start_values)) and np.all(np.isfinite(start_residual)):
-            pass
-        else:
-            return False, start_values
-        try:
-            least_squares_result = spo.least_squares(
-                fun=residual,
-                x0=start_values,
-                jac=jacobian,
-                x_scale="jac",
-                ftol=optimizer_tolerance,
-                xtol=optimizer_tolerance,
-                gtol=optimizer_tolerance,
-                max_nfev=max_iter * 50,
-            )
-        except IndexError:
-            # Installed sparse TRF has a one-variable subspace edge; fail without installing a trial.
-            if start_values.size == 1:
-                return False, start_values
-            else:
-                raise
-        final_values = least_squares_result.x
-        final_residual = residual(final_values)
-        # The hybr fallback works on a dense Jacobian; above the limit it would need gigabytes (about 9 GB at
-        # 33 850 unknowns), so the candidate is left to the acceptance check unconverged instead.
-        if (len(final_residual) == len(final_values)
-                and len(final_values) > DENSE_ROOT_MAX_UNKNOWNS
-                and _max_abs_value(final_residual) > tol):
-            if logger is not None and not dense_root_skip_reported:
-                logger.add_warning(
-                    msg="RMS consistent initialization: dense root fallback skipped above DENSE_ROOT_MAX_UNKNOWNS.",
-                    device_class="RMS",
-                    device_property="initialization",
-                    value=len(final_values),
-                    expected_value=f"Unknowns <= {DENSE_ROOT_MAX_UNKNOWNS}",
-                )
-            else:
-                pass
-            dense_root_skip_reported = True
-        elif (len(final_residual) == len(final_values)
-              and _max_abs_value(final_residual) > tol):
-            root_result = spo.root(
-                fun=residual,
-                x0=final_values,
-                jac=lambda values: jacobian(values).toarray(),
-                method="hybr",
-                options={
-                    "xtol": min(tol * 0.01, 1.0e-12),
-                    "maxfev": max_iter * 50,
-                },
-            )
-            if np.all(np.isfinite(root_result.x)):
-                final_values = root_result.x
-                final_residual = residual(final_values)
-        converged = bool(
-            np.all(np.isfinite(final_values))
-            and np.all(np.isfinite(final_residual))
-            and _max_abs_value(final_residual) <= tol
-        )
-        return converged, final_values
-
-    converged, final_values = finish_consistent(reduced_x)
+    converged, final_values = _finish_consistent_init(
+        evaluator=evaluator,
+        start_values=reduced_x,
+        optimizer_tolerance=optimizer_tolerance,
+        max_iter=max_iter,
+        tol=tol,
+        logger=logger,
+    )
     if converged:
         return True
     if (problem.options.initialization_method == RmsInitializationMethod.Auto
@@ -702,14 +644,14 @@ def _solve_initialization_problem(
         dtau_min = 1.0e-8
         dtau_max = 1.0e6
         for _ in range(max_iter * 4):
-            steady_residual = residual(reduced_x)
+            steady_residual = evaluator.residual(reduced_x)
             ptc_residual = row_sign * steady_residual
             residual_norm = _max_abs_value(ptc_residual)
             if residual_norm <= tol:
                 return True
 
             ptc_jacobian = (
-                sp.diags(row_sign, format="csc") @ jacobian(reduced_x)
+                sp.diags(row_sign, format="csc") @ evaluator.jacobian(reduced_x)
             ).tocsc()
             mass_diagonal = (
                 state_equilibrium_mask * (0.01 + np.abs(ptc_residual)) / dtau
@@ -729,7 +671,7 @@ def _solve_initialization_problem(
             best_norm = np.inf
             for scale in (1.0, 0.5, 0.25, 0.125):
                 trial_values = reduced_x + scale * delta
-                trial_norm = _max_abs_value(row_sign * residual(trial_values))
+                trial_norm = _max_abs_value(row_sign * evaluator.residual(trial_values))
                 if np.isfinite(trial_norm) and trial_norm < best_norm:
                     best_values = trial_values
                     best_norm = trial_norm
@@ -745,10 +687,163 @@ def _solve_initialization_problem(
             reduced_x = best_values
             dtau = float(np.clip(dtau * beta, dtau_min, dtau_max))
 
-        converged, final_values = finish_consistent(reduced_x)
+        converged, final_values = _finish_consistent_init(
+            evaluator=evaluator,
+            start_values=reduced_x,
+            optimizer_tolerance=optimizer_tolerance,
+            max_iter=max_iter,
+            tol=tol,
+            logger=logger,
+        )
         if converged:
             return True
     return False
+
+
+class _RmsInitEvaluator:
+    """Callable residual and Jacobian evaluator for reduced RMS initialization."""
+
+    __slots__ = (
+        "_problem",
+        "_unknown_vars",
+        "_x",
+        "_dx",
+        "_runtime_params",
+        "_constant_params",
+        "_residual_fn",
+        "_jacobian_fn",
+        "dense_root_skip_reported",
+    )
+
+    def __init__(
+        self,
+        problem: RmsInitializationProblem,
+        unknown_vars: list[Any],
+        x: np.ndarray,
+        dx: np.ndarray,
+        runtime_params: np.ndarray,
+        constant_params: np.ndarray,
+        residual_fn: SymbolicVector,
+        jacobian_fn: SymbolicJacobian,
+    ) -> None:
+        self._problem = problem
+        self._unknown_vars = unknown_vars
+        self._x = x
+        self._dx = dx
+        self._runtime_params = runtime_params
+        self._constant_params = constant_params
+        self._residual_fn = residual_fn
+        self._jacobian_fn = jacobian_fn
+        self.dense_root_skip_reported: bool = False
+
+    def residual(self, values: np.ndarray) -> np.ndarray:
+        """Scatter unknowns and evaluate the initialization residual vector.
+
+        :param values: Candidate unknown vector.
+        :return: Residual vector copy.
+        """
+        _scatter_unknown_vector(self._problem, self._unknown_vars, self._x, values)
+        return self._residual_fn(self._x, self._dx, self._runtime_params, self._constant_params).copy()
+
+    def jacobian(self, values: np.ndarray) -> sp.csc_matrix:
+        """Scatter unknowns and evaluate the sparse initialization Jacobian.
+
+        :param values: Candidate unknown vector.
+        :return: Sparse CSC Jacobian matrix.
+        """
+        self.residual(values)
+        return self._jacobian_fn(
+            self._x, self._dx, self._runtime_params, self._constant_params, 1.0
+        ).tocsc(copy=True)
+
+    def dense_jacobian(self, values: np.ndarray) -> np.ndarray:
+        """Evaluate the dense initialization Jacobian for root polishing.
+
+        :param values: Candidate unknown vector.
+        :return: Dense Jacobian matrix.
+        """
+        return self.jacobian(values).toarray()
+
+
+def _finish_consistent_init(
+    evaluator: _RmsInitEvaluator,
+    start_values: np.ndarray,
+    optimizer_tolerance: float,
+    max_iter: int,
+    tol: float,
+    logger: Logger | None,
+) -> Tuple[bool, np.ndarray]:
+    """Run sparse least-squares and optional dense root polishing on the initialization residual.
+
+    :param evaluator: Residual and Jacobian evaluator.
+    :param start_values: Starting unknown vector.
+    :param optimizer_tolerance: Optimizer stopping tolerance.
+    :param max_iter: Maximum iteration budget multiplier.
+    :param tol: Acceptance residual tolerance.
+    :param logger: Optional logger for diagnostics.
+    :return: Tuple of convergence flag and final unknown vector.
+    """
+    start_residual: np.ndarray = evaluator.residual(start_values)
+    if np.all(np.isfinite(start_values)) and np.all(np.isfinite(start_residual)):
+        pass
+    else:
+        return False, start_values
+    try:
+        least_squares_result = spo.least_squares(
+            fun=evaluator.residual,
+            x0=start_values,
+            jac=evaluator.jacobian,
+            x_scale="jac",
+            ftol=optimizer_tolerance,
+            xtol=optimizer_tolerance,
+            gtol=optimizer_tolerance,
+            max_nfev=max_iter * 50,
+        )
+    except IndexError:
+        # Installed sparse TRF has a one-variable subspace edge; fail without installing a trial.
+        if start_values.size == 1:
+            return False, start_values
+        else:
+            raise
+    final_values = least_squares_result.x
+    final_residual = evaluator.residual(final_values)
+    # The hybr fallback works on a dense Jacobian; above the limit it would need gigabytes (about 9 GB at
+    # 33 850 unknowns), so the candidate is left to the acceptance check unconverged instead.
+    if (len(final_residual) == len(final_values)
+            and len(final_values) > DENSE_ROOT_MAX_UNKNOWNS
+            and _max_abs_value(final_residual) > tol):
+        if logger is not None and not evaluator.dense_root_skip_reported:
+            logger.add_warning(
+                msg="RMS consistent initialization: dense root fallback skipped above DENSE_ROOT_MAX_UNKNOWNS.",
+                device_class="RMS",
+                device_property="initialization",
+                value=len(final_values),
+                expected_value=f"Unknowns <= {DENSE_ROOT_MAX_UNKNOWNS}",
+            )
+        else:
+            pass
+        evaluator.dense_root_skip_reported = True
+    elif (len(final_residual) == len(final_values)
+          and _max_abs_value(final_residual) > tol):
+        root_result = spo.root(
+            fun=evaluator.residual,
+            x0=final_values,
+            jac=evaluator.dense_jacobian,
+            method="hybr",
+            options={
+                "xtol": min(tol * 0.01, 1.0e-12),
+                "maxfev": max_iter * 50,
+            },
+        )
+        if np.all(np.isfinite(root_result.x)):
+            final_values = root_result.x
+            final_residual = evaluator.residual(final_values)
+    converged = bool(
+        np.all(np.isfinite(final_values))
+        and np.all(np.isfinite(final_residual))
+        and _max_abs_value(final_residual) <= tol
+    )
+    return converged, final_values
 
 
 def _apply_solution(problem: Any, x: np.ndarray) -> None:

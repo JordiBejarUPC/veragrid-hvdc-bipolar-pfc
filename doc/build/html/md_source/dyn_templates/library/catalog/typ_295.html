@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stb-1-sta-parameter-input-param-tb-ta-y-max-1-1-state-form-b">
-<span id="1stb1sta-parameter-input-param-tbtay_max1-1-state-form-b"></span><h1>(1+sTb)/(1+sTa) (parameter input) [param: Tb/Ta/y_max+1; 1 state; form B]<a class="headerlink" href="#stb-1-sta-parameter-input-param-tb-ta-y-max-1-1-state-form-b" title="Link to this heading"></a></h1>
+<h1>(1+sTb)/(1+sTa) (parameter input) [param: Tb/Ta/y_max+1; 1 state; form B]<a class="headerlink" href="#stb-1-sta-parameter-input-param-tb-ta-y-max-1-1-state-form-b" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">295</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+sTb)/(1+sTa)</span> <span class="pre">[(p</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+sTb)/(1+sTa) (parameter input) [param: Tb/Ta/y_max+1; 1 state; form B]</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,13 +158,13 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/a19b40065f1d724bbc3107b6e4f8697099f5f38e.svg" alt="\frac{d x}{dt} = (1+sTb)/(1+sTa) [(p_{dx}"/></p>
+<p><img src="../../../../_images/math/96b4c92126821a44def19b848b0bb0701142c367.svg" alt="\frac{d x}{dt} = (1+sTb)/(1+sTa) [(p_{dx}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/75630fe153186f2471a53c3403a4292cc4071f1b.svg" alt="0 = ((1+sTb)/(1+sTa) [(p_{dx} - (proc_{selfix\_0} \cdot \frac{yi - x}{Ta} + (1 - proc_{selfix\_0}) \cdot \frac{yi - x}{0.01}))"/></p>
+<p><img src="../../../../_images/math/7f73817f727ee5aee3983b3c9b39db5a4f37ed14.svg" alt="0 = ((1+sTb)/(1+sTa) [(p_{dx} - (proc_{selfix\_0} \cdot \frac{yi - x}{Ta} + (1 - proc_{selfix\_0}) \cdot \frac{yi - x}{0.01}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c0ce16a4989ca61288e376855019245eeae9f008.svg" alt="0 = ((1+sTb)/(1+sTa) [(p_{yox} - (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/60597cbe578ca111226806993cc0831052b23717.svg" alt="0 = ((1+sTb)/(1+sTa) [(p_{yox} - (y_{min} + (x - y_{min}) \cdot \Theta\left(x - y_{min}\right) - (x - y_{max}) \cdot \Theta\left(x - y_{max}\right)))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/69ac1ea5371daf9a9eab81fa4af54545f20c64fe.svg" alt="0 = (yo - (y_{min} + ((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{min}) \cdot \Theta\left((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{min}\right) - ((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{max}) \cdot \Theta\left((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{max}\right)))"/></p>
+<p><img src="../../../../_images/math/efdc495de3608b30e6dec304717b86ef54aee37f.svg" alt="0 = (yo - (y_{min} + ((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{min}) \cdot \Theta\left((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{min}\right) - ((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{max}) \cdot \Theta\left((1+sTb)/(1+sTa) [(p_{yox} + Tb \cdot (1+sTb)/(1+sTa) [(p_{dx} - y_{max}\right)))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

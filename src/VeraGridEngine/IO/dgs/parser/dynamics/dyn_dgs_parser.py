@@ -12,6 +12,7 @@ from VeraGridEngine.IO.dgs.devices.injections.elmgenstat import ElmGenstat
 from VeraGridEngine.IO.dgs.devices.injections.elmlod import ElmLod
 from VeraGridEngine.IO.dgs.devices.injections.elmsym import ElmSym
 from VeraGridEngine.IO.dgs.devices.injections.elmxnet import ElmXnet
+from VeraGridEngine.IO.dgs.devices.injections.elmvac import ElmVac
 from VeraGridEngine.IO.dgs.devices.measurements.stavmea import StaVmea
 
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
@@ -61,7 +62,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
 from VeraGridEngine.IO.dgs.parser.bindings.dgs_logical_actuator_binding import (find_common_passive_bus,
                                                                 collect_unique_named_vars,
                                                                 resolve_terminal_id,
-                                                                _DgsLogicalActuatorBranchBindingPlan,
+                                                                DgsLogicalActuatorBranchBindingPlan,
                                                                 build_logical_actuator_branch_plan,
                                                                 seed_open_resistive_actuator)
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
@@ -535,11 +536,11 @@ class DynDgsParser:
             else:
                 pass
 
-            branch_plans: List[_DgsLogicalActuatorBranchBindingPlan] = list()
+            branch_plans: List[DgsLogicalActuatorBranchBindingPlan] = list()
             plan_is_complete: bool = True
             branch: Line | SeriesReactance
             for branch in branches_by_root_id[root_id]:
-                branch_plan: _DgsLogicalActuatorBranchBindingPlan | None = (
+                branch_plan: DgsLogicalActuatorBranchBindingPlan | None = (
                     build_logical_actuator_branch_plan(
                         line=branch,
                         circuit=self.grid,
@@ -590,7 +591,7 @@ class DynDgsParser:
                     branch_plans[0].line.rms_model.add(controller_block)
                     self.conversion_result.models_by_root_dgs_id[root_id] = controller_block
                     gate_expression: Expr = heaviside(controller_gate_vars[0])
-                    branch_plan: _DgsLogicalActuatorBranchBindingPlan
+                    branch_plan: DgsLogicalActuatorBranchBindingPlan
                     for branch_plan in branch_plans:
                         branch_plan.status_owner.event_dict[
                             branch_plan.status_var
@@ -1379,6 +1380,16 @@ class DynDgsParser:
                 pass
             else:
                 self.external_grid_source_ids.add(external_grid_source.ID)
+
+        # ElmVac voltage sources share the ElmXnet RMS law. Only those imported as
+        # a Generator with impedance receive the Thevenin template; the rest are
+        # ExternalGrid devices, whose template does not depend on this set.
+        voltage_source: ElmVac
+        for voltage_source in self.dgs_grid.elmvacs:
+            if voltage_source.ID != "" and voltage_source.itype == 0:
+                self.external_grid_source_ids.add(voltage_source.ID)
+            else:
+                pass
 
         elm_gen_stat_source: ElmGenstat
         for elm_gen_stat_source in self.dgs_grid.elmgenstats:

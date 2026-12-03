@@ -926,6 +926,10 @@ li.checked::标记 { content: &quot;\2612&quot;; }
         <source>Could not convert referenced lines: {names}</source>
         <translation>无法转换引用的线路：{names}</translation>
     </message>
+    <message>
+        <source>Harmonics 3ph</source>
+        <translation>三相谐波</translation>
+    </message>
 </context>
 <context>
     <name>BlockEditorWindow</name>
@@ -2406,7 +2410,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>VSC devices need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation>VSC 设备需要一个 AC 母线、一个 DC 母线和一个可选的 DC 母线。</translation>
+        <translation type="vanished">VSC 设备需要一个 AC 母线、一个 DC 母线和一个可选的 DC 母线。</translation>
     </message>
     <message>
         <source>Nothing to paste</source>
@@ -2507,6 +2511,14 @@ Are you sure?</source>
     <message>
         <source>There are no branches to monitor.</source>
         <translation>没有需要监控的支路。</translation>
+    </message>
+    <message>
+        <source>A circuit must retain at least one deterministic scenario.</source>
+        <translation>电路必须保留至少一个确定性场景。</translation>
+    </message>
+    <message>
+        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
+        <translation>变流器需要一个交流母线、一个直流母线和一个可选的直流母线。</translation>
     </message>
 </context>
 <context>
@@ -3008,51 +3020,51 @@ Are you sure?</source>
     </message>
     <message>
         <source> only has values for the snapshot</source>
-        <translation>仅有快照值</translation>
+        <translation type="vanished">仅有快照值</translation>
     </message>
     <message>
         <source>No NTC time series values to show :/</source>
-        <translation>未显示 NTC 时间序列值 :/</translation>
+        <translation type="vanished">未显示 NTC 时间序列值 :/</translation>
     </message>
     <message>
         <source>No OPF time series values to show :/</source>
-        <translation>未显示 OPF 时间序列值 :/</translation>
+        <translation type="vanished">未显示 OPF 时间序列值 :/</translation>
     </message>
     <message>
         <source>No contingencies to show :/</source>
-        <translation>未显示故障 :/</translation>
+        <translation type="vanished">未显示故障 :/</translation>
     </message>
     <message>
         <source>No contingency time series values to show :/</source>
-        <translation>未显示故障时间序列值 :/</translation>
+        <translation type="vanished">未显示故障时间序列值 :/</translation>
     </message>
     <message>
         <source>No continuation power flow values to show :/</source>
-        <translation>未显示持续潮流值 :/</translation>
+        <translation type="vanished">未显示持续潮流值 :/</translation>
     </message>
     <message>
         <source>No linear analysis time series values to show :/</source>
-        <translation>未显示线性分析时间序列值 :/</translation>
+        <translation type="vanished">未显示线性分析时间序列值 :/</translation>
     </message>
     <message>
         <source>No nodal capacity time series values to show :/</source>
-        <translation>未显示节点容量时间序列值 :/</translation>
+        <translation type="vanished">未显示节点容量时间序列值 :/</translation>
     </message>
     <message>
         <source>No stochastic power flow values to show :/</source>
-        <translation>未显示随机潮流值 :/</translation>
+        <translation type="vanished">未显示随机潮流值 :/</translation>
     </message>
     <message>
         <source>No time series values to show :/</source>
-        <translation>未显示时间序列值 :/</translation>
+        <translation type="vanished">未显示时间序列值 :/</translation>
     </message>
     <message>
         <source>does not have values for the snapshot</source>
-        <translation>快照没有值</translation>
+        <translation type="vanished">快照没有值</translation>
     </message>
     <message>
         <source>only has values for the snapshot</source>
-        <translation>仅有快照值</translation>
+        <translation type="vanished">仅有快照值</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
@@ -3084,19 +3096,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Voltage-level colouring is available for schematic diagrams.</source>
-        <translation>原理图支持电压等级着色。</translation>
+        <translation type="vanished">原理图支持电压等级着色。</translation>
     </message>
     <message>
         <source>Final switch state: A {0}, B {1}, C {2}</source>
-        <translation>最终开关状态：A {0}，B {1}，C {2}</translation>
+        <translation type="vanished">最终开关状态：A {0}，B {1}，C {2}</translation>
     </message>
     <message>
         <source>closed</source>
-        <translation>闭合</translation>
+        <translation type="vanished">闭合</translation>
     </message>
     <message>
         <source>open</source>
-        <translation>断开</translation>
+        <translation type="vanished">断开</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
@@ -3815,6 +3827,10 @@ Reference: {status}</source>
         <source>VeraGrid user block archives (*.vgblock)</source>
         <translation>VeraGrid 用户块归档文件 (*.vgblock)</translation>
     </message>
+    <message>
+        <source>The selected measurement cannot be built from the available bus and power variables.</source>
+        <translation>选定的测量值无法从可用的母线和功率变量构建。</translation>
+    </message>
 </context>
 <context>
     <name>DynamicBlockPropertiesDialog</name>
@@ -4288,6 +4304,10 @@ Reference: {status}</source>
     <message>
         <source>Manufacturer model bindings are read-only in Block Properties.</source>
         <translation>制造商模型绑定在模块属性中为只读。</translation>
+    </message>
+    <message>
+        <source>This block has predefined behavior. Its DAE equations can be inspected but not edited because changing them would alter the meaning of the block.</source>
+        <translation>此块具有预定义行为。其DAE方程可以检查，但不能编辑，因为更改它们会改变此块的含义。</translation>
     </message>
 </context>
 <context>
@@ -6028,9 +6048,10 @@ IMPORTANT: This will take into account every movement of substation and line loc
     </message>
     <message>
         <source>Color substations by...</source>
-        <translation>按...着色变电站</translation>
+        <translation type="vanished">按...着色变电站</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="130"/>
         <source>Map settings</source>
         <translation>地图设置</translation>
     </message>
@@ -6039,14 +6060,27 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>选择的新原理图</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="280"/>
         <source>Reset diagram coordinates to database values</source>
         <translation>将图表坐标重置为数据库值</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="237"/>
         <source>Center view</source>
         <translation>中心视图</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="250"/>
+        <source>Color map by association or voltage...</source>
+        <translation>按关联或电压着色...</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="260"/>
+        <source>Color lines by voltage level</source>
+        <translation>按电压等级着色</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="270"/>
         <source>Consolidate coordinates</source>
         <translation>合并坐标</translation>
     </message>
@@ -6055,20 +6089,49 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>删除所选内容</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="300"/>
         <source>Record video</source>
         <translation>录制视频</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="290"/>
         <source>Take picture</source>
         <translation>拍照</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="31"/>
+        <source>Library</source>
+        <translation>图书馆</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="65"/>
+        <source>Properties</source>
+        <translation>属性</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="211"/>
         <source>Zoom in</source>
         <translation>放大</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="224"/>
         <source>Zoom out</source>
         <translation>缩小</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="373"/>
+        <source>Available results</source>
+        <translation>可用结果</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
+        <source>Color the grid with the selected study</source>
+        <translation>使用所选研究为网格着色</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="401"/>
+        <source>Snapshot</source>
+        <translation>快照</translation>
     </message>
     <message>
         <source>Element in use</source>
@@ -6079,48 +6142,120 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <translation>该元素仍被以下项引用：{names}</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="185"/>
         <source>Automatically scale grid elements</source>
         <translation>自动缩放网格元素</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="240"/>
         <source>Center view (Ctrl+E)</source>
         <translation>居中视图 (Ctrl+E)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="145"/>
         <source>Country scale</source>
         <translation>国家比例尺</translation>
     </message>
     <message>
         <source>Map actions</source>
-        <translation>地图操作</translation>
+        <translation type="vanished">地图操作</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="135"/>
         <source>Map tile provider</source>
         <translation>地图瓦片提供商</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="165"/>
         <source>Municipality scale</source>
         <translation>市级比例尺</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="155"/>
         <source>Region scale</source>
         <translation>区域比例尺</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="198"/>
         <source>Show substation names</source>
         <translation>显示变电站名称</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="175"/>
         <source>Street scale</source>
         <translation>街道比例尺</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="214"/>
         <source>Zoom in (Ctrl++)</source>
         <translation>放大 (Ctrl++)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="227"/>
         <source>Zoom out (Ctrl+-)</source>
         <translation>Zoom out (Ctrl+-)</translation>
+    </message>
+    <message>
+        <source>An OSM power import is already running.</source>
+        <translation>OSM电力导入正在运行中。</translation>
+    </message>
+    <message>
+        <source>Drag on the map to select an area; press Escape to cancel.</source>
+        <translation>在地图上拖动以选择区域；按 Esc 键取消。</translation>
+    </message>
+    <message>
+        <source>Import OSM power infrastructure</source>
+        <translation>导入 OSM 电力基础设施</translation>
+    </message>
+    <message>
+        <source>Importing OSM power infrastructure…</source>
+        <translation>正在导入 OSM 电力基础设施…</translation>
+    </message>
+    <message>
+        <source>Island connections and repairs</source>
+        <translation>孤岛连接和修复</translation>
+    </message>
+    <message>
+        <source>No mapped devices have a known nominal voltage.</source>
+        <translation>没有已映射的设备具有已知的额定电压。</translation>
+    </message>
+    <message>
+        <source>No mapped lines have a known nominal voltage.</source>
+        <translation>没有已映射的线路具有已知的额定电压。</translation>
+    </message>
+    <message>
+        <source>No power infrastructure was found in the visible area.</source>
+        <translation>在可见区域未找到电力基础设施。</translation>
+    </message>
+    <message>
+        <source>OSM import and repairs</source>
+        <translation>OSM 导入和修复</translation>
+    </message>
+    <message>
+        <source>OSM power import failed: </source>
+        <translation>OSM 电力导入失败：</translation>
+    </message>
+    <message>
+        <source>OSM power import log</source>
+        <translation>OSM 电力导入日志</translation>
+    </message>
+    <message>
+        <source>OSM power imported. Equipment is inactive; see the map's OSM import log for details.</source>
+        <translation>OSM 电力已导入。设备处于非活动状态；有关详细信息，请查看地图的 OSM 导入日志。</translation>
+    </message>
+    <message>
+        <source>Show OSM import log</source>
+        <translation>显示 OSM 导入日志</translation>
+    </message>
+    <message>
+        <source>The circuit changed while the OSM import was running.</source>
+        <translation>在 OSM 导入运行时，电路发生了变化。</translation>
+    </message>
+    <message>
+        <source>West: {0:.4f}  South: {1:.4f}
+East: {2:.4f}  North: {3:.4f}</source>
+        <translation>West: {0:.4f}  South: {1:.4f}
+East: {2:.4f}  North: {3:.4f}</translation>
     </message>
 </context>
 <context>
@@ -6177,6 +6312,44 @@ IMPORTANT: This will take into account every movement of substation and line loc
     <message>
         <source>Neighbour distance (schematic units):</source>
         <translation>邻近距离（图式单位）：</translation>
+    </message>
+</context>
+<context>
+    <name>HarmonicSpectrumEditorDialog</name>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="14"/>
+        <source>Harmonic spectrum</source>
+        <translation>谐波谱</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="21"/>
+        <source>Order</source>
+        <translation>级数</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="26"/>
+        <source>Magnitude (pu)</source>
+        <translation>幅值 (pu)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="31"/>
+        <source>Angle (degrees)</source>
+        <translation>角度 (度)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="44"/>
+        <source>Add row</source>
+        <translation>添加行</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="58"/>
+        <source>Remove selected rows</source>
+        <translation>移除选定行</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/HarmonicSpectrumEditor/harmonic_spectrum_editor_ui.ui" line="85"/>
+        <source>OK</source>
+        <translation>好的</translation>
     </message>
 </context>
 <context>
@@ -6606,6 +6779,59 @@ Cancel and retry?</source>
     </message>
 </context>
 <context>
+    <name>IpfcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="8"/>
+        <source>IPFC Control</source>
+        <translation>IPFC 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="12"/>
+        <source>IPFC Parameters &amp; Limits</source>
+        <translation>IPFC 参数和限制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="14"/>
+        <source>Converter role</source>
+        <translation>变流器角色</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="15"/>
+        <source>Master converter</source>
+        <translation>主变流器</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="16"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="18"/>
+        <source>Qfset (MVAr)</source>
+        <translation>Qfset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="20"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="22"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="24"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+</context>
+<context>
     <name>JMartiLineEmtDialog</name>
     <message>
         <source>Configure EMT J_Marti Line</source>
@@ -6855,6 +7081,26 @@ Do you want to continue without a template?</source>
     <message>
         <source>Unable to convert to VSC. One of the buses must be DC and the other AC.</source>
         <translation>无法转换为VSC。母线之一必须为直流，另一个必须为交流。</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into a TCSC device?</source>
+        <translation>您确定要将此线路转换为 TCSC 设备吗？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into an IPFC device?</source>
+        <translation>您确定要将此线路转换为 IPFC 设备吗？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to convert this line into an SSSC device?</source>
+        <translation>您确定要将此线路转换为 SSSC 设备吗？</translation>
+    </message>
+    <message>
+        <source>Convert this line to an LCC? The LCC will use default bridge parameters; line impedance is not transferred.</source>
+        <translation>将此线路转换为 LCC？LCC 将使用默认的桥参数；线路阻抗不会转移。</translation>
+    </message>
+    <message>
+        <source>Unable to convert to LCC. One bus must be DC and the other AC.</source>
+        <translation>无法转换为 LCC。一个母线必须是直流，另一个必须是交流。</translation>
     </message>
 </context>
 <context>
@@ -8884,6 +9130,58 @@ EMT templates created: {emt}</source>
         <source>Substation</source>
         <translation>变电站</translation>
     </message>
+    <message>
+        <source>Battery</source>
+        <translation>电池</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>支路</translation>
+    </message>
+    <message>
+        <source>DC line</source>
+        <translation>直流线路</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a substation</source>
+        <translation>将 {name} 拖放到变电站</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a substation, then click a second substation</source>
+        <translation>将 {name} 拖放到变电站，然后点击第二个变电站</translation>
+    </message>
+    <message>
+        <source>External grid</source>
+        <translation>外部电网</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>发电机</translation>
+    </message>
+    <message>
+        <source>HVDC line</source>
+        <translation>HVDC线路</translation>
+    </message>
+    <message>
+        <source>Injections</source>
+        <translation>注入量</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>线</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>加载</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <translation>节点</translation>
+    </message>
+    <message>
+        <source>Static generator</source>
+        <translation>静态发电机</translation>
+    </message>
 </context>
 <context>
     <name>MapLineContainer</name>
@@ -8998,6 +9296,34 @@ EMT templates created: {emt}</source>
     <message>
         <source>Water</source>
         <translation>水体</translation>
+    </message>
+    <message>
+        <source>Oil and gas infrastructure</source>
+        <translation>油气基础设施</translation>
+    </message>
+    <message>
+        <source>Other pipelines</source>
+        <translation>其他管道</translation>
+    </message>
+    <message>
+        <source>Power lines and towers</source>
+        <translation>电力线路和塔架</translation>
+    </message>
+    <message>
+        <source>Railways</source>
+        <translation>铁路</translation>
+    </message>
+    <message>
+        <source>Substations and power plants</source>
+        <translation>变电站和发电厂</translation>
+    </message>
+    <message>
+        <source>Telecommunications infrastructure</source>
+        <translation>电信基础设施</translation>
+    </message>
+    <message>
+        <source>Water infrastructure</source>
+        <translation>水利基础设施</translation>
     </message>
 </context>
 <context>
@@ -9530,6 +9856,182 @@ Cancel it and close the window?</source>
     <message>
         <source>Resize</source>
         <translation>调整大小</translation>
+    </message>
+</context>
+<context>
+    <name>PowerImportDialog</name>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="26"/>
+        <source>Import OSM power infrastructure</source>
+        <translation>导入 OSM 电力基础设施</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="50"/>
+        <source>Import power infrastructure into the current circuit. The initial area is the visible map.</source>
+        <translation>将电力基础设施导入当前电路。初始区域为可见地图。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="69"/>
+        <source>Selected map area</source>
+        <translation>选定的地图区域</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="82"/>
+        <source>Edit area</source>
+        <translation>编辑区域</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="85"/>
+        <source>Select the import area on the map.</source>
+        <translation>在地图上选择导入区域。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="98"/>
+        <source>Vector tile zoom:</source>
+        <translation>矢量瓦片缩放级别：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="114"/>
+        <source>Higher zoom levels include more detail and may require more tiles.</source>
+        <translation>更高的缩放级别包含更多细节，可能需要更多瓦片。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="130"/>
+        <source>Skip intermediate waypoints:</source>
+        <translation>跳过中间路点：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="146"/>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="162"/>
+        <source>Connection aggressiveness:</source>
+        <translation>连接激进程度：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="178"/>
+        <source>Matching OSM lines: connect fragments sharing an ID. Conservative: also connect to a unique compatible substation. Nearest: connect to the nearest compatible station or line endpoint. Exact mapped connections are always kept.</source>
+        <translation>匹配 OSM 线：连接共享 ID 的片段。保守：还连接到唯一的兼容变电站。最近：连接到最近的兼容变电站或线路端点。精确的地图连接始终保留。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="185"/>
+        <source>Matching OSM lines only</source>
+        <translation>仅匹配 OSM 线</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="190"/>
+        <source>Conservative</source>
+        <translation>保守</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="195"/>
+        <source>Nearest compatible endpoints</source>
+        <translation>最近的兼容端点</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="209"/>
+        <source>Maximum endpoint connection distance:</source>
+        <translation>最大端点连接距离：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="225"/>
+        <source>Maximum distance for the selected connection policy. Set to zero to disable proximity matching.</source>
+        <translation>所选连接策略的最大距离。设置为零可禁用邻近匹配。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="228"/>
+        <source> m</source>
+        <translation> 米</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="263"/>
+        <source>Maximum connection distance:</source>
+        <translation>最大连接距离：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="279"/>
+        <source> km</source>
+        <translation> 公里</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="304"/>
+        <source>Line or cable template:</source>
+        <translation>线路或电缆模板：</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="320"/>
+        <source>Only candidates compatible with the selected catalogue template can use it.</source>
+        <translation>只有与所选目录模板兼容的候选对象才能使用它。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="333"/>
+        <source>Include inactive equipment when identifying islands</source>
+        <translation>在识别孤岛时包含非活动设备</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="339"/>
+        <source>Useful for OSM imports, whose equipment is initially inactive.</source>
+        <translation>对初始处于非活动状态的 OSM 导入数据很有用。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="352"/>
+        <source>Treat HVDC and converter links as connections</source>
+        <translation>将 HVDC 和换流器连接视为连接</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="358"/>
+        <source>Clear this to keep separate AC synchronous islands distinct across HVDC and VSC links.</source>
+        <translation>清除此项以在 HVDC 和 VSC 链接上保持独立的 AC 同步孤岛。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="371"/>
+        <source>Connect islands and repair data after import</source>
+        <translation>导入后连接孤岛并修复数据</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="374"/>
+        <source>Repairs apply to the current circuit; inferred equipment is inactive until reviewed.</source>
+        <translation>修复适用于当前电路；推断的设备在审查之前处于非活动状态。</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="387"/>
+        <source>Connect and repair current circuit</source>
+        <translation>连接并修复当前电路</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="400"/>
+        <source>New lines and transformers remain inactive until reviewed.</source>
+        <translation>新的线路和变压器在审查之前保持非活动状态。</translation>
+    </message>
+    <message>
+        <source>Also connect to a unique nearby compatible substation.</source>
+        <translation>还连接到唯一的附近兼容变电站。</translation>
+    </message>
+    <message>
+        <source>Connect nearby fragments only when they share an OSM line ID.</source>
+        <translation>仅当附近片段共享 OSM 线 ID 时才连接。</translation>
+    </message>
+    <message>
+        <source>Connect to the nearest compatible substation or line endpoint, even for different OSM lines.</source>
+        <translation>连接到最近的兼容变电站或线路端点，即使它们来自不同的 OSM 线。</translation>
+    </message>
+    <message>
+        <source>No template (unparameterised line)</source>
+        <translation>无模板（未参数化线路）</translation>
+    </message>
+    <message>
+        <source>Overhead line</source>
+        <translation>架空线路</translation>
+    </message>
+    <message>
+        <source>Sequence line</source>
+        <translation>相序线</translation>
+    </message>
+    <message>
+        <source>Underground cable</source>
+        <translation>地下电缆</translation>
     </message>
 </context>
 <context>
@@ -11097,6 +11599,162 @@ This will remove the direct child scenarios after their changes are applied.</so
         <source>VSC</source>
         <translation>VSC</translation>
     </message>
+    <message>
+        <source>2W-Transformer</source>
+        <translation>2W-变压器</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>电池</translation>
+    </message>
+    <message>
+        <source>Branches</source>
+        <translation>支路</translation>
+    </message>
+    <message>
+        <source>Controllable shunt</source>
+        <translation>可控 Shunt</translation>
+    </message>
+    <message>
+        <source>Current injection</source>
+        <translation>电流注入</translation>
+    </message>
+    <message>
+        <source>DC bus</source>
+        <translation>直流母线</translation>
+    </message>
+    <message>
+        <source>DC line</source>
+        <translation>直流线路</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a bus</source>
+        <translation>将 {name} 拖放到母线上</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a bus, then click a second bus</source>
+        <translation>将 {name} 拖放到母线上，然后点击第二个母线</translation>
+    </message>
+    <message>
+        <source>Drag &amp; drop {name} onto a fluid node</source>
+        <translation>将 {name} 拖放到流体节点上</translation>
+    </message>
+    <message>
+        <source>External grid</source>
+        <translation>外部电网</translation>
+    </message>
+    <message>
+        <source>Fluid injections</source>
+        <translation>流体注入</translation>
+    </message>
+    <message>
+        <source>Fluid path</source>
+        <translation>流体路径</translation>
+    </message>
+    <message>
+        <source>Generator</source>
+        <translation>发电机</translation>
+    </message>
+    <message>
+        <source>HVDC line</source>
+        <translation>HVDC线路</translation>
+    </message>
+    <message>
+        <source>IPFC</source>
+        <translation>IPFC</translation>
+    </message>
+    <message>
+        <source>Injections</source>
+        <translation>注入量</translation>
+    </message>
+    <message>
+        <source>LCC</source>
+        <translation>LCC</translation>
+    </message>
+    <message>
+        <source>LCC (bipolar)</source>
+        <translation>LCC (双极)</translation>
+    </message>
+    <message>
+        <source>LCC (monopole)</source>
+        <translation>LCC (单极)</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>线</translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation>加载</translation>
+    </message>
+    <message>
+        <source>Nodes</source>
+        <translation>节点</translation>
+    </message>
+    <message>
+        <source>P2X</source>
+        <translation>P2X</translation>
+    </message>
+    <message>
+        <source>Pump</source>
+        <translation>泵</translation>
+    </message>
+    <message>
+        <source>SSSC</source>
+        <translation>SSSC</translation>
+    </message>
+    <message>
+        <source>STATCOM</source>
+        <translation>STATCOM</translation>
+    </message>
+    <message>
+        <source>SVC</source>
+        <translation>SVC</translation>
+    </message>
+    <message>
+        <source>Search components...</source>
+        <translation>搜索组件...</translation>
+    </message>
+    <message>
+        <source>Series reactance</source>
+        <translation>串联电抗</translation>
+    </message>
+    <message>
+        <source>Shunt</source>
+        <translation>Shunt</translation>
+    </message>
+    <message>
+        <source>Static generator</source>
+        <translation>静态发电机</translation>
+    </message>
+    <message>
+        <source>Switch</source>
+        <translation>开关</translation>
+    </message>
+    <message>
+        <source>Synchronous compensator</source>
+        <translation>同步补偿器</translation>
+    </message>
+    <message>
+        <source>TCSC</source>
+        <translation>TCSC</translation>
+    </message>
+    <message>
+        <source>Turbine</source>
+        <translation>涡轮机</translation>
+    </message>
+    <message>
+        <source>UPFC</source>
+        <translation>UPFC</translation>
+    </message>
+    <message>
+        <source>VSC (bipolar)</source>
+        <translation>VSC (双极)</translation>
+    </message>
+    <message>
+        <source>VSC (monopole)</source>
+        <translation>VSC (单极)</translation>
+    </message>
 </context>
 <context>
     <name>SchematicWidget</name>
@@ -11262,18 +11920,22 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>电路不适用于仿真。</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="216"/>
         <source>Automatic grid layout</source>
         <translation>自动电网布局</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="333"/>
         <source>Clear highlights</source>
         <translation>清除高亮</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="306"/>
         <source>Color buses by...</source>
         <translation>按...着色母线</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="315"/>
         <source>Color lines by...</source>
         <translation>按...着色线路</translation>
     </message>
@@ -11282,14 +11944,17 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>修正母线位置</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="297"/>
         <source>Disable all results tags</source>
         <translation>禁用所有结果标签</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="288"/>
         <source>Enable all results tags</source>
         <translation>启用所有结果标签</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="198"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
@@ -11298,6 +11963,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>选择的新原理图</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="243"/>
         <source>Repair diagram</source>
         <translation>修复图表</translation>
     </message>
@@ -11306,14 +11972,17 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation type="vanished">网状</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="225"/>
         <source>Rotate</source>
         <translation>旋转</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="129"/>
         <source>Schematic settings</source>
         <translation>原理图设置</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="324"/>
         <source>Select buses by...</source>
         <translation>按...选择母线</translation>
     </message>
@@ -11322,6 +11991,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation type="vanished">从 (经度,纬度) 设置示意图 (x,y)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="207"/>
         <source>Shrink</source>
         <translation>缩小</translation>
     </message>
@@ -11338,10 +12008,12 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>需要至少两个未分组的母线。</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="252"/>
         <source>Automatically group buses</source>
         <translation>自动分组母线</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="186"/>
         <source>Center view</source>
         <translation>中心视图</translation>
     </message>
@@ -11378,6 +12050,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>没有足够接近的未分组母线来形成一个组。</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="351"/>
         <source>Record video</source>
         <translation>录制视频</translation>
     </message>
@@ -11390,20 +12063,49 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>选择属于一个已展开组的母线。</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="342"/>
         <source>Take picture</source>
         <translation>拍照</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="261"/>
         <source>Ungroup all groups</source>
         <translation>解除所有组</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="31"/>
+        <source>Library</source>
+        <translation>图书馆</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="65"/>
+        <source>Properties</source>
+        <translation>属性</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="162"/>
         <source>Zoom in</source>
         <translation>放大</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="174"/>
         <source>Zoom out</source>
         <translation>缩小</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="433"/>
+        <source>Available results</source>
+        <translation>可用结果</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
+        <source>Color the grid with the selected study</source>
+        <translation>使用所选研究为网格着色</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="461"/>
+        <source>Snapshot</source>
+        <translation>快照</translation>
     </message>
     <message>
         <source>Cannot convert line</source>
@@ -11422,40 +12124,62 @@ Did you change the number of devices? If so, re-run the simulation.</source>
         <translation>该线路仍被以下对象引用：{names}</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="189"/>
         <source>Center view (Ctrl+E)</source>
         <translation>居中视图 (Ctrl+E)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="141"/>
         <source>Orthogonal grid and snapping</source>
         <translation>正交网格和吸附</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="270"/>
         <source>Reticular branches</source>
         <translation>网状分支</translation>
     </message>
     <message>
         <source>Schematic actions</source>
-        <translation>原理图操作</translation>
+        <translation type="vanished">原理图操作</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="234"/>
         <source>Set schematic coordinates from geography</source>
         <translation>根据地理信息设置原理图坐标</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="279"/>
         <source>Straight branches</source>
         <translation>直线分支</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="153"/>
         <source>Use object colors</source>
         <translation>使用对象颜色</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="165"/>
         <source>Zoom in (Ctrl++)</source>
         <translation>放大 (Ctrl++)</translation>
     </message>
     <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="177"/>
         <source>Zoom out (Ctrl+-)</source>
         <translation>Zoom out (Ctrl+-)</translation>
+    </message>
+    <message>
+        <source>Cannot convert converter</source>
+        <translation>无法转换换流器</translation>
+    </message>
+    <message>
+        <source>Converter results length differs from the number of converters. 
+Did you change the number of devices? If so, re-run the simulation.</source>
+        <translation>换流器结果长度与换流器数量不符。
+您是否更改了设备数量？如果是，请重新运行模拟。</translation>
+    </message>
+    <message>
+        <source>The converter is no longer in the circuit or is referenced by other objects.</source>
+        <translation>换流器已不在电路中或被其他对象引用。</translation>
     </message>
 </context>
 <context>
@@ -11752,7 +12476,87 @@ Monte Carlo power flow results:</source>
     </message>
     <message>
         <source>Open script</source>
-        <translation>打开脚本</translation>
+        <translation type="vanished">打开脚本</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to clear source code?</source>
+        <translation type="vanished">您确定要清除源代码吗？</translation>
+    </message>
+    <message>
+        <source>Clear source code</source>
+        <translation type="vanished">清晰的源代码</translation>
+    </message>
+    <message>
+        <source>Please enter a name for the script</source>
+        <translation type="vanished">请输入脚本的名称</translation>
+    </message>
+    <message>
+        <source>Save script</source>
+        <translation type="vanished">保存脚本</translation>
+    </message>
+    <message>
+        <source>Do you want to delete {path}?</source>
+        <translation type="vanished">您要删除 {path} 吗？</translation>
+    </message>
+    <message>
+        <source>Delete source code file</source>
+        <translation type="vanished">删除源代码文件</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="vanished">删除</translation>
+    </message>
+    <message>
+        <source>{path} does not exist :/</source>
+        <translation type="vanished">{path} 不存在 :/</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptingWindow</name>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="6"/>
+        <source>Scripting</source>
+        <translation>脚本编写</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="91"/>
+        <source>New script, will delete the existing code.</source>
+        <translation>新脚本，将删除现有代码。</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="108"/>
+        <source>Save the current source code</source>
+        <translation>保存当前源代码</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="132"/>
+        <source>Name of the source code file</source>
+        <translation>源代码文件名</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="146"/>
+        <source>Run the source code in the console</source>
+        <translation>在控制台运行源代码</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="215"/>
+        <source>Python console</source>
+        <translation>Python控制台</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="275"/>
+        <source>Reset console</source>
+        <translation>重置控制台</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="305"/>
+        <source>Clear the console</source>
+        <translation>清除控制台</translation>
+    </message>
+    <message>
+        <location filename="../Scripting/scripting_window.ui" line="336"/>
+        <source>Source code</source>
+        <translation>源代码</translation>
     </message>
     <message>
         <source>Are you sure you want to clear source code?</source>
@@ -11760,27 +12564,31 @@ Monte Carlo power flow results:</source>
     </message>
     <message>
         <source>Clear source code</source>
-        <translation>清晰的源代码</translation>
+        <translation>清除源代码</translation>
     </message>
     <message>
-        <source>Please enter a name for the script</source>
-        <translation>请输入脚本的名称</translation>
-    </message>
-    <message>
-        <source>Save script</source>
-        <translation>保存脚本</translation>
-    </message>
-    <message>
-        <source>Do you want to delete {path}?</source>
-        <translation>您要删除 {path} 吗？</translation>
+        <source>Delete</source>
+        <translation>删除</translation>
     </message>
     <message>
         <source>Delete source code file</source>
         <translation>删除源代码文件</translation>
     </message>
     <message>
-        <source>Delete</source>
-        <translation>删除</translation>
+        <source>Do you want to delete {path}?</source>
+        <translation>Do you want to delete {path}?</translation>
+    </message>
+    <message>
+        <source>Open script</source>
+        <translation>打开脚本</translation>
+    </message>
+    <message>
+        <source>Please enter a name for the script</source>
+        <translation>请输入脚本名称</translation>
+    </message>
+    <message>
+        <source>Save script</source>
+        <translation>保存脚本</translation>
     </message>
     <message>
         <source>{path} does not exist :/</source>
@@ -13093,6 +13901,26 @@ Modify the number of clusters in the ML settings.</source>
         <source>Some protection sequence cases failed. Check the case report and simulation log.</source>
         <translation>某些保护序列案例失败。请检查案例报告和仿真日志。</translation>
     </message>
+    <message>
+        <source>Another harmonics study is running.</source>
+        <translation>另一个谐波研究正在运行。</translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph failed</source>
+        <translation>三相谐波分析失败</translation>
+    </message>
+    <message>
+        <source>No harmonic results are available.</source>
+        <translation>没有谐波结果可用。</translation>
+    </message>
+    <message>
+        <source>Select at least one harmonic order.</source>
+        <translation>请选择至少一个谐波阶次。</translation>
+    </message>
+    <message>
+        <source>The spectrum on a slack generator was ignored.</source>
+        <translation>忽略了励磁发电机上的频谱。</translation>
+    </message>
 </context>
 <context>
     <name>SolarPvWizard</name>
@@ -13134,6 +13962,97 @@ Modify the number of clusters in the ML settings.</source>
     <message>
         <source>Waveform configuration</source>
         <translation>波形配置</translation>
+    </message>
+</context>
+<context>
+    <name>SsscEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="8"/>
+        <source>SSSC Control</source>
+        <translation>SSSC 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="12"/>
+        <source>SSSC Parameters &amp; Limits</source>
+        <translation>SSSC 参数与限制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="14"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="16"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="18"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="20"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="29"/>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+</context>
+<context>
+    <name>StatcomEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="8"/>
+        <source>STATCOM Control</source>
+        <translation>STATCOM 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="12"/>
+        <source>STATCOM Control &amp; Ratings</source>
+        <translation>STATCOM 控制与额定值</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>电压控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>调节 Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="18"/>
+        <source>Qset (MVAr)</source>
+        <translation>Qset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="20"/>
+        <source>Qmin (MVAr)</source>
+        <translation>Qmin (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="22"/>
+        <source>Qmax (MVAr)</source>
+        <translation>Qmax (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="24"/>
+        <source>Snom (MVA)</source>
+        <translation>Snom (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -13188,6 +14107,66 @@ Modify the number of clusters in the ML settings.</source>
     <message>
         <source>Voltage (kV)</source>
         <translation>电压 (kV)</translation>
+    </message>
+    <message>
+        <source>Missing nominal voltage</source>
+        <translation>缺少额定电压</translation>
+    </message>
+    <message>
+        <source>Nominal voltage for bus {0}:</source>
+        <translation>母线 {0} 的额定电压：</translation>
+    </message>
+    <message>
+        <source>Nominal voltage for voltage level {0} at {1} (also updates its buses):</source>
+        <translation>电压等级 {0} 在 {1} 的额定电压（也会更新其母线）：</translation>
+    </message>
+</context>
+<context>
+    <name>SvcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="8"/>
+        <source>SVC Control</source>
+        <translation>SVC 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="12"/>
+        <source>SVC Control &amp; Susceptance Limits</source>
+        <translation>SVC 控制与电纳限制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>电压控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>调节 Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="18"/>
+        <source>Bset (MVAr @ 1 p.u.)</source>
+        <translation>Bset (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="20"/>
+        <source>Bmin (MVAr @ 1 p.u.)</source>
+        <translation>Bmin (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="22"/>
+        <source>Bmax (MVAr @ 1 p.u.)</source>
+        <translation>Bmax (MVAr @ 1 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SvcEditor/svc_editor_gui.ui" line="31"/>
+        <source>Apply</source>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -13303,10 +14282,222 @@ Modify the number of clusters in the ML settings.</source>
     </message>
 </context>
 <context>
+    <name>SymbolicBlockTemplateEditorDialog</name>
+    <message>
+        <source>EMT</source>
+        <translation>EMT</translation>
+    </message>
+    <message>
+        <source>Every symbolic template requires a name.</source>
+        <translation>每个符号模板都需要一个名称。</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>进口</translation>
+    </message>
+    <message>
+        <source>Import symbolic block templates</source>
+        <translation>导入符号块模板</translation>
+    </message>
+    <message>
+        <source>No file selected</source>
+        <translation>未选择文件</translation>
+    </message>
+    <message>
+        <source>No symbolic templates were imported.</source>
+        <translation>未导入任何符号模板。</translation>
+    </message>
+    <message>
+        <source>Non-device</source>
+        <translation>非设备</translation>
+    </message>
+    <message>
+        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
+        <translation>非设备模板仍可从动态库获取。设备类型也会使模板可供兼容的设备模板选择器使用。</translation>
+    </message>
+    <message>
+        <source>RMS</source>
+        <translation>RMS</translation>
+    </message>
+    <message>
+        <source>Select a .vgblock or .veragrid file.</source>
+        <translation>选择一个 .vgblock 或 .veragrid 文件。</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source before importing.</source>
+        <translation>导入前请选择一个符号源。</translation>
+    </message>
+    <message>
+        <source>Select a valid domain and device type for every template.</source>
+        <translation>为每个模板选择一个有效的域和设备类型。</translation>
+    </message>
+    <message>
+        <source>Symbolic block archive</source>
+        <translation>符号块存档</translation>
+    </message>
+    <message>
+        <source>Symbolic template import</source>
+        <translation>符号模板导入</translation>
+    </message>
+    <message>
+        <source>The VeraGrid project could not be loaded: {message}</source>
+        <translation>无法加载 VeraGrid 项目: {message}</translation>
+    </message>
+    <message>
+        <source>The graphical importer requires one packaged root block per .vgblock file.</source>
+        <translation>图形导入器要求每个 .vgblock 文件包含一个封装的根块。</translation>
+    </message>
+    <message>
+        <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
+        <translation>所选的 VeraGrid 项目不包含任何 RMS 或 EMT 模板。</translation>
+    </message>
+    <message>
+        <source>The symbolic template table contains an invalid row.</source>
+        <translation>符号模板表包含一行无效数据。</translation>
+    </message>
+    <message>
+        <source>The symbolic template table is inconsistent with its source.</source>
+        <translation>符号模板表与源数据不一致。</translation>
+    </message>
+    <message>
+        <source>Unsupported symbolic source</source>
+        <translation>不支持的符号源</translation>
+    </message>
+    <message>
+        <source>VeraGrid project templates</source>
+        <translation>VeraGrid 项目模板</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic sources (*.vgblock *.veragrid)</source>
+        <translation>VeraGrid 符号源 (*.vgblock *.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic template archive</source>
+        <translation>VeraGrid 符号模板存档</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic templates</source>
+        <translation>VeraGrid 符号模板</translation>
+    </message>
+    <message>
+        <source>{rms_count} RMS templates and {emt_count} EMT templates will be imported.</source>
+        <translation>将导入 {rms_count} 个 RMS 模板和 {emt_count} 个 EMT 模板。</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to change the Template domain?</source>
+        <translation>您确定要更改模板域吗？</translation>
+    </message>
+    <message>
+        <source>This action changes the template classification from {source_domain} to {target_domain} without adapting its mathematical model or network interface.
+
+RMS phasor connections are not equivalent to EMT instantaneous three-phase ABC connections. This conversion is intended only for domain-independent blocks, such as controllers.
+
+Continue with the conversion?</source>
+        <translation>此操作将模板分类从 {source_domain} 更改为 {target_domain}，而不会调整其数学模型或网络接口。
+
+RMS 矢量连接不等同于 EMT 瞬时三相 ABC 连接。此转换仅用于领域无关块，例如控制器。
+
+是否继续转换？</translation>
+    </message>
+</context>
+<context>
     <name>SyncDialogueWindow</name>
     <message>
         <source>Sync conflicts</source>
         <translation>同步冲突</translation>
+    </message>
+</context>
+<context>
+    <name>SynchronousCompensatorEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="8"/>
+        <source>Synchronous Compensator</source>
+        <translation>同步补偿器</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="12"/>
+        <source>Control &amp; Ratings</source>
+        <translation>控制与额定值</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="14"/>
+        <source>Voltage control</source>
+        <translation>电压控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="15"/>
+        <source>Regulate Vset</source>
+        <translation>调节 Vset</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="16"/>
+        <source>Vset (p.u.)</source>
+        <translation>Vset (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="18"/>
+        <source>Qset (MVAr)</source>
+        <translation>Qset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="20"/>
+        <source>Qmin (MVAr)</source>
+        <translation>Qmin (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="22"/>
+        <source>Qmax (MVAr)</source>
+        <translation>Qmax (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="24"/>
+        <source>Snom (MVA)</source>
+        <translation>Snom (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="26"/>
+        <source>Inertia H (s)</source>
+        <translation>惯性 H (s)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="33"/>
+        <source>Sequence Impedances (p.u. on Snom)</source>
+        <translation>序阻抗 (基于 Snom 的 p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="35"/>
+        <source>R1</source>
+        <translation>R1</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="37"/>
+        <source>X1</source>
+        <translation>X1</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="39"/>
+        <source>R0</source>
+        <translation>R0</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="41"/>
+        <source>X0</source>
+        <translation>X0</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="43"/>
+        <source>R2</source>
+        <translation>R2</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="45"/>
+        <source>X2</source>
+        <translation>X2</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/SynchronousCompensatorEditor/synchronous_compensator_editor_gui.ui" line="54"/>
+        <source>Apply</source>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -13380,6 +14571,54 @@ Are you sure?</source>
     <message>
         <source>Use the plot button to open a preview window.</source>
         <translation>使用图表按钮打开预览窗口。</translation>
+    </message>
+</context>
+<context>
+    <name>TcscEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="8"/>
+        <source>TCSC Control</source>
+        <translation>TCSC 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="12"/>
+        <source>TCSC Parameters &amp; Limits</source>
+        <translation>TCSC 参数与限制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="14"/>
+        <source>Control mode</source>
+        <translation>控制模式</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="16"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="18"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="20"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="22"/>
+        <source>X_min (p.u.)</source>
+        <translation>X_min (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="24"/>
+        <source>X_max (p.u.)</source>
+        <translation>X_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="33"/>
+        <source>Apply</source>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -14165,6 +15404,69 @@ You need to load or create a grid!</source>
     <message>
         <source>Underground cable position</source>
         <translation>地下电缆位置</translation>
+    </message>
+</context>
+<context>
+    <name>UpfcEditorWidget</name>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="8"/>
+        <source>UPFC Control</source>
+        <translation>UPFC 控制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="12"/>
+        <source>UPFC Control &amp; Limits</source>
+        <translation>UPFC 控制与限制</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="14"/>
+        <source>Control mode</source>
+        <translation>控制模式</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="16"/>
+        <source>Vsh (p.u.)</source>
+        <translation>Vsh (倍数)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="18"/>
+        <source>Pfset (MW)</source>
+        <translation>Pfset (MW)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="20"/>
+        <source>Qfset (MVAr)</source>
+        <translation>Qfset (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="22"/>
+        <source>Qsh_min (MVAr)</source>
+        <translation>Qsh_min (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="24"/>
+        <source>Qsh_max (MVAr)</source>
+        <translation>Qsh_max (MVAr)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="26"/>
+        <source>Vcr_max (p.u.)</source>
+        <translation>Vcr_max (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="28"/>
+        <source>Vcr_mag (p.u.)</source>
+        <translation>Vcr_mag (倍数)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="30"/>
+        <source>Vcr_angle (deg)</source>
+        <translation>Vcr_angle (度)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="39"/>
+        <source>Apply</source>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -16738,6 +18040,342 @@ You need to load or create a grid!</source>
         <source>Voltage protection</source>
         <translation>电压保护</translation>
     </message>
+    <message>
+        <source>Ancillary service</source>
+        <translation>辅助服务</translation>
+    </message>
+    <message>
+        <source>Ancillary service allocation</source>
+        <translation>辅助服务分配</translation>
+    </message>
+    <message>
+        <source>Ancillary service offer</source>
+        <translation>辅助服务出清</translation>
+    </message>
+    <message>
+        <source>Ancillary service prices</source>
+        <translation>辅助服务价格</translation>
+    </message>
+    <message>
+        <source>Ancillary service shortage</source>
+        <translation>辅助服务短缺</translation>
+    </message>
+    <message>
+        <source>Bidding zone</source>
+        <translation>竞价区域</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from</source>
+        <translation>谐波支路电流THD (源)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (A)</source>
+        <translation>谐波支路电流THD (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (B)</source>
+        <translation>谐波支路电流THD (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (C)</source>
+        <translation>谐波支路电流THD (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD from (N)</source>
+        <translation>谐波支路电流THD (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to</source>
+        <translation>谐波支路电流THD (汇)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (A)</source>
+        <translation>谐波支路电流THD (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (B)</source>
+        <translation>谐波支路电流THD (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (C)</source>
+        <translation>谐波支路电流THD (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current THD to (N)</source>
+        <translation>谐波支路电流THD (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from</source>
+        <translation>谐波支路电流角度 (源)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (A)</source>
+        <translation>谐波支路电流角度 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (B)</source>
+        <translation>谐波支路电流角度 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (C)</source>
+        <translation>谐波支路电流角度 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle from (N)</source>
+        <translation>谐波支路电流角度 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to</source>
+        <translation>谐波支路电流角度 (汇)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (A)</source>
+        <translation>谐波支路电流角度 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (B)</source>
+        <translation>谐波支路电流角度 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (C)</source>
+        <translation>谐波支路电流角度 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current angle to (N)</source>
+        <translation>谐波支路电流角度 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from</source>
+        <translation>谐波支路电流 (源)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (A)</source>
+        <translation>谐波支路电流 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (B)</source>
+        <translation>谐波支路电流 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (C)</source>
+        <translation>谐波支路电流 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current from (N)</source>
+        <translation>谐波支路电流 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to</source>
+        <translation>谐波支路电流 (汇)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (A)</source>
+        <translation>谐波支路电流 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (B)</source>
+        <translation>谐波支路电流 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (C)</source>
+        <translation>谐波支路电流 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic branch current to (N)</source>
+        <translation>谐波支路电流 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic spectrum</source>
+        <translation>谐波谱</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD</source>
+        <translation>谐波电压THD</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (A)</source>
+        <translation>谐波电压THD (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (B)</source>
+        <translation>谐波电压THD (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage THD (C)</source>
+        <translation>谐波电压THD (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle</source>
+        <translation>谐波电压角度</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (A)</source>
+        <translation>谐波电压角度 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (B)</source>
+        <translation>谐波电压角度 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (C)</source>
+        <translation>谐波电压角度 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage angle (N)</source>
+        <translation>谐波电压角度 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude</source>
+        <translation>谐波电压幅值</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (A)</source>
+        <translation>谐波电压幅值 (A)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (B)</source>
+        <translation>谐波电压幅值 (B)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (C)</source>
+        <translation>谐波电压幅值 (C)</translation>
+    </message>
+    <message>
+        <source>Harmonic voltage magnitude (N)</source>
+        <translation>谐波电压幅值 (N)</translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph</source>
+        <translation>三相谐波</translation>
+    </message>
+    <message>
+        <source>Harmonics3phase</source>
+        <translation>三相谐波</translation>
+    </message>
+    <message>
+        <source>IPFC</source>
+        <translation>IPFC</translation>
+    </message>
+    <message>
+        <source>Inter-Spatial grouping exchange</source>
+        <translation>空间分组交换</translation>
+    </message>
+    <message>
+        <source>LCC</source>
+        <translation>LCC</translation>
+    </message>
+    <message>
+        <source>LCC Pdc</source>
+        <translation>LCC Pdc</translation>
+    </message>
+    <message>
+        <source>LCC Vdc</source>
+        <translation>LCC Vdc</translation>
+    </message>
+    <message>
+        <source>LCC extinction angle</source>
+        <translation>LCC 消弧角</translation>
+    </message>
+    <message>
+        <source>LCC firing angle</source>
+        <translation>LCC 触发角</translation>
+    </message>
+    <message>
+        <source>LCC loading</source>
+        <translation>LCC 负载</translation>
+    </message>
+    <message>
+        <source>LCC losses</source>
+        <translation>LCC 损耗</translation>
+    </message>
+    <message>
+        <source>LCC overlap angle</source>
+        <translation>LCC 重叠角</translation>
+    </message>
+    <message>
+        <source>LCC power "from" negative pole</source>
+        <translation>LCC 从负极的功率</translation>
+    </message>
+    <message>
+        <source>LCC power "from" positive pole</source>
+        <translation>LCC 从正极的功率</translation>
+    </message>
+    <message>
+        <source>LCC power "to"</source>
+        <translation>LCC 到</translation>
+    </message>
+    <message>
+        <source>LCC transformer tap</source>
+        <translation>LCC 变压器抽头</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy Mean</source>
+        <translation>SDDP 情景电池能均值</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P10</source>
+        <translation>SDDP 情景电池能 P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P50</source>
+        <translation>SDDP 情景电池能 P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy P90</source>
+        <translation>SDDP 情景电池能 P90</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level Mean</source>
+        <translation>SDDP 情景流体液位均值</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P10</source>
+        <translation>SDDP 情景流体液位 P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P50</source>
+        <translation>SDDP 情景流体液位 P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level P90</source>
+        <translation>SDDP 情景流体液位 P90</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value Mean</source>
+        <translation>SDDP 情景水值均值</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P10</source>
+        <translation>SDDP 情景水值 P10</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P50</source>
+        <translation>SDDP 情景水值 P50</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value P90</source>
+        <translation>SDDP 情景水值 P90</translation>
+    </message>
+    <message>
+        <source>SSSC</source>
+        <translation>SSSC</translation>
+    </message>
+    <message>
+        <source>STATCOM</source>
+        <translation>STATCOM</translation>
+    </message>
+    <message>
+        <source>SVC</source>
+        <translation>SVC</translation>
+    </message>
+    <message>
+        <source>Synchronous compensator</source>
+        <translation>同步补偿器</translation>
+    </message>
+    <message>
+        <source>TCSC</source>
+        <translation>TCSC</translation>
+    </message>
 </context>
 <context>
     <name>VerticalHeaderWidthResizer</name>
@@ -16757,6 +18395,29 @@ You need to load or create a grid!</source>
         <location filename="../Diagrams/VideoSettings/video_settings.ui" line="1"/>
         <source>Video FPS</source>
         <translation>视频帧率</translation>
+    </message>
+</context>
+<context>
+    <name>VirtualNodeGraphic</name>
+    <message>
+        <source>Expand schematic</source>
+        <translation>展开原理图</translation>
+    </message>
+    <message>
+        <source>New diagram from here</source>
+        <translation>从此处创建新图</translation>
+    </message>
+    <message>
+        <source>Open source diagram</source>
+        <translation>打开源图</translation>
+    </message>
+    <message>
+        <source>The represented bus is no longer available.</source>
+        <translation>所表示的母线不再可用。</translation>
+    </message>
+    <message>
+        <source>The source diagram is no longer available.</source>
+        <translation>源图不再可用。</translation>
     </message>
 </context>
 <context>
@@ -16969,24 +18630,23 @@ You need to load or create a grid!</source>
         <translation>VeraGrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="11459"/>
+        <location filename="../Main/MainWindow.ui" line="11277"/>
         <source>Model</source>
         <translation>型号</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="127"/>
-        <location filename="../Main/MainWindow.ui" line="271"/>
+        <location filename="../Main/MainWindow.ui" line="86"/>
+        <location filename="../Main/MainWindow.ui" line="230"/>
         <source>Diagrams</source>
         <translation>图表</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="264"/>
+        <location filename="../Main/MainWindow.ui" line="223"/>
         <source>Diagrams settings and control</source>
         <translation>图表设置和控制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="319"/>
+        <location filename="../Main/MainWindow.ui" line="278"/>
         <source>Search diagram by name</source>
         <translation>按名称搜索图表</translation>
     </message>
@@ -17117,8 +18777,8 @@ You need to load or create a grid!</source>
         <translation type="vanished">使用物体的颜色</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3112"/>
-        <location filename="../Main/MainWindow.ui" line="5410"/>
+        <location filename="../Main/MainWindow.ui" line="2607"/>
+        <location filename="../Main/MainWindow.ui" line="5610"/>
         <source>General settings</source>
         <translation>常规设置</translation>
     </message>
@@ -17163,24 +18823,20 @@ You need to load or create a grid!</source>
         <translation type="vanished">MatPlotlib 绘图样式可供选择</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="546"/>
         <source>Available results</source>
-        <translation>可用结果</translation>
+        <translation type="vanished">可用结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="559"/>
         <source>Color the grid with the selected study</source>
-        <translation>使用所选研究为网格着色</translation>
+        <translation type="vanished">使用所选研究为网格着色</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="597"/>
-        <location filename="../Main/MainWindow.ui" line="939"/>
+        <location filename="../Main/MainWindow.ui" line="810"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;时间滑块&lt;/span&gt;&lt;/p&gt;&lt;p&gt;移动此时间滑块以选择要查看的适当时间段。&lt;/p&gt;&lt;p&gt;第一个位置设置快照值，其余位置设置时间序列值。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="584"/>
-        <location filename="../Main/MainWindow.ui" line="955"/>
+        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Snapshot</source>
         <translation>快照</translation>
     </message>
@@ -17189,19 +18845,19 @@ You need to load or create a grid!</source>
         <translation type="vanished">应用场景</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="398"/>
+        <location filename="../Main/MainWindow.ui" line="357"/>
         <source>Scenarios selection and control</source>
         <translation>场景选择与控制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="464"/>
-        <location filename="../Main/MainWindow.ui" line="1075"/>
-        <location filename="../Main/MainWindow.ui" line="1908"/>
-        <location filename="../Main/MainWindow.ui" line="10890"/>
-        <location filename="../Main/MainWindow.ui" line="10904"/>
-        <location filename="../Main/MainWindow.ui" line="10911"/>
-        <location filename="../Main/MainWindow.ui" line="10974"/>
-        <location filename="../Main/MainWindow.ui" line="11176"/>
+        <location filename="../Main/MainWindow.ui" line="423"/>
+        <location filename="../Main/MainWindow.ui" line="946"/>
+        <location filename="../Main/MainWindow.ui" line="1775"/>
+        <location filename="../Main/MainWindow.ui" line="10718"/>
+        <location filename="../Main/MainWindow.ui" line="10732"/>
+        <location filename="../Main/MainWindow.ui" line="10739"/>
+        <location filename="../Main/MainWindow.ui" line="10802"/>
+        <location filename="../Main/MainWindow.ui" line="11004"/>
         <source>...</source>
         <translation>...</translation>
     </message>
@@ -17210,172 +18866,257 @@ You need to load or create a grid!</source>
         <translation type="vanished">变化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="483"/>
+        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>Results variations control</source>
         <translation>结果变化控制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="619"/>
+        <location filename="../Main/MainWindow.ui" line="490"/>
         <source>Database</source>
         <translation>数据库</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
+        <location filename="../Main/MainWindow.ui" line="557"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="689"/>
+        <location filename="../Main/MainWindow.ui" line="560"/>
         <source>Search device type</source>
         <translation>搜索设备类型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="754"/>
+        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>Objects</source>
         <translation>对象</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="805"/>
+        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;在 name 属性上键入任何内容进行搜索。 &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;对于更高级的搜索，您可以编写过滤表达式：&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;科目：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col、idx、val、colobj、idxobj&lt;/p&gt;&lt;p&gt;colobj 和 idxobj 允许访问可能在索引或列处表示的对象。通过这些，您可以访问它们的内部属性以进行过滤。&lt;/p&gt;&lt;p&gt;如果未指定，则采用 idxobj&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;运营商：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;、&lt;、&gt;=、&lt;=、!=、=、喜欢、不喜欢、开始、结束&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;示例：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;过滤所有与“alba”类似且 Vnom 属性 &gt; 200 的对象名称&lt;/p&gt;&lt;p&gt;-&gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name 如 alba 和 idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;等效地：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; 名称如 alba 和 Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[输入]进行搜索 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="808"/>
+        <location filename="../Main/MainWindow.ui" line="679"/>
         <source>Device smart search</source>
         <translation>设备智能搜索</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="815"/>
+        <location filename="../Main/MainWindow.ui" line="686"/>
         <source>Smart filter</source>
         <translation>智能过滤器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="848"/>
+        <location filename="../Main/MainWindow.ui" line="719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;直方图&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行所选数据结构的直方图分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="898"/>
+        <location filename="../Main/MainWindow.ui" line="769"/>
         <source>Select the time series point to search</source>
         <translation>选择要搜索的时间序列点</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="905"/>
+        <location filename="../Main/MainWindow.ui" line="776"/>
         <source>Search and navigate to the selected time series point</source>
         <translation>搜索并导航到选定的时间序列点</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="922"/>
+        <location filename="../Main/MainWindow.ui" line="793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;快照&lt;/span&gt;&lt;/p&gt;&lt;p&gt;将所选时间步长的值分配到快照中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="978"/>
+        <location filename="../Main/MainWindow.ui" line="849"/>
         <source>Add new object</source>
         <translation>添加新对象</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="995"/>
+        <location filename="../Main/MainWindow.ui" line="866"/>
         <source>Delete selection</source>
         <translation>删除选择</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1020"/>
+        <location filename="../Main/MainWindow.ui" line="891"/>
         <source>Associations</source>
         <translation>协会</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1130"/>
+        <location filename="../Main/MainWindow.ui" line="1001"/>
         <source>Time series</source>
         <translation>时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1188"/>
+        <location filename="../Main/MainWindow.ui" line="1059"/>
         <source>Magnitude with profile</source>
         <translation>幅度与轮廓</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1195"/>
+        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;创建个人资料&lt;/span&gt;&lt;/p&gt;&lt;p&gt;这将创建所有对象的配置文件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1212"/>
+        <location filename="../Main/MainWindow.ui" line="1083"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;删除个人资料&lt;/span&gt;&lt;/p&gt;&lt;p&gt;这将删除所有配置文件并保留快照。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1229"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;导入配置文件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;从 CSV 或 Excel 文件中的数据导入&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1246"/>
+        <location filename="../Main/MainWindow.ui" line="1117"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;从网格模型导入配置文件。 &lt;/span&gt;&lt;/p&gt;&lt;p&gt;也就是说，以任何受支持的 VeraGrid 格式加载许多单独的网格，并从中获取操作数据，将其应用于所有配置文件。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1263"/>
+        <location filename="../Main/MainWindow.ui" line="1134"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;时间序列裁剪到选定的时间间隔&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1280"/>
+        <location filename="../Main/MainWindow.ui" line="1151"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;时间序列裁剪为集群时间索引。&lt;/p&gt;&lt;p&gt;为此，您需要在内存中进行集群模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1310"/>
+        <location filename="../Main/MainWindow.ui" line="1181"/>
         <source>Plot the selected object&apos;s profile</source>
         <translation>绘制所选对象的轮廓</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1364"/>
+        <location filename="../Main/MainWindow.ui" line="1235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;复制数据&lt;/span&gt;&lt;/p&gt;&lt;p&gt;复制显示的个人资料&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1384"/>
+        <location filename="../Main/MainWindow.ui" line="1255"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;粘贴数据&lt;/span&gt;&lt;/p&gt;&lt;p&gt;将剪贴板粘贴到显示的配置文件中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1401"/>
+        <location filename="../Main/MainWindow.ui" line="1272"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;复制个人资料&lt;/span&gt;&lt;/p&gt;&lt;p&gt;将当前配置文件复制到下拉选择器选择的配置文件中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1424"/>
+        <location filename="../Main/MainWindow.ui" line="1295"/>
         <source>Profile where to copy the current profile</source>
         <translation>配置文件复制当前配置文件的位置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1444"/>
+        <location filename="../Main/MainWindow.ui" line="1315"/>
         <source>Add value to the profile</source>
         <translation>为个人资料增加价值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1461"/>
+        <location filename="../Main/MainWindow.ui" line="1332"/>
         <source>Subtract value from the profile</source>
         <translation>从配置文件中减去价值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1478"/>
+        <location filename="../Main/MainWindow.ui" line="1349"/>
         <source>Multiply the profile by a value</source>
         <translation>将配置文件乘以一个值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1495"/>
+        <location filename="../Main/MainWindow.ui" line="1366"/>
         <source>Divide the profile by a value</source>
         <translation>将配置文件除以一个值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1512"/>
+        <location filename="../Main/MainWindow.ui" line="1383"/>
         <source>Set the value to all or to the selection</source>
         <translation>将值设置为全部或选择</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11848"/>
+        <location filename="../Main/MainWindow.ui" line="3297"/>
+        <source>Use orders from device spectra</source>
+        <translation>使用设备谱的阶次</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3325"/>
+        <source>Harmonic orders to simulate</source>
+        <translation>要模拟的谐波阶次</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3363"/>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3377"/>
+        <source>Remove selected</source>
+        <translation>删除选定项</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="3539"/>
+        <source>Harmonics</source>
+        <translation>谐波</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5343"/>
+        <source>When checked, enforce branch phase angle difference limits (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</source>
+        <translation>勾选后，强制执行支路相角差限制 (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5346"/>
+        <source>Consider branch angle limits</source>
+        <translation>考虑支路角度限制</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5359"/>
+        <source>When checked, co-optimize AncillaryService reserve products in Linear OPF</source>
+        <translation>勾选后，在线性 OPF 中联合优化辅助服务备用产品</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5362"/>
+        <source>Consider ancillary services</source>
+        <translation>考虑辅助服务</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5375"/>
+        <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
+        <translation>在线性 OPF 潮流中包含固定的变压器抽头幅值。这不优化抽头位置。</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5378"/>
+        <source>Consider tap magnitude</source>
+        <translation>考虑抽头幅值</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6719"/>
+        <source>Consider contingencies</source>
+        <translation>考虑故障</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6734"/>
+        <source>Allow corrective post-contingency re-dispatch of VSC/HVDC converters in N-1. Unchecked enforces preventive N-1 security (validated default).</source>
+        <translation>允许在 N-1 故障后进行 VSC/HVDC 变流器的纠正性重调度。未勾选时强制执行预防性 N-1 安全性（已验证默认值）。</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6737"/>
+        <source>Corrective contingencies (post-contingency HVDC/VSC redispatch)</source>
+        <translation>纠正性故障（故障后 HVDC/VSC 重调度）</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6770"/>
+        <source>Include HVDC/VSC converter flows in the exchange sensitivity (α) calculation (union with AC-only α). Unchecked uses converters as fixed setpoints (validated default).</source>
+        <translation>在交换灵敏度 (α) 计算中包含 HVDC/VSC 变流器潮流（与仅 AC 的 α 并集）。未勾选时将变流器用作固定设定点（已验证默认值）。</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6773"/>
+        <source>Include HVDC/VSC in exchange sensitivity (α)</source>
+        <translation>在交换灵敏度 (α) 中包含 HVDC/VSC</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11410"/>
+        <source>Open scripting window</source>
+        <translation>打开脚本窗口</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11680"/>
         <source>Compiled arrays</source>
         <translation>编译数组</translation>
     </message>
@@ -17400,101 +19141,101 @@ You need to load or create a grid!</source>
         <translation type="vanished">将数组复制到剪贴板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1558"/>
+        <location filename="../Main/MainWindow.ui" line="1421"/>
         <source>Comments</source>
         <translation>评论</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1564"/>
+        <location filename="../Main/MainWindow.ui" line="1427"/>
         <source>Write here some comments about the grid</source>
         <translation>在这里写一些关于网格的评论</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1567"/>
+        <location filename="../Main/MainWindow.ui" line="1430"/>
         <source>Type here your comments about the model</source>
         <translation>在此处输入您关于模型的评论</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1583"/>
-        <location filename="../Main/MainWindow.ui" line="1648"/>
-        <location filename="../Main/MainWindow.ui" line="12907"/>
+        <location filename="../Main/MainWindow.ui" line="1450"/>
+        <location filename="../Main/MainWindow.ui" line="1515"/>
+        <location filename="../Main/MainWindow.ui" line="12739"/>
         <source>Results</source>
         <translation>结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
+        <location filename="../Main/MainWindow.ui" line="1571"/>
         <source>Saved results in this file</source>
         <translation>保存在该文件中的结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1760"/>
+        <location filename="../Main/MainWindow.ui" line="1627"/>
         <source>Tables</source>
         <translation>表格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1856"/>
+        <location filename="../Main/MainWindow.ui" line="1723"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;科目：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col、idx、val、colobj、idxobj&lt;/p&gt;&lt;p&gt;colobj 和 idxobj 允许访问可能在索引或列处表示的对象。通过这些，您可以访问它们的内部属性以进行过滤。&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;运营商：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;、&lt;、&gt;=、&lt;=、!=、=、喜欢、不喜欢、开始、结束&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;示例：&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;列不应该是column1或column2，值应该&gt; 5并且索引类似于mn的ab&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] 且 val &gt; 5 或 idx 如 [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;过滤 0.5 到 20 之间的表值&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt; &lt;span style=&quot; font-style:italic;&quot;&gt;值 &gt; 0.5 且值 &lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1859"/>
+        <location filename="../Main/MainWindow.ui" line="1726"/>
         <source>Results smart query</source>
         <translation>智能查询结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1878"/>
-        <location filename="../Main/MainWindow.ui" line="2307"/>
+        <location filename="../Main/MainWindow.ui" line="1745"/>
+        <location filename="../Main/MainWindow.ui" line="2174"/>
         <source>Smart search</source>
         <translation>智能搜索</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1915"/>
+        <location filename="../Main/MainWindow.ui" line="1782"/>
         <source>Transpose the results</source>
         <translation>转置结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1929"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Results as cummulative density functions</source>
         <translation>结果为累积密度函数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1946"/>
+        <location filename="../Main/MainWindow.ui" line="1813"/>
         <source>Results as absolute values</source>
         <translation>结果为绝对值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1963"/>
+        <location filename="../Main/MainWindow.ui" line="1830"/>
         <source>Stacked plot</source>
         <translation>堆积图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1980"/>
+        <location filename="../Main/MainWindow.ui" line="1847"/>
         <source>Copy to data frame to clipboard</source>
         <translation>复制到数据框到剪贴板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1997"/>
+        <location filename="../Main/MainWindow.ui" line="1864"/>
         <source>Copy data in numpy format to clipboard</source>
         <translation>将 numpy 格式的数据复制到剪贴板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2014"/>
-        <location filename="../Main/MainWindow.ui" line="11350"/>
+        <location filename="../Main/MainWindow.ui" line="1881"/>
+        <location filename="../Main/MainWindow.ui" line="11168"/>
         <source>Export data</source>
         <translation>导出数据</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2031"/>
+        <location filename="../Main/MainWindow.ui" line="1898"/>
         <source>Plot the data in a separated window</source>
         <translation>在单独的窗口中绘制数据</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2234"/>
+        <location filename="../Main/MainWindow.ui" line="2101"/>
         <source>Dynamics</source>
         <translation>动力学</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2288"/>
+        <location filename="../Main/MainWindow.ui" line="2155"/>
         <source>Type the search term</source>
         <translation>输入搜索词</translation>
     </message>
@@ -17503,7 +19244,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">打开RMS预仿真动态绘图编辑器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3298"/>
+        <location filename="../Main/MainWindow.ui" line="2793"/>
         <source>Name of the grid</source>
         <translation>电网名称</translation>
     </message>
@@ -17512,47 +19253,47 @@ You need to load or create a grid!</source>
         <translation type="vanished">解锁界面</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12745"/>
+        <location filename="../Main/MainWindow.ui" line="12577"/>
         <source>Add RMS event</source>
         <translation>添加 RMS 事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12580"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加 RMS 事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;打开偏好 RMS 事件的动态事件编辑器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12958"/>
+        <location filename="../Main/MainWindow.ui" line="12790"/>
         <source>Candidate investment generator</source>
         <translation>候选投资生成器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12961"/>
+        <location filename="../Main/MainWindow.ui" line="12793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;生成用于通过 LODF/PTDF 筛选的 N-1 违规的候选加固（新线路和升级）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13021"/>
+        <location filename="../Main/MainWindow.ui" line="12853"/>
         <source>AI Chat</source>
         <translation>AI聊天</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13054"/>
+        <location filename="../Main/MainWindow.ui" line="12886"/>
         <source>Add EMT event</source>
         <translation>添加 EMT 事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13057"/>
+        <location filename="../Main/MainWindow.ui" line="12889"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加 EMT 事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;打开偏好 EMT 事件的动态事件编辑器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13096"/>
+        <location filename="../Main/MainWindow.ui" line="12928"/>
         <source>Dynamic models editor</source>
         <translation>动态模型编辑器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13117"/>
+        <location filename="../Main/MainWindow.ui" line="12949"/>
         <source>Community chat</source>
         <translation>社区聊天</translation>
     </message>
@@ -17569,229 +19310,223 @@ You need to load or create a grid!</source>
         <translation type="vanished">EMT 绘图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2337"/>
+        <location filename="../Main/MainWindow.ui" line="2204"/>
         <source>Add new plot</source>
         <translation>添加新情节</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2354"/>
+        <location filename="../Main/MainWindow.ui" line="2221"/>
         <source>Remove selected plot</source>
         <translation>删除选定的图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2371"/>
+        <location filename="../Main/MainWindow.ui" line="2238"/>
         <source>Display selected plot</source>
         <translation>显示选定的图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2419"/>
+        <location filename="../Main/MainWindow.ui" line="2286"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
         <translation>将 Var 拖放到所需的绘图中。双击直接绘图。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2501"/>
+        <location filename="../Main/MainWindow.ui" line="2368"/>
         <source>Logs</source>
         <translation>日志</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2544"/>
+        <location filename="../Main/MainWindow.ui" line="2411"/>
         <source>Save the logs to a file</source>
         <translation>将日志保存到文件中</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2576"/>
+        <location filename="../Main/MainWindow.ui" line="2443"/>
         <source>Report</source>
         <translation>报告</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2601"/>
+        <location filename="../Main/MainWindow.ui" line="11407"/>
         <source>Scripting</source>
         <translation>脚本编写</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2686"/>
         <source>New script, will delete the existing code.</source>
-        <translation>新脚本，将删除现有代码。</translation>
+        <translation type="vanished">新脚本，将删除现有代码。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2703"/>
         <source>Save the current source code</source>
-        <translation>保存当前源代码</translation>
+        <translation type="vanished">保存当前源代码</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2727"/>
         <source>Name of the source code file</source>
-        <translation>源代码文件名</translation>
+        <translation type="vanished">源代码文件名</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2741"/>
         <source>Run the source code in the console</source>
-        <translation>在控制台运行源代码</translation>
+        <translation type="vanished">在控制台运行源代码</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2810"/>
         <source>Python console</source>
-        <translation>Python控制台</translation>
+        <translation type="vanished">Python控制台</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2900"/>
         <source>Clear the console</source>
-        <translation>清除控制台</translation>
+        <translation type="vanished">清除控制台</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2931"/>
         <source>Source code</source>
-        <translation>源代码</translation>
+        <translation type="vanished">源代码</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2973"/>
+        <location filename="../Main/MainWindow.ui" line="2468"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3312"/>
+        <location filename="../Main/MainWindow.ui" line="2807"/>
         <source>Frequency</source>
         <translation>频率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3202"/>
+        <location filename="../Main/MainWindow.ui" line="2697"/>
         <source>Snapshot time</source>
         <translation>快照时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3259"/>
+        <location filename="../Main/MainWindow.ui" line="2754"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;系统频率&lt;/span&gt;&lt;/p&gt;&lt;p&gt;这仅在根据欧姆值计算线路的单位阻抗时对程序产生影响。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3262"/>
+        <location filename="../Main/MainWindow.ui" line="2757"/>
         <source> Hz</source>
         <translation> Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3230"/>
+        <location filename="../Main/MainWindow.ui" line="2725"/>
         <source>Base power</source>
         <translation>基础功率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3295"/>
+        <location filename="../Main/MainWindow.ui" line="2790"/>
         <source>Name of the grid model</source>
         <translation>网格模型名称</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3216"/>
+        <location filename="../Main/MainWindow.ui" line="2711"/>
         <source>Grid name</source>
         <translation>网格名称</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3237"/>
+        <location filename="../Main/MainWindow.ui" line="2732"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;基础功率&lt;/span&gt;&lt;/p&gt;&lt;p&gt;尽管有所有参考书目，但将此数字更改为 100 MVA 以外的任何数字，可能会改变每单位电压的合理含义。&lt;/p&gt;&lt;p&gt;所以，不要碰它。要为 kW 供电，请在负载、发电机等处使用该选项。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3240"/>
+        <location filename="../Main/MainWindow.ui" line="2735"/>
         <source> MVA</source>
         <translation> MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3346"/>
+        <location filename="../Main/MainWindow.ui" line="2841"/>
         <source>Engine to be used when available</source>
         <translation>可用时使用的引擎</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3281"/>
+        <location filename="../Main/MainWindow.ui" line="2776"/>
         <source>Engine</source>
         <translation>发动机</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3305"/>
+        <location filename="../Main/MainWindow.ui" line="2800"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3288"/>
+        <location filename="../Main/MainWindow.ui" line="2783"/>
         <source>Dark mode</source>
         <translation>深色模式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3375"/>
+        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;状态估计的设置。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3412"/>
-        <location filename="../Main/MainWindow.ui" line="3422"/>
+        <location filename="../Main/MainWindow.ui" line="2907"/>
+        <location filename="../Main/MainWindow.ui" line="2917"/>
         <source>Power flow settings</source>
         <translation>潮流设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3419"/>
+        <location filename="../Main/MainWindow.ui" line="2914"/>
         <source>Pf</source>
         <translation>普夫</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3495"/>
+        <location filename="../Main/MainWindow.ui" line="2990"/>
         <source>Power flow</source>
         <translation>潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3635"/>
+        <location filename="../Main/MainWindow.ui" line="3130"/>
         <source>PTDF / LODF</source>
         <translation>PTDF/LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3707"/>
+        <location filename="../Main/MainWindow.ui" line="3209"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;理论上 PTDF 和 LODF 值应在 (-1, 1) 范围内&lt;br/&gt;然而，由于天线的存在，对于任何网格来说，通常情况并非如此。&lt;br/&gt;使用此选项，值将被截断到范围 (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3710"/>
+        <location filename="../Main/MainWindow.ui" line="3212"/>
         <source>Correct nonsense values</source>
         <translation>纠正无意义的价值观</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3720"/>
+        <location filename="../Main/MainWindow.ui" line="3265"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;使用此选项，计算 PTDF，以便分布松弛效应&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3723"/>
-        <location filename="../Main/MainWindow.ui" line="3968"/>
+        <location filename="../Main/MainWindow.ui" line="3268"/>
+        <location filename="../Main/MainWindow.ui" line="3689"/>
+        <location filename="../Main/MainWindow.ui" line="4261"/>
         <source>Distributed slack</source>
         <translation>分布式松弛</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3733"/>
+        <location filename="../Main/MainWindow.ui" line="3222"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
         <translation>PTDF 转换为稀疏时忽略灵敏度的阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3752"/>
+        <location filename="../Main/MainWindow.ui" line="3556"/>
         <source>LODF threshold</source>
         <translation>LODF阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3796"/>
+        <location filename="../Main/MainWindow.ui" line="3278"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
         <translation>LODF 转换为稀疏时忽略灵敏度的阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3815"/>
+        <location filename="../Main/MainWindow.ui" line="3549"/>
         <source>PTDF threshold</source>
         <translation>PTDF阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3854"/>
+        <location filename="../Main/MainWindow.ui" line="3575"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;使用的最大迭代次数。&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;典型值： &lt;/p&gt;&lt;p&gt;牛顿拉夫森：5&lt;/p&gt;&lt;p&gt;莱文伯格-马夸兹：20&lt;/p&gt;&lt;p&gt;快速解耦：10&lt;/p&gt;&lt;p&gt;其他：20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3857"/>
+        <location filename="../Main/MainWindow.ui" line="3578"/>
         <source> iterations</source>
         <translation> 迭代</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3879"/>
+        <location filename="../Main/MainWindow.ui" line="3600"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>找到最能代表功率流负载值的容差</translation>
     </message>
@@ -17800,651 +19535,666 @@ You need to load or create a grid!</source>
         <translation type="vanished">查找</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3909"/>
+        <location filename="../Main/MainWindow.ui" line="3630"/>
         <source>Max. iterations</source>
         <translation>最大。迭代</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3925"/>
+        <location filename="../Main/MainWindow.ui" line="3646"/>
         <source>General switch for generators remote voltage control</source>
         <translation>发电机远程电压控制总开关</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3928"/>
+        <location filename="../Main/MainWindow.ui" line="3649"/>
         <source>Control remote voltage</source>
         <translation>控制远程电压</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3935"/>
+        <location filename="../Main/MainWindow.ui" line="3656"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果所选方法不收敛，请尝试一系列可能有帮助的方法&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3938"/>
+        <location filename="../Main/MainWindow.ui" line="3659"/>
         <source>Retry with other methods</source>
         <translation>用其他方法重试</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3948"/>
+        <location filename="../Main/MainWindow.ui" line="3669"/>
         <source>General switch for branches tap module control</source>
         <translation>分支分接模块控制总开关</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3951"/>
+        <location filename="../Main/MainWindow.ui" line="3672"/>
         <source>Control tap module</source>
         <translation>控制抽头模块</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3958"/>
+        <location filename="../Main/MainWindow.ui" line="3679"/>
         <source>Apply impedance tolerances</source>
         <translation>应用阻抗容差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3965"/>
+        <location filename="../Main/MainWindow.ui" line="3686"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果处于活动状态，则根据其装机功率“Snom”在发电机之间分配闲置功率&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3975"/>
+        <location filename="../Main/MainWindow.ui" line="3696"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>如果选中，则首先使用线性（所谓的 DC）功率流初始化功率流解</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3978"/>
+        <location filename="../Main/MainWindow.ui" line="3699"/>
         <source>Initialize angles</source>
         <translation>初始化角度</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3985"/>
+        <location filename="../Main/MainWindow.ui" line="3706"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>如果处于活动状态，单个节点的岛屿将被忽略。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3988"/>
+        <location filename="../Main/MainWindow.ui" line="3709"/>
         <source>Ignore single node islands</source>
         <translation>忽略单节点孤岛</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3998"/>
+        <location filename="../Main/MainWindow.ui" line="3719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果处于活动状态，总线对象的 Vm0 和 Va0 属性将用于初始化潮流仿真。&lt;/p&gt;&lt;p&gt;如果您需要这个，则表明电网状况不佳，例如负载过多导致的不正确阻抗，特别是无法传输的无功功率。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4001"/>
+        <location filename="../Main/MainWindow.ui" line="3722"/>
         <source>Use voltage guess</source>
         <translation>使用电压猜测</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4008"/>
-        <location filename="../Main/MainWindow.ui" line="5494"/>
+        <location filename="../Main/MainWindow.ui" line="3729"/>
+        <location filename="../Main/MainWindow.ui" line="5694"/>
         <source>Add a results report in the logs</source>
         <translation>在日志中添加结果报告</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4011"/>
-        <location filename="../Main/MainWindow.ui" line="5497"/>
+        <location filename="../Main/MainWindow.ui" line="3732"/>
+        <location filename="../Main/MainWindow.ui" line="5697"/>
         <source>Add report</source>
         <translation>添加报告</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4018"/>
+        <location filename="../Main/MainWindow.ui" line="3739"/>
         <source>General switch for reactive power limits control</source>
         <translation>无功功率限制控制通用开关</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4021"/>
-        <location filename="../Main/MainWindow.ui" line="5394"/>
+        <location filename="../Main/MainWindow.ui" line="3742"/>
+        <location filename="../Main/MainWindow.ui" line="5594"/>
         <source>Control Q limits</source>
         <translation>控制 Q 限值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4028"/>
+        <location filename="../Main/MainWindow.ui" line="3749"/>
         <source>General switch for branches tap phase control</source>
         <translation>支路抽头相位控制总开关</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4031"/>
+        <location filename="../Main/MainWindow.ui" line="3752"/>
         <source>Control tap phase</source>
         <translation>控制抽头相位</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4038"/>
+        <location filename="../Main/MainWindow.ui" line="3759"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>如果选中，控件将调整到最近的点击</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4041"/>
+        <location filename="../Main/MainWindow.ui" line="3762"/>
         <source>Orthogonalize controls</source>
         <translation>正交化控制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4048"/>
+        <location filename="../Main/MainWindow.ui" line="3769"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>使用温度校正分支电阻</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4051"/>
+        <location filename="../Main/MainWindow.ui" line="3772"/>
         <source>Apply temperature correction</source>
         <translation>应用温度校正</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4061"/>
-        <location filename="../Main/MainWindow.ui" line="5353"/>
+        <location filename="../Main/MainWindow.ui" line="3782"/>
+        <location filename="../Main/MainWindow.ui" line="5553"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;乘以每个增量解的因数。 &lt;/p&gt;&lt;p&gt;实际上，这用于减缓麻烦的解决方案。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4064"/>
-        <location filename="../Main/MainWindow.ui" line="4113"/>
-        <location filename="../Main/MainWindow.ui" line="4166"/>
+        <location filename="../Main/MainWindow.ui" line="3785"/>
+        <location filename="../Main/MainWindow.ui" line="3834"/>
+        <location filename="../Main/MainWindow.ui" line="3887"/>
         <source> p.u.</source>
         <translation> p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4086"/>
+        <location filename="../Main/MainWindow.ui" line="3807"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>控制台信息级别。 0：无，1：部分信息，2：全部信息</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4096"/>
-        <location filename="../Main/MainWindow.ui" line="4638"/>
-        <location filename="../Main/MainWindow.ui" line="8873"/>
+        <location filename="../Main/MainWindow.ui" line="3817"/>
+        <location filename="../Main/MainWindow.ui" line="4787"/>
+        <location filename="../Main/MainWindow.ui" line="8701"/>
         <source>Solver</source>
         <translation>求解器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4103"/>
-        <location filename="../Main/MainWindow.ui" line="5378"/>
+        <location filename="../Main/MainWindow.ui" line="3824"/>
+        <location filename="../Main/MainWindow.ui" line="5578"/>
         <source>Trust radius</source>
         <translation>信任半径</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4110"/>
-        <location filename="../Main/MainWindow.ui" line="4766"/>
-        <location filename="../Main/MainWindow.ui" line="5312"/>
-        <location filename="../Main/MainWindow.ui" line="8352"/>
-        <location filename="../Main/MainWindow.ui" line="8776"/>
+        <location filename="../Main/MainWindow.ui" line="3831"/>
+        <location filename="../Main/MainWindow.ui" line="4915"/>
+        <location filename="../Main/MainWindow.ui" line="5512"/>
+        <location filename="../Main/MainWindow.ui" line="8180"/>
+        <location filename="../Main/MainWindow.ui" line="8604"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;方法的容错性&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4116"/>
-        <location filename="../Main/MainWindow.ui" line="4169"/>
-        <location filename="../Main/MainWindow.ui" line="4769"/>
-        <location filename="../Main/MainWindow.ui" line="5315"/>
-        <location filename="../Main/MainWindow.ui" line="6116"/>
-        <location filename="../Main/MainWindow.ui" line="8355"/>
-        <location filename="../Main/MainWindow.ui" line="8779"/>
-        <location filename="../Main/MainWindow.ui" line="10311"/>
-        <location filename="../Main/MainWindow.ui" line="10573"/>
+        <location filename="../Main/MainWindow.ui" line="3837"/>
+        <location filename="../Main/MainWindow.ui" line="3890"/>
+        <location filename="../Main/MainWindow.ui" line="4918"/>
+        <location filename="../Main/MainWindow.ui" line="5515"/>
+        <location filename="../Main/MainWindow.ui" line="6316"/>
+        <location filename="../Main/MainWindow.ui" line="8183"/>
+        <location filename="../Main/MainWindow.ui" line="8607"/>
+        <location filename="../Main/MainWindow.ui" line="10139"/>
+        <location filename="../Main/MainWindow.ui" line="10401"/>
         <source>1e-</source>
         <translation>1e-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4142"/>
+        <location filename="../Main/MainWindow.ui" line="3863"/>
         <source>Verbosity</source>
         <translation>冗长</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4149"/>
-        <location filename="../Main/MainWindow.ui" line="4746"/>
-        <location filename="../Main/MainWindow.ui" line="5299"/>
-        <location filename="../Main/MainWindow.ui" line="8432"/>
-        <location filename="../Main/MainWindow.ui" line="8815"/>
+        <location filename="../Main/MainWindow.ui" line="3870"/>
+        <location filename="../Main/MainWindow.ui" line="4895"/>
+        <location filename="../Main/MainWindow.ui" line="5499"/>
+        <location filename="../Main/MainWindow.ui" line="8260"/>
+        <location filename="../Main/MainWindow.ui" line="8643"/>
         <source>Tolerance</source>
         <translation>公差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4156"/>
+        <location filename="../Main/MainWindow.ui" line="3877"/>
         <source>Controls apply after</source>
         <translation>控制措施适用于</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4163"/>
+        <location filename="../Main/MainWindow.ui" line="3884"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid没有“外环”&lt;br/&gt;相反，在迭代数值方法（Newton-Raphson、Levenberg-Marquardt、Powell Dog Leg）中，控制在达到某个误差阈值后应用。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4189"/>
+        <location filename="../Main/MainWindow.ui" line="3950"/>
+        <source>Filter contingencies by</source>
+        <translation>按...过滤故障</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4208"/>
+        <source>Contingency power flow</source>
+        <translation>故障潮流</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4215"/>
+        <source>Base power flow</source>
+        <translation>基准潮流</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="4338"/>
         <source>Continuation power flow settings</source>
         <translation>持续潮流设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4196"/>
+        <location filename="../Main/MainWindow.ui" line="4345"/>
         <source>Cpf</source>
         <translation>CPF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4199"/>
+        <location filename="../Main/MainWindow.ui" line="4348"/>
         <source>Continuation power flow related settings</source>
         <translation>持续潮流相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4230"/>
+        <location filename="../Main/MainWindow.ui" line="4379"/>
         <source>Stop at</source>
         <translation>停在</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4237"/>
+        <location filename="../Main/MainWindow.ui" line="4386"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>请参阅 NTC 区域（线性选项卡）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4317"/>
+        <location filename="../Main/MainWindow.ui" line="4466"/>
         <source>Now</source>
         <translation>现在</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4324"/>
+        <location filename="../Main/MainWindow.ui" line="4473"/>
         <source>Use departure and target points from time series</source>
         <translation>使用时间序列的出发点和目标点</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4334"/>
+        <location filename="../Main/MainWindow.ui" line="4483"/>
         <source>Available transfer capacity</source>
         <translation>可用传输容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4348"/>
+        <location filename="../Main/MainWindow.ui" line="4497"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;拉姆达系数&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4355"/>
-        <location filename="../Main/MainWindow.ui" line="4551"/>
+        <location filename="../Main/MainWindow.ui" line="4504"/>
+        <location filename="../Main/MainWindow.ui" line="4700"/>
         <source>Max. Iterations</source>
         <translation>最大。迭代</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4362"/>
+        <location filename="../Main/MainWindow.ui" line="4511"/>
         <source>Target</source>
         <translation>目标</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4464"/>
-        <location filename="../Main/MainWindow.ui" line="11686"/>
+        <location filename="../Main/MainWindow.ui" line="4613"/>
+        <location filename="../Main/MainWindow.ui" line="11518"/>
         <source>Continuation power flow</source>
         <translation>持续潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4482"/>
+        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Simulation mode</source>
         <translation>模拟模式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4489"/>
+        <location filename="../Main/MainWindow.ui" line="4638"/>
         <source>Increase system loading</source>
         <translation>增加系统负载</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4533"/>
+        <location filename="../Main/MainWindow.ui" line="4682"/>
         <source>SE</source>
         <translation>东南欧</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4561"/>
+        <location filename="../Main/MainWindow.ui" line="4710"/>
         <source>Observability analysis</source>
         <translation>可观测性分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4631"/>
+        <location filename="../Main/MainWindow.ui" line="4780"/>
         <source>Fixed slack</source>
         <translation>固定松弛</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4733"/>
-        <location filename="../Main/MainWindow.ui" line="12763"/>
+        <location filename="../Main/MainWindow.ui" line="4882"/>
+        <location filename="../Main/MainWindow.ui" line="12595"/>
         <source>State estimation</source>
         <translation>状态估计</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4785"/>
+        <location filename="../Main/MainWindow.ui" line="4934"/>
         <source>Prefer correct</source>
         <translation>更喜欢正确的</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4792"/>
+        <location filename="../Main/MainWindow.ui" line="4941"/>
         <source>Add pseudo measurements</source>
         <translation>添加伪测量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4799"/>
+        <location filename="../Main/MainWindow.ui" line="4948"/>
         <source>Measurements profiling</source>
         <translation>测量分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4823"/>
-        <location filename="../Main/MainWindow.ui" line="4833"/>
+        <location filename="../Main/MainWindow.ui" line="4972"/>
+        <location filename="../Main/MainWindow.ui" line="4982"/>
         <source>Optimal power flow settings</source>
         <translation>最佳潮流设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4830"/>
+        <location filename="../Main/MainWindow.ui" line="4979"/>
         <source>Opf</source>
         <translation>奥普夫</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4845"/>
+        <location filename="../Main/MainWindow.ui" line="4994"/>
         <source>Linear settings</source>
         <translation>线性设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4981"/>
+        <location filename="../Main/MainWindow.ui" line="5130"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;选择时间分组可能会缩短求解时间。&lt;/p&gt;&lt;p&gt;这会将时间序列按周、月等分割，并按顺序解决子问题。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5015"/>
+        <location filename="../Main/MainWindow.ui" line="5164"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>考虑每个区域的发电旋转储备</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5018"/>
+        <location filename="../Main/MainWindow.ui" line="5167"/>
         <source>Spinning reserve</source>
         <translation>旋转储备</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5130"/>
+        <location filename="../Main/MainWindow.ui" line="5279"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>不使用生成、负载调度成本，而是使用 GLSK（生成、负载转移键）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5133"/>
+        <location filename="../Main/MainWindow.ui" line="5282"/>
         <source>Use GSLK as costs</source>
         <translation>使用 GSLK 作为成本</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4896"/>
+        <location filename="../Main/MainWindow.ui" line="5045"/>
         <source>MIP framework</source>
         <translation>MIP框架</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5114"/>
+        <location filename="../Main/MainWindow.ui" line="5263"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;选中后，发电成本将使用二次成本系数，这会启用更复杂的建模方式来近似二次热电出力曲线。否则将使用线性模型。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5117"/>
+        <location filename="../Main/MainWindow.ui" line="5266"/>
         <source>Use quadratic costs</source>
         <translation>使用二次成本</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4942"/>
+        <location filename="../Main/MainWindow.ui" line="5091"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;选择区域分组。&lt;br/&gt;当选择全部（铜板）时，忽略分支限制&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4955"/>
+        <location filename="../Main/MainWindow.ui" line="5104"/>
         <source>Choose the external mixed integer framework</source>
         <translation>选择外部混合整数框架</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4922"/>
-        <location filename="../Main/MainWindow.ui" line="6186"/>
+        <location filename="../Main/MainWindow.ui" line="5071"/>
+        <location filename="../Main/MainWindow.ui" line="6386"/>
         <source>Time grouping</source>
         <translation>时间分组</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5031"/>
+        <location filename="../Main/MainWindow.ui" line="5180"/>
         <source>Consider generation minimum up/down time</source>
         <translation>考虑发电最小启动/停机时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5034"/>
+        <location filename="../Main/MainWindow.ui" line="5183"/>
         <source>Consider min up/down time</source>
         <translation>考虑最短启动/停机时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5146"/>
+        <location filename="../Main/MainWindow.ui" line="5295"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>检查后，支路损耗将通过因子 r * 速率 / (V^2) 进行近似</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5149"/>
+        <location filename="../Main/MainWindow.ui" line="5298"/>
         <source>Approximate losses</source>
         <translation>大约损失</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4870"/>
+        <location filename="../Main/MainWindow.ui" line="5019"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;选择发电调度的行为方式&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5101"/>
+        <location filename="../Main/MainWindow.ui" line="5250"/>
         <source>Contingency tolerance</source>
         <translation>意外事件容忍度</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5063"/>
+        <location filename="../Main/MainWindow.ui" line="5212"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>LODF 矩阵容差选择意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5047"/>
+        <location filename="../Main/MainWindow.ui" line="5196"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>调度时考虑意外情况</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5050"/>
+        <location filename="../Main/MainWindow.ui" line="5199"/>
         <source>Compute contingencies</source>
         <translation>计算意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5178"/>
+        <location filename="../Main/MainWindow.ui" line="5327"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;程序将保存 MIP 公式并显示在结果的文本选项卡中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5181"/>
+        <location filename="../Main/MainWindow.ui" line="5330"/>
         <source>Report MIP formulation</source>
         <translation>报告 MIP 制定</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5162"/>
+        <location filename="../Main/MainWindow.ui" line="5311"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>解决不可行的问题并解决宽松的问题。适用于OPF和NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5165"/>
+        <location filename="../Main/MainWindow.ui" line="5314"/>
         <source>Fix infeasibilities and retry</source>
         <translation>修复不可行性并重试</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5085"/>
+        <location filename="../Main/MainWindow.ui" line="5234"/>
         <source>Consider generation ramps</source>
         <translation>考虑发电斜坡</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5088"/>
+        <location filename="../Main/MainWindow.ui" line="5237"/>
         <source>Consider ramps</source>
         <translation>考虑坡道</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4883"/>
-        <location filename="../Main/MainWindow.ui" line="6311"/>
+        <location filename="../Main/MainWindow.ui" line="5032"/>
+        <location filename="../Main/MainWindow.ui" line="6511"/>
         <source>Dispatch mode</source>
         <translation>调度方式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4909"/>
+        <location filename="../Main/MainWindow.ui" line="5058"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>选择外部混合整数规划求解器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4857"/>
-        <location filename="../Main/MainWindow.ui" line="6298"/>
+        <location filename="../Main/MainWindow.ui" line="5006"/>
+        <location filename="../Main/MainWindow.ui" line="6498"/>
         <source>Zone grouping</source>
         <translation>区域分组</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="343"/>
+        <location filename="../Main/MainWindow.ui" line="302"/>
         <source>Tree of available diagrams and categories</source>
         <translation>可用图表和类别的树</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1175"/>
+        <location filename="../Main/MainWindow.ui" line="1046"/>
         <source>Scenario selection</source>
         <translation>场景选择</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3829"/>
+        <location filename="../Main/MainWindow.ui" line="3409"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果勾选，PTDF 将使用雅可比矩阵（Jacobian matricex）而不是电纳矩阵（Susceptance matrices）进行计算，从而考虑初始电压&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3832"/>
+        <location filename="../Main/MainWindow.ui" line="3412"/>
         <source>Use Jacobian based PTDF</source>
         <translation>使用基于雅可比的 PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5200"/>
+        <location filename="../Main/MainWindow.ui" line="5400"/>
         <source>Nonlinear settings</source>
         <translation>非线性设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5225"/>
+        <location filename="../Main/MainWindow.ui" line="5425"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>内点求解器最大迭代次数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5228"/>
+        <location filename="../Main/MainWindow.ui" line="5428"/>
         <source>Iterations</source>
         <translation>迭代</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5241"/>
+        <location filename="../Main/MainWindow.ui" line="5441"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>用潮流解初始化内点OPF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5244"/>
+        <location filename="../Main/MainWindow.ui" line="5444"/>
         <source>Initialize with power flow</source>
         <translation>初始化潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5267"/>
+        <location filename="../Main/MainWindow.ui" line="5467"/>
         <source>Number of iterations of the method</source>
         <translation>方法的迭代次数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5296"/>
+        <location filename="../Main/MainWindow.ui" line="5496"/>
         <source>Interior point solver tolerance</source>
         <translation>内点解算器容差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5337"/>
+        <location filename="../Main/MainWindow.ui" line="5537"/>
         <source>Interior point solver method</source>
         <translation>内点求解器方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5340"/>
+        <location filename="../Main/MainWindow.ui" line="5540"/>
         <source>IPS method</source>
         <translation>IPS法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5375"/>
+        <location filename="../Main/MainWindow.ui" line="5575"/>
         <source>Interior point trust radius</source>
         <translation>内点信任半径</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5391"/>
+        <location filename="../Main/MainWindow.ui" line="5591"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>非线性最优潮流中无功功率限制控制的通用开关</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5422"/>
+        <location filename="../Main/MainWindow.ui" line="5622"/>
         <source>Verbosity level</source>
         <translation>详细程度</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5435"/>
-        <location filename="../Main/MainWindow.ui" line="6477"/>
+        <location filename="../Main/MainWindow.ui" line="5635"/>
+        <location filename="../Main/MainWindow.ui" line="6677"/>
         <source>Skip generation limits</source>
         <translation>跳过世代限制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5448"/>
+        <location filename="../Main/MainWindow.ui" line="5648"/>
         <source>Verbose</source>
         <translation>冗长</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5468"/>
+        <location filename="../Main/MainWindow.ui" line="5668"/>
         <source>Choose the optimal power flow method</source>
         <translation>选择最佳潮流方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5481"/>
-        <location filename="../Main/MainWindow.ui" line="7134"/>
-        <location filename="../Main/MainWindow.ui" line="9364"/>
-        <location filename="../Main/MainWindow.ui" line="10269"/>
-        <location filename="../Main/MainWindow.ui" line="10334"/>
+        <location filename="../Main/MainWindow.ui" line="5681"/>
+        <location filename="../Main/MainWindow.ui" line="7376"/>
+        <location filename="../Main/MainWindow.ui" line="9192"/>
+        <location filename="../Main/MainWindow.ui" line="10097"/>
+        <location filename="../Main/MainWindow.ui" line="10162"/>
         <source>Method</source>
         <translation>方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5650"/>
+        <location filename="../Main/MainWindow.ui" line="5850"/>
         <source>Optimal Power Flow</source>
         <translation>最佳潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5661"/>
-        <location filename="../Main/MainWindow.ui" line="5671"/>
+        <location filename="../Main/MainWindow.ui" line="5861"/>
+        <location filename="../Main/MainWindow.ui" line="5871"/>
         <source>Stochastic Dual Dynamic Programming settings</source>
         <translation>随机双动态规划设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5668"/>
+        <location filename="../Main/MainWindow.ui" line="5868"/>
         <source>Sddp</source>
         <translation>Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6072"/>
-        <location filename="../Main/MainWindow.ui" line="13144"/>
+        <location filename="../Main/MainWindow.ui" line="6272"/>
+        <location filename="../Main/MainWindow.ui" line="12976"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>随机双动态规划 (SDDP)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6088"/>
+        <location filename="../Main/MainWindow.ui" line="6288"/>
         <source>Stage and solver settings</source>
         <translation>阶段和求解器设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6285"/>
+        <location filename="../Main/MainWindow.ui" line="6485"/>
         <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
         <translation>日历阶段分组 (每日, 每周, 每月, 每小时, 或 无分组)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6138"/>
+        <location filename="../Main/MainWindow.ui" line="6338"/>
         <source>Stage length (0=Auto)</source>
         <translation>阶段长度 (0=自动)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6212"/>
+        <location filename="../Main/MainWindow.ui" line="6412"/>
         <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
         <translation>每个阶段固定时间步数 (0 使用上述时间分组)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6215"/>
+        <location filename="../Main/MainWindow.ui" line="6415"/>
         <source> steps</source>
         <translation>步数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6337"/>
+        <location filename="../Main/MainWindow.ui" line="6537"/>
         <source>Network nodal/zonal representation for stage subproblems</source>
         <translation>阶段子问题的网络节点/区域表示</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6199"/>
+        <location filename="../Main/MainWindow.ui" line="6399"/>
         <source>Select how the generation dispatch should behave inside each SDDP stage</source>
         <translation>选择每个 SDDP 阶段内发电调度应如何行为</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6350"/>
+        <location filename="../Main/MainWindow.ui" line="6550"/>
         <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
         <translation>将学习到的 SDDP 宾德切割注入 OPF 时间序列运行的终端阶段</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6353"/>
+        <location filename="../Main/MainWindow.ui" line="6553"/>
         <source>Use SDDP cuts in OPF TS</source>
         <translation>在 OPF TS 中使用 SDDP 切割</translation>
     </message>
@@ -18493,734 +20243,731 @@ You need to load or create a grid!</source>
         <translation type="vanished">算法和收敛</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6237"/>
+        <location filename="../Main/MainWindow.ui" line="6437"/>
         <source>Max iterations</source>
         <translation>最大迭代次数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6164"/>
+        <location filename="../Main/MainWindow.ui" line="6364"/>
         <source>Maximum number of forward-backward SDDP iterations</source>
         <translation>最大正向-反向 SDDP 迭代次数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6324"/>
+        <location filename="../Main/MainWindow.ui" line="6524"/>
         <source>Forward samples</source>
         <translation>正向样本</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6263"/>
+        <location filename="../Main/MainWindow.ui" line="6463"/>
         <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
         <translation>每次正向传递采样的蒙特卡洛情景路径数量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6100"/>
+        <location filename="../Main/MainWindow.ui" line="6300"/>
         <source>Convergence tol.</source>
         <translation>收敛容差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6113"/>
+        <location filename="../Main/MainWindow.ui" line="6313"/>
         <source>Relative convergence tolerance on lower bound stabilization</source>
         <translation>下界稳定性的相对收敛容差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6250"/>
+        <location filename="../Main/MainWindow.ui" line="6450"/>
         <source>Discount factor (γ)</source>
         <translation>折扣因子 (γ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6366"/>
+        <location filename="../Main/MainWindow.ui" line="6566"/>
         <source>Per-stage discount factor γ in (0, 1]</source>
         <translation>每个阶段的折扣因子 γ ∈ (0, 1]</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6394"/>
+        <location filename="../Main/MainWindow.ui" line="6594"/>
         <source>Random seed</source>
         <translation>随机种子</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6407"/>
+        <location filename="../Main/MainWindow.ui" line="6607"/>
         <source>Random number generator seed for reproducible Monte Carlo sampling</source>
         <translation>用于可复现蒙特卡洛采样的随机数生成器种子</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5683"/>
+        <location filename="../Main/MainWindow.ui" line="5883"/>
         <source>Risk, boundary and cut pruning</source>
         <translation>风险、边界和切割修剪</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="405"/>
+        <location filename="../Main/MainWindow.ui" line="364"/>
         <source>Multiverse</source>
         <translation>多元宇宙</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="490"/>
+        <location filename="../Main/MainWindow.ui" line="449"/>
         <source>Results variations</source>
         <translation>结果变化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2072"/>
+        <location filename="../Main/MainWindow.ui" line="1939"/>
         <source>Protections</source>
         <translation>保护装置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2082"/>
+        <location filename="../Main/MainWindow.ui" line="1949"/>
         <source>Select a case or report to inspect its results</source>
         <translation>选择一个案例或报告来检查其结果</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2114"/>
+        <location filename="../Main/MainWindow.ui" line="1981"/>
         <source>Save plot as PNG or SVG</source>
         <translation>将图表保存为 PNG 或 SVG</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2147"/>
+        <location filename="../Main/MainWindow.ui" line="2014"/>
         <source>Reset zoom and show the full plot</source>
         <translation>重置缩放并显示完整图表</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2214"/>
+        <location filename="../Main/MainWindow.ui" line="2081"/>
         <source>Details of the selected protection result</source>
         <translation>所选保护结果详情</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5695"/>
+        <location filename="../Main/MainWindow.ui" line="5895"/>
         <source>Risk aversion (λ)</source>
         <translation>风险厌恶度 (λ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5708"/>
+        <location filename="../Main/MainWindow.ui" line="5908"/>
         <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
         <translation>权重 λ ∈ [0, 1]，用于混合风险中性期望 (0) 和 CVaR_α (1)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5736"/>
+        <location filename="../Main/MainWindow.ui" line="5936"/>
         <source>CVaR quantile (α)</source>
         <translation>CVaR 分位数 (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5749"/>
+        <location filename="../Main/MainWindow.ui" line="5949"/>
         <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
         <translation>条件风险价值的尾部概率分位数 α ∈ (0, 1]</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5777"/>
+        <location filename="../Main/MainWindow.ui" line="5977"/>
         <source>Terminal water value</source>
         <translation>终端水值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5790"/>
+        <location filename="../Main/MainWindow.ui" line="5990"/>
         <source>Marginal terminal water value slope appended after the final stage</source>
         <translation>附加在最终阶段之后的边际终端水值斜率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5793"/>
+        <location filename="../Main/MainWindow.ui" line="5993"/>
         <source> LP/m3</source>
         <translation>元/m³</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5821"/>
+        <location filename="../Main/MainWindow.ui" line="6021"/>
         <source>Terminal battery value</source>
         <translation>终端电池值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5834"/>
+        <location filename="../Main/MainWindow.ui" line="6034"/>
         <source>Marginal terminal battery energy value slope appended after the final stage</source>
         <translation>附加在最终阶段之后的边际终端电池能量值斜率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5837"/>
+        <location filename="../Main/MainWindow.ui" line="6037"/>
         <source> curr/MWh</source>
         <translation>curr/MWh</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5865"/>
+        <location filename="../Main/MainWindow.ui" line="6065"/>
         <source>Max cuts/stage (0=All)</source>
         <translation>最大切分/阶段 (0=全部)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5878"/>
+        <location filename="../Main/MainWindow.ui" line="6078"/>
         <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
         <translation>剪枝后每个阶段保留的最大Benders切分数量 (0保留所有非支配切分)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5900"/>
+        <location filename="../Main/MainWindow.ui" line="6100"/>
         <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
         <translation>将Stage-0存储子梯度包裹到最终阶段，以防止视界末期存储耗尽</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5903"/>
+        <location filename="../Main/MainWindow.ui" line="6103"/>
         <source>Cyclic horizon</source>
         <translation>循环视界</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5916"/>
+        <location filename="../Main/MainWindow.ui" line="6116"/>
         <source>Periodically prune dominated Benders cuts across visited trial states</source>
         <translation>定期剪除访问的试探状态中的支配Benders切分</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5919"/>
+        <location filename="../Main/MainWindow.ui" line="6119"/>
         <source>Prune dominated cuts</source>
         <translation>剪除支配切分</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6427"/>
+        <location filename="../Main/MainWindow.ui" line="6627"/>
         <source>Net transfer capacity settings</source>
         <translation>净传输容量设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6434"/>
+        <location filename="../Main/MainWindow.ui" line="6634"/>
         <source>Ntc</source>
         <translation>NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6437"/>
+        <location filename="../Main/MainWindow.ui" line="6637"/>
         <source>Network transfer capacity related settings</source>
         <translation>网络传输容量相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6448"/>
+        <location filename="../Main/MainWindow.ui" line="6648"/>
         <source>Optimization</source>
         <translation>优化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6459"/>
+        <location filename="../Main/MainWindow.ui" line="6659"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;该标准源自 ACER（能源监管合作机构）。&lt;/p&gt;&lt;p&gt;它确定只有当交换产生的流量超过一定百分比 (70%) 时，才需要在 NTC 计算中考虑分支 &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;仅在以下情况下才会监视分支：&lt;/p&gt;&lt;p&gt;（branch_rate * 70%）/branch_alpha &lt;= 总汇率评级&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6462"/>
+        <location filename="../Main/MainWindow.ui" line="6662"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>分行评级贡献 (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6474"/>
+        <location filename="../Main/MainWindow.ui" line="6674"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>如果激活，则不考虑生成限制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6492"/>
-        <location filename="../Main/MainWindow.ui" line="7832"/>
+        <location filename="../Main/MainWindow.ui" line="4149"/>
+        <location filename="../Main/MainWindow.ui" line="6692"/>
         <source> MW</source>
         <translation> MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6516"/>
+        <location filename="../Main/MainWindow.ui" line="6716"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>如果选中，NTC 优化将使用系统声明的意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6519"/>
         <source>Consider constingencies</source>
-        <translation>考虑意外情况</translation>
+        <translation type="vanished">考虑意外情况</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6531"/>
+        <location filename="../Main/MainWindow.ui" line="6752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;仅根据分支对区域间交换敏感性的贡献来对其进行监控。因此，如果分支的 alpha 值大于设置的 alpha %，则选择该分支&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6534"/>
+        <location filename="../Main/MainWindow.ui" line="6755"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>支链交换敏感性 (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6549"/>
-        <location filename="../Main/MainWindow.ui" line="6699"/>
-        <location filename="../Main/MainWindow.ui" line="6798"/>
+        <location filename="../Main/MainWindow.ui" line="6788"/>
+        <location filename="../Main/MainWindow.ui" line="6938"/>
+        <location filename="../Main/MainWindow.ui" line="7040"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6632"/>
+        <location filename="../Main/MainWindow.ui" line="6871"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>确定进入优化的分支</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6635"/>
+        <location filename="../Main/MainWindow.ui" line="6874"/>
         <source>Branch monitoring selection criteria</source>
         <translation>分支机构监控选择标准</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6684"/>
-        <location filename="../Main/MainWindow.ui" line="7753"/>
-        <location filename="../Main/MainWindow.ui" line="12898"/>
-        <location filename="../Main/MainWindow.ui" line="12925"/>
+        <location filename="../Main/MainWindow.ui" line="4124"/>
+        <location filename="../Main/MainWindow.ui" line="6923"/>
+        <location filename="../Main/MainWindow.ui" line="12730"/>
+        <location filename="../Main/MainWindow.ui" line="12757"/>
         <source>Contingencies</source>
         <translation>意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6696"/>
+        <location filename="../Main/MainWindow.ui" line="6935"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>最低交换贡献（Alpha）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6717"/>
-        <location filename="../Main/MainWindow.ui" line="6720"/>
+        <location filename="../Main/MainWindow.ui" line="6956"/>
+        <location filename="../Main/MainWindow.ui" line="6959"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>传输可靠性裕度 (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6732"/>
+        <location filename="../Main/MainWindow.ui" line="6971"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>更严格的NTC配方：没有任何类型的松弛和具体的监控标准</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6735"/>
+        <location filename="../Main/MainWindow.ui" line="6974"/>
         <source>Strict formulation</source>
         <translation>严格配方</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6750"/>
-        <location filename="../Main/MainWindow.ui" line="7084"/>
+        <location filename="../Main/MainWindow.ui" line="6992"/>
+        <location filename="../Main/MainWindow.ui" line="7326"/>
         <source>General</source>
         <translation>一般</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6774"/>
+        <location filename="../Main/MainWindow.ui" line="7016"/>
         <source>Loading threshold to report</source>
         <translation>报告负载阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6786"/>
+        <location filename="../Main/MainWindow.ui" line="7028"/>
         <source>Transfer method</source>
         <translation>转移方式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6916"/>
+        <location filename="../Main/MainWindow.ui" line="7158"/>
         <source>Linear</source>
         <translation>线性</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6933"/>
+        <location filename="../Main/MainWindow.ui" line="7175"/>
         <source>Transfer sensitivity threshold</source>
         <translation>传输灵敏度阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6945"/>
+        <location filename="../Main/MainWindow.ui" line="7187"/>
         <source>n-1 sensibility consideration</source>
         <translation>n-1 感性考虑</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6973"/>
+        <location filename="../Main/MainWindow.ui" line="7215"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>用于丢弃不敏感分支的阈值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6997"/>
+        <location filename="../Main/MainWindow.ui" line="7239"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>使用现有潮流值进行净传输容量和应急模拟中的应急初始化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7000"/>
+        <location filename="../Main/MainWindow.ui" line="7242"/>
         <source>Use power flow values for initialization</source>
         <translation>使用潮流值进行初始化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7052"/>
-        <location filename="../Main/MainWindow.ui" line="7296"/>
+        <location filename="../Main/MainWindow.ui" line="7294"/>
+        <location filename="../Main/MainWindow.ui" line="7538"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>在 OPF 选项卡中选择求解器，并在区域选项卡中选择区域</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7055"/>
+        <location filename="../Main/MainWindow.ui" line="7297"/>
         <source>Net transfer capacity</source>
         <translation>净传输容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7063"/>
+        <location filename="../Main/MainWindow.ui" line="7305"/>
         <source>Nodal capacity hosting options</source>
         <translation>节点容量托管选项</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7070"/>
+        <location filename="../Main/MainWindow.ui" line="7312"/>
         <source>Nhc</source>
         <translation>国家卫生健康委员会</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7073"/>
+        <location filename="../Main/MainWindow.ui" line="7315"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>节点托管容量相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7095"/>
-        <location filename="../Main/MainWindow.ui" line="7113"/>
+        <location filename="../Main/MainWindow.ui" line="7337"/>
+        <location filename="../Main/MainWindow.ui" line="7355"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>如果意义为正，算法将评估所选节点的最大发电容量。如果为负数，它将评估所选节点的最大负载能力。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7101"/>
+        <location filename="../Main/MainWindow.ui" line="7343"/>
         <source>Sense</source>
         <translation>感觉</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7146"/>
+        <location filename="../Main/MainWindow.ui" line="7388"/>
         <source>Optimization method to use</source>
         <translation>使用的优化方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7299"/>
+        <location filename="../Main/MainWindow.ui" line="7541"/>
         <source>Nodal hosting capacity</source>
         <translation>节点承载能力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7320"/>
+        <location filename="../Main/MainWindow.ui" line="7562"/>
         <source>Area transfer settings</source>
         <translation>区域传送设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7327"/>
+        <location filename="../Main/MainWindow.ui" line="7569"/>
         <source>Txfr</source>
         <translation>TXFR</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7330"/>
+        <location filename="../Main/MainWindow.ui" line="7572"/>
         <source>Area, Zone, etc related settings</source>
         <translation>区域、区域等相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7437"/>
+        <location filename="../Main/MainWindow.ui" line="7679"/>
         <source>Transfer configuration</source>
         <translation>传输配置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7482"/>
+        <location filename="../Main/MainWindow.ui" line="7724"/>
         <source>From</source>
         <translation>来自</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7505"/>
+        <location filename="../Main/MainWindow.ui" line="7747"/>
         <source>To</source>
         <translation>至</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7526"/>
+        <location filename="../Main/MainWindow.ui" line="3910"/>
         <source>Contingencies settings</source>
         <translation>意外事件设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7533"/>
+        <location filename="../Main/MainWindow.ui" line="3917"/>
         <source>Con</source>
         <translation>骗局</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7536"/>
+        <location filename="../Main/MainWindow.ui" line="3920"/>
         <source>Contingencies related settings</source>
         <translation>意外事件相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7563"/>
         <source>Contingency filter</source>
-        <translation>应急过滤器</translation>
+        <translation type="vanished">应急过滤器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7576"/>
         <source>Filter by</source>
-        <translation>过滤依据</translation>
+        <translation type="vanished">过滤依据</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7592"/>
+        <location filename="../Main/MainWindow.ui" line="3963"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;过滤意外事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;此选项允许您仅考虑属于某些分组（例如地区、地区或国家/地区）的意外情况。过滤是根据存储在总线中的信息来执行的。&lt;/p&gt;&lt;p&gt;这是非常不鼓励的。我们真心建议您不要过滤意外事件并选择所有意外事件。使用此功能的风险由您自行承担。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7775"/>
+        <location filename="../Main/MainWindow.ui" line="4235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP 等级上的死区。&lt;/p&gt;&lt;p&gt;如果大于零，则检查 SRAP 是否超过支路保护额定值，直至达到指定值。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7778"/>
+        <location filename="../Main/MainWindow.ui" line="4238"/>
         <source>SRAP dead band</source>
         <translation>SRAP死区</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7792"/>
+        <location filename="../Main/MainWindow.ui" line="4181"/>
         <source>SRAP limit</source>
         <translation>SRAP限制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7799"/>
+        <location filename="../Main/MainWindow.ui" line="4311"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果选中，SRAP 目标解决方案是分支名义利率。否则，客观评级就是应急评级。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7802"/>
+        <location filename="../Main/MainWindow.ui" line="4314"/>
         <source>Revert to nominal rating</source>
         <translation>恢复至标称额定值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7809"/>
+        <location filename="../Main/MainWindow.ui" line="4301"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;激活 SRAP（Sistema de reducción automática de potencia）&lt;/p&gt;&lt;p&gt;这种机制有助于避免考虑意外事件（如果该意外事件最终可以通过附近的代际转移来解决）。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7812"/>
+        <location filename="../Main/MainWindow.ui" line="4304"/>
         <source>Use SRAP</source>
         <translation>使用SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7819"/>
+        <location filename="../Main/MainWindow.ui" line="4321"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;如果选中，则会生成大量可能难以处理的报告。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7822"/>
+        <location filename="../Main/MainWindow.ui" line="4324"/>
         <source>Detailed report</source>
         <translation>详细报告</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7829"/>
+        <location filename="../Main/MainWindow.ui" line="4146"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>使用 SRAP 技术可解决的最大过载功率。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7861"/>
-        <location filename="../Main/MainWindow.ui" line="7901"/>
-        <location filename="../Main/MainWindow.ui" line="9426"/>
+        <location filename="../Main/MainWindow.ui" line="4165"/>
+        <location filename="../Main/MainWindow.ui" line="4245"/>
+        <location filename="../Main/MainWindow.ui" line="9254"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7874"/>
+        <location filename="../Main/MainWindow.ui" line="4284"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;相对于触发意外事件报告的基本情况负载的意外负载量。当我们想要避免报告相对于基本情况而言并不重要的意外事件时，这特别有用。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7877"/>
+        <location filename="../Main/MainWindow.ui" line="4287"/>
         <source>Contingency dead band</source>
         <translation>应急死区</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7884"/>
+        <location filename="../Main/MainWindow.ui" line="4225"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>参与SRAP的最大生成节点数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7887"/>
+        <location filename="../Main/MainWindow.ui" line="4228"/>
         <source>SRAP top N</source>
         <translation>SRAP 前 N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7894"/>
+        <location filename="../Main/MainWindow.ui" line="4188"/>
         <source>Contingency engine</source>
         <translation>应急引擎</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7944"/>
+        <location filename="../Main/MainWindow.ui" line="7772"/>
         <source>Dyn</source>
         <translation>动力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7947"/>
+        <location filename="../Main/MainWindow.ui" line="7775"/>
         <source>Rms simulation settings</source>
         <translation>均方根模拟设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8075"/>
+        <location filename="../Main/MainWindow.ui" line="7903"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8173"/>
-        <location filename="../Main/MainWindow.ui" line="8845"/>
+        <location filename="../Main/MainWindow.ui" line="8001"/>
+        <location filename="../Main/MainWindow.ui" line="8673"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8178"/>
+        <location filename="../Main/MainWindow.ui" line="8006"/>
         <source>euler</source>
         <translation>euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8183"/>
+        <location filename="../Main/MainWindow.ui" line="8011"/>
         <source>adaptive bdf1-5</source>
         <translation>adaptive bdf1-5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8198"/>
-        <location filename="../Main/MainWindow.ui" line="8244"/>
-        <location filename="../Main/MainWindow.ui" line="8371"/>
-        <location filename="../Main/MainWindow.ui" line="8719"/>
-        <location filename="../Main/MainWindow.ui" line="8744"/>
-        <location filename="../Main/MainWindow.ui" line="9097"/>
+        <location filename="../Main/MainWindow.ui" line="8026"/>
+        <location filename="../Main/MainWindow.ui" line="8072"/>
+        <location filename="../Main/MainWindow.ui" line="8199"/>
+        <location filename="../Main/MainWindow.ui" line="8547"/>
+        <location filename="../Main/MainWindow.ui" line="8572"/>
+        <location filename="../Main/MainWindow.ui" line="8925"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;模拟的初始时间。 &lt;/p&gt;&lt;p&gt;实际上，这用于减缓麻烦的解决方案。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8247"/>
-        <location filename="../Main/MainWindow.ui" line="8374"/>
-        <location filename="../Main/MainWindow.ui" line="8722"/>
-        <location filename="../Main/MainWindow.ui" line="8747"/>
-        <location filename="../Main/MainWindow.ui" line="9084"/>
-        <location filename="../Main/MainWindow.ui" line="9100"/>
+        <location filename="../Main/MainWindow.ui" line="8075"/>
+        <location filename="../Main/MainWindow.ui" line="8202"/>
+        <location filename="../Main/MainWindow.ui" line="8550"/>
+        <location filename="../Main/MainWindow.ui" line="8575"/>
+        <location filename="../Main/MainWindow.ui" line="8912"/>
+        <location filename="../Main/MainWindow.ui" line="8928"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8345"/>
-        <location filename="../Main/MainWindow.ui" line="8944"/>
+        <location filename="../Main/MainWindow.ui" line="8173"/>
+        <location filename="../Main/MainWindow.ui" line="8772"/>
         <source>Assessment time</source>
         <translation>评估时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11851"/>
+        <location filename="../Main/MainWindow.ui" line="11683"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>检查编译的电路数组</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11956"/>
+        <location filename="../Main/MainWindow.ui" line="11788"/>
         <source>Add circuit</source>
         <translation>添加电路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="11818"/>
         <source>Symbolic blocks...</source>
         <translation>符号块...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11989"/>
+        <location filename="../Main/MainWindow.ui" line="11821"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>从 .vgblock 或 .veragrid 文件导入符号块模板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12094"/>
+        <location filename="../Main/MainWindow.ui" line="11926"/>
         <source>Grid generator</source>
         <translation>电网发电机</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12568"/>
+        <location filename="../Main/MainWindow.ui" line="12400"/>
         <source>Scale wizard</source>
         <translation>缩放向导</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13129"/>
+        <location filename="../Main/MainWindow.ui" line="12961"/>
         <source>Operator View</source>
         <translation>操作员视图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13132"/>
+        <location filename="../Main/MainWindow.ui" line="12964"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>用于以电网操作员熟悉的方式查看信息的窗口</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13147"/>
+        <location filename="../Main/MainWindow.ui" line="12979"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;随机双动态规划 (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行多阶段SDDP以计算水值、电池电能值和最佳水热-储能调度&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8191"/>
-        <location filename="../Main/MainWindow.ui" line="9122"/>
+        <location filename="../Main/MainWindow.ui" line="8019"/>
+        <location filename="../Main/MainWindow.ui" line="8950"/>
         <source>Initialization</source>
         <translation>初始化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8452"/>
-        <location filename="../Main/MainWindow.ui" line="8951"/>
+        <location filename="../Main/MainWindow.ui" line="8280"/>
+        <location filename="../Main/MainWindow.ui" line="8779"/>
         <source>Time step</source>
         <translation>时间步长</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8223"/>
-        <location filename="../Main/MainWindow.ui" line="8880"/>
+        <location filename="../Main/MainWindow.ui" line="8051"/>
+        <location filename="../Main/MainWindow.ui" line="8708"/>
         <source>Integration</source>
         <translation>整合</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8201"/>
+        <location filename="../Main/MainWindow.ui" line="8029"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8406"/>
-        <location filename="../Main/MainWindow.ui" line="8887"/>
+        <location filename="../Main/MainWindow.ui" line="8234"/>
+        <location filename="../Main/MainWindow.ui" line="8715"/>
         <source>Simulation time</source>
         <translation>模拟时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8508"/>
+        <location filename="../Main/MainWindow.ui" line="8336"/>
         <source>RMS Small-Signal</source>
         <translation>RMS 小信号</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8168"/>
-        <location filename="../Main/MainWindow.ui" line="8831"/>
-        <location filename="../Main/MainWindow.ui" line="8835"/>
+        <location filename="../Main/MainWindow.ui" line="7996"/>
+        <location filename="../Main/MainWindow.ui" line="8659"/>
+        <location filename="../Main/MainWindow.ui" line="8663"/>
         <source>trapezoid</source>
         <translation>梯形</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8163"/>
-        <location filename="../Main/MainWindow.ui" line="8840"/>
+        <location filename="../Main/MainWindow.ui" line="7991"/>
+        <location filename="../Main/MainWindow.ui" line="8668"/>
         <source>implicit euler</source>
         <translation>隐式欧拉</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8399"/>
-        <location filename="../Main/MainWindow.ui" line="8856"/>
+        <location filename="../Main/MainWindow.ui" line="8227"/>
+        <location filename="../Main/MainWindow.ui" line="8684"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;模式数量。&lt;br/&gt;如果为零，则包括所有模式并使用稠密矩阵进行计算。&lt;br/&gt;如果给出的模式数量大于零，则计算是稀疏的。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8269"/>
-        <location filename="../Main/MainWindow.ui" line="8977"/>
+        <location filename="../Main/MainWindow.ui" line="8097"/>
+        <location filename="../Main/MainWindow.ui" line="8805"/>
         <source>Modes</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8231"/>
-        <location filename="../Main/MainWindow.ui" line="9068"/>
+        <location filename="../Main/MainWindow.ui" line="8059"/>
+        <location filename="../Main/MainWindow.ui" line="8896"/>
         <source>standard</source>
         <translation>标准</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8236"/>
-        <location filename="../Main/MainWindow.ui" line="9073"/>
+        <location filename="../Main/MainWindow.ui" line="8064"/>
+        <location filename="../Main/MainWindow.ui" line="8901"/>
         <source>vectorized</source>
         <translation>矢量化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8459"/>
-        <location filename="../Main/MainWindow.ui" line="8808"/>
+        <location filename="../Main/MainWindow.ui" line="8287"/>
+        <location filename="../Main/MainWindow.ui" line="8636"/>
         <source>Problem</source>
         <translation>问题</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8646"/>
+        <location filename="../Main/MainWindow.ui" line="8474"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8699"/>
+        <location filename="../Main/MainWindow.ui" line="8527"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;子空间构建类型。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8702"/>
-        <location filename="../Main/MainWindow.ui" line="8706"/>
+        <location filename="../Main/MainWindow.ui" line="8530"/>
+        <location filename="../Main/MainWindow.ui" line="8534"/>
         <source>Arnoldi</source>
         <translation>Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8711"/>
+        <location filename="../Main/MainWindow.ui" line="8539"/>
         <source>Hybrid Arnoldi</source>
         <translation>混合 Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8769"/>
+        <location filename="../Main/MainWindow.ui" line="8597"/>
         <source>Build type</source>
         <translation>构建类型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8866"/>
+        <location filename="../Main/MainWindow.ui" line="8694"/>
         <source>Target period</source>
         <translation>目标周期</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9026"/>
+        <location filename="../Main/MainWindow.ui" line="8854"/>
         <source>EMT Small-Signal</source>
         <translation>EMT 小信号</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9081"/>
+        <location filename="../Main/MainWindow.ui" line="8909"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;周期轨道的周期。 &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19229,342 +20976,342 @@ You need to load or create a grid!</source>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9165"/>
+        <location filename="../Main/MainWindow.ui" line="8993"/>
         <source>Machine-learning related settings</source>
         <translation>机器学习相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9172"/>
+        <location filename="../Main/MainWindow.ui" line="9000"/>
         <source>ML</source>
         <translation>机器学习</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9175"/>
+        <location filename="../Main/MainWindow.ui" line="9003"/>
         <source>Machine learning related settings</source>
         <translation>机器学习相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9193"/>
+        <location filename="../Main/MainWindow.ui" line="9021"/>
         <source>Objective function</source>
         <translation>目标函数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9357"/>
+        <location filename="../Main/MainWindow.ui" line="9185"/>
         <source>Minimum form capacity</source>
         <translation>最小表格容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9413"/>
+        <location filename="../Main/MainWindow.ui" line="9241"/>
         <source>Node grouping</source>
         <translation>节点分组</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9423"/>
+        <location filename="../Main/MainWindow.ui" line="9251"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>充分且简单的调度表明系统总容量的最小份额是理想的，较少的受到惩罚</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9442"/>
+        <location filename="../Main/MainWindow.ui" line="9270"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>优化方法的最大评估次数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9445"/>
+        <location filename="../Main/MainWindow.ui" line="9273"/>
         <source> x number of investments</source>
         <translation> x 投资数量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9524"/>
-        <location filename="../Main/MainWindow.ui" line="12418"/>
+        <location filename="../Main/MainWindow.ui" line="9352"/>
+        <location filename="../Main/MainWindow.ui" line="12250"/>
         <source>Clustering</source>
         <translation>聚类</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9537"/>
+        <location filename="../Main/MainWindow.ui" line="9365"/>
         <source>Nodal distances</source>
         <translation>节点距离</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9544"/>
+        <location filename="../Main/MainWindow.ui" line="9372"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;集群数量，这会影响所有处理集群的模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9547"/>
+        <location filename="../Main/MainWindow.ui" line="9375"/>
         <source> Clusters</source>
         <translation> 集群</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9563"/>
+        <location filename="../Main/MainWindow.ui" line="9391"/>
         <source>Maximum evaluations</source>
         <translation>最大评价</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9597"/>
+        <location filename="../Main/MainWindow.ui" line="9425"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>确定组的最大标准差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9600"/>
+        <location filename="../Main/MainWindow.ui" line="9428"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9616"/>
+        <location filename="../Main/MainWindow.ui" line="9444"/>
         <source>Min. group size</source>
         <translation>分钟。团体规模</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9623"/>
+        <location filename="../Main/MainWindow.ui" line="9451"/>
         <source>Select the investment evaluation method</source>
         <translation>选择投资评估方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9630"/>
+        <location filename="../Main/MainWindow.ui" line="9458"/>
         <source>Minimum size of the group</source>
         <translation>团体最小规模</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9636"/>
+        <location filename="../Main/MainWindow.ui" line="9464"/>
         <source> elements</source>
         <translation> 元素</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9694"/>
+        <location filename="../Main/MainWindow.ui" line="9522"/>
         <source>Investment evaluation</source>
         <translation>投资评估</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9704"/>
+        <location filename="../Main/MainWindow.ui" line="9532"/>
         <source>Number of clusters</source>
         <translation>簇数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9810"/>
+        <location filename="../Main/MainWindow.ui" line="9638"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>分析停止之前产生的岛屿数量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9851"/>
+        <location filename="../Main/MainWindow.ui" line="9679"/>
         <source>Reliability evaluation method</source>
         <translation>可靠性评价方法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9858"/>
+        <location filename="../Main/MainWindow.ui" line="9686"/>
         <source>Maximum number of samples</source>
         <translation>最大样本数</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9916"/>
+        <location filename="../Main/MainWindow.ui" line="9744"/>
         <source>Reliability</source>
         <translation>可靠性</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9926"/>
-        <location filename="../Main/MainWindow.ui" line="10262"/>
+        <location filename="../Main/MainWindow.ui" line="9754"/>
+        <location filename="../Main/MainWindow.ui" line="10090"/>
         <source>Samples</source>
         <translation>样品</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9975"/>
+        <location filename="../Main/MainWindow.ui" line="9803"/>
         <source>Cascading</source>
         <translation>级联</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10172"/>
-        <location filename="../Main/MainWindow.ui" line="11671"/>
+        <location filename="../Main/MainWindow.ui" line="10000"/>
+        <location filename="../Main/MainWindow.ui" line="11503"/>
         <source>Stochastic power flow</source>
         <translation>随机潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10182"/>
+        <location filename="../Main/MainWindow.ui" line="10010"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>蒙特卡罗样本的最大数量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10198"/>
+        <location filename="../Main/MainWindow.ui" line="10026"/>
         <source>Aditional islands until stop</source>
         <translation>其他岛屿直至停止</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10205"/>
+        <location filename="../Main/MainWindow.ui" line="10033"/>
         <source>Voltage variance</source>
         <translation>电压方差</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10276"/>
+        <location filename="../Main/MainWindow.ui" line="10104"/>
         <source>Stochastic power flow method</source>
         <translation>随机潮流法</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10308"/>
+        <location filename="../Main/MainWindow.ui" line="10136"/>
         <source>Monte Carlo variance until stop</source>
         <translation>蒙特卡罗方差直到停止</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10358"/>
+        <location filename="../Main/MainWindow.ui" line="10186"/>
         <source>Topology settings</source>
         <translation>拓扑设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10365"/>
+        <location filename="../Main/MainWindow.ui" line="10193"/>
         <source>Tplgy</source>
         <translation>特普吉</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10368"/>
+        <location filename="../Main/MainWindow.ui" line="10196"/>
         <source>Topology related settings</source>
         <translation>拓扑相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10487"/>
-        <location filename="../Main/MainWindow.ui" line="12682"/>
+        <location filename="../Main/MainWindow.ui" line="10315"/>
+        <location filename="../Main/MainWindow.ui" line="12514"/>
         <source>Grid reduction</source>
         <translation>网格缩减</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10550"/>
+        <location filename="../Main/MainWindow.ui" line="10378"/>
         <source>Select branch types to reduce</source>
         <translation>选择要减少的分支类型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10560"/>
+        <location filename="../Main/MainWindow.ui" line="10388"/>
         <source>Filter by r+x under threshold</source>
         <translation>在阈值下按 r+x 过滤</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10570"/>
+        <location filename="../Main/MainWindow.ui" line="10398"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;要使用的阈值的指数。&lt;/p&gt;&lt;p&gt;阈值 = 1x10^-因子&lt;/p&gt;&lt;p&gt;即&lt;/p&gt;&lt;p&gt;系数=3&lt;/p&gt;&lt;p&gt;阈值 = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10699"/>
+        <location filename="../Main/MainWindow.ui" line="10527"/>
         <source>Branch rating</source>
         <translation>分行评级</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10771"/>
+        <location filename="../Main/MainWindow.ui" line="10599"/>
         <source>Branch rating factor</source>
         <translation>分支评级因子</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10778"/>
+        <location filename="../Main/MainWindow.ui" line="10606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;应用于分支计算功率以用作额定值的系数&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10797"/>
+        <location filename="../Main/MainWindow.ui" line="10625"/>
         <source>override values</source>
         <translation>覆盖值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10824"/>
+        <location filename="../Main/MainWindow.ui" line="10652"/>
         <source>File settings</source>
         <translation>文件设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10831"/>
-        <location filename="../Main/MainWindow.ui" line="11325"/>
+        <location filename="../Main/MainWindow.ui" line="10659"/>
+        <location filename="../Main/MainWindow.ui" line="11143"/>
         <source>File</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10834"/>
+        <location filename="../Main/MainWindow.ui" line="10662"/>
         <source>File related settings</source>
         <translation>文件相关设置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10855"/>
+        <location filename="../Main/MainWindow.ui" line="10683"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>如果选中，结果将以压缩格式存储在 VeraGrid 文件中。</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10858"/>
+        <location filename="../Main/MainWindow.ui" line="10686"/>
         <source>Save results in .veragrid files</source>
         <translation>将结果保存在 .veragrid 文件中</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10897"/>
+        <location filename="../Main/MainWindow.ui" line="10725"/>
         <source>File path</source>
         <translation>文件路径</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11023"/>
+        <location filename="../Main/MainWindow.ui" line="10851"/>
         <source>File Information</source>
         <translation>文件信息</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11071"/>
+        <location filename="../Main/MainWindow.ui" line="10899"/>
         <source>Server</source>
         <translation>服务器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11077"/>
+        <location filename="../Main/MainWindow.ui" line="10905"/>
         <source>Server jobs currently on cue</source>
         <translation>当前正在提示的服务器作业</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11105"/>
+        <location filename="../Main/MainWindow.ui" line="10933"/>
         <source>Url</source>
         <translation>网址</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11112"/>
+        <location filename="../Main/MainWindow.ui" line="10940"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>在此处输入 VeraGrid 服务器 URL（询问您的 IT 团队）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11119"/>
+        <location filename="../Main/MainWindow.ui" line="10947"/>
         <source>Port</source>
         <translation>港口</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11126"/>
+        <location filename="../Main/MainWindow.ui" line="10954"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>在此输入 VeraGrid 服务器端口（询问您的 IT 团队）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11139"/>
+        <location filename="../Main/MainWindow.ui" line="10967"/>
         <source>Password</source>
         <translation>密码</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11146"/>
+        <location filename="../Main/MainWindow.ui" line="10974"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>在此输入 VeraGrid 服务器密码（询问您的 IT 团队）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11156"/>
+        <location filename="../Main/MainWindow.ui" line="10984"/>
         <source>Secure</source>
         <translation>安全</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11290"/>
+        <location filename="../Main/MainWindow.ui" line="11071"/>
         <source>Cancel process</source>
         <translation>取消流程</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11329"/>
+        <location filename="../Main/MainWindow.ui" line="11147"/>
         <source>Export grid</source>
         <translation>导出网格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11363"/>
+        <location filename="../Main/MainWindow.ui" line="11181"/>
         <source>Import data</source>
         <translation>导入数据</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11390"/>
+        <location filename="../Main/MainWindow.ui" line="11208"/>
         <source>Help</source>
         <translation>帮助</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11399"/>
+        <location filename="../Main/MainWindow.ui" line="11217"/>
         <source>Actions</source>
         <translation>行动</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11411"/>
+        <location filename="../Main/MainWindow.ui" line="11229"/>
         <source>Simulations</source>
         <translation>模拟</translation>
     </message>
@@ -19577,42 +21324,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">树枝绘图风格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11482"/>
+        <location filename="../Main/MainWindow.ui" line="11300"/>
         <source>plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11487"/>
+        <location filename="../Main/MainWindow.ui" line="11305"/>
         <source>Events</source>
         <translation>活动</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11499"/>
+        <location filename="../Main/MainWindow.ui" line="11317"/>
         <source>Utils</source>
         <translation>工具</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11525"/>
+        <location filename="../Main/MainWindow.ui" line="11344"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="11419"/>
         <source>Open file</source>
         <translation>打开文件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11593"/>
+        <location filename="../Main/MainWindow.ui" line="11425"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11602"/>
+        <location filename="../Main/MainWindow.ui" line="11434"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11608"/>
+        <location filename="../Main/MainWindow.ui" line="11440"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -19621,42 +21368,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">拍照</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11617"/>
+        <location filename="../Main/MainWindow.ui" line="11449"/>
         <source>New project</source>
         <translation>新项目</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11623"/>
+        <location filename="../Main/MainWindow.ui" line="11455"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11632"/>
+        <location filename="../Main/MainWindow.ui" line="11464"/>
         <source>Power Flow</source>
         <translation>潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11635"/>
+        <location filename="../Main/MainWindow.ui" line="11467"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行潮流分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11641"/>
+        <location filename="../Main/MainWindow.ui" line="11473"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11653"/>
+        <location filename="../Main/MainWindow.ui" line="11485"/>
         <source>Power flow time series</source>
         <translation>潮流时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11656"/>
+        <location filename="../Main/MainWindow.ui" line="11488"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用时间序列数据运行潮流研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11662"/>
+        <location filename="../Main/MainWindow.ui" line="11494"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -19693,17 +21440,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11674"/>
+        <location filename="../Main/MainWindow.ui" line="11506"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;随机潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对时间序列数据执行随机功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="11521"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;持续潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对快照数据运行连续潮流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11701"/>
+        <location filename="../Main/MainWindow.ui" line="11533"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
@@ -19720,12 +21467,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11713"/>
+        <location filename="../Main/MainWindow.ui" line="11545"/>
         <source>Short Circuit</source>
         <translation>短路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11716"/>
+        <location filename="../Main/MainWindow.ui" line="11548"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;短路&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对快照数据进行短路研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19738,102 +21485,102 @@ You need to load or create a grid!</source>
         <translation type="vanished">自动布局网格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11731"/>
+        <location filename="../Main/MainWindow.ui" line="11563"/>
         <source>Blackout cascade</source>
         <translation>停电级联</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11734"/>
+        <location filename="../Main/MainWindow.ui" line="11566"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>运行模拟或逐步停电级联</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11746"/>
+        <location filename="../Main/MainWindow.ui" line="11578"/>
         <source>Optimal power flow</source>
         <translation>最佳潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11749"/>
+        <location filename="../Main/MainWindow.ui" line="11581"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;这会运行最佳功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11755"/>
+        <location filename="../Main/MainWindow.ui" line="11587"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11764"/>
+        <location filename="../Main/MainWindow.ui" line="11596"/>
         <source>Optimal power flow time series</source>
         <translation>最优潮流时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11767"/>
+        <location filename="../Main/MainWindow.ui" line="11599"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;这会为时间序列数据运行最佳功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11773"/>
+        <location filename="../Main/MainWindow.ui" line="11605"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11782"/>
+        <location filename="../Main/MainWindow.ui" line="11614"/>
         <source>Detect transformers</source>
         <translation>检测变压器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11785"/>
+        <location filename="../Main/MainWindow.ui" line="11617"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;检测变压器。&lt;/p&gt;&lt;p&gt;使用节点标称电压来确定哪些分支应该是变压器。&lt;/p&gt;&lt;p&gt;如果支路连接两个不同电压等级的节点，则该支路应该是变压器。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11797"/>
+        <location filename="../Main/MainWindow.ui" line="11629"/>
         <source>Auto rate branches</source>
         <translation>自动评级分支机构</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11800"/>
+        <location filename="../Main/MainWindow.ui" line="11632"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;自动对分支机构进行评级。&lt;/p&gt;&lt;p&gt;如果分支速率未知，则使用分支计算功率来建立速率。设置中可以使用一个因素。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11815"/>
+        <location filename="../Main/MainWindow.ui" line="11647"/>
         <source>Storage location suggestion</source>
         <translation>存储位置建议</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
+        <location filename="../Main/MainWindow.ui" line="11650"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>建议存储设备有用的地方</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11830"/>
+        <location filename="../Main/MainWindow.ui" line="11662"/>
         <source>Launch data analysis tool</source>
         <translation>启动数据分析工具</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
+        <location filename="../Main/MainWindow.ui" line="11665"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;数据分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;启动数据分析工具来查找并尝试修复常见的网格建模问题&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11839"/>
+        <location filename="../Main/MainWindow.ui" line="11671"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11860"/>
+        <location filename="../Main/MainWindow.ui" line="11692"/>
         <source>Online documentation</source>
         <translation>在线文档</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11866"/>
+        <location filename="../Main/MainWindow.ui" line="11698"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11875"/>
+        <location filename="../Main/MainWindow.ui" line="11707"/>
         <source>Save as</source>
         <translation>另存为</translation>
     </message>
@@ -19850,32 +21597,31 @@ You need to load or create a grid!</source>
         <translation type="vanished">德尔</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11887"/>
+        <location filename="../Main/MainWindow.ui" line="11719"/>
         <source>Linear analysis</source>
         <translation>线性分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11890"/>
+        <location filename="../Main/MainWindow.ui" line="11722"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;线性分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用分布因子（PTDF、LODF）执行线性分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="11728"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>Reset console</source>
-        <translation>重置控制台</translation>
+        <translation type="vanished">重置控制台</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11908"/>
+        <location filename="../Main/MainWindow.ui" line="11740"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>将 OPF 结果设置为潮流（非破坏性）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11911"/>
+        <location filename="../Main/MainWindow.ui" line="11743"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;复制OPF数据&lt;/span&gt;&lt;/p&gt;&lt;p&gt;将 OPF 结果设置为潮流或时间序列模拟（非破坏性）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19888,27 +21634,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">将选定的公交车位置设置为更靠近邻居</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11923"/>
+        <location filename="../Main/MainWindow.ui" line="11755"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>将 OPF 生成复制到数据库（破坏性）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11926"/>
+        <location filename="../Main/MainWindow.ui" line="11758"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;复制OPF数据&lt;/span&gt;&lt;/p&gt;&lt;p&gt;将 OPF 生成结果破坏性复制到输入配置文件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11938"/>
+        <location filename="../Main/MainWindow.ui" line="11770"/>
         <source>Linear analysis time series power flow</source>
         <translation>线性分析时间序列潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11941"/>
+        <location filename="../Main/MainWindow.ui" line="11773"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;线性分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;基于PTDF的时间序列潮流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11947"/>
+        <location filename="../Main/MainWindow.ui" line="11779"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -19917,57 +21663,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">进口电路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="11791"/>
         <source>Add circuit to the current circuit</source>
         <translation>将电路添加到当前电路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11965"/>
+        <location filename="../Main/MainWindow.ui" line="11797"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N、Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11974"/>
+        <location filename="../Main/MainWindow.ui" line="11806"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11977"/>
+        <location filename="../Main/MainWindow.ui" line="11809"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>导入制造商FMU作为可重用动态模型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11998"/>
+        <location filename="../Main/MainWindow.ui" line="11830"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>原生库 (IEEE/CIGRE 或 IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12001"/>
+        <location filename="../Main/MainWindow.ui" line="11833"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>导入制造商提供的原生模型库</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12013"/>
+        <location filename="../Main/MainWindow.ui" line="11845"/>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12016"/>
+        <location filename="../Main/MainWindow.ui" line="11848"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>与文件同步以协作编辑网格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12025"/>
+        <location filename="../Main/MainWindow.ui" line="11857"/>
         <source>Draw schematic</source>
         <translation>画原理图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12034"/>
+        <location filename="../Main/MainWindow.ui" line="11866"/>
         <source>Sigma analysis</source>
         <translation>西格玛分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12037"/>
+        <location filename="../Main/MainWindow.ui" line="11869"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;西格玛分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对快照数据执行 HELM-Sigma 分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19976,17 +21722,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">清除“现在正在运行的内容”</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12064"/>
+        <location filename="../Main/MainWindow.ui" line="11896"/>
         <source>Add default catalogue</source>
         <translation>添加默认目录</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12079"/>
+        <location filename="../Main/MainWindow.ui" line="11911"/>
         <source>Find node groups</source>
         <translation>查找节点组</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12082"/>
+        <location filename="../Main/MainWindow.ui" line="11914"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;利用电气距离和 DBSCAN 聚类方法查找电气相关节点&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19995,52 +21741,52 @@ You need to load or create a grid!</source>
         <translation type="vanished">网格生成器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12100"/>
+        <location filename="../Main/MainWindow.ui" line="11932"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12109"/>
+        <location filename="../Main/MainWindow.ui" line="11941"/>
         <source>Node load</source>
         <translation>节点负载</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12118"/>
+        <location filename="../Main/MainWindow.ui" line="11950"/>
         <source>Generator generation</source>
         <translation>发电机发电</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12127"/>
+        <location filename="../Main/MainWindow.ui" line="11959"/>
         <source>Contingency analysis time series</source>
         <translation>偶然事件分析时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="11962"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;应急分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所选方法对时间序列数据执行应急分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12136"/>
+        <location filename="../Main/MainWindow.ui" line="11968"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12145"/>
+        <location filename="../Main/MainWindow.ui" line="11977"/>
         <source>Branch rates</source>
         <translation>分行费率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12154"/>
+        <location filename="../Main/MainWindow.ui" line="11986"/>
         <source>Set selected buses&apos; Area</source>
         <translation>设置所选公交车的区域</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12166"/>
+        <location filename="../Main/MainWindow.ui" line="11998"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>设置所选公交车的区域</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12178"/>
+        <location filename="../Main/MainWindow.ui" line="12010"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>设置所选巴士的国家/地区</translation>
     </message>
@@ -20049,58 +21795,58 @@ You need to load or create a grid!</source>
         <translation type="vanished">导入公交车坐标</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12049"/>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="11881"/>
+        <location filename="../Main/MainWindow.ui" line="11884"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>停止 &quot;当前正在运行的内容&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12190"/>
+        <location filename="../Main/MainWindow.ui" line="12022"/>
         <source>Coordinates</source>
         <translation>坐标</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12034"/>
         <source>Available Transfer Capacity</source>
         <translation>可用传输容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12205"/>
+        <location filename="../Main/MainWindow.ui" line="12037"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;净传输容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对快照数据执行线性净传输容量评估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12217"/>
+        <location filename="../Main/MainWindow.ui" line="12049"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>可用传输容量时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12220"/>
+        <location filename="../Main/MainWindow.ui" line="12052"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;净传输容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对时间序列数据执行线性净传输容量评估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12232"/>
+        <location filename="../Main/MainWindow.ui" line="12064"/>
         <source>Contingency analysis</source>
         <translation>应急分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12235"/>
+        <location filename="../Main/MainWindow.ui" line="12067"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;应急分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所选方法执行应急分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12241"/>
+        <location filename="../Main/MainWindow.ui" line="12073"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12250"/>
+        <location filename="../Main/MainWindow.ui" line="12082"/>
         <source>Optimal net transfer capacity</source>
         <translation>最佳净传输能力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12253"/>
+        <location filename="../Main/MainWindow.ui" line="12085"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳净传输容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;执行最佳的净传输容量优化&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20109,104 +21855,104 @@ You need to load or create a grid!</source>
         <translation type="vanished">从（纬度，经度）设置示意图（x，y）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12265"/>
+        <location filename="../Main/MainWindow.ui" line="12097"/>
         <source>Inputs analysis</source>
         <translation>输入分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12268"/>
+        <location filename="../Main/MainWindow.ui" line="12100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;输入分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对快照和时间序列数据的输入进行分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12274"/>
+        <location filename="../Main/MainWindow.ui" line="12106"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12283"/>
+        <location filename="../Main/MainWindow.ui" line="12115"/>
         <source>Fuse devices</source>
         <translation>保险丝装置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12286"/>
+        <location filename="../Main/MainWindow.ui" line="12118"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>将设备融合到每个节点的每个类别的单个设备中</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12298"/>
-        <location filename="../Main/MainWindow.ui" line="12301"/>
+        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="12133"/>
         <source>Delete inconsistencies</source>
         <translation>删除不一致的地方</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12313"/>
+        <location filename="../Main/MainWindow.ui" line="12145"/>
         <source>Optimal NTC time series</source>
         <translation>最佳 NTC 时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12316"/>
+        <location filename="../Main/MainWindow.ui" line="12148"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;净传输容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对时间序列数据执行净传输容量优化&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12328"/>
+        <location filename="../Main/MainWindow.ui" line="12160"/>
         <source>re-index time</source>
         <translation>重新索引时间</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12340"/>
+        <location filename="../Main/MainWindow.ui" line="12172"/>
         <source>Fix generators active based on the power</source>
         <translation>根据功率修复发电机处于活动状态</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12352"/>
-        <location filename="../Main/MainWindow.ui" line="12355"/>
+        <location filename="../Main/MainWindow.ui" line="12184"/>
+        <location filename="../Main/MainWindow.ui" line="12187"/>
         <source>Fix loads active based on the power</source>
         <translation>根据功率固定负载活动</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12367"/>
+        <location filename="../Main/MainWindow.ui" line="12199"/>
         <source>Initialize contingencies</source>
         <translation>初始化意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12370"/>
+        <location filename="../Main/MainWindow.ui" line="12202"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;意外事件向导&lt;/span&gt;&lt;/p&gt;&lt;p&gt;启动意外事件向导以自动设置意外事件对象&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12382"/>
+        <location filename="../Main/MainWindow.ui" line="12214"/>
         <source>Add selected as new contingency</source>
         <translation>添加所选内容作为新的意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12385"/>
+        <location filename="../Main/MainWindow.ui" line="12217"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加应急措施&lt;/span&gt;&lt;/p&gt;&lt;p&gt;从原理图选择中创建新的意外事件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12391"/>
+        <location filename="../Main/MainWindow.ui" line="12223"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A、Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12400"/>
+        <location filename="../Main/MainWindow.ui" line="12232"/>
         <source>Add selected as new investment</source>
         <translation>添加选择作为新投资</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12403"/>
+        <location filename="../Main/MainWindow.ui" line="12235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;投资&lt;/span&gt;&lt;/p&gt;&lt;p&gt;通过原理图选择创建新的投资&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12409"/>
+        <location filename="../Main/MainWindow.ui" line="12241"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A、Ctrl+I</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2125"/>
+        <location filename="../Main/MainWindow.ui" line="1992"/>
         <source>Zoom in</source>
         <translation>放大</translation>
     </message>
@@ -20215,7 +21961,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2136"/>
+        <location filename="../Main/MainWindow.ui" line="2003"/>
         <source>Zoom out</source>
         <translation>缩小</translation>
     </message>
@@ -20224,32 +21970,32 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12421"/>
+        <location filename="../Main/MainWindow.ui" line="12253"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;聚类&lt;/span&gt;&lt;/p&gt;&lt;p&gt;对时间序列数据进行聚类研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12439"/>
+        <location filename="../Main/MainWindow.ui" line="12271"/>
         <source>Use clustering</source>
         <translation>使用聚类</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12442"/>
+        <location filename="../Main/MainWindow.ui" line="12274"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;聚类&lt;/span&gt;&lt;/p&gt;&lt;p&gt;如果处于活动状态，则可用的聚类结果将用于所有非破坏性处理时间序列数据的模拟中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12454"/>
+        <location filename="../Main/MainWindow.ui" line="12286"/>
         <source>Investments evaluation</source>
         <translation>投资评估</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12457"/>
+        <location filename="../Main/MainWindow.ui" line="12289"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;投资&lt;/span&gt;&lt;/p&gt;&lt;p&gt;进行投资评估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12463"/>
+        <location filename="../Main/MainWindow.ui" line="12295"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I、Ctrl+E</translation>
     </message>
@@ -20266,57 +22012,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">新地图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12472"/>
+        <location filename="../Main/MainWindow.ui" line="12304"/>
         <source>Remove selected diagram</source>
         <translation>删除选定的图表</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12481"/>
+        <location filename="../Main/MainWindow.ui" line="12313"/>
         <source>Report a bug or feature</source>
         <translation>报告错误或功能</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12493"/>
+        <location filename="../Main/MainWindow.ui" line="12325"/>
         <source>Search</source>
         <translation>搜索</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12505"/>
+        <location filename="../Main/MainWindow.ui" line="12337"/>
         <source>Process topology</source>
         <translation>流程拓扑</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12517"/>
+        <location filename="../Main/MainWindow.ui" line="12349"/>
         <source>Edit simulation time limits</source>
         <translation>编辑模拟时间限制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12520"/>
+        <location filename="../Main/MainWindow.ui" line="12352"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;时间序列&lt;/span&gt;&lt;/p&gt;&lt;p&gt;编辑模拟时间限制&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12535"/>
+        <location filename="../Main/MainWindow.ui" line="12367"/>
         <source>activate time series</source>
         <translation>激活时间序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12538"/>
+        <location filename="../Main/MainWindow.ui" line="12370"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;时间序列模式&lt;/span&gt;&lt;/p&gt;&lt;p&gt;激活后，模拟运行其时间序列版本&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12544"/>
+        <location filename="../Main/MainWindow.ui" line="12376"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12553"/>
+        <location filename="../Main/MainWindow.ui" line="12385"/>
         <source>Clean database</source>
         <translation>清理数据库</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12559"/>
+        <location filename="../Main/MainWindow.ui" line="12391"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C、Ctrl+D</translation>
     </message>
@@ -20325,7 +22071,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">规模</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12571"/>
+        <location filename="../Main/MainWindow.ui" line="12403"/>
         <source>Scale the system load and or generation</source>
         <translation>扩展系统负载和/或发电量</translation>
     </message>
@@ -20338,22 +22084,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">启用所有结果标签</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12583"/>
+        <location filename="../Main/MainWindow.ui" line="12415"/>
         <source>Detect substations</source>
         <translation>检测变电站</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12595"/>
+        <location filename="../Main/MainWindow.ui" line="12427"/>
         <source>Optimal hosting capacity</source>
         <translation>最佳托管容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12598"/>
+        <location filename="../Main/MainWindow.ui" line="12430"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;节点承载能力&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所选的优化方法运行节点托管容量计算&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12613"/>
+        <location filename="../Main/MainWindow.ui" line="12445"/>
         <source>Enable server mode</source>
         <translation>启用服务器模式</translation>
     </message>
@@ -20366,7 +22112,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">录制原理图视频</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12625"/>
+        <location filename="../Main/MainWindow.ui" line="12457"/>
         <source>Save  differential</source>
         <translation>保存差异</translation>
     </message>
@@ -20375,22 +22121,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">合并坐标</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12637"/>
+        <location filename="../Main/MainWindow.ui" line="12469"/>
         <source>Add selected as new remedial action</source>
         <translation>添加所选内容作为新的补救措施</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12640"/>
+        <location filename="../Main/MainWindow.ui" line="12472"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加补救措施&lt;/span&gt;&lt;/p&gt;&lt;p&gt;从原理图选择中创建新的补救措施&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12646"/>
+        <location filename="../Main/MainWindow.ui" line="12478"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A、Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12655"/>
+        <location filename="../Main/MainWindow.ui" line="12487"/>
         <source>Detect facilities</source>
         <translation>检测设施</translation>
     </message>
@@ -20403,12 +22149,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">将图表坐标重置为数据库值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12664"/>
+        <location filename="../Main/MainWindow.ui" line="12496"/>
         <source>Reliability analysis</source>
         <translation>可靠性分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12667"/>
+        <location filename="../Main/MainWindow.ui" line="12499"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;可靠性研究&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行可靠性计算&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20425,27 +22171,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">选择巴士...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12694"/>
+        <location filename="../Main/MainWindow.ui" line="12526"/>
         <source>Substation wizard</source>
         <translation>变电站向导</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12697"/>
+        <location filename="../Main/MainWindow.ui" line="12529"/>
         <source>Add substation with a wizard form</source>
         <translation>使用向导形式添加变电站</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12700"/>
+        <location filename="../Main/MainWindow.ui" line="12532"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A、Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12712"/>
+        <location filename="../Main/MainWindow.ui" line="12544"/>
         <source>Dynamic RMS Simulation</source>
         <translation>动态RMS模拟</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12715"/>
+        <location filename="../Main/MainWindow.ui" line="12547"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS 模拟&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行动态 RMS 模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20458,13 +22204,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;准备 RMS 动态图&lt;/span&gt;&lt;/p&gt;&lt;p&gt;在运行仿真之前打开 RMS 动态绘图编辑器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12727"/>
-        <location filename="../Main/MainWindow.ui" line="12730"/>
+        <location filename="../Main/MainWindow.ui" line="12559"/>
+        <location filename="../Main/MainWindow.ui" line="12562"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>小信号 RMS 仿真</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12733"/>
+        <location filename="../Main/MainWindow.ui" line="12565"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;小信号仿真（RMS）&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行 RMS 小信号稳定性分析模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20481,108 +22227,108 @@ You need to load or create a grid!</source>
         <translation type="vanished">清晰的亮点</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12766"/>
+        <location filename="../Main/MainWindow.ui" line="12598"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;状态估计&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行状态估计分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12778"/>
+        <location filename="../Main/MainWindow.ui" line="12610"/>
         <source>Add short circuit events</source>
         <translation>添加短路事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12790"/>
+        <location filename="../Main/MainWindow.ui" line="12622"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e 原始 / 原始</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12799"/>
+        <location filename="../Main/MainWindow.ui" line="12631"/>
         <source>Power Factory DGS</source>
         <translation>动力厂DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12808"/>
+        <location filename="../Main/MainWindow.ui" line="12640"/>
         <source>Matpower</source>
         <translation>玛特动力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12817"/>
+        <location filename="../Main/MainWindow.ui" line="12649"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12826"/>
+        <location filename="../Main/MainWindow.ui" line="12658"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12835"/>
+        <location filename="../Main/MainWindow.ui" line="12667"/>
         <source>Power Grid Models</source>
         <translation>电网模型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12844"/>
+        <location filename="../Main/MainWindow.ui" line="12676"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12853"/>
+        <location filename="../Main/MainWindow.ui" line="12685"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12862"/>
+        <location filename="../Main/MainWindow.ui" line="12694"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12871"/>
+        <location filename="../Main/MainWindow.ui" line="12703"/>
         <source>Microsoft Excel</source>
         <translation>微软Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12880"/>
+        <location filename="../Main/MainWindow.ui" line="12712"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12889"/>
+        <location filename="../Main/MainWindow.ui" line="12721"/>
         <source>Profiles</source>
         <translation>型材</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12916"/>
-        <location filename="../Main/MainWindow.ui" line="12934"/>
+        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12766"/>
         <source>Catalogue</source>
         <translation>目录</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12943"/>
+        <location filename="../Main/MainWindow.ui" line="12775"/>
         <source>Clean Room</source>
         <translation>无尘室</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12946"/>
+        <location filename="../Main/MainWindow.ui" line="12778"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>用于生成静态时间序列的机器学习统计表示的 Clean Room 实用程序</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12970"/>
+        <location filename="../Main/MainWindow.ui" line="12802"/>
         <source>Procedural grid expansion</source>
         <translation>程序网格扩展</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12979"/>
+        <location filename="../Main/MainWindow.ui" line="12811"/>
         <source>Catalogue element optimization</source>
         <translation>目录元素优化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12988"/>
+        <location filename="../Main/MainWindow.ui" line="12820"/>
         <source>Dynamic EMT Simulation</source>
         <translation>动态EMT模拟</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12991"/>
+        <location filename="../Main/MainWindow.ui" line="12823"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT 模拟&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行动态 EMT 模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20595,13 +22341,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;准备 EMT 动态图&lt;/span&gt;&lt;/p&gt;&lt;p&gt;在运行仿真之前打开 EMT 动态绘图编辑器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13003"/>
-        <location filename="../Main/MainWindow.ui" line="13006"/>
+        <location filename="../Main/MainWindow.ui" line="12835"/>
+        <location filename="../Main/MainWindow.ui" line="12838"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>小信号 EMT 仿真</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13009"/>
+        <location filename="../Main/MainWindow.ui" line="12841"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;小信号仿真（EMT）&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行 EMT 小信号稳定性分析模拟&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20618,17 +22364,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">艾聊天</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13024"/>
+        <location filename="../Main/MainWindow.ui" line="12856"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;显示 VeraGrid AI 聊天记录&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13036"/>
+        <location filename="../Main/MainWindow.ui" line="12868"/>
         <source>Power Flow 3-phase</source>
         <translation>潮流三相</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13039"/>
+        <location filename="../Main/MainWindow.ui" line="12871"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流三相&lt;/span&gt;&lt;/p&gt;&lt;p&gt;运行不平衡三相潮流分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -20641,17 +22387,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加EMT事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;创建一个新的 EMT 事件到原理图选择&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13066"/>
+        <location filename="../Main/MainWindow.ui" line="12898"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>根据（纬度，经度）设置模型（x，y）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13075"/>
+        <location filename="../Main/MainWindow.ui" line="12907"/>
         <source>Restore investments</source>
         <translation>恢复投资</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13087"/>
+        <location filename="../Main/MainWindow.ui" line="12919"/>
         <source>Veragrid Scenario</source>
         <translation>Veragrid场景</translation>
     </message>
@@ -20664,7 +22410,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">维修图</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="13108"/>
+        <location filename="../Main/MainWindow.ui" line="12940"/>
         <source>Clear cache</source>
         <translation>清除缓存</translation>
     </message>
@@ -20689,129 +22435,153 @@ You need to load or create a grid!</source>
     </message>
 </context>
 <context>
-    <name>SymbolicBlockTemplateEditorDialog</name>
+    <name>DiagramColouring</name>
     <message>
-        <source>EMT</source>
-        <translation>EMT</translation>
+        <source> only has values for the snapshot</source>
+        <translation>仅包含快照的值</translation>
     </message>
     <message>
-        <source>Every symbolic template requires a name.</source>
-        <translation>每个符号模板都需要一个名称。</translation>
+        <source>Final switch state: A {0}, B {1}, C {2}</source>
+        <translation>最终开关状态：A {0}，B {1}，C {2}</translation>
     </message>
     <message>
-        <source>Import</source>
-        <translation>进口</translation>
+        <source>No NTC time series values to show :/</source>
+        <translation>无 NTC 时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>Import symbolic block templates</source>
-        <translation>导入符号块模板</translation>
+        <source>No OPF time series values to show :/</source>
+        <translation>无 OPF 时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>No file selected</source>
-        <translation>未选择文件</translation>
+        <source>No contingencies to show :/</source>
+        <translation>无故障显示 :/</translation>
     </message>
     <message>
-        <source>No symbolic templates were imported.</source>
-        <translation>未导入任何符号模板。</translation>
+        <source>No contingency time series values to show :/</source>
+        <translation>无故障时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>Non-device</source>
-        <translation>非设备</translation>
+        <source>No continuation power flow values to show :/</source>
+        <translation>无持续潮流值显示 :/</translation>
     </message>
     <message>
-        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
-        <translation>非设备模板仍可从动态库获取。设备类型也会使模板可供兼容的设备模板选择器使用。</translation>
+        <source>No linear analysis time series values to show :/</source>
+        <translation>无线性分析时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>RMS</source>
-        <translation>RMS</translation>
+        <source>No nodal capacity time series values to show :/</source>
+        <translation>无节点容量时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>Select a .vgblock or .veragrid file.</source>
-        <translation>选择一个 .vgblock 或 .veragrid 文件。</translation>
+        <source>No stochastic power flow values to show :/</source>
+        <translation>无随机潮流值显示 :/</translation>
     </message>
     <message>
-        <source>Select a symbolic source before importing.</source>
-        <translation>导入前请选择一个符号源。</translation>
+        <source>No time series values to show :/</source>
+        <translation>无时间序列值显示 :/</translation>
     </message>
     <message>
-        <source>Select a valid domain and device type for every template.</source>
-        <translation>为每个模板选择一个有效的域和设备类型。</translation>
+        <source>closed</source>
+        <translation>关闭</translation>
     </message>
     <message>
-        <source>Symbolic block archive</source>
-        <translation>符号块存档</translation>
+        <source>does not have values for the snapshot</source>
+        <translation>快照没有值</translation>
     </message>
     <message>
-        <source>Symbolic template import</source>
-        <translation>符号模板导入</translation>
+        <source>only has values for the snapshot</source>
+        <translation>仅有快照值</translation>
     </message>
     <message>
-        <source>The VeraGrid project could not be loaded: {message}</source>
-        <translation>无法加载 VeraGrid 项目: {message}</translation>
-    </message>
-    <message>
-        <source>The graphical importer requires one packaged root block per .vgblock file.</source>
-        <translation>图形导入器要求每个 .vgblock 文件包含一个封装的根块。</translation>
-    </message>
-    <message>
-        <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
-        <translation>所选的 VeraGrid 项目不包含任何 RMS 或 EMT 模板。</translation>
-    </message>
-    <message>
-        <source>The symbolic template table contains an invalid row.</source>
-        <translation>符号模板表包含一行无效数据。</translation>
-    </message>
-    <message>
-        <source>The symbolic template table is inconsistent with its source.</source>
-        <translation>符号模板表与源数据不一致。</translation>
-    </message>
-    <message>
-        <source>Unsupported symbolic source</source>
-        <translation>不支持的符号源</translation>
-    </message>
-    <message>
-        <source>VeraGrid project templates</source>
-        <translation>VeraGrid 项目模板</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic sources (*.vgblock *.veragrid)</source>
-        <translation>VeraGrid 符号源 (*.vgblock *.veragrid)</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic template archive</source>
-        <translation>VeraGrid 符号模板存档</translation>
-    </message>
-    <message>
-        <source>VeraGrid symbolic templates</source>
-        <translation>VeraGrid 符号模板</translation>
-    </message>
-    <message>
-        <source>{rms_count} RMS templates and {emt_count} EMT templates will be imported.</source>
-        <translation>将导入 {rms_count} 个 RMS 模板和 {emt_count} 个 EMT 模板。</translation>
+        <source>open</source>
+        <translation>打开</translation>
     </message>
 </context>
 <context>
-    <name>VirtualNodeGraphic</name>
+    <name>DynamicEditorTab</name>
     <message>
-        <source>Expand schematic</source>
-        <translation>展开原理图</translation>
+        <source>Generate internal block diagram?</source>
+        <translation>生成内部方框图？</translation>
     </message>
     <message>
-        <source>New diagram from here</source>
-        <translation>从此处创建新图</translation>
+        <source>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
+
+Do you want to continue?</source>
+        <translation>此方块不存在内部结构。VeraGrid 必须在打开它之前将其 DAE 方程分解为自动生成的运行方块网络。模型行为不会改变，但原始方程的组织和格式将会丢失。此操作无法在当前的编辑会话中撤销。
+
+您想继续吗？</translation>
+    </message>
+</context>
+<context>
+    <name>HarmonicSpectrumEditor</name>
+    <message>
+        <source>Harmonic order</source>
+        <translation>谐波阶次</translation>
     </message>
     <message>
-        <source>Open source diagram</source>
-        <translation>打开源图</translation>
+        <source>Harmonic spectrum: </source>
+        <translation>谐波谱图：</translation>
     </message>
     <message>
-        <source>The represented bus is no longer available.</source>
-        <translation>所表示的母线不再可用。</translation>
+        <source>Invalid spectrum</source>
+        <translation>无效谱图</translation>
     </message>
     <message>
-        <source>The source diagram is no longer available.</source>
-        <translation>源图不再可用。</translation>
+        <source>Magnitude (pu)</source>
+        <translation>幅值 (pu)</translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation>谱图</translation>
+    </message>
+</context>
+<context>
+    <name>IpfcDeviceEditor</name>
+    <message>
+        <source>IPFC editor</source>
+        <translation>IPFC 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>SsscDeviceEditor</name>
+    <message>
+        <source>SSSC editor</source>
+        <translation>SSSC 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>StatcomDeviceEditor</name>
+    <message>
+        <source>STATCOM editor</source>
+        <translation>STATCOM 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>SvcDeviceEditor</name>
+    <message>
+        <source>SVC editor</source>
+        <translation>SVC 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>SynchronousCompensatorDeviceEditor</name>
+    <message>
+        <source>Synchronous compensator editor</source>
+        <translation>同步补偿器编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>TcscDeviceEditor</name>
+    <message>
+        <source>TCSC editor</source>
+        <translation>TCSC 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>UpfcDeviceEditor</name>
+    <message>
+        <source>UPFC editor</source>
+        <translation>UPFC 编辑器</translation>
     </message>
 </context>
 </TS>

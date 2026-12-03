@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -136,14 +137,14 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="emt-simulations">
-<span id="-emt-simulations"></span><h1>🔬 EMT simulations<a class="headerlink" href="#emt-simulations" title="Link to this heading"></a></h1>
+<h1>🔬 EMT simulations<a class="headerlink" href="#emt-simulations" title="Link to this heading"></a></h1>
 <p>Electromagnetic transient (EMT) simulation is VeraGrid’s instantaneous phase-domain workflow. It resolves voltages and currents through time and is intended for phenomena that cannot be represented adequately by fundamental-frequency phasors.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-emt-simulations">
-<span id="0-zero-to-hero-guide-emt-simulations"></span><h2>0. Zero-to-Hero Guide: EMT Simulations<a class="headerlink" href="#zero-to-hero-guide-emt-simulations" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: EMT Simulations<a class="headerlink" href="#zero-to-hero-guide-emt-simulations" title="Link to this heading"></a></h2>
 <p>This section takes you from instantaneous phase-domain intuition to configuring, initializing, and running an EMT simulation in VeraGrid.</p>
 <section id="conceptual-physical-foundations">
-<span id="01-conceptual--physical-foundations"></span><h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Physical Foundations<a class="headerlink" href="#conceptual-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-emt-simulation">
 <h4>Level 1 — Why EMT Simulation?<a class="headerlink" href="#level-1-why-emt-simulation" title="Link to this heading"></a></h4>
 <p>Fundamental-frequency phasor (RMS) models assume sinusoidal, balanced or quasi-steady-state waveforms. They cannot resolve sub-cycle switching transients, traveling waves on transmission lines, harmonic distortion, or fast inner current-control loops in power-electronic converters. <strong>EMT simulation</strong> solves the instantaneous phase-domain differential-algebraic equations (<img class="math" src="../_images/math/f3e9c0f8802f9478f66d29f8d7f658d87ab684a1.svg" alt="a, b, c"/>, and optional neutral <img class="math" src="../_images/math/3bfb3a64189a14b2704f4610827762d5e3145114.svg" alt="N"/>) with microsecond-scale time steps (<code class="docutils literal notranslate"><span class="pre">1e-6</span> <span class="pre">s</span></code>).</p>
@@ -152,7 +153,7 @@
 <h4>Level 2 — Current-Balance Formulation &amp; Solver Options<a class="headerlink" href="#level-2-current-balance-formulation-solver-options" title="Link to this heading"></a></h4>
 <p>VeraGrid formulates EMT networks using the <strong><code class="docutils literal notranslate"><span class="pre">CurrentBalance</span></code></strong> problem type, enforcing instantaneous Kirchhoff current balance at every phase node alongside device differential equations:</p>
 <div class="math">
-<p><img src="../_images/math/82aa5ded880a398710402bb612a5c5d11ac81dd2.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g_{\text{KCL}}(x, y, u)"/></p>
+<p><img src="../_images/math/0cb823709f583ea4f3404a96900d25458d477984.svg" alt="\dot{x} = f(x, y, u), \qquad 0 = g_{\text{KCL}}(x, y, u)"/></p>
 </div><p>Through <code class="docutils literal notranslate"><span class="pre">EmtOptions</span></code>, you select:</p>
 <ul class="simple">
 <li><p><strong>Integration method</strong>: <code class="docutils literal notranslate"><span class="pre">DAE_Trapezoidal</span></code>, <code class="docutils literal notranslate"><span class="pre">DAE_BackEuler</span></code>, or <code class="docutils literal notranslate"><span class="pre">DAE_bdf2</span></code>.</p></li>
@@ -185,7 +186,7 @@
 <p>Use <a class="reference internal" href="rms_simulations.html"><span class="std std-doc">RMS simulation</span></a> when the main interest is electromechanical or outer-control behaviour. Shared DAE and initialization concepts are described in <a class="reference internal" href="dynamic_theory.html"><span class="std std-doc">Dynamic simulation theory</span></a>, and the EMT comparison with STAMP is collected in <a class="reference internal" href="dynamic_benchmarks.html"><span class="std std-doc">Dynamic simulation benchmarks</span></a>.</p>
 </section>
 <section id="emt-workflow-gui-settings">
-<span id="emt-workflow--gui-settings"></span><h2>EMT workflow &amp; GUI settings<a class="headerlink" href="#emt-workflow-gui-settings" title="Link to this heading"></a></h2>
+<h2>EMT workflow &amp; GUI settings<a class="headerlink" href="#emt-workflow-gui-settings" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
 <li><p>Build or import the static network.</p></li>
 <li><p>Run and inspect the required power-flow operating point.</p></li>
@@ -237,7 +238,7 @@
 <h2>Guided GUI Tutorial: Two-Bus Three-Phase EMT Model<a class="headerlink" href="#guided-gui-tutorial-two-bus-three-phase-emt-model" title="Link to this heading"></a></h2>
 <p>This hands-on tutorial builds a 2-bus, 3-phase system (Thevenin generator, overhead tower line, and 3-phase resistive load) in the VeraGrid GUI, configures step and ramp resistance-change events, runs the EMT driver, and inspects the phase-domain waveforms.</p>
 <section id="system-model-per-unit-bases">
-<span id="system-model--per-unit-bases"></span><h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
+<h3>System model &amp; per-unit bases<a class="headerlink" href="#system-model-per-unit-bases" title="Link to this heading"></a></h3>
 <p><img alt="Two-bus EMT model" src="../_images/system_model.png" /></p>
 <table class="docutils align-default">
 <thead>
@@ -262,8 +263,8 @@
 </tbody>
 </table>
 </section>
-<section id="emt-device-parameters">
-<span id="device-simulation-parameters"></span><span id="device--simulation-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#emt-device-parameters" title="Link to this heading"></a></h3>
+<section id="device-simulation-parameters">
+<span id="emt-device-parameters"></span><h3>Device &amp; simulation parameters<a class="headerlink" href="#device-simulation-parameters" title="Link to this heading"></a></h3>
 <section id="grid-bus-and-simulation-settings">
 <h4>Grid, bus, and simulation settings<a class="headerlink" href="#grid-bus-and-simulation-settings" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
@@ -376,8 +377,8 @@
 <li><p><strong>Load:</strong> Select the <strong>R load</strong> template (3-phase <code class="docutils literal notranslate"><span class="pre">Y</span></code> configuration inherited from the static load).</p></li>
 </ul>
 </section>
-<section id="emt-events-section">
-<span id="emt-events"></span><h4>EMT events<a class="headerlink" href="#emt-events-section" title="Link to this heading"></a></h4>
+<section id="emt-events">
+<span id="emt-events-section"></span><h4>EMT events<a class="headerlink" href="#emt-events" title="Link to this heading"></a></h4>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Event</p></th>
@@ -408,7 +409,7 @@
 </section>
 </section>
 <section id="step-1-static-model-construction-tower-configuration">
-<span id="step-1--static-model-construction--tower-configuration"></span><h3>Step 1 — Static model construction &amp; tower configuration<a class="headerlink" href="#step-1-static-model-construction-tower-configuration" title="Link to this heading"></a></h3>
+<h3>Step 1 — Static model construction &amp; tower configuration<a class="headerlink" href="#step-1-static-model-construction-tower-configuration" title="Link to this heading"></a></h3>
 <p id="emt-static-model-construction"><img alt="Static model built in VeraGrid" src="../_images/static_model_built.png" /></p>
 <ol class="arabic simple">
 <li><p>Drag buses from the left <strong>Library</strong> bar onto the diagram, and right-click each bus to add injections (<code class="docutils literal notranslate"><span class="pre">Generator</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">Load</span></code>).</p></li>
@@ -418,7 +419,7 @@
 <li><p>(If modeling VSCs or DC lines, mark DC buses with <code class="docutils literal notranslate"><span class="pre">is_dc</span> <span class="pre">=</span> <span class="pre">True</span></code> in <strong>Properties</strong> before connecting.) Enter all static parameters from <a class="reference internal" href="#emt-device-parameters"><span class="std std-ref">Device &amp; simulation parameters</span></a>.</p></li>
 <li><p>Configure the line either by entering balanced <code class="docutils literal notranslate"><span class="pre">R</span></code>, <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span></code> directly or by building an unbalanced <strong>Tower</strong> template:</p>
 <ul class="simple">
-<li><p>Go to <strong>Model → Add default catalogue</strong> to load default wires, towers, and RMS/EMT templates.</p></li>
+<li><p>Press <strong>Add default catalogue</strong> in the main toolbar to load default wires, towers, and RMS/EMT templates.</p></li>
 </ul>
 </li>
 </ol>
@@ -437,7 +438,7 @@
 <p><img alt="Power flow result" src="../_images/power_flow_result.png" /></p>
 </section>
 <section id="step-2-dynamic-model-construction">
-<span id="step-2--dynamic-model-construction"></span><h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
+<h3>Step 2 — Dynamic model construction<a class="headerlink" href="#step-2-dynamic-model-construction" title="Link to this heading"></a></h3>
 <p>Assign EMT models via the <code class="docutils literal notranslate"><span class="pre">emt_template</span></code> property (from the catalogue) or open the <strong>EMT Editor</strong> from the selected device:</p>
 <p><img alt="Open EMT editor menu" src="../_images/open_emt_editor_menu.png" /></p>
 <p><img alt="EMT editor with initial connection blocks" src="../_images/emt_editor_initial_blocks.png" /></p>
@@ -450,7 +451,7 @@
 <p><img alt="Full converter example" src="../_images/full_generator_example.png" /></p>
 </section>
 <section id="step-3-events-plot-preparation">
-<span id="step-3--events--plot-preparation"></span><h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
+<h3>Step 3 — Events &amp; plot preparation<a class="headerlink" href="#step-3-events-plot-preparation" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Open <strong>EMT Events</strong> in the dynamic workspace and create an <code class="docutils literal notranslate"><span class="pre">EmtEventsGroup</span></code> named <code class="docutils literal notranslate"><span class="pre">load_resistance_change</span></code>.</p></li>
 <li><p>Drag <code class="docutils literal notranslate"><span class="pre">R_A_Shunt_R_3ph</span></code>, <code class="docutils literal notranslate"><span class="pre">R_B_Shunt_R_3ph</span></code>, and <code class="docutils literal notranslate"><span class="pre">R_C_Shunt_R_3ph</span></code> from the left parameter tree into the group and configure the <code class="docutils literal notranslate"><span class="pre">0.02</span> <span class="pre">s</span></code> steps (<code class="docutils literal notranslate"><span class="pre">200</span></code>) and <code class="docutils literal notranslate"><span class="pre">0.04–0.05</span> <span class="pre">s</span></code> ramps (<code class="docutils literal notranslate"><span class="pre">300</span></code>) from <a class="reference internal" href="#emt-events-section"><span class="std std-ref">EMT events</span></a>.</p></li>
@@ -462,7 +463,7 @@
 </ol>
 </section>
 <section id="step-4-simulation-inspecting-gui-results">
-<span id="step-4--simulation--inspecting-gui-results"></span><h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
+<h3>Step 4 — Simulation &amp; inspecting GUI results<a class="headerlink" href="#step-4-simulation-inspecting-gui-results" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p>Open the EMT dynamic simulation command, verify the settings in <span class="xref std std-ref">emt-simulation-settings</span>, and start the driver.</p></li>
 </ol>

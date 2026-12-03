@@ -14,6 +14,10 @@ from typing import List, Dict, Tuple, Union, Set, Sequence, TYPE_CHECKING
 from uuid import getnode as get_mac, uuid4
 import networkx as nx
 from scipy.sparse import csc_matrix, lil_matrix
+try:
+    import pyproj
+except ImportError:
+    pyproj = None
 
 from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
@@ -859,6 +863,9 @@ class MultiCircuit(Assets):
         # Copy the complete asset graph with one memo so shared references stay shared.
         cpy: MultiCircuit = copy.deepcopy(self)
 
+        # A copied circuit starts unlocked even if copied during an active simulation.
+        cpy.force_unlock()
+
         # Rebind device and diagram references to the canonical copied assets.
         cpy.rebind_internal_device_references()
         cpy.diagrams = dev.copy_diagrams(
@@ -968,7 +975,21 @@ class MultiCircuit(Assets):
             if branch.template is not None:
                 branch.apply_template(branch.template, self.Sbase, logger=logger)
 
+        # Series element layouts materialize their R/X like the branch types.
+        for branch in self._series_reactances:
+            branch.apply_layout(self.Sbase, self.fBase, logger)
+
         return logger
+
+    def add_series_reactance(self, obj: dev.SeriesReactance) -> None:
+        """
+        Add a SeriesReactance object and materialize its layout on this grid's bases.
+
+        :param obj: SeriesReactance instance
+        :return: None
+        """
+        Assets.add_series_reactance(self, obj)
+        obj.apply_layout(self.Sbase, self.fBase, Logger())
 
     def convert_line_to_hvdc(self, line: dev.Line) -> dev.HvdcLine | None:
         """
@@ -1718,11 +1739,11 @@ class MultiCircuit(Assets):
 
         # perform the coordinate transformation
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         transformer = pyproj.Transformer.from_crs(4326, 25830, always_xy=True)
 
@@ -1763,11 +1784,11 @@ class MultiCircuit(Assets):
             y[i] = bus.y * factor + offset_y
 
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         proj_latlon = pyproj.Proj(proj='latlong', datum='WGS84')
         proj_xy = pyproj.Proj(proj="utm", zone=33, datum='WGS84')
@@ -2409,10 +2430,13 @@ class MultiCircuit(Assets):
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
-                    if elm in elm2se:
-                        elm2se[elm.idtag].append(se)
+                    se_list: List[dev.Substation] | None = elm2se.get(elm.idtag, None)
+                    if se_list is not None:
+                        se_list.append(se)
                     else:
                         elm2se[elm.idtag] = [se]
+                else:
+                    pass
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
@@ -2582,11 +2606,6 @@ class MultiCircuit(Assets):
                 if elm.bus is not None:
                     k = bus_dict[elm.bus]
                     val[k] += elm.P * elm.active if apply_active else elm.P
-
-        for elm in self.boundary_equivalents:
-            if elm.bus is not None:
-                k = bus_dict[elm.bus]
-                val[k] += elm.P * elm.active if apply_active else elm.P
 
         return val
 
@@ -3941,7 +3960,6 @@ class MultiCircuit(Assets):
                        DeviceType.CurrentInjectionDevice,
                        DeviceType.ControllableShuntDevice,
                        DeviceType.ExternalGridDevice,
-                       DeviceType.BoundaryEquivalentDevice,
                        DeviceType.StaticGeneratorDevice]:
 
             return {sel_obj.bus for sel_obj in elements}
@@ -4085,8 +4103,13 @@ class MultiCircuit(Assets):
 
             if bus.voltage_level is not None:
                 vl_set.add(bus.voltage_level)
-                if bus.substation is not None:
-                    se_set.add(bus.substation)
+            else:
+                pass
+
+            if bus.substation is not None:
+                se_set.add(bus.substation)
+            else:
+                pass
 
         # add substations
         for se in se_set:

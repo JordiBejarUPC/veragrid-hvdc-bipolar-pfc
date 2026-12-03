@@ -932,7 +932,7 @@ def build_dgs_default_rms_template(
 
     :param circuit: Circuit owning the shared variable factory.
     :param device: Physical device whose RMS model is missing.
-    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet``.
+    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet`` and type-0 ``ElmVac``.
     :param elmgenstat_source_ids: Exact FIDs exported from ``ElmGenstat``.
     :param elmsym_source_ids: Exact FIDs exported from ``ElmSym``.
     :param typeless_elmlod_source_ids: Exact FIDs of ``ElmLod`` objects whose
@@ -1131,8 +1131,9 @@ def build_dgs_default_rms_template(
                             line_kind = DgsStandardAcTemplate.PASSIVE_BRANCH
                         template = get_dgs_standard_ac_template(circuit, line_kind, standard_ac_templates)
                     else:
-                        # ``ElmXnet`` is deliberately represented as a Generator by the
-                        # static DGS importer. Its exact FID retains the voltage-source
+                        # ``ElmXnet``, and an ``ElmVac`` that holds its own terminal behind
+                        # an impedance, are deliberately represented as a Generator by the
+                        # static DGS importer. Their exact FIDs retain the voltage-source
                         # semantics without relying on a display name or slack heuristic.
                         if isinstance(device, ExternalGrid) or (
                                 isinstance(device, Generator)
@@ -1146,9 +1147,9 @@ def build_dgs_default_rms_template(
                                     or abs(float(device.X1)) > 0.0
                             )
                             ):
-                                # The static importer derives R1/X1 exclusively from
-                                # ElmXnet snss/rntxn. Preserve that finite source
-                                # impedance instead of clamping its terminal.
+                                # The static importer derives R1/X1 from ElmXnet
+                                # snss/rntxn or from the ElmVac R1/X1 in ohms. Preserve
+                                # that finite source impedance instead of clamping its terminal.
                                 source_resistance: float = float(device.R1)
                                 source_reactance: float = float(device.X1)
                                 existing_thevenin_template: RmsModelTemplate | None = (
@@ -1466,7 +1467,7 @@ def prepare_dgs_rms_device(
 
     :param circuit: Circuit owning the shared variable factory.
     :param device: Physical device to inspect.
-    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet``.
+    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet`` and type-0 ``ElmVac``.
     :param elmgenstat_source_ids: Exact FIDs exported from ``ElmGenstat``.
     :param elmsym_source_ids: Exact FIDs exported from ``ElmSym``.
     :param typeless_elmlod_source_ids: Exact FIDs of typeless ``ElmLod``.
@@ -1599,7 +1600,7 @@ def prepare_dgs_circuit_for_rms(
     standard electrical shells so the circuit can enter the normal RMS workflow.
 
     :param circuit: Imported circuit to prepare.
-    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet``.
+    :param external_grid_source_ids: Exact FIDs exported from ``ElmXnet`` and type-0 ``ElmVac``.
     :param logger: Diagnostic sink for unsupported classes and partial failures.
     :param elmgenstat_source_ids: Optional exact FIDs exported from ``ElmGenstat``.
     :param elmsym_source_ids: Optional exact FIDs exported from ``ElmSym``.

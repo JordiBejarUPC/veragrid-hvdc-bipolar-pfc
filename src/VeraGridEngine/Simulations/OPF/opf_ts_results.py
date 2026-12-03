@@ -12,11 +12,16 @@ from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
 from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxMat, Mat, BoolVec, Logger
 from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ZonalGrouping
+from VeraGridEngine.Compilers.opf_nc_applier import apply_opf_arrays_to_nc
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import (
     ZonalMapping,
     build_zonal_mapping,
     compute_inter_spatial_grouping_exchange_ts,
 )
+
+if TYPE_CHECKING:
+    from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
@@ -1136,3 +1141,17 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
             bus_zone_indices=mapping.bus_to_zone,
             title=f"{ResultTypes.InterSpatialGroupingExchange.value} ({grouping.value})",
         )
+
+    def apply_to_nc(
+        self,
+        nc: NumericalCircuit,
+        t_idx: int | None = None,
+    ) -> None:
+        """
+        Apply these time-series OPF results non-destructively onto a NumericalCircuit.
+
+        :param nc: Target NumericalCircuit instance.
+        :param t_idx: Time index, or None for snapshot.
+        :return: None.
+        """
+        apply_opf_arrays_to_nc(opf_results=self, nc=nc, t_idx=t_idx)

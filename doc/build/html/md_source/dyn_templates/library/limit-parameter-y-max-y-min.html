@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -130,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="limit-parameter-param-y-max-y-min">
-<span id="limit-parameter-param-y_maxy_min"></span><h1>Limit (parameter) [param: y_max/y_min]<a class="headerlink" href="#limit-parameter-param-y-max-y-min" title="Link to this heading"></a></h1>
+<h1>Limit (parameter) [param: y_max/y_min]<a class="headerlink" href="#limit-parameter-param-y-max-y-min" title="Link to this heading"></a></h1>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Limit (parameter) [param: y_max/y_min]</strong> represents a nonlinear control constraint or piecewise characteristic. Limits, deadbands, rate bounds, and hysteresis reproduce actuator capability and protection logic that a purely linear model cannot represent. The active branch can change when a threshold is crossed.</p>
 <section id="typical-use">
@@ -142,7 +143,7 @@
 <!-- veragrid-block-introduction:end -->
 <p>This Limit variant clips the input between fixed lower and upper bounds without a separate epsilon parameter. Use it for straightforward parameter-based saturation.</p>
 <div class="math">
-<p><img src="../../../_images/math/74ca92bc189aa4d785438aaf8e374368c8482fa7.svg" alt="yo = \min(\max(yi, y_{min}), y_{max})"/></p>
+<p><img src="../../../_images/math/eb8b780140b7828cb83e93851b9fd0058445a6e4.svg" alt="yo = \min(\max(yi, y_{min}), y_{max})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

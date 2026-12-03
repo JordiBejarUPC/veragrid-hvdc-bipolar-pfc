@@ -6,7 +6,7 @@
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SimulationTypes
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.Harmonics3phase.harmonic_results import Harmonics3phaseResults
 from VeraGridEngine.Simulations.Harmonics3phase.harmonic_worker import prepare_harmonic_study, solve_harmonic_study
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -14,7 +14,7 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import Power
 import numpy as np
 
 
-class Harmonics3phaseDriver(DriverTemplate):
+class Harmonics3phaseDriver(SimulationDriverTemplate):
     """Run a fundamental three-phase power flow and the harmonic study."""
 
     __slots__ = ('options', 'fundamental_results', 'selected_orders')
@@ -30,7 +30,7 @@ class Harmonics3phaseDriver(DriverTemplate):
         :param selected_orders: Explicit harmonic orders, or None to use device spectra.
         :return: None.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options
         self.selected_orders: np.ndarray | None = selected_orders
         self.fundamental_results: PowerFlowResults3Ph | None = None

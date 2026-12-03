@@ -27,11 +27,13 @@ from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import res
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
 from VeraGridEngine.Devices.Injections.shunt import Shunt
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -44,6 +46,7 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     DeviceType,
     EmtImpedanceEquivalent,
+    SeriesLayout,
     RlcTopology,
     DynamicEventTransitionType,
     DynamicSimulationMode,
@@ -62,11 +65,19 @@ from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import Bergero
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     get_load_constant_impedance_emt_template,
 )
+from VeraGridEngine.Templates.Emt.line.series_impedance_emt_template import get_series_impedance_emt_template
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_emt
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
+    connect_bus_variables_emt,
+    connect_line_emt_from,
+    connect_line_emt_to,
+    initialize_bus_emt_from_local_device_context,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_emt_binding import UlmEmtBinding
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmModelData
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import \
@@ -76,11 +87,13 @@ from VeraGridEngine.Simulations.EMT.injection_operating_point import (
     get_balanced_device_power_pu,
 )
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
+    floating_star_currents,
+    floating_star_powers,
     split_slack_bus_quantity_between_generators_and_batteries,
 )
 from VeraGridEngine.Simulations.EMT.initialization_emt import EmtInitializationReport, run_emt_native_initialization, \
-    run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, _compute_missing_dx0, \
-    _build_hierarchical_event_equation_list, _build_event_equation_lookup_from_problem_order
+    run_emt_device_pseudo_transient_initialization, validate_emt_periodic_initialization, compute_missing_dx0, \
+    build_hierarchical_event_equation_list, build_event_equation_lookup_from_problem_order
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     ExplicitInitializationResult,
     build_symbolic_vector_single_equation_compiler,
@@ -90,6 +103,7 @@ from VeraGridEngine.Utils.Symbolic.compiled_functions import get_compiled_functi
 from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_algebraic_vars
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
 from VeraGridEngine.Utils.procedural_logic_contract import ManufacturerNativeRuntimeSessionProtocol
+from VeraGridEngine.IO.fmu.fmu_device_integration import CompositeEmtBoundaryUpdater
 from VeraGridEngine.IO.fmu import (
     finalize_emt_fmu_cs_devices,
     finalize_emt_fmu_me_devices,
@@ -98,9 +112,10 @@ from VeraGridEngine.IO.fmu import (
 )
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
+    BoundaryUpdaterCapabilities,
     EmtBoundaryUpdateProtocol,
     EmtProblemTemplate,
-    _collect_hierarchical_init_equations,
+    collect_hierarchical_init_equations,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_terminal_current_assembly import (
     assemble_emt_mapped_current_references,
@@ -112,6 +127,7 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
     get_line_g_keys,
     get_current_injection_phase_values_pu_abc,
     get_load_power_phase_values_pu_abc,
+    get_load_pf3_phase_components_pu_abc,
     get_load_impedance_phase_values_pu_abc,
     get_load_current_phase_values_pu_abc,
     get_shunt_phase_values_pu_abc,
@@ -1273,6 +1289,52 @@ def _zero_ac_power_vector() -> np.ndarray:
     return np.zeros(4, dtype=np.complex128)
 
 
+def _get_equivalent_terminal_power(
+        connection: ShuntConnectionType,
+        phase_enabled: Tuple[bool, bool, bool],
+        admittances: np.ndarray,
+        terminal_voltages: np.ndarray,
+        neutral_voltage: complex,
+) -> np.ndarray:
+    """Return the bus-terminal power drawn by a constant-impedance equivalent at the PF point.
+
+    The equivalent is linear, so its 60 Hz terminal currents follow from its
+    branch admittances and the PF phasors. The delta branch ``A->AB``,
+    ``B->BC``, ``C->CA`` carries one third of the admittance of its first
+    phase, as the PF3 delta stamp; a star branch carries the admittance of its
+    phase between the terminal and the (grounded or floating) star point.
+
+    :param connection: Effective connection of the equivalent.
+    :param phase_enabled: Active phases A, B and C.
+    :param admittances: Branch admittances of phases A, B and C on the system base.
+    :param terminal_voltages: PF ABC terminal voltage phasors in pu.
+    :param neutral_voltage: Star-point voltage phasor in pu (zero when grounded).
+    :return: Injected terminal power in NABC order on the system base, zero neutral.
+    """
+    # Consumed terminal currents of the equivalent at the PF operating point.
+    consumed_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+    phase_index: int
+    if connection == ShuntConnectionType.Delta:
+        for phase_index in range(3):
+            to_index: int = (phase_index + 1) % 3
+            if phase_enabled[phase_index] and phase_enabled[to_index]:
+                branch_current: complex = complex(admittances[phase_index] / 3.0 * (
+                    terminal_voltages[phase_index] - terminal_voltages[to_index]))
+                consumed_currents[phase_index] += branch_current
+                consumed_currents[to_index] -= branch_current
+            else:
+                pass
+    elif connection == ShuntConnectionType.GroundedStar:
+        consumed_currents = admittances * terminal_voltages
+    else:
+        consumed_currents = admittances * (terminal_voltages - neutral_voltage)
+
+    # Consumption is a negative injection seen from the bus.
+    terminal_power: np.ndarray = _zero_ac_power_vector()
+    terminal_power[1:4] = -terminal_voltages * np.conj(consumed_currents)
+    return terminal_power
+
+
 def get_currents_from_power(
         voltages: np.ndarray, phase_powers: np.ndarray, current_scale: float,
 ) -> np.ndarray:
@@ -1331,8 +1393,8 @@ class EmtProblemDae(EmtProblemTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
-        "_floating_star_pf_voltages",
-        "_shunt_equivalent_terminal_powers",
+        "_equivalent_terminal_powers",
+        "_equivalent_admittance_matrix_powers",
         "logger",
         "options",
         "power_flow_results",
@@ -1365,12 +1427,12 @@ class EmtProblemDae(EmtProblemTemplate):
         "_local_external_mapping_by_block_uid",
         "_temp_init_guess",
         "_temp_diff_init_guess",
-        "_temp_post_init_guess",
-        "_temp_post_diff_init_guess",
         "_vars2device",
         "_vars_info",
         "_manufacturer_native_runtime_session",
         "_jmarti_models",
+        "_ulm_models",
+        "_ulm_history_models",
     )
 
     def __init__(self,
@@ -1383,7 +1445,8 @@ class EmtProblemDae(EmtProblemTemplate):
                  logger: Logger | None = None,
                  t_idx: int | None = None,
                  scn_idx: int = 0,
-                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> None:
+                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None,
+                 ulm_models: Mapping[str, UlmModelData] | None = None) -> None:
         """
         Initializes the EMT Problem by parsing the grid and passing the
         resulting mathematical block to the BaseProblem constructor.
@@ -1397,6 +1460,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
         :param scn_idx: Scenario column matching the power-flow result.
         :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
+        :param ulm_models: Continuous SI ULM inputs indexed by branch idtag.
         """
         # Structural collection can emit diagnostics before the base problem is
         # constructed. Keep the supplied owner or create one for default callers.
@@ -1408,6 +1472,29 @@ class EmtProblemDae(EmtProblemTemplate):
         self._jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
             dict() if jmarti_models is None else dict(jmarti_models)
         )
+        self._emt_equivalent_models: Dict[str | int, Block] = dict()
+        # Validate study bindings before mutating any problem-local topology.
+        self._ulm_models: dict[str, UlmModelData] = dict() if ulm_models is None else dict(ulm_models)
+        self._ulm_history_models: list[UlmEmtBinding] = list()
+        ulm_ids: set[str] = {line.idtag for line in grid.lines
+                             if line.emt_model is not None and line.emt_model.name == EmtLineTypes.ULM.value}
+        missing_ulm: set[str] = ulm_ids - self._ulm_models.keys()
+        if missing_ulm:
+            raise ValueError('Missing ULM model input for branch: ' + ', '.join(sorted(missing_ulm)))
+        else:
+            pass
+        unused_ulm: set[str] = self._ulm_models.keys() - ulm_ids
+        if unused_ulm:
+            raise ValueError('ULM model inputs do not match active ULM branches: ' + ', '.join(sorted(unused_ulm)))
+        else:
+            pass
+        if ulm_ids:
+            if options.initialization_method != EmtInitializationMethod.Explicit or options.init_periodic_samples:
+                raise ValueError('ULM currently requires Explicit EMT initialization without Fourier collocation')
+            else:
+                pass
+        else:
+            pass
         # This constructor initializes devices, so resolve selection before assembly.
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
             solver_type=options.sparse_solver,
@@ -1482,16 +1569,19 @@ class EmtProblemDae(EmtProblemTemplate):
         validate_models_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
-        # Keep the same PF branch operating point for impedance sizing and
-        # for later source initialization from the terminal injection.
-        self._floating_star_pf_voltages: Dict[str, Tuple[complex, complex, complex, complex]] = dict()
-        # Loads governed by a constant-impedance equivalent derive their EMT
-        # model from their own static data before any model is validated.
+        # Loads and shunts governed by a constant-impedance equivalent derive
+        # their EMT model from their own static data before any model is
+        # validated; the bus-terminal power each equivalent draws at the PF
+        # point is kept so the sources are seeded consistently.
+        self._equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
+        # Part of a Load equivalent terminal power that the three-phase PF
+        # stamps in its admittance matrix instead of its bus power.
+        self._equivalent_admittance_matrix_powers: Dict[str, np.ndarray] = dict()
         self._build_load_constant_impedance_models()
-        # Shunts governed by the same equivalent derive theirs from their own
-        # G/B; their bus-terminal power seeds the sources consistently.
-        self._shunt_equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
         self._build_shunt_constant_impedance_models()
+        # Series reactances governed by the same equivalent derive their
+        # per-phase series network from their layout or R/X.
+        self._build_series_reactance_equivalent_models()
         self._validate_bus_emt_models_ready()
         validate_models_s += _toc(t_phase_start)
         t_phase_start = _tic()
@@ -1537,7 +1627,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # collection, which makes the construction flow closer to RMS: the DAE
         # builder performs the structural traversal and the template receives the
         # already-decided symbolic inputs needed for generic bookkeeping.
-        init_eqs_flat, diff_init_eqs_flat = _collect_hierarchical_init_equations(sys_block)
+        init_eqs_flat, diff_init_eqs_flat = collect_hierarchical_init_equations(sys_block)
 
         super().__init__(sys_block=sys_block,
                          static_parameter_values_mapping=static_parameter_values_mapping,
@@ -1545,6 +1635,10 @@ class EmtProblemDae(EmtProblemTemplate):
                          init_eqs_flat=init_eqs_flat,
                          diff_init_eqs_flat=diff_init_eqs_flat,
                          vars_glob_name2uid=self._vars_glob_name2uid,
+                         grid=self.grid,
+                         emt_equivalent_models=self._emt_equivalent_models,
+                         temp_post_init_guess=self._temp_post_init_guess,
+                         temp_post_diff_init_guess=self._temp_post_diff_init_guess,
                          progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver_backend_provider=sparse_solver_backend_provider,
@@ -1576,6 +1670,9 @@ class EmtProblemDae(EmtProblemTemplate):
                 uid2idx_event_params=self.uid2idx_event_params,
                 params_offset=0,
             )
+
+        for binding in self._ulm_history_models:
+            binding.setup_indices(self.uid2idx_vars, self.uid2idx_event_params)
 
         # The retained runtime snapshot must follow the finalized flat runtime
         # vector order, not the original block-discovery order. Bergeron history
@@ -1749,7 +1846,7 @@ class EmtProblemDae(EmtProblemTemplate):
         if self.initialization_report is None:
             pass
         else:
-            _compute_missing_dx0(
+            compute_missing_dx0(
                 problem=self,
                 report=self.initialization_report,
                 x_full=self.get_x0(),
@@ -1826,7 +1923,7 @@ class EmtProblemDae(EmtProblemTemplate):
         # supplied differential equation from the final state and parameter
         # vectors so dx0 remains owned by, and consistent with, the model.
         if self.initialization_report is not None:
-            _compute_missing_dx0(
+            compute_missing_dx0(
                 problem=self,
                 report=self.initialization_report,
                 x_full=self.get_x0(),
@@ -2233,16 +2330,19 @@ class EmtProblemDae(EmtProblemTemplate):
         branch_obj: Any
 
         for injection_obj in self.grid.get_injection_devices_iter():
-            self._register_connected_input_aliases_from_single_bus_model(mdl=injection_obj.emt_model,
+            inj_model: Block = self.get_device_emt_model(injection_obj)
+            self._register_connected_input_aliases_from_single_bus_model(mdl=inj_model,
                                                                          bus_model=injection_obj.bus.emt_model)
-            self._seed_emt_input_initialization_from_single_bus_model(mdl=injection_obj.emt_model,
+            self._seed_emt_input_initialization_from_single_bus_model(mdl=inj_model,
                                                                       bus_model=injection_obj.bus.emt_model)
 
         for branch_obj in self.grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
-            self._register_connected_input_aliases_from_branch_bus_models(mdl=branch_obj.emt_model,
+            branch_model: Block = (self.get_device_emt_model(branch_obj)
+                                   if isinstance(branch_obj, SeriesReactance) else branch_obj.emt_model)
+            self._register_connected_input_aliases_from_branch_bus_models(mdl=branch_model,
                                                                           bus_from_model=branch_obj.bus_from.emt_model,
                                                                           bus_to_model=branch_obj.bus_to.emt_model)
-            self._seed_emt_input_initialization_from_branch_bus_models(mdl=branch_obj.emt_model,
+            self._seed_emt_input_initialization_from_branch_bus_models(mdl=branch_model,
                                                                        bus_from_model=branch_obj.bus_from.emt_model,
                                                                        bus_to_model=branch_obj.bus_to.emt_model)
 
@@ -2285,11 +2385,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         [float(const.value) for const in self.get_parameters_values()],
                         dtype=np.float64,
                     )
-                    canonical_event_equation_lookup: Dict[int, Any] = _build_event_equation_lookup_from_problem_order(
+                    canonical_event_equation_lookup: Dict[int, Any] = build_event_equation_lookup_from_problem_order(
                         variable_parameters=self._variable_parameters,
                         event_parameters_eqs=self._event_parameters_eqs,
                     )
-                    explicit_event_parameters_eqs: List[Any] = _build_hierarchical_event_equation_list(
+                    explicit_event_parameters_eqs: List[Any] = build_hierarchical_event_equation_list(
                         mdl=mdl,
                         variable_parameters=self._variable_parameters,
                         fallback_event_parameters_eqs=self._event_parameters_eqs,
@@ -2485,11 +2585,19 @@ class EmtProblemDae(EmtProblemTemplate):
         """Derive the EMT model of every Load that selects a constant-impedance equivalent.
 
         Like the built-in EMT load of PowerFactory ElmLod, the static Load owns
-        the data: its connection, active phases and per-phase P/Q at the
-        problem profile row decide the passive network. A phase with Q>0 uses
-        R-L, Q<0 uses R-C and Q=0 uses R. The element kinds and their R/L/C
-        values are fixed at EMT initialization from the PF operating point (as
-        in PowerFactory and ParaEMT); a later Q sign change is not followed.
+        the data: its connection, active phases and per-phase ZIP data at the
+        problem profile row decide the passive network. Each phase (or delta
+        branch) is sized from the power it consumes in the PF, read exactly as
+        the three-phase PF stamps the Load (connection predicate, no ``use_kw``):
+        ``S + |V| conj(I) + |V|^2 conj(Y)`` at its PF branch voltage, with the
+        delta ``|Vf - Vt|`` and the floating-star drop taken from the PF3
+        phasors. Without PF3 the balanced PF operating power is split equally
+        at balanced voltages. The branch admittance then draws that power at
+        the PF voltage, so the EMT starts on the PF orbit. A branch consuming
+        inductive Q uses R-L, capacitive Q uses R-C and zero Q uses R. The
+        element kinds and their R/L/C values are fixed at EMT initialization
+        (as in PowerFactory and ParaEMT); a later Q sign change is not followed.
+        The per-phase S, I and Z parts are logged.
 
         The derived block is built on a problem-local variable factory and
         stored as the Load's transient equivalent model. The circuit variable
@@ -2514,11 +2622,12 @@ class EmtProblemDae(EmtProblemTemplate):
                 # bus connections of this build.
                 equivalent_factory: VarFactory = VarFactory()
 
-                # Reuse the same explicit-or-balanced phase split that maps
-                # Pl0_*/Ql0_* into the model, so the log matches the sizing.
-                phase_p_pu: np.ndarray
-                phase_q_pu: np.ndarray
-                phase_p_pu, phase_q_pu = get_load_power_phase_values_pu_abc(
+                # The ZIP components of each phase (or delta branch) as the
+                # three-phase PF stamps them: connection predicate, no use_kw.
+                phase_power_pu: np.ndarray
+                phase_current_pu: np.ndarray
+                phase_admittance_pu: np.ndarray
+                phase_power_pu, phase_current_pu, phase_admittance_pu = get_load_pf3_phase_components_pu_abc(
                     load=load, Sbase=self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
                 phase_enabled: Tuple[bool, bool, bool] = (bool(load.phA), bool(load.phB), bool(load.phC))
                 active_count: int = int(phase_enabled[0]) + int(phase_enabled[1]) + int(phase_enabled[2])
@@ -2539,17 +2648,211 @@ class EmtProblemDae(EmtProblemTemplate):
                         f"found {active_count}."
                     )
                 else:
-                    # Element kinds follow the sign of each phase reactive power.
-                    inductive: List[bool] = list((False, False, False))
-                    capacitive: List[bool] = list((False, False, False))
+                    # PF terminal phasors of the Load bus in NABC and ABC order.
+                    bus_index: int = self.grid.buses.index(load.bus)
+                    bus_phasors: np.ndarray = self._get_bus_voltage_vector(bus_index)
+                    terminal_voltages: np.ndarray = bus_phasors[1:4]
+
+                    # PF3 keeps the complete Load order, including inactive rows.
+                    # Use its internal neutral for sizing at the PF operating point.
+                    floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
+                    neutral_voltage: complex = 0.0j
+                    pf3: PowerFlowResults3Ph | None = self.power_flow_results_3ph
+                    static_phase_p: np.ndarray
+                    static_phase_q: np.ndarray
+                    if pf3 is None:
+                        # PF3 connection rules can hide explicit phase imbalance;
+                        # use the existing static mapping for non-PF3 starts.
+                        static_phase_p, static_phase_q = get_load_power_phase_values_pu_abc(
+                            load=load, Sbase=self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+                    else:
+                        static_phase_p, static_phase_q = phase_power_pu.real, phase_power_pu.imag
+                    if load.conn == ShuntConnectionType.FloatingStar:
+                        if (pf3 is not None and load_index < len(pf3.load_Vn)
+                                and load_index < len(pf3.load_names) and pf3.load_names[load_index] == load.name
+                                and len(pf3.voltage_A) == len(self.grid.buses) and np.isfinite(pf3.load_Vn[load_index])):
+                            neutral_voltage = complex(pf3.load_Vn[load_index])
+                            floating_star_pf_voltages = (
+                                neutral_voltage, complex(terminal_voltages[0]),
+                                complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                            )
+                        else:
+                            # Exact for equal branch admittances, as the balanced PF assumes.
+                            neutral_voltage = complex(np.mean(terminal_voltages))
+                            if pf3 is not None:
+                                self.logger.add_warning(
+                                    "FloatingStar Load has no matching PF3 neutral; EMT uses the phase-voltage mean",
+                                    device=load.name,
+                                    device_class="Load",
+                                    device_property="conn",
+                                )
+                            else:
+                                pass
+                    elif load.conn == ShuntConnectionType.NeutralStar:
+                        # The star point is the solved bus neutral conductor.
+                        neutral_voltage = complex(bus_phasors[0])
+                    else:
+                        pass
+
+                    # Branch voltage of each phase (A, B, C) or delta branch (AB, BC, CA).
+                    branch_voltages: np.ndarray
+                    if load.conn == ShuntConnectionType.Delta:
+                        branch_voltages = terminal_voltages - np.roll(terminal_voltages, -1)
+                    elif load.conn == ShuntConnectionType.GroundedStar:
+                        branch_voltages = terminal_voltages.copy()
+                    else:
+                        branch_voltages = terminal_voltages - neutral_voltage
+                    branch_magnitudes: np.ndarray = np.abs(branch_voltages)
+
+                    # Effective consumed power per phase (or branch): constant
+                    # power plus the I and Z parts at the PF branch voltage.
+                    constant_part: np.ndarray
+                    current_part: np.ndarray
+                    impedance_part: np.ndarray
+                    # Star point of the Y part as the PF3 admittance matrix holds
+                    # it: a floating star is Kron-reduced to sum(Y V) / sum(Y).
+                    admittance_neutral: complex = neutral_voltage
+                    if pf3 is not None:
+                        constant_part = phase_power_pu.copy()
+                        if load.conn == ShuntConnectionType.Delta:
+                            current_part = branch_magnitudes * np.conj(phase_current_pu) / np.sqrt(3.0)
+                            impedance_part = branch_magnitudes ** 2 * np.conj(phase_admittance_pu) / 3.0
+                        elif load.conn == ShuntConnectionType.FloatingStar:
+                            # PF3 solves the S, I and Y parts of a floating star as
+                            # separate stars, each with its own zero-current neutral
+                            # (floating_star_powers, floating_star_currents and the
+                            # Kron-reduced Y). The single EMT star must carry the sum
+                            # of their exact terminal currents, referred here to the
+                            # common branch voltage V - Vn.
+                            power_neutral: complex = neutral_voltage
+                            if np.all(phase_power_pu != 0.0j):
+                                power_neutral = complex(floating_star_powers(
+                                    complex(terminal_voltages[0]), complex(terminal_voltages[1]),
+                                    complex(terminal_voltages[2]), complex(phase_power_pu[0]),
+                                    complex(phase_power_pu[1]), complex(phase_power_pu[2]))[3])
+                            else:
+                                pass
+                            current_neutral: complex = neutral_voltage
+                            if np.all(phase_current_pu != 0.0j):
+                                # PF3 stores conj(I) and starts from the phase-voltage mean.
+                                current_neutral = complex(floating_star_currents(
+                                    complex(terminal_voltages[0]), complex(terminal_voltages[1]),
+                                    complex(terminal_voltages[2]), complex(np.conj(phase_current_pu[0])),
+                                    complex(np.conj(phase_current_pu[1])), complex(np.conj(phase_current_pu[2])),
+                                    complex(np.mean(terminal_voltages)))[3])
+                            else:
+                                pass
+                            admittance_sum: complex = complex(np.sum(phase_admittance_pu))
+                            if abs(admittance_sum) > 1.0e-12:
+                                admittance_neutral = complex(
+                                    np.sum(phase_admittance_pu * terminal_voltages) / admittance_sum)
+                            else:
+                                pass
+                            # Consumed terminal current of each part at its own PF3 neutral.
+                            power_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+                            current_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+                            part_index: int
+                            for part_index in range(3):
+                                power_drop: complex = complex(terminal_voltages[part_index] - power_neutral)
+                                current_drop: complex = complex(terminal_voltages[part_index] - current_neutral)
+                                if abs(power_drop) > 1.0e-12:
+                                    power_currents[part_index] = np.conj(phase_power_pu[part_index] / power_drop)
+                                else:
+                                    pass
+                                if abs(current_drop) > 1.0e-12:
+                                    current_currents[part_index] = (phase_current_pu[part_index] * current_drop
+                                                                    / abs(current_drop))
+                                else:
+                                    pass
+                            admittance_currents: np.ndarray = phase_admittance_pu * (
+                                terminal_voltages - admittance_neutral)
+                            # Each part's power at the common EMT branch voltage; it equals
+                            # S, |V| conj(I) or |V|^2 conj(Y) when the neutrals coincide.
+                            constant_part = branch_voltages * np.conj(power_currents)
+                            current_part = branch_voltages * np.conj(current_currents)
+                            impedance_part = branch_voltages * np.conj(admittance_currents)
+                        else:
+                            current_part = branch_magnitudes * np.conj(phase_current_pu)
+                            impedance_part = branch_magnitudes ** 2 * np.conj(phase_admittance_pu)
+                    elif self.power_flow_results is not None:
+                        # The balanced PF consumes the ZIP totals, kW-scaled, at
+                        # the bus magnitude and splits them equally per phase.
+                        bus_lookup: Dict[Bus, int] = dict()
+                        bus_lookup[load.bus] = bus_index
+                        balanced_power: complex = get_balanced_device_power_pu(
+                            grid=self.grid, power_flow_results=self.power_flow_results, injection=load,
+                            bus_dict=bus_lookup, generator_index=-1, battery_index=-1,
+                            t_idx=self.t_idx, scn_idx=self.scn_idx)
+                        # The balanced compiler falls back to the explicit phase
+                        # powers when both total P and Q are zero. Add that part
+                        # here without changing the legacy template seed adapter.
+                        if load.get_S_at(self.t_idx, scn_idx=self.scn_idx) == 0.0j:
+                            phase_total: complex = (load.get_Sa_at(self.t_idx, scn_idx=self.scn_idx)
+                                                    + load.get_Sb_at(self.t_idx, scn_idx=self.scn_idx)
+                                                    + load.get_Sc_at(self.t_idx, scn_idx=self.scn_idx))
+                            unit_scale: float = 1000.0 if load.use_kw else 1.0
+                            balanced_power -= phase_total / unit_scale / float(self.grid.Sbase)
+                        else:
+                            pass
+                        constant_part = np.full(3, -balanced_power / 3.0, dtype=np.complex128)
+                        current_part = np.zeros(3, dtype=np.complex128)
+                        impedance_part = np.zeros(3, dtype=np.complex128)
+                    else:
+                        # With no solved voltage, retain the native template's
+                        # implicit sizing and choose element kinds from static Q.
+                        constant_part = static_phase_p + 1j * static_phase_q
+                        current_part = np.zeros(3, dtype=np.complex128)
+                        impedance_part = np.zeros(3, dtype=np.complex128)
+                    effective_power: np.ndarray = constant_part + current_part + impedance_part
+
+                    # Branch admittance on the system base that draws that power at
+                    # the PF branch voltage; the delta stamp carries y/3 per branch.
+                    admittances: np.ndarray = np.zeros(3, dtype=np.complex128)
+                    branch_scale: float = 3.0 if load.conn == ShuntConnectionType.Delta else 1.0
                     phase_index: int
                     for phase_index in range(3):
+                        if phase_enabled[phase_index] and branch_magnitudes[phase_index] > 1.0e-12:
+                            admittances[phase_index] = (branch_scale * np.conj(effective_power[phase_index])
+                                                        / branch_magnitudes[phase_index] ** 2)
+                        else:
+                            pass
+
+                    # A floating EMT neutral cannot carry any net current. Once the
+                    # branches are sized, close their KCL without importing the PF3
+                    # ZIP solver's neutral residual into the EMT initialization.
+                    if floating_star_pf_voltages is not None:
+                        fitted_admittance_sum: complex = complex(np.sum(admittances))
+                        if abs(fitted_admittance_sum) > 1.0e-12:
+                            neutral_voltage = complex(np.sum(admittances * terminal_voltages) / fitted_admittance_sum)
+                            floating_star_pf_voltages = (
+                                neutral_voltage, complex(terminal_voltages[0]),
+                                complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                            )
+                        else:
+                            pass
+                    elif pf3 is not None and load.conn == ShuntConnectionType.FloatingStar and active_count > 0:
+                        # Use the connected-terminal mean in both the ledger and
+                        # the template, including the neutral voltage derivative.
+                        neutral_voltage = complex(np.mean(terminal_voltages[np.asarray(phase_enabled)]))
+                        floating_star_pf_voltages = (
+                            neutral_voltage, complex(terminal_voltages[0]),
+                            complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                        )
+                    else:
+                        pass
+
+                    # Element kinds follow the sign of each branch susceptance.
+                    inductive: List[bool] = list((False, False, False))
+                    capacitive: List[bool] = list((False, False, False))
+                    for phase_index in range(3):
                         if phase_enabled[phase_index]:
-                            reactive_power: float = float(phase_q_pu[phase_index])
-                            if reactive_power > 0.0:
+                            susceptance: float = (float(admittances[phase_index].imag)
+                                                  if pf3 is not None or self.power_flow_results is not None
+                                                  else -float(static_phase_q[phase_index]))
+                            if susceptance < 0.0:
                                 inductive[phase_index] = True
                                 kind: str = "R-L"
-                            elif reactive_power < 0.0:
+                            elif susceptance > 0.0:
                                 capacitive[phase_index] = True
                                 kind = "R-C"
                             else:
@@ -2561,14 +2864,53 @@ class EmtProblemDae(EmtProblemTemplate):
                                 device_property=f"phase {phase_labels[phase_index]}",
                                 value=kind,
                             )
+                            self.logger.add_info(
+                                "EMT constant-impedance Load phase power",
+                                device=load.name,
+                                device_class="Load",
+                                device_property=f"phase {phase_labels[phase_index]}",
+                                value=f"{complex(effective_power[phase_index]):.6g} pu",
+                                object_value=(f"S={complex(constant_part[phase_index]):.6g}; "
+                                              f"I|V|={complex(current_part[phase_index]):.6g}; "
+                                              f"Z|V|^2={complex(impedance_part[phase_index]):.6g}"),
+                            )
                         else:
                             pass
+
+                    # The terminal power of the equivalent at the PF operating
+                    # point seeds the bus sources. The three-phase PF stamps the
+                    # Z part (branch admittance Y) in its admittance matrix, so
+                    # its solved bus power already excludes that part.
+                    if load.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                        self._equivalent_terminal_powers[load.idtag] = _get_equivalent_terminal_power(
+                            connection=load.conn,
+                            phase_enabled=phase_enabled,
+                            admittances=admittances,
+                            terminal_voltages=terminal_voltages,
+                            neutral_voltage=neutral_voltage,
+                        )
+                        # PF3 stamped the original ABC admittance without the
+                        # EMT phase mask, including all three delta endpoints.
+                        self._equivalent_admittance_matrix_powers[load.idtag] = _get_equivalent_terminal_power(
+                            connection=load.conn,
+                            phase_enabled=(True, True, True),
+                            admittances=phase_admittance_pu,
+                            terminal_voltages=terminal_voltages,
+                            neutral_voltage=admittance_neutral,
+                        )
+                    else:
+                        pass
 
                     # A balanced PF cannot provide the operating point of
                     # unequal phases: the equivalent is then sized at balanced
                     # voltages and the EMT start is not periodic.
-                    balanced_phases: bool = bool(np.ptp(phase_p_pu) <= 1.0e-12 and np.ptp(phase_q_pu) <= 1.0e-12)
-                    if self.power_flow_results_3ph is None and not balanced_phases:
+                    balanced_phases: bool = bool(np.ptp(static_phase_p) <= 1.0e-12
+                                                 and np.ptp(static_phase_q) <= 1.0e-12
+                                                 and np.ptp(phase_current_pu.real) <= 1.0e-12
+                                                 and np.ptp(phase_current_pu.imag) <= 1.0e-12
+                                                 and np.ptp(phase_admittance_pu.real) <= 1.0e-12
+                                                 and np.ptp(phase_admittance_pu.imag) <= 1.0e-12)
+                    if pf3 is None and not balanced_phases:
                         self.logger.add_warning(
                             "Unbalanced constant-impedance Load seeded by a balanced PF; "
                             "use a three-phase PF for a periodic EMT start",
@@ -2576,30 +2918,6 @@ class EmtProblemDae(EmtProblemTemplate):
                             device_class="Load",
                             device_property="emt_equivalent",
                         )
-                    else:
-                        pass
-
-                    # PF3 keeps the complete Load order, including inactive rows.
-                    # Preserve its internal neutral and the corresponding terminal phasors.
-                    floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
-                    pf3: PowerFlowResults3Ph | None = self.power_flow_results_3ph
-                    if load.conn == ShuntConnectionType.FloatingStar and pf3 is not None:
-                        if (load.bus in self.grid.buses and load_index < len(pf3.load_Vn)
-                                and load_index < len(pf3.load_names) and pf3.load_names[load_index] == load.name
-                                and len(pf3.voltage_A) == len(self.grid.buses) and np.isfinite(pf3.load_Vn[load_index])):
-                            bus_phasors: np.ndarray = self._get_bus_voltage_vector_3ph(self.grid.buses.index(load.bus))
-                            floating_star_pf_voltages = (
-                                complex(pf3.load_Vn[load_index]), complex(bus_phasors[1]),
-                                complex(bus_phasors[2]), complex(bus_phasors[3]),
-                            )
-                            self._floating_star_pf_voltages[load.idtag] = floating_star_pf_voltages
-                        else:
-                            self.logger.add_warning(
-                                "FloatingStar Load has no matching PF3 neutral; EMT uses the phase-voltage mean",
-                                device=load.name,
-                                device_class="Load",
-                                device_property="conn",
-                            )
                     else:
                         pass
 
@@ -2615,8 +2933,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
                         name=f"{load.name}_constant_z_emt",
                         floating_star_pf_voltages=floating_star_pf_voltages,
+                        phase_admittances_pu=(complex(admittances[0]), complex(admittances[1]),
+                                              complex(admittances[2]))
+                        if pf3 is not None or self.power_flow_results is not None else None,
                     )
-                    load.set_emt_equivalent_model(template.block)
+                    self._emt_equivalent_models[load.idtag] = template.block
                     connect_bus_variables_emt(device=load, model=template.block, var_factory=equivalent_factory,
                                               allow_deferred_connection=True)
 
@@ -2665,7 +2986,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         shunt.control_mode in (ShuntControlMode.Continuous, ShuntControlMode.QVDroop)
                         or shunt.conn == ShuntConnectionType.NeutralStar):
                     # No fixed PF admittance to derive from: keep the template path.
-                    shunt.set_emt_equivalent_model(None)
+                    self._emt_equivalent_models.pop(shunt.idtag, None)
                     self.logger.add_warning(
                         "ControllableShunt has no fixed PF admittance in this mode or connection; "
                         "EMT keeps its template model",
@@ -2678,7 +2999,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 elif (isinstance(shunt, Shunt) and shunt.filter_layout != ShuntFilterLayout.NoLayout
                       and shunt.get_filter_admittance(1.0) == complex(0.0, 0.0)):
                     # An open filter layout has no network to build: keep the template path.
-                    shunt.set_emt_equivalent_model(None)
+                    self._emt_equivalent_models.pop(shunt.idtag, None)
                     self.logger.add_warning(
                         "Shunt filter layout has no finite admittance; EMT keeps its template model",
                         device=shunt.name,
@@ -2838,29 +3159,16 @@ class EmtProblemDae(EmtProblemTemplate):
                         else:
                             pass
 
-                        # Consumed terminal currents of the equivalent at the PF
-                        # operating point; their power seeds the bus sources.
-                        consumed_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
-                        if effective_connection == ShuntConnectionType.Delta:
-                            # Branch A->AB, B->BC, C->CA carries one third of the
-                            # admittance of its first phase, as the PF3 delta stamp.
-                            for phase_index in range(3):
-                                to_index: int = (phase_index + 1) % 3
-                                if phase_enabled[phase_index] and phase_enabled[to_index]:
-                                    branch_current: complex = complex(admittances[phase_index] / 3.0 * (
-                                        terminal_voltages[phase_index] - terminal_voltages[to_index]))
-                                    consumed_currents[phase_index] += branch_current
-                                    consumed_currents[to_index] -= branch_current
-                                else:
-                                    pass
-                        elif effective_connection == ShuntConnectionType.GroundedStar:
-                            consumed_currents = admittances * terminal_voltages
-                        else:
-                            consumed_currents = admittances * (terminal_voltages - neutral_voltage)
+                        # The terminal power of the equivalent at the PF
+                        # operating point seeds the bus sources.
                         if shunt.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                            terminal_power: np.ndarray = np.zeros(4, dtype=np.complex128)
-                            terminal_power[1:4] = -terminal_voltages * np.conj(consumed_currents)
-                            self._shunt_equivalent_terminal_powers[shunt.idtag] = terminal_power
+                            self._equivalent_terminal_powers[shunt.idtag] = _get_equivalent_terminal_power(
+                                connection=effective_connection,
+                                phase_enabled=phase_enabled,
+                                admittances=admittances,
+                                terminal_voltages=terminal_voltages,
+                                neutral_voltage=neutral_voltage,
+                            )
                         else:
                             pass
 
@@ -2924,10 +3232,144 @@ class EmtProblemDae(EmtProblemTemplate):
                                 floating_star_pf_voltages=floating_star_pf_voltages,
                                 direct_rp_value=direct_rp,
                             )
-                        shunt.set_emt_equivalent_model(template.block)
+                        self._emt_equivalent_models[shunt.idtag] = template.block
                         connect_bus_variables_emt(device=shunt, model=template.block,
                                                   var_factory=equivalent_factory,
                                                   allow_deferred_connection=True)
+
+    def _build_series_reactance_equivalent_models(self) -> None:
+        """Derive the EMT model of every SeriesReactance that selects a constant-impedance equivalent.
+
+        Like the built-in EMT models of PowerFactory ElmSind and ElmScap, the
+        static series reactance owns the data. With an applied layout the exact
+        per-phase series R-L, C or R-L-C network is built from the same
+        materialized totals the power flow used: ``R = layout_R``,
+        ``X_C = layout_XC`` and ``X_L = layout_X + layout_XC``, all in pu on
+        ``Zbase = Vnom^2/Sbase``, so the EMT start matches the PF phasor even
+        when the grid changed after the last apply. Without a layout its R/X
+        give R-L for X > 0 and R-C for X < 0. The reactances become
+        ``L = X_L/w`` and ``C = 1/(w X_C)`` at ``w = 2 pi fBase``; both
+        equivalent options build the same series network.
+
+        Terminals with different nominal voltages have no common EMT phase
+        base, a layout that is not materialized has no totals shared with the
+        power flow, and a reactance without any element has no network to
+        build: all keep the template model with a warning. The problem owns the
+        derived block and its variables without replacing the device model.
+
+        :return: None.
+        """
+        omega_base: float = 2.0 * np.pi * self.grid.fBase
+        reactance: SeriesReactance
+        for reactance in self.grid.series_reactances:
+            if reactance.emt_equivalent == EmtImpedanceEquivalent.Template:
+                pass
+            elif reactance.bus_from.Vnom != reactance.bus_to.Vnom:
+                # No common phase base for both terminals: keep the template path.
+                self.logger.add_warning(
+                    "Series reactance terminals have different nominal voltages; EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="emt_equivalent",
+                    value=reactance.bus_from.Vnom,
+                    expected_value=reactance.bus_to.Vnom,
+                )
+            elif reactance.layout != SeriesLayout.NoLayout and not reactance.is_layout_applied():
+                # The PF used the stored R/X, not this layout: no shared totals to build.
+                self.logger.add_warning(
+                    "Series reactance layout is not materialized; EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="layout",
+                    value=reactance.layout.value,
+                )
+            elif not reactance.is_sequence_balanced():
+                # PF3 stamps Z0/Z2 through Fortescue; a per-phase network would drop them.
+                self.logger.add_warning(
+                    "Series reactance Z0 or Z2 differs from Z1; the per-phase EMT series network cannot "
+                    "represent it and EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="R0",
+                    value=str(complex(reactance.R0, reactance.X0)),
+                    expected_value=str(complex(reactance.R, reactance.X)),
+                    comment=f"Z2={complex(reactance.R2, reactance.X2)}",
+                )
+            else:
+                # Elements in pu of the EMT phase base; None marks an absent element.
+                resistance_pu: float | None = None
+                inductance_pu: float | None = None
+                capacitance_pu: float | None = None
+                if reactance.layout == SeriesLayout.NoLayout:
+                    # R-L or R-C equivalent of the stored R/X on the same base.
+                    if reactance.R != 0.0 or reactance.X != 0.0:
+                        resistance_pu = float(reactance.R)
+                    else:
+                        pass
+                    if reactance.X > 0.0:
+                        inductance_pu = float(reactance.X) / omega_base
+                    elif reactance.X < 0.0:
+                        capacitance_pu = 1.0 / (omega_base * -float(reactance.X))
+                    else:
+                        pass
+                else:
+                    # The exact layout network of the materialized totals the PF used.
+                    capacitive_pu: float = float(reactance.layout_XC)
+                    inductive_pu: float = float(reactance.layout_X) + capacitive_pu
+                    if reactance.layout != SeriesLayout.C:
+                        resistance_pu = float(reactance.layout_R)
+                    else:
+                        pass
+                    if inductive_pu > 0.0:
+                        inductance_pu = inductive_pu / omega_base
+                    else:
+                        pass
+                    if capacitive_pu > 0.0:
+                        capacitance_pu = 1.0 / (omega_base * capacitive_pu)
+                    else:
+                        pass
+                if resistance_pu is None and inductance_pu is None and capacitance_pu is None:
+                    # No element at all: keep the template path.
+                    self.logger.add_warning(
+                        "Series reactance has no series element; EMT keeps its template model",
+                        device=reactance.name,
+                        device_class=reactance.device_type.value,
+                        device_property="layout",
+                        value=reactance.layout.value,
+                    )
+                else:
+                    self.logger.add_info(
+                        "EMT series impedance equivalent built from the series reactance data",
+                        device=reactance.name,
+                        device_class=reactance.device_type.value,
+                        device_property="emt_equivalent",
+                        value=reactance.emt_equivalent.name,
+                        object_value=reactance.layout.name,
+                    )
+                    equivalent_factory: VarFactory = VarFactory()
+                    template: EmtModelTemplate = get_series_impedance_emt_template(
+                        vf=equivalent_factory,
+                        resistance_pu=resistance_pu,
+                        inductance_pu=inductance_pu,
+                        capacitance_pu=capacitance_pu,
+                        name=f"{reactance.name}_series_z_emt",
+                    )
+                    self._emt_equivalent_models[id(reactance)] = template.block
+                    # Preserve the local fallback before the constructor validates bus shells.
+                    if reactance.bus_from.emt_model.empty():
+                        initialize_bus_emt_from_local_device_context(bus=reactance.bus_from,
+                                                                     var_factory=equivalent_factory)
+                    else:
+                        pass
+                    if reactance.bus_to.emt_model.empty():
+                        initialize_bus_emt_from_local_device_context(bus=reactance.bus_to,
+                                                                     var_factory=equivalent_factory)
+                    else:
+                        pass
+
+                    # Wire only the derived block; the saved branch model needs no normalization here.
+                    connect_line_emt_from(reactance.bus_from.emt_model, template.block, equivalent_factory)
+                    connect_line_emt_to(reactance.bus_to.emt_model, template.block, equivalent_factory)
 
     def _validate_bus_emt_models_ready(self) -> None:
         """
@@ -3046,7 +3488,9 @@ class EmtProblemDae(EmtProblemTemplate):
         :param injection: Injection device to validate.
         :return: List of validation errors for this device.
         """
-        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(injection.emt_model)
+        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(
+            self.get_device_emt_model(injection)
+        )
         errors: List[str] = list()
 
         errors.extend(self._validate_injection_bus_contract(
@@ -3223,7 +3667,9 @@ class EmtProblemDae(EmtProblemTemplate):
         :param branch: Branch device to validate.
         :return: List of validation errors for this branch.
         """
-        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(branch.emt_model)
+        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(
+            self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        )
         errors: List[str] = list()
 
         errors.extend(self._validate_branch_side_emt_interface(
@@ -3494,7 +3940,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param reference: Shared DC reference to validate.
         :return: ``True`` when the shared reference is a safe legacy alias.
         """
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(branch.emt_model)
+        mdl: Block = self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
         shared_var: Var | None
         from_var: Var | None
         to_var: Var | None
@@ -3569,7 +4016,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: List of validation errors.
         """
         errors: List[str] = list()
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(branch.emt_model)
+        mdl: Block = self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
         if_dc_var: Var | None
         it_dc_var: Var | None
         v_f_dc_var: Var | None
@@ -4133,11 +4581,12 @@ class EmtProblemDae(EmtProblemTemplate):
                                 and runtime_parameter_index
                                 in self._block_boundary_updater.get_output_parameter_indices()
                         )
+                    dev_emt_model: Block = self.get_device_emt_model(device)
                     is_pseudo_transient_unknown: bool = (
                             self.options.initialization_method == EmtInitializationMethod.PseudoTransient
                             and any(
                         dependency.uid == parameter.uid
-                        for block in device.emt_model.get_all_blocks()
+                        for block in dev_emt_model.get_all_blocks()
                         for equation in block.state_eqs + block.algebraic_eqs
                         for dependency in equation.get_vars()
                     )
@@ -4150,7 +4599,7 @@ class EmtProblemDae(EmtProblemTemplate):
                     resolve_runtime_parameter_initial_expression(
                         device=device,
                         simulation_mode=DynamicSimulationMode.EMT,
-                        root_block=device.emt_model,
+                        root_block=dev_emt_model,
                         owner_block=owner_block,
                         parameter=parameter,
                         declared_expression=declared_expression,
@@ -4631,7 +5080,8 @@ class EmtProblemDae(EmtProblemTemplate):
 
         f: int = bus_dict[branch.bus_from]
         t: int = bus_dict[branch.bus_to]
-        br_working_mdl: Block = branch.emt_model
+        br_working_mdl: Block = (self.get_device_emt_model(branch)
+                                 if isinstance(branch, SeriesReactance) else branch.emt_model)
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=branch,
@@ -4706,32 +5156,36 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             pass
 
-        self._build_branch_device_by_type(
-            grid=grid,
-            branch=branch,
-            mdl=mdl,
-            f=f,
-            t=t,
-            current_pf_branch_index=current_pf_branch_index,
-            bus_working_models=bus_working_models,
-            i_kcl=i_kcl,
-            voltage_connection_substitution=voltage_connection_substitution,
-            ph_v_keys=ph_v_keys,
-            inj_i_keys=inj_i_keys,
-            br_if_keys=br_if_keys,
-            br_it_keys=br_it_keys,
-            br_vf_keys=br_vf_keys,
-            br_vt_keys=br_vt_keys,
-            is_vsc=is_vsc,
-            vsc_index=vsc_index,
-            h=h,
-            sbase=sbase,
-            fbase=fbase,
-            is_bergeron=is_bergeron,
-            is_jmarti=is_jmarti,
-            static_parameter_values_mapping=static_parameter_values_mapping,
-            jmarti_runtime=jmarti_runtime,
-        )
+        if isinstance(branch, Line) and mdl.name == EmtLineTypes.ULM.value:
+            self._build_ulm_branch_device(branch, mdl, f, t, bus_working_models, i_kcl,
+                                          ph_v_keys, br_vf_keys, br_vt_keys, h, sbase, fbase)
+        else:
+            self._build_branch_device_by_type(
+                grid=grid,
+                branch=branch,
+                mdl=mdl,
+                f=f,
+                t=t,
+                current_pf_branch_index=current_pf_branch_index,
+                bus_working_models=bus_working_models,
+                i_kcl=i_kcl,
+                voltage_connection_substitution=voltage_connection_substitution,
+                ph_v_keys=ph_v_keys,
+                inj_i_keys=inj_i_keys,
+                br_if_keys=br_if_keys,
+                br_it_keys=br_it_keys,
+                br_vf_keys=br_vf_keys,
+                br_vt_keys=br_vt_keys,
+                is_vsc=is_vsc,
+                vsc_index=vsc_index,
+                h=h,
+                sbase=sbase,
+                fbase=fbase,
+                is_bergeron=is_bergeron,
+                is_jmarti=is_jmarti,
+                static_parameter_values_mapping=static_parameter_values_mapping,
+                jmarti_runtime=jmarti_runtime,
+            )
 
         if branch_index >= 0:
             pass
@@ -4987,6 +5441,95 @@ class EmtProblemDae(EmtProblemTemplate):
                                         sbase=sbase,
                                         static_parameter_values_mapping=static_parameter_values_mapping,
                                     )
+
+    def _build_ulm_branch_device(self, branch: Line, mdl: Block, f: int, t: int,
+                                 bus_working_models: Dict[Any, Block], i_kcl: Dict[int, List[Any]],
+                                 ph_v_keys: List[VarPowerFlowReferenceType],
+                                 br_vf_keys: List[VarPowerFlowReferenceType],
+                                 br_vt_keys: List[VarPowerFlowReferenceType],
+                                 h: float, sbase: float, fbase: float) -> None:
+        """Stamp one ULM line and seed its problem-local Norton history.
+
+        :param branch: Circuit line selecting the ULM shell.
+        :param mdl: Registered ULM symbolic shell.
+        :param f: From-bus index.
+        :param t: To-bus index.
+        :param bus_working_models: Problem-local voltage owners by bus.
+        :param i_kcl: Per-bus NABC current residual accumulators.
+        :param ph_v_keys: NABC bus voltage references.
+        :param br_vf_keys: NABC from-side line voltage references.
+        :param br_vt_keys: NABC to-side line voltage references.
+        :param h: Fixed EMT step in seconds.
+        :param sbase: Three-phase circuit base power in MVA.
+        :param fbase: Circuit base frequency in hertz.
+        :return: None.
+        """
+        model: UlmModelData = self._ulm_models[branch.idtag]
+        if not isinstance(model, UlmModelData):
+            raise ValueError(f'ULM line {branch.idtag} requires an UlmModelData study input')
+        else:
+            pass
+        labels: tuple[str, ...] = ('N', 'A', 'B', 'C')
+        phase_indices: list[int] = [labels.index(label) for label in model.phase_labels]
+        references: set[VarPowerFlowReferenceType] = {
+            keys[index] for keys in (br_vf_keys, br_vt_keys) for index in phase_indices
+        }
+        if {variable.ref for variable in mdl.in_vars} != references:
+            raise ValueError(f'ULM model phase labels do not match line {branch.idtag}')
+        else:
+            pass
+
+        # Convert each end independently between solver per unit and the SI fit.
+        end_kv: np.ndarray = np.asarray((branch.bus_from.Vnom, branch.bus_to.Vnom), dtype=float)
+        if np.any(~np.isfinite(end_kv)) or np.any(end_kv <= 0.0) or not np.isfinite(sbase) or sbase <= 0.0:
+            raise ValueError(f'ULM line {branch.idtag} requires positive finite voltage and power bases')
+        else:
+            pass
+        width: int = len(phase_indices)
+        voltage_base: np.ndarray = np.repeat(end_kv * (1000.0 / np.sqrt(3.0)), width)
+        inverse_current_base: np.ndarray = 3.0 * voltage_base / (sbase * 1.0e6)
+        from_phasor: np.ndarray
+        to_phasor: np.ndarray
+        from_phasor, to_phasor = self.get_branch_voltages(f, t)
+        phasor_pu: np.ndarray = np.concatenate((from_phasor[phase_indices], to_phasor[phase_indices]))
+        if self.power_flow_results_3ph is None and self.power_flow_results is None:
+            self.logger.add_warning(msg='ULM terminal voltage phasors are unavailable; using zero numerical history',
+                                    device=branch.name)
+        else:
+            pass
+
+        voltage_vars: list[Var] = list()
+        history_vars: list[Var] = list()
+        history_by_name: dict[str, Var] = {variable.name: variable for variable in mdl.event_dict}
+        for bus, end in ((branch.bus_from, 'f'), (branch.bus_to, 't')):
+            node_vars: List[Any] = _get_bus_v_list(bus_working_models[bus], ph_v_keys)
+            for index in phase_indices:
+                voltage: Var | None = node_vars[index]
+                history: Var | None = history_by_name.get(f'Ih_{end}_{labels[index]}')
+                if voltage is None or history is None:
+                    raise ValueError(f'ULM terminal {end}_{labels[index]} is not bound on line {branch.idtag}')
+                else:
+                    voltage_vars.append(voltage)
+                    history_vars.append(history)
+        binding: UlmEmtBinding = UlmEmtBinding(model, h, tuple(voltage_vars), history_vars, voltage_base,
+                                               inverse_current_base, phasor_pu, 2.0 * np.pi * fbase)
+        initial: np.ndarray = binding.reset()
+        # One inward current expression per terminal phase; retain the Norton
+        # history parameter as part of the ordinary problem runtime vector.
+        for end_index, bus_index in enumerate((f, t)):
+            for position, phase in enumerate(phase_indices):
+                row: int = end_index * width + position
+                injection: Expr = history_vars[row]
+                for column, voltage in enumerate(voltage_vars):
+                    coefficient: float = float(binding.stamp_pu[row, column])
+                    if coefficient != 0.0:
+                        injection = injection + coefficient * voltage
+                    else:
+                        pass
+                i_kcl[bus_index][phase] = i_kcl[bus_index][phase] - injection
+                self._set_runtime_parameter_seed_by_uid(history_vars[row].uid, float(initial[row]),
+                                                        persist_after_native_init=True)
+        self._ulm_history_models.append(binding)
 
     def _build_history_branch_device(self,
                                      grid: MultiCircuit,
@@ -5332,7 +5875,7 @@ class EmtProblemDae(EmtProblemTemplate):
         else:
             return
 
-        inj_working_mdl: Block = injection.emt_model
+        inj_working_mdl: Block = self.get_device_emt_model(injection)
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=injection,
@@ -5764,7 +6307,7 @@ class EmtProblemDae(EmtProblemTemplate):
                 assign_static_api_object_mapping_for_device(
                     grid=grid,
                     device=mapped_injection,
-                    mdl=mapped_injection.emt_model,
+                    mdl=self.get_device_emt_model(mapped_injection),
                     problem_mapping=static_parameter_values_mapping,
                     logger=self.logger,
                     t_idx=self.t_idx,
@@ -5943,6 +6486,23 @@ class EmtProblemDae(EmtProblemTemplate):
         :param emt_events_group: EMT events group to activate. ``None`` keeps all EMT events active.
         :return: None
         """
+        # Reject numerical history targets before changing schedules or values,
+        # including a newly registered event in an already active group.
+        ulm_events: List[Any] | None = None
+        if self._ulm_history_models:
+            ulm_events = self._get_emt_events_for_group(emt_events_group)
+            history_uids: set[int] = {parameter.uid for binding in self._ulm_history_models
+                                      for parameter in binding.history_vars}
+            for event in ulm_events:
+                target_uid: int | None = self._resolve_registered_event_parameter_uid(event)
+                if (target_uid is not None and target_uid in history_uids
+                        and self._event_targets_registered_parameter(event, target_uid)):
+                    raise ValueError('ULM Norton history parameters cannot be targeted by EMT events')
+                else:
+                    pass
+        else:
+            pass
+
         # Detect whether the requested group is already active. The special case
         # with no explicitly selected group preserves the original behaviour where
         # scheduled mode events determine whether the runtime layer is initialized.
@@ -5988,7 +6548,7 @@ class EmtProblemDae(EmtProblemTemplate):
 
         # Retrieve the events belonging to the requested group. A ``None`` group
         # retains the original semantics implemented by the group resolver.
-        emt_events: List[Any] = self._get_emt_events_for_group(emt_events_group)
+        emt_events: List[Any] = self._get_emt_events_for_group(emt_events_group) if ulm_events is None else ulm_events
 
         # Classify every valid event as either a scheduled discrete update or a
         # continuous runtime expression modification.
@@ -6836,11 +7396,11 @@ class EmtProblemDae(EmtProblemTemplate):
                         operating_point.set_dc_seed(injection_index, float(device_power.real))
                     else:
                         phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
-                        if (isinstance(injection, ShuntParent)
+                        if (isinstance(injection, (ShuntParent, Load))
                                 and injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                                and injection.idtag in self._shunt_equivalent_terminal_powers):
-                            # The opted-in shunt equivalent draws this terminal power.
-                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                                and injection.idtag in self._equivalent_terminal_powers):
+                            # The opted-in equivalent draws this terminal power.
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power[1:4] = device_power / 3.0
                         operating_point.set_ac_seed(injection_index, phase_power)
@@ -6855,23 +7415,11 @@ class EmtProblemDae(EmtProblemTemplate):
                     elif injection.device_type == DeviceType.BatteryDevice:
                         pass
                     elif injection.device_type == DeviceType.LoadDevice:
-                        floating_voltages: Tuple[complex, complex, complex, complex] | None = (
-                            self._floating_star_pf_voltages.get(injection.idtag, None))
-                        if floating_voltages is not None:
-                            # The specified S is across a floating-star branch, not
-                            # at the bus terminal: remove Vterminal * conj(Ibranch)
-                            # so the source supplies the EMT load ABC currents.
-                            phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
-                                load=injection, Sbase=grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
-                            terminal_voltages: np.ndarray = np.asarray(floating_voltages[1:], dtype=np.complex128)
-                            branch_voltages: np.ndarray = terminal_voltages - floating_voltages[0]
-                            active_phases: np.ndarray = np.array(
-                                (injection.phA, injection.phB, injection.phC), dtype=bool)
-                            branch_current_conjugate: np.ndarray = np.zeros(3, dtype=np.complex128)
-                            np.divide(phase_p_abc + 1.0j * phase_q_abc, branch_voltages,
-                                      out=branch_current_conjugate,
-                                      where=active_phases & (np.abs(branch_voltages) > 1.0e-12))
-                            phase_power[1:4] = -terminal_voltages * branch_current_conjugate
+                        if (injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                                and injection.idtag in self._equivalent_terminal_powers):
+                            # The opted-in equivalent draws this terminal power,
+                            # including floating-star and delta branch drops.
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power = self._get_load_fixed_power_vector(
                                 load=injection,
@@ -6898,9 +7446,9 @@ class EmtProblemDae(EmtProblemTemplate):
                     elif (injection.device_type == DeviceType.ShuntDevice
                           or injection.device_type == DeviceType.ControllableShuntDevice):
                         if (injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                                and injection.idtag in self._shunt_equivalent_terminal_powers):
+                                and injection.idtag in self._equivalent_terminal_powers):
                             # The opted-in shunt equivalent draws this terminal power.
-                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                            phase_power = self._equivalent_terminal_powers[injection.idtag].copy()
                         else:
                             phase_power = self._get_shunt_fixed_power_vector(
                                 shunt=injection,
@@ -6937,11 +7485,18 @@ class EmtProblemDae(EmtProblemTemplate):
                     pass
                 elif (isinstance(injection, ShuntParent)
                       and injection.emt_equivalent != EmtImpedanceEquivalent.Template
-                      and injection.idtag in self._shunt_equivalent_terminal_powers):
+                      and injection.idtag in self._equivalent_terminal_powers):
                     # The PF3 bus power is computed through the admittance
                     # matrix, which already holds this shunt: subtracting it
                     # again would make the sources supply it twice.
                     pass
+                elif (isinstance(injection, Load)
+                      and injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                      and injection.idtag in self._equivalent_admittance_matrix_powers):
+                    # Only the S and I parts of the Load are in the PF3 bus
+                    # power; its Y part is held by the admittance matrix.
+                    fixed_bus_power[bus_index, :] += (
+                        phase_power - self._equivalent_admittance_matrix_powers[injection.idtag])
                 else:
                     fixed_bus_power[bus_index, :] += phase_power
 
@@ -8563,7 +9118,7 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         # The family count is known before collection. These are references to
         # existing parameter arrays, not copied declarations or another owner.
-        group_count: int = 1 + 6 * len(self.history_models)
+        group_count: int = 1 + 6 * len(self.history_models) + len(self._ulm_history_models)
         parameter_collections: List[List[Var]] = list((list(),)) * group_count
         parameter_collections[0] = self.get_runtime_mode_parameters()
         group_index: int = 1
@@ -8579,6 +9134,9 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 pass
             group_index += 6
+        for binding in self._ulm_history_models:
+            parameter_collections[group_index] = binding.history_vars
+            group_index += 1
 
         # Count unique UIDs first so the result never grows after allocation.
         seen: Set[int] = set()
@@ -8828,12 +9386,33 @@ class EmtProblemDae(EmtProblemTemplate):
         return self._vars_glob_name2uid
 
     @property
+    def requires_accepted_steps_only(self) -> bool:
+        """Return whether an ULM line requires a contiguous accepted history."""
+        return bool(self._ulm_history_models)
+
+    def preserves_owned_boundary_updater(self, updater: EmtBoundaryUpdateProtocol) -> bool:
+        """Allow the native FMU composition only when it wraps this problem.
+
+        :param updater: Candidate updater for this simulation.
+        :return: Whether native trial and commit calls still reach this problem.
+        """
+        if isinstance(updater, CompositeEmtBoundaryUpdater):
+            return updater.problem is self
+        else:
+            return super().preserves_owned_boundary_updater(updater)
+
+    @property
+    def requires_owned_boundary_updater(self) -> bool:
+        """Return whether the problem must commit its own ULM step history."""
+        return bool(self._ulm_history_models)
+
+    @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:
         """
         Return the endogenous EMT boundary updater consumed by the EMT solvers.
         """
-        if len(self._scheduled_mode_events) == 0 and len(
-                self.history_models) == 0 and self._block_boundary_updater is None:
+        if (len(self._scheduled_mode_events) == 0 and len(self.history_models) == 0
+                and not self._ulm_history_models and self._block_boundary_updater is None):
             return None
         else:
             pass
@@ -8851,6 +9430,10 @@ class EmtProblemDae(EmtProblemTemplate):
         self.step_counter = 0
         self._mode_event_cursor = dict()
         self._initialize_mode_event_state()
+        for binding in self._ulm_history_models:
+            initial: np.ndarray = binding.reset()
+            for parameter, value in zip(binding.history_vars, initial):
+                self._set_runtime_parameter_seed_by_uid(parameter.uid, float(value), persist_after_native_init=True)
         # An advanced JMARTI runtime has changed rings and four filter stores.
         # Restore its original source before publishing the next startup seeds.
         rt: BergeronHistoryRuntime | JMartiHistoryRuntime
@@ -8936,12 +9519,40 @@ class EmtProblemDae(EmtProblemTemplate):
         """
         self._manufacturer_native_runtime_session = runtime_session
 
+    def update_trial_boundary(self, updater: EmtBoundaryUpdateProtocol, nominal_time: float,
+                              evaluation_time: float, x: np.ndarray, params: np.ndarray,
+                              one_sided: bool, capabilities: BoundaryUpdaterCapabilities) -> float | None:
+        """Keep the ULM sample clock nominal during forced-event left-limit evaluations.
+
+        :param updater: Active boundary updater selected for this run.
+        :param nominal_time: Exact time of the trial endpoint in seconds.
+        :param evaluation_time: Time used to select the applicable event modes.
+        :param x: Previous accepted solver state.
+        :param params: Full runtime parameter vector to update.
+        :param one_sided: Preserve the incoming interval modes for Backward Euler.
+        :param capabilities: Boundary updater capabilities resolved once per simulation.
+        :return: Requested earlier retry time, or None.
+        """
+        if updater is self and self._ulm_history_models:
+            # Prepare native PWM once, independently of the ULM sample clock.
+            self.emt_boundary_update(evaluation_time, x, params, prepare_interval=one_sided,
+                                     nominal_time=nominal_time)
+            return None
+        elif (self._ulm_history_models and isinstance(updater, CompositeEmtBoundaryUpdater)
+              and updater.problem is self):
+            # The FMU composition retains its existing transactional update path.
+            return updater.update(evaluation_time, x, params, nominal_time=nominal_time)
+        else:
+            return super().update_trial_boundary(updater, nominal_time, evaluation_time, x, params,
+                                                 one_sided, capabilities)
+
     def emt_boundary_update(
             self,
             t_curr: float,
             x_prev: np.ndarray,
             full_params: np.ndarray,
             prepare_interval: bool = False,
+            nominal_time: float | None = None,
     ) -> None:
         """
         Update runtime boundaries before the Newton step.
@@ -8949,10 +9560,11 @@ class EmtProblemDae(EmtProblemTemplate):
         Retained mode events are applied first. Afterwards, history-dependent EMT
         models update their internal boundary data.
 
-        :param t_curr: Current simulation time.
+        :param t_curr: Time used to evaluate mode and procedural boundaries.
         :param x_prev: Previous accepted state vector.
         :param prepare_interval: Preserve incoming PWM gates until acceptance.
         :param full_params: Flat full parameter vector.
+        :param nominal_time: Exact trial endpoint when different from the evaluation time.
         :return: None
         """
         self._apply_scheduled_mode_events(t_curr, full_params)
@@ -8968,6 +9580,9 @@ class EmtProblemDae(EmtProblemTemplate):
 
         for rt in self.history_models:
             rt.update_history(self.step_counter, x_prev, full_params)
+        sample_time: float = t_curr if nominal_time is None else nominal_time
+        for binding in self._ulm_history_models:
+            binding.publish(sample_time, full_params)
 
         # Persist the updated runtime parameters so the next step sees them
         n_runtime: int = self.get_variable_parameter_number()
@@ -9046,7 +9661,7 @@ class EmtProblemDae(EmtProblemTemplate):
             pass
 
     def commit_boundary(self, t: float, x: np.ndarray, params: np.ndarray) -> None:
-        """Commit due manufacturer-native samples after an accepted EMT step.
+        """Commit due native samples and ULM history after an accepted EMT step.
 
         The isolated runtime is irreversible, so it is advanced only after the
         network solve has converged. Its held outputs are then persisted in the
@@ -9057,6 +9672,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param params: Full mutable parameter vector receiving held outputs.
         :return: None.
         """
+        for binding in self._ulm_history_models:
+            binding.accept(float(t), x, params)
         if self._block_boundary_updater is not None:
             self._block_boundary_updater.commit_boundary(float(t), x, params)
             runtime_parameter_count: int = self.get_variable_parameter_number()

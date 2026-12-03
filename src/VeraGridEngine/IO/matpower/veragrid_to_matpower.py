@@ -649,9 +649,9 @@ def _append_branch_rows(
 
 
 def build_matpower_case(circuit: MultiCircuit,
+                        scn_idx: int,
                         t_idx: int | None = None,
-                        logger: Logger | None = None,
-                        *, scn_idx: int) -> MatpowerCaseExport:
+                        logger: Logger | None = None) -> MatpowerCaseExport:
     """
     Convert one VeraGrid circuit into a MATPOWER case container.
 
@@ -699,9 +699,9 @@ def build_matpower_case(circuit: MultiCircuit,
 
 
 def build_matpower_case_dict(circuit: MultiCircuit,
+                             scn_idx: int,
                              t_idx: int | None = None,
-                             logger: Logger | None = None,
-                             *, scn_idx: int) -> dict[str, float | List[List[MatpowerScalar]] | List[str]]:
+                             logger: Logger | None = None) -> dict[str, float | List[List[MatpowerScalar]] | List[str]]:
     """
     Convert one VeraGrid circuit into a plain MATPOWER dictionary structure.
 
@@ -824,10 +824,10 @@ def compose_matpower_case_lines(case_export: MatpowerCaseExport, case_name: str)
 
 def write_matpower_case_file(file_name: str,
                              circuit: MultiCircuit,
+                             scn_idx: int,
                              t_idx: int | None = None,
                              logger: Logger | None = None,
-                             case_name: str | None = None,
-                             *, scn_idx: int) -> Logger:
+                             case_name: str | None = None) -> Logger:
     """
     Export one VeraGrid circuit into one MATPOWER case file.
 

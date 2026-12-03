@@ -25,6 +25,7 @@ from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDevicePa
 from VeraGridEngine.Devices.Branches.line_locations import LineLocations
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import DeviceType, PrpCat, RemedialActionPropertyEnum, SubObjectType
+from VeraGrid.Gui.device_selector_panel import DeviceSelectorPanel
 
 
 class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
@@ -93,7 +94,6 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
         """
         del option
         del index
-        from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 
         editor: DeviceSelectorPanel = DeviceSelectorPanel(
             devices_by_type=self.devices_by_type,
@@ -118,7 +118,6 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
         :param index: Edited cell index.
         :return: None.
         """
-        from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 
         if isinstance(editor, DeviceSelectorPanel):
             if editor.has_selection:
@@ -142,7 +141,6 @@ class DeviceSelectorDelegate(QtWidgets.QItemDelegate):
         :return: None.
         """
         del index
-        from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 
         view: QtWidgets.QWidget | None = option.widget
         size: QtCore.QSize = QtCore.QSize(500, 400)
@@ -644,7 +642,6 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.BatteryDevice,
                         DeviceType.LoadDevice,
                         DeviceType.ExternalGridDevice,
-                        DeviceType.BoundaryEquivalentDevice,
                         DeviceType.StaticGeneratorDevice,
                         DeviceType.ShuntDevice,
                         DeviceType.ControllableShuntDevice,
@@ -1147,7 +1144,9 @@ class ObjectsModel(WrappableTableModel):
 
         # add a tooltip
         if role == QtCore.Qt.ItemDataRole.ToolTipRole:
-            if section < self.c:
+            attr_count: int = len(self.attributes)
+            if (self.transposed and orientation == QtCore.Qt.Orientation.Vertical and section < attr_count) or (
+                    not self.transposed and section < self.c):
                 if self.units[section] != "":
                     unit = '\nUnits: ' + self.units[section]
                 else:

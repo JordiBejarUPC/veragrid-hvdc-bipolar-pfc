@@ -13,7 +13,7 @@ from VeraGridEngine.Simulations.Stochastic.stochastic_power_flow_driver import S
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at, NumericalCircuit
 from VeraGridEngine.enumerations import SimulationTypes, CascadeType
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 
 
 class CascadingReportElement:
@@ -84,7 +84,7 @@ class CascadingResults:
         pass
 
 
-class CascadingDriver(DriverTemplate):
+class CascadingDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "scn_idx",
@@ -100,14 +100,15 @@ class CascadingDriver(DriverTemplate):
 
     # TODO: re-make this simulation class
 
-    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, triggering_idx=None, max_additional_islands=1,
-                 cascade_type_: CascadeType = CascadeType.LatinHypercube, n_lhs_samples_=1000, *,
-                 scn_idx: int):
+    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, scn_idx: int,
+                 triggering_idx=None, max_additional_islands=1,
+                 cascade_type_: CascadeType = CascadeType.LatinHypercube, n_lhs_samples_=1000):
         """
         Constructor
         Args:
             grid: MultiCircuit instance to cascade
             options: Power flow Options
+            scn_idx: int,
             triggering_idx: branch indices to trigger first
             max_additional_islands: number of islands that shall be formed to consider a blackout
             cascade_type_: Cascade simulation kind
@@ -115,7 +116,7 @@ class CascadingDriver(DriverTemplate):
             scn_idx: Stochastic scenario column to simulate
         """
 
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.options = options
         self.scn_idx: int = scn_idx

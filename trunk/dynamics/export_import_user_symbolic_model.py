@@ -10,15 +10,14 @@ from pathlib import Path
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.veragrid import (
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
     convert_symbolic_template_domain,
     export_user_symbolic_template,
-)
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    SymbolicTemplateCircuitImportDriver,
-    UserSymbolicTemplateImportDriver,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
 )
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 
@@ -48,18 +47,28 @@ def main() -> None:
         source_var_factory=source_circuit.var_factory,
     )
 
-    # Import into an unrelated circuit without supplying metadata separately.
-    destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    # Open and validate the archive, then import it into an unrelated circuit
+    # without supplying metadata separately.
+    archive_circuit: MultiCircuit | None
+    archive_logger: Logger
+    archive_circuit, archive_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=destination_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
 
-    if import_driver.logger.has_logs():
-        print(import_driver.logger)
+    if archive_logger.has_logs():
+        print(archive_logger)
     else:
         pass
+
+    destination_circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate]
+    if archive_circuit is not None:
+        imported_templates = import_symbolic_templates_from_circuit(
+            source_circuit=archive_circuit,
+            target_circuit=destination_circuit,
+        )
+    else:
+        imported_templates = list()
 
     if len(imported_templates) > 0:
         imported_template: RmsModelTemplate | EmtModelTemplate = imported_templates[0]
@@ -68,7 +77,7 @@ def main() -> None:
         print(f"No model was imported from {archive_path}")
 
     # Scripting may also configure templates from an already loaded project.
-    # Domain conversion changes only the wrapper until the driver duplicates
+    # Domain conversion changes only the wrapper until the import duplicates
     # the complete symbolic graph into the independent destination factory.
     configured_template: RmsModelTemplate | EmtModelTemplate = (
         convert_symbolic_template_domain(
@@ -78,21 +87,13 @@ def main() -> None:
     )
     configured_template.name = "Reusable EMT load model"
     configured_destination: MultiCircuit = MultiCircuit()
-    circuit_import_driver: SymbolicTemplateCircuitImportDriver = (
-        SymbolicTemplateCircuitImportDriver(
+    configured_imports: list[RmsModelTemplate | EmtModelTemplate] = (
+        import_symbolic_templates_from_circuit(
             source_circuit=source_circuit,
             target_circuit=configured_destination,
             source_templates=list((configured_template,)),
         )
     )
-    configured_imports: list[RmsModelTemplate | EmtModelTemplate] = (
-        circuit_import_driver.run()
-    )
-
-    if circuit_import_driver.logger.has_logs():
-        print(circuit_import_driver.logger)
-    else:
-        pass
 
     if len(configured_imports) > 0:
         configured_import: RmsModelTemplate | EmtModelTemplate = configured_imports[0]

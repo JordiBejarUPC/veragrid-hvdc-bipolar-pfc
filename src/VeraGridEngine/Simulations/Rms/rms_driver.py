@@ -10,7 +10,7 @@ import numpy as np
 from typing import Dict
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem, RMS_POWER_BALANCE_DAE_TYPES
@@ -68,7 +68,7 @@ def _collect_rms_group_parameter_values(problem: RmsProblemDae | RmsProblemDaeVe
     return parameter_values
 
 
-class RmsSimulationDriver(DriverTemplate):
+class RmsSimulationDriver(SimulationDriverTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
@@ -102,7 +102,7 @@ class RmsSimulationDriver(DriverTemplate):
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         self.t_idx: int | None = t_idx
         self.scn_idx: int = scn_idx
 

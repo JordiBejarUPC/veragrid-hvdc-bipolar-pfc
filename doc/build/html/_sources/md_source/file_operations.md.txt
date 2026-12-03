@@ -138,6 +138,29 @@ gce.export_results(results_list=[pf_results], file_name="pf_results.zip")
 
 ## API
 
+### Preserving remedial action conditions
+
+`MultiCircuit.copy()` copies the complete circuit asset graph, including remedial
+action groups and actions. Copied conditions and actions reference the equipment,
+contingency groups and predecessor groups in the copied circuit. Diagram locations
+are also rebound to the copied equipment; edits to the copy remain independent
+from the source. Multiverse checkouts use the same copy operation.
+
+`RemedialActionGroup` accepts `monitored_device`, `property_type`, `conn_group` and
+`remedial_action_dependency` in its constructor. The monitored equipment is assigned
+before its limit is validated. Incompatible device/limit combinations raise the
+same validation errors as assigning those properties explicitly.
+
+During native JSON or legacy DataFrame loading, `RemedialActionGroup` can receive
+a limit through `set_snapshot_value()` before its equipment reference resolves.
+The class keeps that limit pending and validates it when the monitored equipment
+is assigned; the generic reader does not need special handling for this class.
+An unresolved limit remains visible and cannot be evaluated as an unconditional
+group. Explicit assignments through `property_type` still validate immediately.
+Group rows and DataFrame columns do not need to be arranged in dependency order.
+These rules preserve serialized conditions; they do not reconstruct metadata
+that was already missing from an input file.
+
 ### Loading a grid
 
 ```python
@@ -446,10 +469,10 @@ capability. Remote U1 control and missing phases are rejected explicitly.
 U1 generators automatically use `R2 + j*X2`. The existing `conn` property determines
 the homopolar response: **Yg** uses `R0 + j*X0`, whereas **Y** and **D** block terminal
 zero-sequence current. There are no separate switches for using the impedances. All
-required impedances are in system-base pu. Z2 must be finite and nonzero. For Yg,
-an exactly zero effective Z0 imposes the physical condition U0 = 0; its I0 is
-determined by terminal KCL. Nonfinite impedances and nonzero magnitudes below
-1e-12 pu are rejected before the U1 calculation.
+required impedances are finite and in system-base pu. Impedance magnitudes below
+1e-12 pu are treated as ideal. An ideal Z0 imposes U0 = 0 for Yg, and an ideal Z2
+imposes U2 = 0 for any supported connection. Terminal KCL determines the ideal
+source currents. Nonfinite required impedances are rejected before the U1 calculation.
 Supply physical sequence data for three-phase voltage-controlled generators. The explicit
 neutral connection **Yn** is not supported by this U1 controller and is rejected rather
 than interpreted as a direct earth connection. Connection and impedance data persist
@@ -457,17 +480,18 @@ in native VeraGrid files. Balanced positive-sequence power flow and the ideal AB
 retain their existing equations.
 
 The ABC solver reuses the Fortescue transformation to form the passive admittance
-`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`, with `Y2 = 1/Z2` and `Y0 = 1/Z0` for finite nonzero Yg impedances,
-or `Y0 = 0` for Y/D. It adds `-Yabc * Uabc` to the controlled positive-sequence
+`Yabc = T * diag(Y0, 0, Y2) * inverse(T)`. It uses `Y2 = 1/Z2` and, for Yg,
+`Y0 = 1/Z0` when the corresponding impedance magnitude is at least 1e-12 pu.
+It adds `-Yabc * Uabc` to the controlled positive-sequence
 current. The positive-sequence source compensates the powers absorbed by these passive
 responses so that the specified P and solved/limited Q remain **total terminal powers**.
 The positive-sequence PV source is not replaced by a passive `1/Z1` shunt. A blocked
-zero-sequence path means `Y0 = 0`, not `Z0 = 0`. An ideal Yg Z0 = 0 has no finite
-admittance stamp: the ABC formulation eliminates its unknown common current from
-KCL and imposes U0 = 0. This is a physical source condition, distinct from choosing
-a reference for a floating voltage mode. Colocated ideal sources share one condition;
-KCL determines their total I0. No artificial impedance is introduced. At U0 = 0,
-this current contributes no terminal power. The existing Jacobian routines are unchanged.
+zero-sequence path means `Y0 = 0` with no U0 constraint. For an ideal impedance the ABC
+formulation eliminates the unknown sequence current from KCL and sets the
+corresponding sequence voltage to zero. This is a physical source condition, distinct
+from choosing a reference for a floating voltage mode. Colocated ideal sources share
+one condition per sequence, and KCL determines their total current in that sequence.
+The ideal current contributes no terminal power because its sequence voltage is zero.
 
 Fixed-PQ `ElmGenstat` devices imported as `StaticGenerator` use the same connection
 and impedance conversion. Without explicit phase powers, ABC injects positive-sequence
@@ -484,9 +508,10 @@ Their connection and sequence impedances use the same conversion as other
 I0/I2 response, following the fixed-PQ convention above. Positive P discharges into
 the network; negative P charges. Manually created voltage-controlled batteries
 reuse the generator U1 controller and its total-terminal-power convention, including
-Q limits and colocated generators/shunts. Both battery modes require finite, nonzero
-Z2 and use the same finite-Z0 or ideal U0 = 0 treatment for Yg. The storage identity, energy parameters and profiles remain
-available; this snapshot electrical model does not simulate state-of-charge evolution.
+Q limits and colocated generators/shunts. Both battery modes use the same finite
+impedance and ideal U0/U2 rules for their connection. The storage identity, energy
+parameters and profiles remain available; this snapshot electrical model does not
+simulate state-of-charge evolution.
 
 Storage records with `av_mode=vdroop` instead become `StaticGenerator` devices with
 the existing Q-V droop control by default. They retain P/Q, `sgn`, `usetp`, `ddroop`,
@@ -505,8 +530,10 @@ for each parallel machine. `3PH` (`phtech=0`) maps to **Y**, an ungrounded three
 equivalent, and retains `I0=0` even when Z0 data exist. `3PH-E` (`phtech=1`) with
 `nneutral=0` maps to **Yg**. Explicit terminal/separate neutral connections map to **Yn**
 with an import warning and are rejected by the U1 calculation. Missing connection data
-or missing/invalid impedance data also produce import warnings; required impedances
-must be completed before running U1 power flow. Other phase technologies and externally
+or missing/invalid impedance data also produce import warnings. In the generator
+and battery models, any impedance left at a finite near-zero default receives the
+ideal treatment described above. Supply verified impedances to reproduce the
+physical sequence response. Other phase technologies and externally
 controlled negative-sequence currents are outside this passive three-phase model.
 
 For synchronous machines (`ElmSym` / `TypSym`), export `nslty`, `r0sy`, `x0sy`,
@@ -521,9 +548,10 @@ U1 controller. Older exports with missing connection/grounding fields retain the
 legacy grounded assumption with a warning. An exported zero impedance is preserved
 as zero, distinct from an absent field; it is not replaced with an assumed value.
 
-In ABC power flow, synchronous PQ machines use the same passive sequence response
-as PV machines: `I2 = -U2/Z2` and, for Yg with finite nonzero Z0,
-`I0 = -U0/Z0_effective`. Exactly zero effective Z0 instead imposes U0 = 0 as above.
+In ABC power flow, synchronous PQ machines use the same sequence response as PV
+machines. For impedance magnitudes at least 1e-12 pu, `I2 = -U2/Z2` and, for Yg,
+`I0 = -U0/Z0_effective`. An ideal impedance sets the corresponding sequence voltage
+to zero according to the connection rules above.
 The positive-sequence current preserves **total terminal P/Q**: in system pu,
 `S1 = (P + j*Q)/Sbase - U0*conj(I0) - U2*conj(I2)` and `I1 = conj(S1/U1)`.
 PQ fixes P and Q; PV instead solves Q to meet the U1 setpoint. This differs from
@@ -532,9 +560,10 @@ Both synchronous modes require valid passive sequence impedances for the actual
 connection; selecting PQ does not bypass those checks or create an earth path.
 
 An older DGS without these optional columns cannot reproduce the corresponding sequence
-response; re-export the required fields or supply verified data manually. Missing or
-invalid required impedances produce a diagnostic identifying
-**Z0 or Z2**, the affected generator and the resistance/reactance fields to check.
+response. Re-export the required fields or supply verified data manually. The
+importer warns about missing or invalid data. The three-phase solver identifies
+**Z0 or Z2**, the affected generator and the resistance/reactance fields to check
+when a required impedance is nonfinite.
 The three-phase GUI displays the simulation error log instead of suggesting a missing
 slack when the engine has reported such an error.
 

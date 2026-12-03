@@ -3,6 +3,8 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+
+from operator import attrgetter, itemgetter
 import math
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -14,7 +16,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.enumerations import ShuntControlMode, GeneratorControlMode, CandidateKind
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver import PowerFlowTimeSeriesDriver
@@ -28,7 +30,7 @@ from VeraGridEngine.Simulations.InvestmentsEvaluation.CandidateGeneration.candid
 )
 
 
-class CandidateGenerationDriver(DriverTemplate):
+class CandidateGenerationDriver(SimulationDriverTemplate):
     """
     Candidate-investment generator for transmission expansion planning.
 
@@ -60,17 +62,16 @@ class CandidateGenerationDriver(DriverTemplate):
 
     def __init__(self,
                  grid: MultiCircuit,
+                 scn_idx: int,
                  options: Optional[CandidateGenerationOptions] = None,
-                 pf_options: Optional[PowerFlowOptions] = None,
-                 *,
-                 scn_idx: int):
+                 pf_options: Optional[PowerFlowOptions] = None):
         """
         :param grid: MultiCircuit to analyse.
         :param options: Candidate-generation options.
         :param pf_options: Power-flow options for the base case and verification.
         :param scn_idx: Stochastic scenario column to compile.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
         self.options: CandidateGenerationOptions = options if options is not None else CandidateGenerationOptions()
         self.pf_options: PowerFlowOptions = pf_options if pf_options is not None else PowerFlowOptions()
         self.scn_idx: int = scn_idx
@@ -255,7 +256,7 @@ class CandidateGenerationDriver(DriverTemplate):
                                    lat2=b.latitude, lon2=b.longitude)
             dists.append((d, j))
 
-        dists.sort(key=lambda t: t[0])
+        dists.sort(key=itemgetter(0))
         return [j for _, j in dists[:k]]
 
     # ----------------------------------------------------------------------------------------------
@@ -853,7 +854,7 @@ class CandidateGenerationDriver(DriverTemplate):
         candidates += self._make_new_line_candidates(nc=nc, buses=buses,
                                                      branch_by_idtag=branch_by_idtag,
                                                      ptdf=lin.PTDF, violations=violations)
-        candidates.sort(key=lambda c: c.score, reverse=True)
+        candidates.sort(key=attrgetter("score"), reverse=True)
         results.candidates = candidates
 
         # --- Steps 3-4: injection-scale overload-relief candidates (static generator, battery) -
@@ -869,7 +870,7 @@ class CandidateGenerationDriver(DriverTemplate):
         injection_candidates += self._make_battery_candidates(nc=nc, buses=buses, ptdf=lin.PTDF,
                                                                violations=violations,
                                                                voltage_violations=voltage_violations)
-        injection_candidates.sort(key=lambda c: c.score, reverse=True)
+        injection_candidates.sort(key=attrgetter("score"), reverse=True)
         results.injection_candidates = injection_candidates
 
         # --- Steps 3-4: voltage-relief candidate generation + ranking (own track, see
@@ -877,7 +878,7 @@ class CandidateGenerationDriver(DriverTemplate):
         self.report_text("Ranking voltage-relief reinforcements...")
         voltage_candidates = self._make_shunt_reactor_candidates(nc=nc, buses=buses,
                                                                   voltage_violations=voltage_violations)
-        voltage_candidates.sort(key=lambda c: c.score, reverse=True)
+        voltage_candidates.sort(key=attrgetter("score"), reverse=True)
         results.voltage_candidates = voltage_candidates
 
         # --- Step 5: verify top-k candidates of each of the three tracks ---

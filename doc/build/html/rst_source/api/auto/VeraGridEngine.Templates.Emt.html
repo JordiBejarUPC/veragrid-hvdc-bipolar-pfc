@@ -22,7 +22,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="VeraGridEngine.Templates.Rms package" href="VeraGridEngine.Templates.Rms.html" />
-    <link rel="prev" title="VeraGridEngine.Templates.BasicBlockCatalog.Functions package" href="VeraGridEngine.Templates.BasicBlockCatalog.Functions.html" /> 
+    <link rel="prev" title="VeraGridEngine.Templates package" href="VeraGridEngine.Templates.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -58,9 +59,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -78,7 +83,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGrid</a><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGridEngine</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="VeraGridEngine.html">VeraGridEngine package</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="VeraGridEngine.html#subpackages">Subpackages</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Compilers.html">VeraGridEngine.Compilers package</a></li>
@@ -95,7 +100,6 @@
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.basic_structures">VeraGridEngine.basic_structures module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.data_logger">VeraGridEngine.data_logger module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.enumerations">VeraGridEngine.enumerations module</a></li>
-<li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#veragridengine-setup-module">VeraGridEngine.setup module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine">Module contents</a></li>
 </ul>
 </li>
@@ -117,7 +121,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="modules.html">VeraGrid</a></li>
+          <li class="breadcrumb-item"><a href="modules.html">VeraGridEngine</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.html">VeraGridEngine package</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.Templates.html">VeraGridEngine.Templates package</a></li>
       <li class="breadcrumb-item active">VeraGridEngine.Templates.Emt package</li>
@@ -132,179 +136,10 @@
              
   <section id="veragridengine-templates-emt-package">
 <h1>VeraGridEngine.Templates.Emt package<a class="headerlink" href="#veragridengine-templates-emt-package" title="Link to this heading"></a></h1>
-<section id="submodules">
-<h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-arbitrary-source-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.arbitrary_source_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-arbitrary-source-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-balanced-source-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.balanced_source_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-balanced-source-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bergeron-line-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bergeron_line_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bergeron-line-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bergeron-line-symbolic-runtime-module">
-<h2>VeraGridEngine.Templates.Emt.bergeron_line_symbolic_runtime module<a class="headerlink" href="#veragridengine-templates-emt-bergeron-line-symbolic-runtime-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bess-avm-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bess_avm_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bess-avm-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-2level-3ph-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-2level-3ph-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-2level-3ph-emt-soft-pwm-compatible-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_soft_pwm_compatible_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-2level-3ph-emt-soft-pwm-compatible-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-2level-3ph-emt-soft-pwm-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_soft_pwm_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-2level-3ph-emt-soft-pwm-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-2level-3ph-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_2level_3ph_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-2level-3ph-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-2level-3ph-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_2level_3ph_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-2level-3ph-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-2level-3ph-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_2level_3ph_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-2level-3ph-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-2level-3ph-soft-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_2level_3ph_soft_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-2level-3ph-soft-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-control-2level-3ph-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_control_2level_3ph_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-control-2level-3ph-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-control-2level-3ph-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_control_2level_3ph_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-control-2level-3ph-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-bridge-filter-control-2level-3ph-soft-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.bridge_filter_control_2level_3ph_soft_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-bridge-filter-control-2level-3ph-soft-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.converter_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-converter-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.converter_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-converter-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-emt-template-pq-inverse-test-module">
-<h2>VeraGridEngine.Templates.Emt.converter_emt_template_pq_inverse_test module<a class="headerlink" href="#veragridengine-templates-emt-converter-emt-template-pq-inverse-test-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-soft-switched-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.converter_soft_switched_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-converter-soft-switched-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-switched-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.converter_switched_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-converter-switched-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-converter-switched-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.converter_switched_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-converter-switched-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-dc-line-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.dc_line_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-dc-line-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-dc-line-vdc-control-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.dc_line_vdc_control_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-dc-line-vdc-control-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-dc-load-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.dc_load_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-dc-load-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-dc-source-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.dc_source_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-dc-source-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-empty-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.empty_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-empty-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-emt-gfm-converter-module">
-<h2>VeraGridEngine.Templates.Emt.emt_gfm_converter module<a class="headerlink" href="#veragridengine-templates-emt-emt-gfm-converter-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-emt-gfm-park-model-module">
-<h2>VeraGridEngine.Templates.Emt.emt_gfm_park_model module<a class="headerlink" href="#veragridengine-templates-emt-emt-gfm-park-model-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-fault-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.fault_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-fault-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-generator-emt-type-template-module">
-<h2>VeraGridEngine.Templates.Emt.generator_emt_type_template module<a class="headerlink" href="#veragridengine-templates-emt-generator-emt-type-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-generator-emt-type-template-floquet-version-module">
-<h2>VeraGridEngine.Templates.Emt.generator_emt_type_template_floquet_version module<a class="headerlink" href="#veragridengine-templates-emt-generator-emt-type-template-floquet-version-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-induction-motor-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.induction_motor_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-induction-motor-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-jmarti-line-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.jmarti_line_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-jmarti-line-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-line-matrix-conversion-module">
-<h2>VeraGridEngine.Templates.Emt.line_matrix_conversion module<a class="headerlink" href="#veragridengine-templates-emt-line-matrix-conversion-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-load-rlc-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.load_RLC_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-load-rlc-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-load-exponential-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.load_exponential_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-load-exponential-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-load-zip-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.load_zip_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-load-zip-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-load-zip-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.load_zip_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-load-zip-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-nonlinear-resistor-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.nonlinear_resistor_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-nonlinear-resistor-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-pi-line-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.pi_line_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-pi-line-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-pv-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.pv_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-pv-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-simple-generator-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.simple_generator_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-simple-generator-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-simple-generator-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.simple_generator_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-simple-generator-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-simple-generator-emt-trig-template-module">
-<h2>VeraGridEngine.Templates.Emt.simple_generator_emt_trig_template module<a class="headerlink" href="#veragridengine-templates-emt-simple-generator-emt-trig-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-source-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.source_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-source-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-stamp-synchronous-generator-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.stamp_synchronous_generator_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-stamp-synchronous-generator-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-switch-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.switch_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-switch-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-thevenin-equivalent-emt-generator-template-module">
-<h2>VeraGridEngine.Templates.Emt.thevenin_equivalent_emt_generator_template module<a class="headerlink" href="#veragridengine-templates-emt-thevenin-equivalent-emt-generator-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-transformer-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.transformer_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-transformer-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-transient-source-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.transient_source_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-transient-source-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-valve-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.valve_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-valve-emt-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-vsc-emt-upc-module">
-<h2>VeraGridEngine.Templates.Emt.vsc_emt_upc module<a class="headerlink" href="#veragridengine-templates-emt-vsc-emt-upc-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-vsc-gfl-emt-module">
-<h2>VeraGridEngine.Templates.Emt.vsc_gfl_emt module<a class="headerlink" href="#veragridengine-templates-emt-vsc-gfl-emt-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-vsc-gfm-emt-module">
-<h2>VeraGridEngine.Templates.Emt.vsc_gfm_emt module<a class="headerlink" href="#veragridengine-templates-emt-vsc-gfm-emt-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-vsc-gfm-upc-emt-module">
-<h2>VeraGridEngine.Templates.Emt.vsc_gfm_upc_emt module<a class="headerlink" href="#veragridengine-templates-emt-vsc-gfm-upc-emt-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-xfmr-emt-multilinear-template-module">
-<h2>VeraGridEngine.Templates.Emt.xfmr_emt_multilinear_template module<a class="headerlink" href="#veragridengine-templates-emt-xfmr-emt-multilinear-template-module" title="Link to this heading"></a></h2>
-</section>
-<section id="veragridengine-templates-emt-xfmr-emt-template-module">
-<h2>VeraGridEngine.Templates.Emt.xfmr_emt_template module<a class="headerlink" href="#veragridengine-templates-emt-xfmr-emt-template-module" title="Link to this heading"></a></h2>
+<section id="subpackages">
+<h2>Subpackages<a class="headerlink" href="#subpackages" title="Link to this heading"></a></h2>
+<div class="toctree-wrapper compound">
+</div>
 </section>
 <section id="module-VeraGridEngine.Templates.Emt">
 <span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-VeraGridEngine.Templates.Emt" title="Link to this heading"></a></h2>
@@ -315,7 +150,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="VeraGridEngine.Templates.BasicBlockCatalog.Functions.html" class="btn btn-neutral float-left" title="VeraGridEngine.Templates.BasicBlockCatalog.Functions package" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="VeraGridEngine.Templates.html" class="btn btn-neutral float-left" title="VeraGridEngine.Templates package" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="VeraGridEngine.Templates.Rms.html" class="btn btn-neutral float-right" title="VeraGridEngine.Templates.Rms package" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

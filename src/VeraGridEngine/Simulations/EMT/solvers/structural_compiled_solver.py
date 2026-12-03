@@ -28,11 +28,11 @@ from VeraGridEngine.Utils.Symbolic.diagnostic import (
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Const, Expr, Func, UnOp, Var
 from VeraGridEngine.Utils.Symbolic.jit_compiler import (
-    EagerEquationCompiler, _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
+    EagerEquationCompiler, compile_to_file, fingerprint_codegen_expr, StructuralExpressionContext,
 )
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import (
-    _permute_csc_data_by_columns,
-    _scatter_permuted_solution_to_original_order,
+    permute_csc_data_by_columns,
+    scatter_permuted_solution_to_original_order,
 )
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     get_adaptive_recompute_threshold, needs_confirming_correction,
@@ -323,7 +323,7 @@ def _sparse_factor_manager_solve(factor_manager: "StructuralCompiledSparseFactor
     return factor_manager.solve(rhs)
 
 
-def _sparse_factor_manager_fallback(factor_manager: "StructuralCompiledSparseFactorizationManager", rhs: Vec) -> Vec:
+def sparse_factor_manager_fallback(factor_manager: "StructuralCompiledSparseFactorizationManager", rhs: Vec) -> Vec:
     """
     Solve one sparse fallback least-squares system.
 
@@ -379,8 +379,8 @@ def canonicalize_expression(
     """
     # Bind structural roles only for this expression. The existing compiler walk
     # preserves exact constants; its code-generation maps are unused in this context.
-    context: _StructuralExpressionContext = _StructuralExpressionContext(runtime_uids, parameter_uids)
-    signature: str = _fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
+    context: StructuralExpressionContext = StructuralExpressionContext(runtime_uids, parameter_uids)
+    signature: str = fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
     return signature, context.runtime_variables
 
 
@@ -417,10 +417,10 @@ def _fingerprint_unit(equations: List[Expr],
     :param parameter_uids: UIDs of the parameter vector.
     :return: Signature, runtime gathers and parameter gathers in slot order.
     """
-    context: _StructuralExpressionContext = _StructuralExpressionContext(runtime_uids, parameter_uids,
+    context: StructuralExpressionContext = StructuralExpressionContext(runtime_uids, parameter_uids,
                                                                          slot_parameters=True)
     signature: str = "||".join(
-        _fingerprint_codegen_expr(equations[unit_row], dict(), dict(), "", None, None, context)
+        fingerprint_codegen_expr(equations[unit_row], dict(), dict(), "", None, None, context)
         for unit_row in unit_rows)
     return signature, list(context.runtime_variables), list(context.parameter_variables)
 
@@ -1005,7 +1005,7 @@ def _fill_full_parameter_buffer(
         index += 1
 
 
-def _reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod, state_vars: List[Var],
+def reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod, state_vars: List[Var],
                                                diff_base_var_indices: IntVec) -> None:
     """
     Reject a trapezoidal model that declares differentials but leaves some state without one.
@@ -1037,7 +1037,7 @@ def _reject_states_without_trapezoidal_history(method: DynamicIntegrationMethod,
 
 
 @nb.jit(cache=True, fastmath=False)
-def _all_finite(values: Float64Vector) -> bool:
+def all_finite(values: Float64Vector) -> bool:
     """
     Return whether every entry of a vector is finite.
 
@@ -1083,11 +1083,11 @@ def _warmup_compiled_numba_helpers() -> None:
     sample_data_idx: Int32Vector = np.array([0, 1], dtype=np.int32)
 
     _max_abs_value(sample_vector)
-    _all_finite(sample_vector)
+    all_finite(sample_vector)
     _copy_negated_vector(sample_vector, sample_out_vector)
     _fill_full_parameter_buffer(sample_runtime_params, sample_static_params, sample_full_params)
-    _permute_csc_data_by_columns(sample_source_data, sample_indptr, sample_perm, sample_indptr, sample_target_data)
-    _scatter_permuted_solution_to_original_order(sample_vector, sample_inverse_perm, sample_out_vector)
+    permute_csc_data_by_columns(sample_source_data, sample_indptr, sample_perm, sample_indptr, sample_target_data)
+    scatter_permuted_solution_to_original_order(sample_vector, sample_inverse_perm, sample_out_vector)
     _scatter_color_jvp_to_csc_data(
         sample_vector,
         sample_target_data,
@@ -1562,8 +1562,8 @@ class StructuralCompiledTemplateAssembly:
             pass
         jacobian_lines.append("        scatter(work_jvp[c], data, color_ptr, col_ptr, row_idx, data_idx, c)")
 
-        residual_py: Callable[..., Any] = _compile_to_file("\n".join(residual_lines), "assemble_residual")
-        jacobian_py: Callable[..., Any] = _compile_to_file("\n".join(jacobian_lines), "assemble_jacobian")
+        residual_py: Callable[..., Any] = compile_to_file("\n".join(residual_lines), "assemble_residual")
+        jacobian_py: Callable[..., Any] = compile_to_file("\n".join(jacobian_lines), "assemble_jacobian")
         if machine_code:
             self._residual_assembler: Callable[..., Any] = _safe_njit(residual_py, signature_tpe=None,
                                                                       fastmath=True, cache=True)
@@ -2380,7 +2380,7 @@ class StructuralCompiledSolver:
             self._uid2idx_vars[variable_obj.uid] = variable_index
             variable_index += 1
         self._diff_base_var_indices: IntVec = self._problem.get_diff_base_var_indices()
-        _reject_states_without_trapezoidal_history(self._method, self._state_vars, self._diff_base_var_indices)
+        reject_states_without_trapezoidal_history(self._method, self._state_vars, self._diff_base_var_indices)
 
         # The residual and right-hand-side buffers are persistent across all Newton iterations.
         self._residual_buffer = np.zeros(self._n_vars, dtype=np.float64)
@@ -2890,7 +2890,7 @@ class StructuralCompiledSolver:
             )
             sparse_solve = with_newton_diagnostics(
                 _sparse_factor_manager_solve,
-                fallback_solve=_sparse_factor_manager_fallback,
+                fallback_solve=sparse_factor_manager_fallback,
                 collector=trace_collector,
                 config=diag_cfg,
                 solver_name="superlu",
@@ -3003,6 +3003,7 @@ class StructuralCompiledSolver:
                         x_prev,
                         full_params,
                         one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
+                        capabilities=boundary_capabilities,
                     )
 
                 if self._n_event_parameters > 0:
@@ -3014,14 +3015,16 @@ class StructuralCompiledSolver:
                 last_res_norm: float = 1.0
                 cached_lu_dense: DenseSolveBundle | None = None
 
-                # Held outputs can change after any accepted edge, including a
-                # macro endpoint. Compare parameters and h on every interval.
+                # Dense LU factors stay local to each substep. The sparse factorization is kept across
+                # substeps (chord Newton): the residual is always exact, so a stale Jacobian only slows the
+                # contraction, which the refresh rules below detect. A substep whose step size, or an aligned
+                # substep whose parameters, moved since the factorization starts from a fresh one.
                 if sparse_factor_manager is None:
                     pass
                 else:
                     if sparse_factor_manager.has_factorization():
                         params_changed: bool = factorization_inputs_changed(
-                            self._has_factorization_parameter_snapshot, True, full_params,
+                            self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
                             self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
                         if params_changed:
@@ -3055,7 +3058,7 @@ class StructuralCompiledSolver:
                         and newton_index <= self._newton_max_iter
                     ):
                         # Check outside fastmath before assembling a candidate.
-                        if not _all_finite(x_iter):
+                        if not all_finite(x_iter):
                             if confirming_correction_pending:
                                 # A non-finite confirming correction is discarded; the passing iterate is kept.
                                 x_iter[:] = self._confirming_base_state
@@ -3080,7 +3083,7 @@ class StructuralCompiledSolver:
                         res_norm: float = _max_abs_value(self._residual_buffer)
 
                         # The compiled norm may hide NaN entries; inspect the full buffer.
-                        if not _all_finite(self._residual_buffer):
+                        if not all_finite(self._residual_buffer):
                             if confirming_correction_pending:
                                 x_iter[:] = self._confirming_base_state
                                 confirming_corrections_discarded += 1

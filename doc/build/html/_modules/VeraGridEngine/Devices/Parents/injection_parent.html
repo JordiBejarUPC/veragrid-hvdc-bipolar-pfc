@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -122,6 +127,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProfileBool</span><span class="p">,</span> <span class="n">ProfileFloat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Aggregation.facility</span><span class="w"> </span><span class="kn">import</span> <span class="n">Facility</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.editable_device</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_at</span><span class="p">,</span> <span class="n">GCProp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.harmonic_spectrum</span><span class="w"> </span><span class="kn">import</span> <span class="n">HarmonicSpectrum</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Associations.technology</span><span class="w"> </span><span class="kn">import</span> <span class="n">Technology</span>
@@ -148,6 +154,7 @@
         <span class="s1">'facility'</span><span class="p">,</span>
         <span class="s1">'use_facility_control'</span><span class="p">,</span>
         <span class="s1">'technologies'</span><span class="p">,</span>
+        <span class="s1">'ancillary_services'</span><span class="p">,</span>
         <span class="s1">'_scalable'</span><span class="p">,</span>
         <span class="s1">'_shift_key'</span><span class="p">,</span>
         <span class="s1">'_longitude'</span><span class="p">,</span>
@@ -162,9 +169,12 @@
         <span class="s2">"_phC"</span><span class="p">,</span>
         <span class="s1">'color'</span><span class="p">,</span>
         <span class="s1">'_market_unit'</span><span class="p">,</span>
+        <span class="s1">'harmonic_spectrum'</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">LOCAL_PROPERTY_DECLARATIONS</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">GCProp</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">GCProp</span><span class="p">(</span><span class="n">prop_name</span><span class="o">=</span><span class="s1">'harmonic_spectrum'</span><span class="p">,</span> <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">HarmonicSpectrumDevice</span><span class="p">,</span>
+               <span class="n">definition</span><span class="o">=</span><span class="s1">'Harmonic current spectrum associated with this injection.'</span><span class="p">,</span> <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">]),</span>
         <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">'bus'</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
@@ -251,6 +261,14 @@
             <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">OPF</span><span class="p">],</span>
         <span class="p">),</span>
         <span class="n">GCProp</span><span class="p">(</span>
+            <span class="n">prop_name</span><span class="o">=</span><span class="s1">'ancillary_services'</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="s1">'Currency/MWh'</span><span class="p">,</span>
+            <span class="n">tpe</span><span class="o">=</span><span class="n">SubObjectType</span><span class="o">.</span><span class="n">Associations</span><span class="p">,</span>
+            <span class="n">definition</span><span class="o">=</span><span class="s1">'Ancillary service associations and reserve offer prices'</span><span class="p">,</span>
+            <span class="n">display</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">OPF</span><span class="p">],</span>
+        <span class="p">),</span>
+        <span class="n">GCProp</span><span class="p">(</span>
             <span class="n">prop_name</span><span class="o">=</span><span class="s1">'market_unit'</span><span class="p">,</span>
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">MarketUnitDevice</span><span class="p">,</span>
@@ -300,7 +318,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="n">ShuntConnectionType</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">'Connection type for 3-phase studies'</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">],</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">],</span>
             <span class="n">dyn_ref</span><span class="o">=</span><span class="n">ParamPowerFlowReferenceType</span><span class="o">.</span><span class="n">injection_connection_type</span><span class="p">,</span>
         <span class="p">),</span>
 
@@ -309,7 +327,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">'Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.'</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">],</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">],</span>
         <span class="p">),</span>
 
         <span class="n">GCProp</span><span class="p">(</span>
@@ -317,7 +335,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">'Is phase A connected?'</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">],</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">],</span>
         <span class="p">),</span>
 
         <span class="n">GCProp</span><span class="p">(</span>
@@ -325,7 +343,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">'Is phase B connected?'</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">],</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">],</span>
         <span class="p">),</span>
 
         <span class="n">GCProp</span><span class="p">(</span>
@@ -333,7 +351,7 @@
             <span class="n">units</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span>
             <span class="n">tpe</span><span class="o">=</span><span class="nb">bool</span><span class="p">,</span>
             <span class="n">definition</span><span class="o">=</span><span class="s1">'Is phase C connected?'</span><span class="p">,</span>
-            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">],</span>
+            <span class="n">cat</span><span class="o">=</span><span class="p">[</span><span class="n">PrpCat</span><span class="o">.</span><span class="n">SC</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">PF3</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">EMT</span><span class="p">,</span> <span class="n">PrpCat</span><span class="o">.</span><span class="n">Harmonics</span><span class="p">],</span>
         <span class="p">),</span>
 
         <span class="n">GCProp</span><span class="p">(</span>
@@ -402,10 +420,12 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">opex</span> <span class="o">=</span> <span class="n">opex</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">facility</span><span class="p">:</span> <span class="n">Facility</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">harmonic_spectrum</span><span class="p">:</span> <span class="n">HarmonicSpectrum</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">use_facility_control</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">technologies</span><span class="p">:</span> <span class="n">Associations</span> <span class="o">=</span> <span class="n">Associations</span><span class="p">(</span><span class="n">device_type</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">Technology</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ancillary_services</span><span class="p">:</span> <span class="n">Associations</span> <span class="o">=</span> <span class="n">Associations</span><span class="p">(</span><span class="n">device_type</span><span class="o">=</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">AncillaryServiceDevice</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">scalable</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
 
@@ -605,6 +625,19 @@
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">technologies</span><span class="o">.</span><span class="n">add_object</span><span class="p">(</span><span class="n">tech</span><span class="p">,</span> <span class="n">val</span><span class="o">=</span><span class="n">val</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="InjectionParent.associate_ancillary_service">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.injection_parent.InjectionParent.associate_ancillary_service">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">associate_ancillary_service</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">service</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">offer_price</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Associate an ancillary service with this injection device.</span>
+
+<span class="sd">        :param service: AncillaryService instance</span>
+<span class="sd">        :param offer_price: Reserve offer price (Currency/MWh)</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ancillary_services</span><span class="o">.</span><span class="n">add_object</span><span class="p">(</span><span class="n">service</span><span class="p">,</span> <span class="n">val</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">offer_price</span><span class="p">))</span></div>
 
 
     <span class="nd">@property</span>

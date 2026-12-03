@@ -1039,8 +1039,8 @@ def test_empty_generic_nested_editor_contains_only_boundary_ports(
     try:
         node_types: List[str] = [node.tpe for node in editor.diagram.node_data.values()]
         assert len(node_types) == 4
-        assert node_types.count(BlockType.INPUT_CONN.name) == 3
-        assert node_types.count(BlockType.OUTPUT_CONN.name) == 1
+        assert node_types.count(BlockType.BLOCK_INPUT.name) == 3
+        assert node_types.count(BlockType.BLOCK_OUTPUT.name) == 1
         assert BlockType.GENERIC.name not in node_types
         assert all(node.device_uid != generic_block.uid for node in editor.diagram.node_data.values())
     finally:

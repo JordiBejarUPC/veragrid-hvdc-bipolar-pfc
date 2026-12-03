@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -88,12 +89,10 @@
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Compilers.html">VeraGridEngine.Compilers package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.DataStructures.html">VeraGridEngine.DataStructures package</a></li>
 <li class="toctree-l4 current"><a class="reference internal" href="VeraGridEngine.Devices.html">VeraGridEngine.Devices package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.IO.html">VeraGridEngine.IO package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Simulations.html">VeraGridEngine.Simulations package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Templates.html">VeraGridEngine.Templates package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Topology.html">VeraGridEngine.Topology package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Utils.html">VeraGridEngine.Utils package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.data.html">VeraGridEngine.data package</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#submodules">Submodules</a></li>
@@ -101,7 +100,6 @@
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.basic_structures">VeraGridEngine.basic_structures module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.data_logger">VeraGridEngine.data_logger module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine.enumerations">VeraGridEngine.enumerations module</a></li>
-<li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#veragridengine-setup-module">VeraGridEngine.setup module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#module-VeraGridEngine">Module contents</a></li>
 </ul>
 </li>
@@ -644,6 +642,27 @@ runtime topology.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.add_signal_pair">
+<span class="sig-name descname"><span class="pre">add_signal_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pair_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.add_signal_pair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.add_signal_pair" title="Link to this definition"></a></dt>
+<dd><p>Create a signal-pair family or append one To block to its owner.</p>
+<p>A repeated family UID is accepted only when it refers to the same From
+owner. This prevents malformed data from merging two unrelated signal
+families.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>signal_pair_uid</strong> – Stable family identity.</p></li>
+<li><p><strong>from_block_uid</strong> – UID of the unique From owner.</p></li>
+<li><p><strong>to_block_uid</strong> – UID of the To block to register.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the relation is valid after the operation.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.con_data">
 <span class="sig-name descname"><span class="pre">con_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramConnection" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramConnection"><span class="pre">BlockDiagramConnection</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.con_data" title="Link to this definition"></a></dt>
@@ -706,6 +725,48 @@ runtime topology.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair">
+<span class="sig-name descname"><span class="pre">get_signal_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pair_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair"><span class="pre">BlockDiagramSignalPair</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.get_signal_pair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair" title="Link to this definition"></a></dt>
+<dd><p>Return one signal-pair relation by its stable family UID.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>signal_pair_uid</strong> – Stable family identity.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Matching relation, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it is not registered.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_by_to_block_uid">
+<span class="sig-name descname"><span class="pre">get_signal_pair_by_to_block_uid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">to_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair"><span class="pre">BlockDiagramSignalPair</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.get_signal_pair_by_to_block_uid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_by_to_block_uid" title="Link to this definition"></a></dt>
+<dd><p>Return the unique signal-pair relation containing one To block.</p>
+<p>A malformed diagram may list the same To block under several From
+owners. Such data is deliberately treated as ambiguous instead of
+selecting a family according to dictionary iteration order.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>to_block_uid</strong> – UID of the To block being resolved.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Unique owning relation, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when absent or ambiguous.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_data_dict">
+<span class="sig-name descname"><span class="pre">get_signal_pair_data_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.get_signal_pair_data_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.get_signal_pair_data_dict" title="Link to this definition"></a></dt>
+<dd><p>Return every persistent signal-pair relation in the diagram.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Signal-pair records keyed by their stable family UID.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.node_data">
 <span class="sig-name descname"><span class="pre">node_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramNode" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramNode"><span class="pre">BlockDiagramNode</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.node_data" title="Link to this definition"></a></dt>
@@ -750,10 +811,58 @@ runtime topology.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.parse_signal_pairs">
+<span class="sig-name descname"><span class="pre">parse_signal_pairs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pairs_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.parse_signal_pairs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.parse_signal_pairs" title="Link to this definition"></a></dt>
+<dd><p>Parse persistent signal-pair relations without inferring missing data.</p>
+<p>Older diagrams do not contain this section. They intentionally produce
+an empty relation registry here and are migrated later by the Dynamic
+Editor, where the historical From/To objects are available.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>signal_pairs_data</strong> – Declarative signal-pair records.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.projection_node_data">
 <span class="sig-name descname"><span class="pre">projection_node_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramProjectionNode" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramProjectionNode"><span class="pre">BlockDiagramProjectionNode</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.projection_node_data" title="Link to this definition"></a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair">
+<span class="sig-name descname"><span class="pre">remove_signal_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pair_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.remove_signal_pair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair" title="Link to this definition"></a></dt>
+<dd><p>Remove one complete signal-pair relation from the diagram.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>signal_pair_uid</strong> – Stable family identity to remove.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the relation existed and was removed.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair_output">
+<span class="sig-name descname"><span class="pre">remove_signal_pair_output</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pair_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagram.remove_signal_pair_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.remove_signal_pair_output" title="Link to this definition"></a></dt>
+<dd><p>Remove one To block from a persistent signal-pair relation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>signal_pair_uid</strong> – Stable family identity.</p></li>
+<li><p><strong>to_block_uid</strong> – UID of the To block to remove.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the requested To block was removed.</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.set_projection_node_position">
@@ -772,6 +881,11 @@ runtime topology.</p>
 </dd>
 </dl>
 </dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.signal_pair_data">
+<span class="sig-name descname"><span class="pre">signal_pair_data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair"><span class="pre">BlockDiagramSignalPair</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.signal_pair_data" title="Link to this definition"></a></dt>
+<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagram.status">
@@ -1001,6 +1115,100 @@ runtime topology.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Diagrams.block_diagram.</span></span><span class="sig-name descname"><span class="pre">BlockDiagramSignalPair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">signal_pair_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_block_uids</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Persist one graphical From/To routing family in a block diagram.</p>
+<p>Signal-pair ownership is structural diagram information. It is deliberately
+independent from symbolic-variable identities because connecting a signal
+may change or share the variable UID without changing which From and To
+blocks belong to the same graphical family.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.add_to_block_uid">
+<span class="sig-name descname"><span class="pre">add_to_block_uid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">to_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.add_to_block_uid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.add_to_block_uid" title="Link to this definition"></a></dt>
+<dd><p>Add one To block to the family when it is not already registered.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>to_block_uid</strong> – UID of the To block to register.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether a new UID was added.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.copy">
+<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair" title="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair"><span class="pre">BlockDiagramSignalPair</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.copy" title="Link to this definition"></a></dt>
+<dd><p>Return an independent copy of this signal-pair relation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Copied signal-pair relation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_from_block_uid">
+<span class="sig-name descname"><span class="pre">get_from_block_uid</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.get_from_block_uid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_from_block_uid" title="Link to this definition"></a></dt>
+<dd><p>Return the UID of the From block which owns the family.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>From block UID.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_dict">
+<span class="sig-name descname"><span class="pre">get_signal_pair_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.get_signal_pair_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_dict" title="Link to this definition"></a></dt>
+<dd><p>Return the declarative persistence record for this family.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>JSON-compatible signal-pair relation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_uid">
+<span class="sig-name descname"><span class="pre">get_signal_pair_uid</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.get_signal_pair_uid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_signal_pair_uid" title="Link to this definition"></a></dt>
+<dd><p>Return the stable identity of this signal-pair family.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Signal-pair family UID.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_to_block_uids">
+<span class="sig-name descname"><span class="pre">get_to_block_uids</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.get_to_block_uids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.get_to_block_uids" title="Link to this definition"></a></dt>
+<dd><p>Return an immutable view of the associated To block UIDs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Ordered To block UIDs.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.remove_to_block_uid">
+<span class="sig-name descname"><span class="pre">remove_to_block_uid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">to_block_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/block_diagram.html#BlockDiagramSignalPair.remove_to_block_uid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.block_diagram.BlockDiagramSignalPair.remove_to_block_uid" title="Link to this definition"></a></dt>
+<dd><p>Remove one To block UID while retaining the rest of the family.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>to_block_uid</strong> – UID of the To block to remove.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the UID was present and removed.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1562,6 +1770,11 @@ Raise ValueError if the value is not present.</p>
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Diagrams.map_diagram.</span></span><span class="sig-name descname"><span class="pre">MapDiagram</span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/map_diagram.html#MapDiagram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.base_diagram.BaseDiagram" title="VeraGridEngine.Devices.Diagrams.base_diagram.BaseDiagram"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseDiagram</span></code></a></p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.automatic_device_scaling">
+<span class="sig-name descname"><span class="pre">automatic_device_scaling</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.automatic_device_scaling" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.copy">
 <span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obj_dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ALL_DEV_TYPES</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram" title="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram"><span class="pre">MapDiagram</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/map_diagram.html#MapDiagram.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.copy" title="Link to this definition"></a></dt>
@@ -1592,6 +1805,11 @@ Raise ValueError if the value is not present.</p>
 <span class="sig-name descname"><span class="pre">longitude</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.longitude" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.map_layers">
+<span class="sig-name descname"><span class="pre">map_layers</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.map_layers" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.parse_data">
 <span class="sig-name descname"><span class="pre">parse_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">obj_dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ALL_DEV_TYPES</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.basic_structures.Logger" title="VeraGridEngine.basic_structures.Logger"><span class="pre">Logger</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/map_diagram.html#MapDiagram.parse_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.parse_data" title="Link to this definition"></a></dt>
@@ -1607,6 +1825,11 @@ Raise ValueError if the value is not present.</p>
 <dd><p>Set the middle coordinates as diagram origin
 :return: Nothing</p>
 </dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.show_substation_names">
+<span class="sig-name descname"><span class="pre">show_substation_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.show_substation_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_diagram.MapDiagram.start_level">
@@ -1625,7 +1848,7 @@ Raise ValueError if the value is not present.</p>
 <span id="veragridengine-devices-diagrams-map-location-module"></span><h2>VeraGridEngine.Devices.Diagrams.map_location module<a class="headerlink" href="#module-VeraGridEngine.Devices.Diagrams.map_location" title="Link to this heading"></a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_location.MapLocation">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Diagrams.map_location.</span></span><span class="sig-name descname"><span class="pre">MapLocation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_object</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">draw_labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/map_location.html#MapLocation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_location.MapLocation" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Diagrams.map_location.</span></span><span class="sig-name descname"><span class="pre">MapLocation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altitude</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_object</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">draw_labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_offset_x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_offset_y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/map_location.html#MapLocation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_location.MapLocation" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>GraphicLocation</p>
 <dl class="py property">
@@ -1660,6 +1883,16 @@ Raise ValueError if the value is not present.</p>
 <dd><p>get as a dictionary point
 :return:</p>
 </dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_location.MapLocation.label_offset_x">
+<span class="sig-name descname"><span class="pre">label_offset_x</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_location.MapLocation.label_offset_x" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_location.MapLocation.label_offset_y">
+<span class="sig-name descname"><span class="pre">label_offset_y</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.map_location.MapLocation.label_offset_y" title="Link to this definition"></a></dt>
+<dd></dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.map_location.MapLocation.latitude">
@@ -1842,6 +2075,20 @@ Get RGB color from value
 <dd><p>Bases: <a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.base_diagram.BaseDiagram" title="VeraGridEngine.Devices.Diagrams.base_diagram.BaseDiagram"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseDiagram</span></code></a></p>
 <p>Diagram</p>
 <dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_boundary_branches">
+<span class="sig-name descname"><span class="pre">add_boundary_branches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">circuit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Devices.html#VeraGridEngine.Devices.multi_circuit.MultiCircuit" title="VeraGridEngine.Devices.multi_circuit.MultiCircuit"><span class="pre">MultiCircuit</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.add_boundary_branches"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_boundary_branches" title="Link to this definition"></a></dt>
+<dd><p>Include circuit branches that cross the boundary of a partial schematic.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>circuit</strong> – Circuit containing their electrical connections.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_group">
 <span class="sig-name descname"><span class="pre">add_group</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup" title="VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup"><span class="pre">DiagramGroup</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.add_group"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_group" title="Link to this definition"></a></dt>
 <dd><p>Add a group to this diagram.</p>
@@ -1851,6 +2098,48 @@ Get RGB color from value
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Whether the group was added.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_groups">
+<span class="sig-name descname"><span class="pre">add_groups</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup" title="VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup"><span class="pre">DiagramGroup</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup" title="VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup"><span class="pre">DiagramGroup</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.add_groups"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_groups" title="Link to this definition"></a></dt>
+<dd><p>Add valid groups while building membership lookups only once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>groups</strong> – Groups in child-before-parent order.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Groups accepted into the diagram.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_virtual_node">
+<span class="sig-name descname"><span class="pre">add_virtual_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DiagramVirtualNode</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.add_virtual_node"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_virtual_node" title="Link to this definition"></a></dt>
+<dd><p>Add an external endpoint if its buses are not already represented.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>node</strong> – Virtual endpoint to add.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the node was added.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_virtual_nodes">
+<span class="sig-name descname"><span class="pre">add_virtual_nodes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nodes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">DiagramVirtualNode</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">DiagramVirtualNode</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.add_virtual_nodes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.add_virtual_nodes" title="Link to this definition"></a></dt>
+<dd><p>Add valid virtual endpoints using one membership lookup.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>nodes</strong> – Endpoints to add.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Endpoints accepted into this schematic.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1885,6 +2174,17 @@ Get RGB color from value
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Result of the underlying location removal.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.ensure_virtual_nodes">
+<span class="sig-name descname"><span class="pre">ensure_virtual_nodes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.ensure_virtual_nodes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.ensure_virtual_nodes" title="Link to this definition"></a></dt>
+<dd><p>Represent missing bus endpoints of branches already present in a schematic.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1993,10 +2293,31 @@ Get RGB color from value
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.grouped_overview">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">grouped_overview</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.grouped_overview" title="Link to this definition"></a></dt>
+<dd><p>Return whether collapsed groups are rendered without their member graphics.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Whether this schematic uses a grouped overview.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.groups">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">groups</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup" title="VeraGridEngine.Devices.Diagrams.diagram_group.DiagramGroup"><span class="pre">DiagramGroup</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.groups" title="Link to this definition"></a></dt>
 <dd><p>Return the group collection without exposing its mutable container.</p>
 </dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.orthogonal_grid_enabled">
+<span class="sig-name descname"><span class="pre">orthogonal_grid_enabled</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.orthogonal_grid_enabled" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.orthogonal_grid_spacing">
+<span class="sig-name descname"><span class="pre">orthogonal_grid_spacing</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.orthogonal_grid_spacing" title="Link to this definition"></a></dt>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.parse_data">
@@ -2020,6 +2341,20 @@ Get RGB color from value
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>group</strong> – Group to remove.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.remove_virtual_node">
+<span class="sig-name descname"><span class="pre">remove_virtual_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DiagramVirtualNode</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.remove_virtual_node"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.remove_virtual_node" title="Link to this definition"></a></dt>
+<dd><p>Remove a diagram endpoint after its represented buses become visible.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>node</strong> – Virtual endpoint to remove.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>None.</p>
@@ -2218,6 +2553,17 @@ Get RGB color from value
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.upgrade_legacy_branch_layout">
 <span class="sig-name descname"><span class="pre">upgrade_legacy_branch_layout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">api_object</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ALL_DEV_TYPES</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Diagrams/schematic_diagram.html#SchematicDiagram.upgrade_legacy_branch_layout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.upgrade_legacy_branch_layout" title="Link to this definition"></a></dt>
 <dd><p>Fill missing structured branch layout metadata for legacy diagrams.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.virtual_nodes">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">virtual_nodes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">DiagramVirtualNode</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#VeraGridEngine.Devices.Diagrams.schematic_diagram.SchematicDiagram.virtual_nodes" title="Link to this definition"></a></dt>
+<dd><p>Return the diagram-owned external endpoint records.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Virtual nodes in this schematic.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>

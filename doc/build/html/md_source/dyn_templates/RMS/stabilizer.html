@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -179,17 +180,17 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/32ef4cf43dfca5d55f1e7cf1668a43f1a9c8e728.svg" alt="\frac{dy}{dt} = \frac{\omega - y}{t_6}"/></p>
+<p><img src="../../../_images/math/3a0348dcdc171551277e40361dc45a907c1c32fc.svg" alt="\frac{dy}{dt} = \frac{\omega - y}{t_6}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/72a1e9ba1401e81325c2ea8c8ca03249ec4f0f05.svg" alt="\frac{dx_{wash}}{dt} = \frac{y - x_{wash}}{t_5}"/></p>
+<p><img src="../../../_images/math/8e1ef95a9f726f360c2410e3a50f362493489106.svg" alt="\frac{dx_{wash}}{dt} = \frac{y - x_{wash}}{t_5}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/3fbff2c5c100915fd7950973249840e5cdecc438.svg" alt="y_2 = K_s (y - x_{wash})"/></p>
+<p><img src="../../../_images/math/7b34921a929b5c60cd849be69051fa055f2d85d5.svg" alt="y_2 = K_s (y - x_{wash})"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/6e885d7ae2e21ddd29566a4afe3a4f1ac048b273.svg" alt="y_4 = \frac{t_1}{t_2} y_3 + \left(1 - \frac{t_1}{t_2}\right)x_4"/></p>
+<p><img src="../../../_images/math/b7ab8c7b4622f9693ed2a5f778dc18ca301d22c6.svg" alt="y_4 = \frac{t_1}{t_2} y_3 + \left(1 - \frac{t_1}{t_2}\right)x_4"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/b96005370eba4aba0a7a63fb86e6dc3e02ca8dc7.svg" alt="y_5 = \frac{t_3}{t_4} y_4 + \left(1 - \frac{t_3}{t_4}\right)x_5"/></p>
+<p><img src="../../../_images/math/657d1019933834151149141864b3f5cb1428901f.svg" alt="y_5 = \frac{t_3}{t_4} y_4 + \left(1 - \frac{t_3}{t_4}\right)x_5"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/ee6ea45f703570b9ea04e6c4d28a3a608e5474a1.svg" alt="V_{pss} = \mathrm{sat}(y_5, V_{PSS,min}, V_{PSS,max})"/></p>
+<p><img src="../../../_images/math/be6d3c743ba06bff10e3b6c046084ca41b64b816.svg" alt="V_{pss} = \mathrm{sat}(y_5, V_{PSS,min}, V_{PSS,max})"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

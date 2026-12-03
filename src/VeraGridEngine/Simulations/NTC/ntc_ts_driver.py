@@ -145,9 +145,8 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
     def __init__(self, grid: MultiCircuit,
                  options: OptimalNetTransferCapacityOptions,
                  time_indices: IntVec | None,
-                 clustering_results: Union[ClusteringResults, None] = None,
-                 *,
-                 scn_idx: int):
+                 scn_idx: int,
+                 clustering_results: Union[ClusteringResults, None] = None):
         """
 
         :param grid: MultiCircuit Object
@@ -192,6 +191,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
             time_indices=self.time_indices,
             clustering_results=self.clustering_results,
             transmission_reliability_margin=self.options.transmission_reliability_margin,
+            transfer_method=self.options.transfer_method,
         )
         self.results.phase_shifter_indices = collect_phase_shifter_indices(
             self.grid,

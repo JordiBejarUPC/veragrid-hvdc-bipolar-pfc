@@ -42,7 +42,6 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.LoadDevice: ":/Icons/icons/load_dev.png",
     DeviceType.StaticGeneratorDevice: ":/Icons/icons/sta_gen.png",
     DeviceType.ExternalGridDevice: ":/Icons/icons/external_grid.png",
-    DeviceType.BoundaryEquivalentDevice: ":/Icons/icons/boundary_equivalent.png",
     DeviceType.ShuntDevice: ":/Icons/icons/shunt.png",
     DeviceType.ControllableShuntDevice: ":/Icons/icons/controllable_shunt.png",
     DeviceType.StatcomDevice: ":/Icons/icons/statcom.png",

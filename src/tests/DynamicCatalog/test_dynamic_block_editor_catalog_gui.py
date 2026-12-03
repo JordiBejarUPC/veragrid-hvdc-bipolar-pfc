@@ -12,6 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_block_editor_module
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
+import VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor as symbolic_template_editor_module
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -23,9 +24,6 @@ from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor imp
     SymbolicBlockTemplateEditorDialog,
 )
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    UserSymbolicTemplateImportDriver,
-)
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
@@ -57,6 +55,7 @@ from VeraGridEngine.Templates.template_catalogue import (
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_node_block_type
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.enumerations import DynEditorGraphicsModes
@@ -66,7 +65,11 @@ from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.IO.veragrid import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
+    export_user_symbolic_template,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
+)
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 
@@ -162,6 +165,43 @@ def _get_app() -> QtWidgets.QApplication:
         return QtWidgets.QApplication(sys.argv)
     else:
         return app
+
+
+def _reject_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Reject a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``False`` to emulate selecting No.
+    """
+    assert "without adapting its mathematical model or network interface" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return False
+
+
+def _accept_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Accept a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``True`` to emulate selecting Yes.
+    """
+    assert "RMS phasor connections" in text
+    assert "three-phase ABC connections" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return True
 
 
 def _select_catalog_test_color() -> QtGui.QColor:
@@ -721,7 +761,7 @@ def test_procedural_library_double_click_materializes_canvas_block() -> None:
     inserted_block: Block = editor.main_block.children[-1]
     assert len(inserted_block.procedural_logic) == 1
     assert inserted_block.procedural_logic[0].logic_tpe == descriptor.logic_tpe
-    assert editor.diagram.node_data[inserted_block.uid].tpe == BlockType.PROCEDURAL_LOGIC.name
+    assert get_node_block_type(editor.diagram.node_data[inserted_block.uid].tpe) == BlockType.PROCEDURAL_LOGIC
 
     editor.has_unapplied_changes = False
     editor.close()
@@ -1018,13 +1058,18 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
 
     # Import into a different circuit so persisted identities must be remapped
     # while the pair still resolves to one destination-factory variable.
-    circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     imported_template: RmsModelTemplate = imported_templates[0]
@@ -1438,13 +1483,18 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
         template=source_template,
         source_var_factory=editor.var_factory,
     )
-    destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=destination_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    destination_circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=destination_circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     assert imported_templates[0].is_user_defined
@@ -1481,8 +1531,10 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     imported_node: BlockDiagramNode
     for imported_node in imported_editor.diagram.node_data.values():
         imported_node_types.append(imported_node.tpe)
-    assert imported_node_types.count(BlockType.INPUT_CONN.name) == 1
-    assert imported_node_types.count(BlockType.OUTPUT_CONN.name) == 1
+    # Inside a nested block the public ports are persisted as block ports,
+    # never as device network boundaries.
+    assert imported_node_types.count(BlockType.BLOCK_INPUT.name) == 1
+    assert imported_node_types.count(BlockType.BLOCK_OUTPUT.name) == 1
     assert len(imported_editor.main_block.children) == 4
     assert len(imported_editor.diagram.con_data) == 3
 
@@ -1665,13 +1717,18 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
 
     # Import the stored RMS template while keeping the structural choices
     # required by the General Structure editor.
-    destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    opened_archive: MultiCircuit | None
+    open_logger: Logger
+    opened_archive, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=destination_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert open_logger.error_count() == 0
+    assert opened_archive is not None
+    destination_circuit: MultiCircuit = MultiCircuit()
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=opened_archive,
+        target_circuit=destination_circuit,
+    )
     assert len(imported_templates) == 1
     assert isinstance(imported_templates[0], RmsModelTemplate)
     imported_template: RmsModelTemplate = imported_templates[0]
@@ -1945,9 +2002,9 @@ def test_device_export_preserves_root_contract_and_output_signal_pair() -> None:
     signal_to_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.INPUT_CONN.name:
+        if get_node_block_type(projection_node.tpe) == BlockType.BLOCK_INPUT:
             interface_input_uids.add(projection_node.device_uid)
-        elif projection_node.tpe == BlockType.OUTPUT_CONN.name:
+        elif get_node_block_type(projection_node.tpe) == BlockType.BLOCK_OUTPUT:
             interface_output_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             signal_from_uids.add(projection_node.device_uid)
@@ -2102,7 +2159,7 @@ def test_selected_blocks_share_one_boundary_input_through_signal_pair() -> None:
     projected_signal_output_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.INPUT_CONN.name:
+        if get_node_block_type(projection_node.tpe) == BlockType.BLOCK_INPUT:
             interface_input_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             projected_signal_input_uids.add(projection_node.device_uid)

@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -146,12 +147,12 @@
 <h2>Electrical model<a class="headerlink" href="#electrical-model" title="Link to this heading"></a></h2>
 <p>For an enabled star branch <img class="math" src="../../../_images/math/ed38fa24f1c94891bd312012aab3f6673be3eb83.svg" alt="X"/>,</p>
 <div class="math">
-<p><img src="../../../_images/math/6313c9e5032f0f8bb165ab73f60c98980d462cb8.svg" alt="v_{C,X}=v_X-v_N,"/></p>
+<p><img src="../../../_images/math/a0bc3249e7ff1e7179735cfc7424362f99478b78.svg" alt="v_{C,X}=v_X-v_N,"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/a31c6feaaeb97b3d42ba960f3b74dde7d895052f.svg" alt="i_{C,X}=C_X\frac{d v_{C,X}}{dt}."/></p>
+<p><img src="../../../_images/math/4a4b0bfb6ea24163646c8f149a3582e3ba9868e9.svg" alt="i_{C,X}=C_X\frac{d v_{C,X}}{dt}."/></p>
 </div><p>The stored electric energy is</p>
 <div class="math">
-<p><img src="../../../_images/math/ede2e764855f19573953da45ac4e4308ff123f16.svg" alt="W_{C,X}=\frac{1}{2}C_Xv_{C,X}^2."/></p>
+<p><img src="../../../_images/math/d1e78306103b7dd12144a570beeb83f2d7ceaa31.svg" alt="W_{C,X}=\frac{1}{2}C_Xv_{C,X}^2."/></p>
 </div><p>The external current follows VeraGrid’s network-injection sign convention. Delta branches use the line-to-line voltage of each enabled pair.</p>
 </section>
 <section id="phase-and-neutral-configurations">
@@ -193,7 +194,7 @@
 <h2>Parameter sources<a class="headerlink" href="#parameter-sources" title="Link to this heading"></a></h2>
 <p>For a star-connected equivalent, each phase capacitance can be obtained from nominal capacitive reactive power:</p>
 <div class="math">
-<p><img src="../../../_images/math/6bd951ca3cbb7d01f78d9cb693ab01a78b077108.svg" alt="C_X=\frac{Q_{l0,X}}{V_{nom}^2\,\omega_{base}}."/></p>
+<p><img src="../../../_images/math/57dc91ca1bbd4f6e6b2bbdb2ce8c1853f942eac7.svg" alt="C_X=\frac{Q_{l0,X}}{V_{nom}^2\,\omega_{base}}."/></p>
 </div><p>Delta equivalents use explicit line-to-line branch capacitances. Check the reactive-power sign convention and whether the source quantity is per-phase or total before mapping it.</p>
 </section>
 <section id="interface-table">

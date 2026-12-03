@@ -32,7 +32,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, ObjVec, Logger
+from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -364,7 +364,7 @@ def _replay_rms_event_value(base_value: float,
     return current_value
 
 
-def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
+def evaluate_rms_runtime_parameter_value_from_events(base_value: float,
                                                       event_list: List[RmsEvent],
                                                       t_curr: float) -> float:
     """
@@ -391,7 +391,7 @@ def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
     return _replay_rms_event_value(base_value=base_value, event_list=event_list,
                                    ramp_start_values=ramp_start_values, t_curr=float(t_curr), right_limit=False)
 
-def _build_runtime_expression_from_single_rms_event(time_var: Var,
+def build_runtime_expression_from_single_rms_event(time_var: Var,
                                                     base_expression: Expr | Const,
                                                     event_item: RmsEvent) -> Expr | Const:
     """
@@ -471,7 +471,16 @@ class RmsProblemTemplate(ABC):
         "_circular_init_report",
         "_aligned_event_times",
         "_deenergised_buses",
+        "_mode_event_cursor",
     )
+
+    def is_dae_problem(self) -> bool:
+        """
+        Return True if this problem is an ``RmsProblemDae`` instance.
+
+        :return: False for non-DAE problem templates.
+        """
+        return False
 
     def __init__(self,
                  progress_signal: DummySignal | None = None,
@@ -509,8 +518,9 @@ class RmsProblemTemplate(ABC):
         # Explicit initial values derived from a cycle-rejected default, across every model of this problem.
         self._circular_init_report: CircularInitializationReport = CircularInitializationReport(logger)
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
-        # Buses left without voltage by the power flow; built on first use, once the results are bound.
-        self._deenergised_buses: Set[Bus] | None = None
+        # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
+        self._deenergised_buses: frozenset[Bus] | None = None
+        self._mode_event_cursor: Dict[object, int] = dict()
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -635,21 +645,30 @@ class RmsProblemTemplate(ABC):
         return registered_device_idtag == event_device_idtag
 
     def _get_rms_events_for_group(self, rms_events_group: RmsEventsGroup | None) -> List[RmsEvent]:
+        """Resolve the requested events and reject their use with a reduced problem.
+
+        :param rms_events_group: Group to select, or None to select all grid events.
+        :return: Events matching the group.
+        :raises ValueError: If selected events would run on a problem reduced at construction.
+        """
         if rms_events_group is None:
-            return list(self.grid.rms_events)
-
-        selected_events = list()
-
-        for evt in self.grid.rms_events:
-            try:
-                if evt.group.idtag == rms_events_group.idtag:
-                    selected_events.append(evt)
-                else:
+            selected_events: List[RmsEvent] = list(self.grid.rms_events)
+        else:
+            selected_events = list()
+            for evt in self.grid.rms_events:
+                try:
+                    if evt.group.idtag == rms_events_group.idtag:
+                        selected_events.append(evt)
+                    else:
+                        pass
+                except Exception:
                     pass
-            except Exception:
-                pass
 
-        return selected_events
+        # Switching may require equations that were removed from the event-free model.
+        if self._deenergised_buses and selected_events:
+            raise ValueError("RMS events require rebuilding the problem without AC de-energised bus exclusion.")
+        else:
+            return selected_events
 
     def _rebuild_runtime_parameter_partition(self) -> None:
         self._runtime_continuous_parameters = list()
@@ -840,7 +859,7 @@ class RmsProblemTemplate(ABC):
 
                     if parameter_index is not None:
                         active_expr: Expr | Const = active_runtime_eqs[parameter_index]
-                        active_runtime_eqs[parameter_index] = _build_runtime_expression_from_single_rms_event(
+                        active_runtime_eqs[parameter_index] = build_runtime_expression_from_single_rms_event(
                             time_var=self._glob_time,
                             base_expression=active_expr,
                             event_item=sorted_events[0],
@@ -891,7 +910,7 @@ class RmsProblemTemplate(ABC):
             runtime_idx: Optional[int] = self._uid2idx_event_params.get(parameter_uid, None)
             if runtime_idx is not None:
                 base_value: float = float(updated[runtime_idx])
-                updated[runtime_idx] = _evaluate_rms_runtime_parameter_value_from_events(
+                updated[runtime_idx] = evaluate_rms_runtime_parameter_value_from_events(
                     base_value=base_value,
                     event_list=event_list,
                     t_curr=float(t),
@@ -1095,6 +1114,55 @@ class RmsProblemTemplate(ABC):
 
     def get_variable_parameter_number(self) -> int:
         return 0
+
+    @property
+    def variable_parameters_values(self) -> Vec:
+        """Return the runtime variable parameters vector."""
+        return self._variable_parameters_values
+
+    def set_variable_parameters_values(self, values: Vec) -> None:
+        """Overwrite the runtime variable parameters vector in place."""
+        self._variable_parameters_values[:] = values
+
+    @property
+    def constant_params(self) -> Vec | None:
+        """Return the constant parameters vector, or None if unused."""
+        return self._constant_params
+
+    @property
+    def fmu_me_adapters(self) -> list:
+        """Return the list of active FMU-ME adapters."""
+        return self._fmu_me_adapters
+
+    @property
+    def fmu_cs_adapters(self) -> list:
+        """Return the list of active FMU-CS adapters."""
+        return self._fmu_cs_adapters
+
+    def get_state_eqs(self) -> List:
+        """Return the symbolic state equations list."""
+        return list()
+
+    def get_algebraic_eqs(self) -> List:
+        """Return the symbolic algebraic equations list."""
+        return list()
+
+    def get_equilibrium_reference_update_indices(self) -> tuple[int, ...]:
+        """Return equilibrium reference parameter indices to freeze during initialization."""
+        return tuple()
+
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Compute the numerical Jacobian at ``(x, dx)`` for step size ``h``."""
+        return self._compute_numerical_jacobian(x, dx, h)
+
+    def snapshot_mode_event_cursor(self) -> Dict[object, int]:
+        """Return a shallow copy of the mode-event cursor dictionary."""
+        return dict(self._mode_event_cursor)
+
+    def restore_mode_event_cursor(self, cursor: Dict[object, int]) -> None:
+        """Restore the mode-event cursor dictionary from a prior snapshot."""
+        self._mode_event_cursor.clear()
+        self._mode_event_cursor.update(cursor)
 
     def algebraic_vars(self) -> List:
         return list()
@@ -1346,29 +1414,30 @@ class RmsProblemTemplate(ABC):
         device takes part exactly when it injects. A load is kept even out of service: that exception stands in for
         "an event can connect it" until participation follows the events of the group.
 
-        An injection on a bus the power flow left de-energised does not take part, whatever its status: see
-        ``get_deenergised_buses``.
+        With the event-free exclusion enabled, an injection whose bus the AC snapshot left de-energised is omitted,
+        even when in service (see get_deenergised_buses).
 
         :param elm: Injection device.
         :return: True when the problem assembles its model.
         """
-        if elm.bus in self.get_deenergised_buses():
-            return False
-        else:
-            return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+        in_service: bool = bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+        return in_service and elm.bus not in self.get_deenergised_buses()
 
     def branch_takes_part(self, elm: BRANCH_TYPES) -> bool:
         """Whether a branch's RMS model takes part in the problem.
 
-        A branch touching a bus the power flow left de-energised is omitted, so that the island's buses keep no
-        connected power and receive the fixed-voltage boundary equations of an isolated bus. An open switch between
-        an energised and a de-energised bus is omitted as well: it carries no power at the initial point.
+        With the event-free exclusion enabled (see get_deenergised_buses), a branch whose two buses are both
+        de-energised is omitted: it lies inside a dead island and has no operating point, and leaving it out lets
+        the island's buses receive the fixed-voltage boundary equations of an isolated bus. A branch that reaches a
+        de-energised bus from an energised one (an out-of-service transformer, an open switch) keeps its model; the
+        de-energised bus is closed by release_deenergised_bus_balances. With the exclusion disabled every branch
+        takes part.
 
         :param elm: Branch device.
         :return: True when the problem assembles its model.
         """
-        deenergised: Set[Bus] = self.get_deenergised_buses()
-        return elm.bus_from not in deenergised and elm.bus_to not in deenergised
+        deenergised: frozenset[Bus] = self.get_deenergised_buses()
+        return elm.bus_from not in deenergised or elm.bus_to not in deenergised
 
     def get_classified_branches(self) -> List[BRANCH_TYPES]:
         """Branches whose models the vectorized problems classify into equivalence classes.
@@ -1388,28 +1457,74 @@ class RmsProblemTemplate(ABC):
                 pass
         return classified
 
-    def get_deenergised_buses(self) -> Set[Bus]:
-        """Buses the power flow left without voltage.
+    def get_deenergised_buses(self) -> frozenset[Bus]:
+        """Buses the supplied AC snapshot left de-energised, resolved once per problem.
 
-        The power flow gives zero voltage to the buses of an island with no voltage source (a de-energised island)
-        and to one-node islands it skips. PowerFactory excludes such islands from the RMS initialization. Their
-        devices have no operating point: a generator there is initialized at zero voltage and zero power, which makes
-        controller states such as a governor's flow demand meaningless and the initial Jacobian singular. The set is
-        built once, on first use, from the power-flow results bound by the concrete constructor.
+        For opted-in, event-free power-balance runs, a zero voltage in the AC snapshot is treated as an absent
+        operating point. The RMS problem leaves out its injection models and closes the bus with the isolated-bus
+        boundary. With the opt-in disabled, no bus or model is excluded.
+        On first use one warning reports the count and names of the excluded injections.
+        A grid without de-energised buses yields an empty set and no warning, so its problem is unchanged.
 
-        :return: De-energised buses.
+        :return: Immutable set of de-energised buses of the problem's grid.
         """
         if self._deenergised_buses is None:
-            voltage: np.ndarray = np.asarray(self.power_flow_results.voltage)
-            # The same criterion as the bus initialization: a non-finite or zero voltage is no operating point.
-            dead: np.ndarray = ~np.isfinite(voltage) | (np.abs(voltage) <= 1.0e-12)
-            buses: List[Bus] = self.grid.buses
-            self._deenergised_buses = set()
-            for bus_index in np.flatnonzero(dead):
-                self._deenergised_buses.add(buses[int(bus_index)])
+            # Install an empty set first: participation evaluated below is then the one without this exclusion,
+            # which is exactly what identifies the injections the exclusion removes.
+            self._deenergised_buses = frozenset()
+            if self.options.exclude_ac_deenergised_buses:
+                voltage: np.ndarray = np.asarray(self.power_flow_results.voltage)
+                deenergised: frozenset[Bus] = frozenset(self.grid.buses[int(i)] for i in np.flatnonzero(voltage == 0.0))
+            else:
+                deenergised = frozenset()
+            excluded_names: List[str] = list()
+            if len(deenergised) > 0:
+                for elm in self.grid.get_injection_devices_iter():
+                    if elm.bus in deenergised and self.injection_takes_part(elm):
+                        excluded_names.append(elm.name)
+                    else:
+                        pass
+            else:
+                pass
+            self._deenergised_buses = deenergised
+
+            # Report the exclusion once, as one aggregate entry, so a large grid does not flood the log.
+            if len(excluded_names) > 0 and self.logger is not None:
+                self.logger.add_warning(
+                    "RMS excluded dynamic models of in-service devices on buses de-energised in the AC snapshot",
+                    device=", ".join(excluded_names), value=len(excluded_names))
+            else:
+                pass
         else:
             pass
         return self._deenergised_buses
+
+    def release_deenergised_bus_balances(self, active_power_balance_used: BoolVec,
+                                         reactive_power_balance_used: BoolVec) -> None:
+        """Hand every de-energised bus to the isolated-bus boundary instead of its nodal power balance.
+
+        Once its injections are excluded, a de-energised bus may still receive balance terms from branches that
+        reach it, typically an out-of-service transformer whose conduction status zeroes its flow. Those terms do
+        not depend on the bus voltage, so its balance rows would leave the voltage pair structurally free and the
+        initial Jacobian singular. Clearing the bus's used flags makes the nodal-balance loop of every problem close
+        it with the fixed-voltage boundary it already applies to buses without connections; the branch models keep
+        their own equations. A grid without de-energised buses is left untouched.
+
+        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance; updated in place.
+        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance; updated in
+            place.
+        """
+        deenergised: frozenset[Bus] = self.get_deenergised_buses()
+        if len(deenergised) > 0:
+            # The flags are indexed like the grid buses, so the bus position selects the entries to clear.
+            for i, bus in enumerate(self.grid.buses):
+                if bus in deenergised:
+                    active_power_balance_used[i] = False
+                    reactive_power_balance_used[i] = False
+                else:
+                    pass
+        else:
+            pass
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
         """Restore ideal-connector transfers without discarding recovered PF flows.
@@ -1428,7 +1543,7 @@ class RmsProblemTemplate(ABC):
 
         branch_index: int
         for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
-            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx) or not self.branch_takes_part(device):
+            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                 continue
             mapping = device.rms_model.external_mapping
             # The template publishes forest membership by typed reference; it
@@ -1497,7 +1612,10 @@ class RmsProblemTemplate(ABC):
             visited.add(root)
             parent: Dict[int, Tuple[int, int]] = dict()
             order: List[int] = [root]
-            for bus_index in order:
+            order_idx: int = 0
+            while order_idx < len(order):
+                bus_index = order[order_idx]
+                order_idx += 1
                 for neighbor, edge_index in adjacency[bus_index]:
                     if neighbor in visited:
                         continue

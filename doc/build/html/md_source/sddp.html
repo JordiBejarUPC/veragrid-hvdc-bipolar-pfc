@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a><ul>
@@ -181,7 +182,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="stochastic-dual-dynamic-programming-sddp">
-<span id="-stochastic-dual-dynamic-programming-sddp"></span><h1>💧🔋 Stochastic Dual Dynamic Programming (SDDP)<a class="headerlink" href="#stochastic-dual-dynamic-programming-sddp" title="Link to this heading"></a></h1>
+<h1>💧🔋 Stochastic Dual Dynamic Programming (SDDP)<a class="headerlink" href="#stochastic-dual-dynamic-programming-sddp" title="Link to this heading"></a></h1>
 <p>Stochastic Dual Dynamic Programming (<strong>SDDP</strong>) in VeraGrid is a multi-stage stochastic optimization study designed to compute the optimal operating policy and the <strong>marginal opportunity value of stored energy</strong> across hydro reservoirs and battery energy storage systems:</p>
 <ul class="simple">
 <li><p><strong>Water Value (<img class="math" src="../_images/math/1d0b7d2e900bee33be642f273d0686f9a47d275f.svg" alt="\text{WV}"/>)</strong>: The marginal reduction in expected future system operating cost achieved by storing one additional cubic meter of water (<img class="math" src="../_images/math/736c6e9f433d29ca56def1cbaab20e8fc371c07b.svg" alt="\text{currency}/\text{m}^3"/>, or equivalent <img class="math" src="../_images/math/b7e7a59a5d82e13e79370f23c1ce016514fb491f.svg" alt="\text{currency}/\text{MWh}"/>) in a <code class="docutils literal notranslate"><span class="pre">FluidNode</span></code> reservoir.</p></li>
@@ -189,10 +190,10 @@
 </ul>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-academic-foundations-creating-an-sddp-study-in-veragrid">
-<span id="0-zero-to-hero-guide-academic-foundations--creating-an-sddp-study-in-veragrid"></span><h2>0. Zero-to-Hero Guide: Academic Foundations &amp; Creating an SDDP Study in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-academic-foundations-creating-an-sddp-study-in-veragrid" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Academic Foundations &amp; Creating an SDDP Study in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-academic-foundations-creating-an-sddp-study-in-veragrid" title="Link to this heading"></a></h2>
 <p>This section takes you from first principles (deterministic economic dispatch and Bellman’s equation) to a complete, production-ready multi-stage stochastic hydro-battery study in VeraGrid.</p>
 <section id="academic-foundations-from-economic-dispatch-to-sddp">
-<span id="01-academic-foundations-from-economic-dispatch-to-sddp"></span><h3>0.1 Academic Foundations (From Economic Dispatch to SDDP)<a class="headerlink" href="#academic-foundations-from-economic-dispatch-to-sddp" title="Link to this heading"></a></h3>
+<h3>0.1 Academic Foundations (From Economic Dispatch to SDDP)<a class="headerlink" href="#academic-foundations-from-economic-dispatch-to-sddp" title="Link to this heading"></a></h3>
 <section id="level-1-why-static-myopic-opf-cannot-price-storage">
 <h4>Level 1 — Why Static &amp; Myopic OPF Cannot Price Storage<a class="headerlink" href="#level-1-why-static-myopic-opf-cannot-price-storage" title="Link to this heading"></a></h4>
 <p>In a single-snapshot Optimal Power Flow (OPF), fuel-free hydro turbines and batteries have zero direct marginal fuel cost (<img class="math" src="../_images/math/82330771c382faaa9a5ce63f9513e8ab7ac4623e.svg" alt="c_{\text{hydro}} \approx 0"/>). A myopic optimizer therefore discharges every available megawatt-hour of water and battery energy immediately until storage hits its lower bound. In real power systems, stored energy has an <strong>opportunity cost</strong> (future thermal fuel saved, or load shedding avoided, in later hours/days/seasons).</p>
@@ -201,7 +202,7 @@
 <h4>Level 2 — Multi-Stage Stochastic Dynamic Programming (Bellman’s Equation)<a class="headerlink" href="#level-2-multi-stage-stochastic-dynamic-programming-bellmans-equation" title="Link to this heading"></a></h4>
 <p>Partition the planning horizon into <img class="math" src="../_images/math/b988975be41fd13b4d091c10202ba19374643586.svg" alt="S"/> sequential stages <img class="math" src="../_images/math/cd4baacc36b87fa764b9cb04f431de2b9ef12c7d.svg" alt="s = 0, 1, \dots, S-1"/> with incoming storage state <img class="math" src="../_images/math/613abc90168f7879a6946362d02d0ca8b7f33b91.svg" alt="x_{s-1} = (e_{s-1}, v_{s-1})"/> (battery energies <img class="math" src="../_images/math/cb4b7ec08b65e2d92286d251381df0a0f08ec5d0.svg" alt="e_{s-1}"/> and reservoir volumes <img class="math" src="../_images/math/a7b9bbc0a62ccaed08946c85da354f2283b9cb70.svg" alt="v_{s-1}"/>) and stochastic realization <img class="math" src="../_images/math/c9cc0eed91101ca71b20ebd63a79b5b8aef2154f.svg" alt="\omega_s"/> (inflows, demand, renewable output, fuel prices). By <strong>Bellman’s Principle of Optimality</strong>, the minimum expected cost from stage <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/> onward satisfies:</p>
 <div class="math">
-<p><img src="../_images/math/b6594dbaeb1a62799822d2fe9e6489ac8fecab55.svg" alt="V_s(x_{s-1}, \omega_s) = \min_{u_s, x_s} \left\{ c_s(u_s, \omega_s) + \gamma \, \mathbb{E}_{\omega_{s+1} \mid \omega_s} \!\left[ V_{s+1}(x_s, \omega_{s+1}) \right] \right\} \quad \text{s.t. } (u_s, x_s) \in \mathcal{F}_s(x_{s-1}, \omega_s)"/></p>
+<p><img src="../_images/math/5c7f58ad61f4d2ffda7a3650a3afd6e370bb682a.svg" alt="V_s(x_{s-1}, \omega_s) = \min_{u_s, x_s} \left\{ c_s(u_s, \omega_s) + \gamma \, \mathbb{E}_{\omega_{s+1} \mid \omega_s} \!\left[ V_{s+1}(x_s, \omega_{s+1}) \right] \right\} \quad \text{s.t. } (u_s, x_s) \in \mathcal{F}_s(x_{s-1}, \omega_s)"/></p>
 </div><p>where <img class="math" src="../_images/math/53f12b2a6d8510f58c03175d4d810a6b187751b4.svg" alt="\gamma \in (0, 1]"/> is the per-stage discount factor and <img class="math" src="../_images/math/7d10e7acf20ba83550f92945e4b6436c8547e18d.svg" alt="\mathcal{Q}_{s+1}(x_s \mid \omega_s) := \mathbb{E}_{\omega_{s+1} \mid \omega_s}[V_{s+1}(x_s, \omega_{s+1})]"/> is the <strong>Future Cost Function (FCF)</strong>. Discretizing <img class="math" src="../_images/math/b0c6fd98f3fe5dfe53dc757eb130ae043703aece.svg" alt="x_s"/> on a grid requires <img class="math" src="../_images/math/3ef8d8a6558f52eea6605e3192d8effc87b40cee.svg" alt="M^{N_{\text{batt}} + N_{\text{fluid}}}"/> evaluations per stage—intractable beyond 2–3 reservoirs (<em>Bellman’s curse of dimensionality</em>).</p>
 </section>
 <section id="level-3-convexity-lp-duality-exact-subgradients">
@@ -212,14 +213,14 @@
 <li><p><strong>Exact Analytical Subgradients</strong>: At any trial state <img class="math" src="../_images/math/c967b5f06ab178cd6a4d4b612bbe96d80d6d20e1.svg" alt="\hat{x}_s"/>, solving stage <img class="math" src="../_images/math/701caa8409bca81c90359df84ac9a599022045d0.svg" alt="s+1"/> for scenario <img class="math" src="../_images/math/16cb1e006199f0853a2dc67ea814446a38beb54e.svg" alt="\omega"/> yields the optimal dual multiplier (shadow price) <img class="math" src="../_images/math/1376f93ad6e71a489496a6dc9d647d0a55e38d8b.svg" alt="\lambda_{s+1}(\omega)"/> on the initial storage continuity constraint. The exact subgradient of <img class="math" src="../_images/math/f698602f1a5de5d213557decc5468cf51b04cf48.svg" alt="V_{s+1}"/> with respect to <img class="math" src="../_images/math/b0c6fd98f3fe5dfe53dc757eb130ae043703aece.svg" alt="x_s"/> is:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/53c007f8e061f6d2426e566321004eef6adea520.svg" alt="\pi_s(\omega) = \nabla_{x_s} V_{s+1}(\hat{x}_s, \omega) = R^\top \lambda_{s+1}(\omega)"/></p>
+<p><img src="../_images/math/43a87ddb95e387c31cdd2d66b04c1f9f4725969c.svg" alt="\pi_s(\omega) = \nabla_{x_s} V_{s+1}(\hat{x}_s, \omega) = R^\top \lambda_{s+1}(\omega)"/></p>
 </div><p>with <img class="math" src="../_images/math/209b4223b865587dbe71beb8ec65079abb279140.svg" alt="R = I"/> for batteries and <img class="math" src="../_images/math/887ba31cd4faf6941f1410cd553b108a99ba8606.svg" alt="R = \text{diag}(\rho_0)"/> (retention factor) for hydro reservoirs. The negative subgradient <img class="math" src="../_images/math/b1c0ecf60c391988f1830703fbb5a38746a6e1c7.svg" alt="-\pi_s"/> is the physical <strong>marginal Water Value / Battery Value</strong>.</p>
 </section>
 <section id="level-4-pereira-pintos-sddp-cutting-plane-algorithm">
 <h4>Level 4 — Pereira &amp; Pinto’s SDDP Cutting-Plane Algorithm<a class="headerlink" href="#level-4-pereira-pintos-sddp-cutting-plane-algorithm" title="Link to this heading"></a></h4>
 <p>Instead of gridding the state space, SDDP (Pereira &amp; Pinto, 1991) builds an <strong>outer linear approximation</strong> of <img class="math" src="../_images/math/91daa22ad723865937df7fc87ac0243c3aab7070.svg" alt="\mathcal{Q}_{s+1}(x_s)"/> using supporting hyperplanes (<strong>Benders cuts</strong>):</p>
 <div class="math">
-<p><img src="../_images/math/86c6adccc3c93826f02800cd760718ab359e8ee3.svg" alt="\theta_s \ge \alpha_s^{(\ell)} + \sum_{k=1}^{N_{\text{batt}}} \pi_{\text{batt}, s, k}^{(\ell)} \, e_{s, k}^{\text{pu}} + \sum_{m=1}^{N_{\text{fluid}}} \pi_{\text{fluid}, s, m}^{(\ell)} \, v_{s, m}, \qquad \forall \ell \in \mathcal{C}_s"/></p>
+<p><img src="../_images/math/4d12f1bc266f2810f690cf2b5fa422a18f864b15.svg" alt="\theta_s \ge \alpha_s^{(\ell)} + \sum_{k=1}^{N_{\text{batt}}} \pi_{\text{batt}, s, k}^{(\ell)} \, e_{s, k}^{\text{pu}} + \sum_{m=1}^{N_{\text{fluid}}} \pi_{\text{fluid}, s, m}^{(\ell)} \, v_{s, m}, \qquad \forall \ell \in \mathcal{C}_s"/></p>
 </div><p>Each SDDP iteration alternates two passes:</p>
 <ul class="simple">
 <li><p><strong>Forward Pass (Policy Simulation &amp; Upper Bound)</strong>: Sample <img class="math" src="../_images/math/52ddc0cde6d632f631533173562fe3ca375b1f32.svg" alt="K"/> scenario paths <img class="math" src="../_images/math/b39e19bef33ca6989215318e48e0f00d5a370bc2.svg" alt="\omega^{(1)}, \dots, \omega^{(K)}"/> (either IID or via a Markov transition matrix <img class="math" src="../_images/math/c2aa3dff9bffb099e9dff196fd36aed56ec16baf.svg" alt="P"/>). Solve stages <img class="math" src="../_images/math/e497adbfa7761d47e7d57c826c1a475843da513d.svg" alt="s = 0 \to S-1"/> sequentially using the current cuts <img class="math" src="../_images/math/c5a9acec375ec19e555e68c24afb4e604374a50a.svg" alt="\mathcal{C}_s"/>, recording visited trial storage states <img class="math" src="../_images/math/1776b7ec7c2063fade5658a4b44e392ef80e08df.svg" alt="\hat{x}_s^{(m)}"/> and cumulative realized path costs to estimate a statistical <strong>Upper Bound (<img class="math" src="../_images/math/0f88bd189a712a262867251d680e70395470e862.svg" alt="\text{UB}"/>)</strong>.</p></li>
@@ -230,7 +231,7 @@
 <h4>Level 5 — Time-Consistent Risk Aversion (<img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/>) &amp; Markov Regimes<a class="headerlink" href="#level-5-time-consistent-risk-aversion-text-cvar-alpha-markov-regimes" title="Link to this heading"></a></h4>
 <p>To hedge against severe droughts or price spikes without breaking LP linearity, VeraGrid embeds a nested convex risk measure at every stage boundary:</p>
 <div class="math">
-<p><img src="../_images/math/2f11288390765f2a60e9bbe84411dd03a3680868.svg" alt="\mathcal{R}_{\lambda, \alpha}(Z) = (1 - \lambda)\,\mathbb{E}_p[Z] + \lambda\,\text{CVaR}_\alpha(Z) = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega Z_\omega"/></p>
+<p><img src="../_images/math/c10d612229173dd65fb7c6af8d252478d002a593.svg" alt="\mathcal{R}_{\lambda, \alpha}(Z) = (1 - \lambda)\,\mathbb{E}_p[Z] + \lambda\,\text{CVaR}_\alpha(Z) = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega Z_\omega"/></p>
 </div><p>where <img class="math" src="../_images/math/f2707aaac0cbf30f175e420a949a610f9c6b5ffa.svg" alt="\tilde{p}_\omega = (1 - \lambda) p_\omega + \lambda q_\omega^{\text{CVaR}}"/> up-weights the worst <img class="math" src="../_images/math/2f5aa019312e1bbc969deab8dca8b00f76025404.svg" alt="\alpha"/>-tail of scenario costs <img class="math" src="../_images/math/61c466a54d3be0c9e519c06e491d0ef064044cfa.svg" alt="Z_\omega"/> (Rockafellar &amp; Uryasev, 2000). When hydrological regimes persist across stages, a row-stochastic <strong>Markov transition matrix</strong> <img class="math" src="../_images/math/4e3028979735c60b7ac8c5d4c82eae546747583a.svg" alt="P \in \mathbb{R}^{\Omega \times \Omega}"/> conditions both forward sampling and backward cut families (<code class="docutils literal notranslate"><span class="pre">scenario_stage_cuts[scn][stage]</span></code>).</p>
 </section>
 <section id="level-6-cascaded-delays-cyclic-boundaries-operational-coupling">
@@ -244,7 +245,7 @@
 </section>
 <hr class="docutils" />
 <section id="how-to-create-an-sddp-study-in-veragrid-step-by-step">
-<span id="02-how-to-create-an-sddp-study-in-veragrid-step-by-step"></span><h3>0.2 How to Create an SDDP Study in VeraGrid (Step-by-Step)<a class="headerlink" href="#how-to-create-an-sddp-study-in-veragrid-step-by-step" title="Link to this heading"></a></h3>
+<h3>0.2 How to Create an SDDP Study in VeraGrid (Step-by-Step)<a class="headerlink" href="#how-to-create-an-sddp-study-in-veragrid-step-by-step" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running SDDP, ensure your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> contains:</p>
@@ -275,8 +276,8 @@
 <li><p><strong>Run SDDP</strong>: Click <strong>OPF</strong> dropdown <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <strong>Stochastic Dual Dynamic Programming (SDDP)</strong>.</p></li>
 <li><p><strong>Inspect Results (<code class="docutils literal notranslate"><span class="pre">Results</span></code> <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <code class="docutils literal notranslate"><span class="pre">Stochastic</span> <span class="pre">Dual</span> <span class="pre">Dynamic</span> <span class="pre">Programming</span></code>)</strong>:</p>
 <ul class="simple">
-<li><p><strong>Fluid nodes</strong>: <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">stage</span> <span class="pre">water</span> <span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">Fluid</span> <span class="pre">value</span></code>, and <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">scenario</span> <span class="pre">fluid</span> <span class="pre">level</span> <span class="pre">fan</span></code> (<img class="math" src="../_images/math/332dfe267b741c259307ca4a1696fe707747af8e.svg" alt="P_{10}/P_{50}/P_{90}/\text{Mean}"/>).</p></li>
-<li><p><strong>Batteries</strong>: <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">stage</span> <span class="pre">battery</span> <span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">Battery</span> <span class="pre">energy</span> <span class="pre">value</span></code>, and <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">scenario</span> <span class="pre">battery</span> <span class="pre">energy</span> <span class="pre">fan</span></code>.</p></li>
+<li><p><strong>Fluid nodes</strong>: <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">stage</span> <span class="pre">water</span> <span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">Fluid</span> <span class="pre">value</span></code>, and separate scenario fluid-level and water-value tables for P10, P50, P90 and Mean.</p></li>
+<li><p><strong>Batteries</strong>: <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">stage</span> <span class="pre">battery</span> <span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">Battery</span> <span class="pre">energy</span> <span class="pre">value</span></code>, and separate scenario battery-energy tables for P10, P50, P90 and Mean.</p></li>
 <li><p><strong>Reports</strong>: <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">convergence</span></code> (<img class="math" src="../_images/math/56edd8eb4aa2edd9298350875af166216e400881.svg" alt="\text{LB}"/> vs. <img class="math" src="../_images/math/0f88bd189a712a262867251d680e70395470e862.svg" alt="\text{UB}"/>), <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">Benders</span> <span class="pre">cuts</span></code>, and <code class="docutils literal notranslate"><span class="pre">SDDP</span> <span class="pre">bid</span> <span class="pre">curves</span></code>.</p></li>
 </ul>
 </li>
@@ -359,7 +360,7 @@
 </section>
 <hr class="docutils" />
 <section id="introduction">
-<span id="1-introduction"></span><h2>1. Introduction<a class="headerlink" href="#introduction" title="Link to this heading"></a></h2>
+<h2>1. Introduction<a class="headerlink" href="#introduction" title="Link to this heading"></a></h2>
 <section id="why-multi-stage-storage-valuation-needs-sddp">
 <h3>Why Multi-Stage Storage Valuation Needs SDDP<a class="headerlink" href="#why-multi-stage-storage-valuation-needs-sddp" title="Link to this heading"></a></h3>
 <p>In hydrothermal and storage-rich grids, dispatch decisions taken today couple forward in time through reservoir levels and battery state of charge (SoC):</p>
@@ -405,12 +406,12 @@
 </section>
 <hr class="docutils" />
 <section id="theory">
-<span id="2-theory"></span><h2>2. Theory<a class="headerlink" href="#theory" title="Link to this heading"></a></h2>
+<h2>2. Theory<a class="headerlink" href="#theory" title="Link to this heading"></a></h2>
 <section id="stage-partitioning-and-state-variables">
-<span id="21-stage-partitioning-and-state-variables"></span><h3>2.1 Stage Partitioning and State Variables<a class="headerlink" href="#stage-partitioning-and-state-variables" title="Link to this heading"></a></h3>
+<h3>2.1 Stage Partitioning and State Variables<a class="headerlink" href="#stage-partitioning-and-state-variables" title="Link to this heading"></a></h3>
 <p>Let the modeled time indices <img class="math" src="../_images/math/9234888c9e745d4a45e9407faf790ad778cbf0a2.svg" alt="\mathcal{T} = \{0, 1, \dots, T-1\}"/> be partitioned into <img class="math" src="../_images/math/b988975be41fd13b4d091c10202ba19374643586.svg" alt="S"/> contiguous stages:</p>
 <div class="math">
-<p><img src="../_images/math/31f891c6e0bf45b05902c70f896951445ec90ba7.svg" alt="\mathcal{T} = \bigcup_{s=0}^{S-1} \mathcal{T}_s, \qquad \mathcal{T}_s = \{t_{s,\text{start}}, \dots, t_{s,\text{end}}\}"/></p>
+<p><img src="../_images/math/ddd8ac0a73de08de9241331e5e9a64e328b966f7.svg" alt="\mathcal{T} = \bigcup_{s=0}^{S-1} \mathcal{T}_s, \qquad \mathcal{T}_s = \{t_{s,\text{start}}, \dots, t_{s,\text{end}}\}"/></p>
 </div><p>The inter-stage state vector carried from stage <img class="math" src="../_images/math/168967c57d186e5640d38a7ef3c57ca1ee0c6032.svg" alt="s-1"/> into stage <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/> consists of:</p>
 <ul class="simple">
 <li><p><strong>Battery stored energies</strong>: <img class="math" src="../_images/math/bfaa67339d80604d3d710dc14d0b6cf325ff65a9.svg" alt="e_{s-1} \in \mathbb{R}^{N_{\text{batt}}}"/> in <img class="math" src="../_images/math/edc95f40b281556f9bd16291d097f62fcfb245f7.svg" alt="\text{MWh}"/></p></li>
@@ -420,10 +421,10 @@
 </section>
 <hr class="docutils" />
 <section id="stage-subproblem-formulation">
-<span id="22-stage-subproblem-formulation"></span><h3>2.2 Stage Subproblem Formulation<a class="headerlink" href="#stage-subproblem-formulation" title="Link to this heading"></a></h3>
+<h3>2.2 Stage Subproblem Formulation<a class="headerlink" href="#stage-subproblem-formulation" title="Link to this heading"></a></h3>
 <p>For stage <img class="math" src="../_images/math/f45e7977db5ea139299d0296e8490957a9509566.svg" alt="s \in \{0, \dots, S-1\}"/>, scenario <img class="math" src="../_images/math/342c6226da4fd65380a56782237621e8bde374e2.svg" alt="\omega \in \{0, \dots, \Omega-1\}"/>, and incoming state <img class="math" src="../_images/math/9ec59532b82927acdc740d4aa8ff691637df9593.svg" alt="(e_{s-1}, v_{s-1})"/>, the stage LP minimizes the stage operating cost plus the discounted Future Cost Function approximation <img class="math" src="../_images/math/aeef1f9ff199398e41c9d0ca17a1818394ff5429.svg" alt="\gamma\,\theta_s"/>:</p>
 <div class="math">
-<p><img src="../_images/math/5e535f39201d57cbab9e05ec999acd77930d701c.svg" alt="\begin{aligned}
+<p><img src="../_images/math/233c0116adf5480b7f332c18b6ea9f5ade6bd50a.svg" alt="\begin{aligned}
 Q_s(e_{s-1}, v_{s-1}, \omega) = \min_{u_s, e, v, \theta_s} \quad &amp; \sum_{t \in \mathcal{T}_s} f_{\text{stage}, t}(u_t, \omega) + \gamma \, \theta_s \\
 \text{s.t.} \quad &amp; \text{DC-OPF nodal balance, branch ratings, HVDC/VSC limits} \quad \forall t \in \mathcal{T}_s
 \end{aligned}"/></p>
@@ -434,12 +435,12 @@ Q_s(e_{s-1}, v_{s-1}, \omega) = \min_{u_s, e, v, \theta_s} \quad &amp; \sum_{t \
 <li><p><strong>First step of the stage (<img class="math" src="../_images/math/39459690c789d04b59d770a59094482bd27abf81.svg" alt="\tau = 0"/>, corresponding to global step <img class="math" src="../_images/math/fd7f98fae5ead03f456ea100fc34961bb85c1f53.svg" alt="t_{s,\text{start}}"/>)</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/9e930b16abb09b402ec12d2b01b9659a5363fc4f.svg" alt="e_{0, k}^{\text{pu}} = \frac{e_{s-1, k}}{S_{\text{base}}} + \Delta t_0 \left(\eta_{c, k} \, p_{0, k}^- - \frac{p_{0, k}^+}{\eta_{d, k}}\right) \qquad : \quad \lambda_{\text{batt}, 0, k}"/></p>
+<p><img src="../_images/math/d17b7fbaa3c5fa4682399960a3e4ca98c968fedc.svg" alt="e_{0, k}^{\text{pu}} = \frac{e_{s-1, k}}{S_{\text{base}}} + \Delta t_0 \left(\eta_{c, k} \, p_{0, k}^- - \frac{p_{0, k}^+}{\eta_{d, k}}\right) \qquad : \quad \lambda_{\text{batt}, 0, k}"/></p>
 </div><ul class="simple">
 <li><p><strong>Subsequent steps inside the stage (<img class="math" src="../_images/math/44281d6e83c016e7e99c4dba787ffc623bcbf9dc.svg" alt="\tau = 1, \dots, |\mathcal{T}_s|-1"/>)</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/9562c2ed6188195442f726b83698ae7551ebfd63.svg" alt="e_{\tau, k}^{\text{pu}} = e_{\tau-1, k}^{\text{pu}} + \Delta t_\tau \left(\eta_{c, k} \, p_{\tau, k}^- - \frac{p_{\tau, k}^+}{\eta_{d, k}}\right) \qquad : \quad \lambda_{\text{batt}, \tau, k}"/></p>
+<p><img src="../_images/math/62d54c626cfb52264c136ecaf09d951ebf0fd1f3.svg" alt="e_{\tau, k}^{\text{pu}} = e_{\tau-1, k}^{\text{pu}} + \Delta t_\tau \left(\eta_{c, k} \, p_{\tau, k}^- - \frac{p_{\tau, k}^+}{\eta_{d, k}}\right) \qquad : \quad \lambda_{\text{batt}, \tau, k}"/></p>
 </div></section>
 <section id="hydro-reservoir-continuity-add-hydro-formulation">
 <h4>Hydro Reservoir Continuity (<code class="docutils literal notranslate"><span class="pre">add_hydro_formulation</span></code>)<a class="headerlink" href="#hydro-reservoir-continuity-add-hydro-formulation" title="Link to this heading"></a></h4>
@@ -448,24 +449,24 @@ Q_s(e_{s-1}, v_{s-1}, \omega) = \min_{u_s, e, v, \theta_s} \quad &amp; \sum_{t \
 <li><p><strong>First step of the stage (<img class="math" src="../_images/math/39459690c789d04b59d770a59094482bd27abf81.svg" alt="\tau = 0"/>)</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/a4eeef86414dc13407ffe5e4944b838e232d7372.svg" alt="v_{0, m} = \rho_{0, m} \, v_{s-1, m} + \Delta \tau_0 \left(I_{0, m}(\omega) + q_{0, m}^{\text{in}} + q_{0, m}^{\text{p2x}} - s_{0, m} - q_{0, m}^{\text{out}}\right) \qquad : \quad \lambda_{\text{fluid}, 0, m}"/></p>
+<p><img src="../_images/math/36a5392a3fdf2018d9541a05d4d75244876f38a4.svg" alt="v_{0, m} = \rho_{0, m} \, v_{s-1, m} + \Delta \tau_0 \left(I_{0, m}(\omega) + q_{0, m}^{\text{in}} + q_{0, m}^{\text{p2x}} - s_{0, m} - q_{0, m}^{\text{out}}\right) \qquad : \quad \lambda_{\text{fluid}, 0, m}"/></p>
 </div><ul class="simple">
 <li><p><strong>Subsequent steps inside the stage (<img class="math" src="../_images/math/44281d6e83c016e7e99c4dba787ffc623bcbf9dc.svg" alt="\tau = 1, \dots, |\mathcal{T}_s|-1"/>)</strong>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/a2626d3394e710bc7b21a1c54f92ea5efe5011a1.svg" alt="v_{\tau, m} = \rho_{\tau, m} \, v_{\tau-1, m} + \Delta \tau_\tau \left(I_{\tau, m}(\omega) + q_{\tau, m}^{\text{in}} + q_{\tau, m}^{\text{p2x}} - s_{\tau, m} - q_{\tau, m}^{\text{out}}\right) \qquad : \quad \lambda_{\text{fluid}, \tau, m}"/></p>
+<p><img src="../_images/math/6e0f2830876269c66508cd877493e9ef6f8b6f33.svg" alt="v_{\tau, m} = \rho_{\tau, m} \, v_{\tau-1, m} + \Delta \tau_\tau \left(I_{\tau, m}(\omega) + q_{\tau, m}^{\text{in}} + q_{\tau, m}^{\text{p2x}} - s_{\tau, m} - q_{\tau, m}^{\text{out}}\right) \qquad : \quad \lambda_{\text{fluid}, \tau, m}"/></p>
 </div></section>
 <section id="future-cost-function-epigraph-constraints-add-sddp-fcf-cuts-formulation">
 <h4>Future Cost Function Epigraph Constraints (<code class="docutils literal notranslate"><span class="pre">add_sddp_fcf_cuts_formulation</span></code>)<a class="headerlink" href="#future-cost-function-epigraph-constraints-add-sddp-fcf-cuts-formulation" title="Link to this heading"></a></h4>
 <p>At the terminal time step <img class="math" src="../_images/math/734244d5d15353b3d59234067a63912a62e3f53f.svg" alt="\tau_{\text{last}} = |\mathcal{T}_s| - 1"/> of stage <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/>, the epigraph variable <img class="math" src="../_images/math/ea95a1e0b786e9766b3c4ac2311ae445b6c875f2.svg" alt="\theta_s"/> (<code class="docutils literal notranslate"><span class="pre">sddp_fcf_theta</span></code>) is lower-bounded by all accumulated Benders cuts <img class="math" src="../_images/math/b9e4782885ecec7bc14f47af9b8a455c2c6516d3.svg" alt="\ell \in \mathcal{C}_s"/>:</p>
 <div class="math">
-<p><img src="../_images/math/44da5e26cfdaf5bee153e262252064b92c72038e.svg" alt="\theta_s - \sum_{k=1}^{N_{\text{batt}}} \pi_{\text{batt}, s, k}^{(\ell)} \, e_{\tau_{\text{last}}, k}^{\text{pu}} - \sum_{m=1}^{N_{\text{fluid}}} \pi_{\text{fluid}, s, m}^{(\ell)} \, v_{\tau_{\text{last}}, m} \ge \alpha_s^{(\ell)}, \qquad \forall \ell \in \mathcal{C}_s"/></p>
+<p><img src="../_images/math/5df1b7bfb5c54d310787103a5a4db64380ad10c4.svg" alt="\theta_s - \sum_{k=1}^{N_{\text{batt}}} \pi_{\text{batt}, s, k}^{(\ell)} \, e_{\tau_{\text{last}}, k}^{\text{pu}} - \sum_{m=1}^{N_{\text{fluid}}} \pi_{\text{fluid}, s, m}^{(\ell)} \, v_{\tau_{\text{last}}, m} \ge \alpha_s^{(\ell)}, \qquad \forall \ell \in \mathcal{C}_s"/></p>
 </div><p>For the final stage <img class="math" src="../_images/math/31b67ef14b657aba8519a2ebb0dc223fd142436c.svg" alt="s = S-1"/> (or before any cuts are generated at stage <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/>), <img class="math" src="../_images/math/07cc9b40d5f5c1b331cee3ed2bf1cd703dda067a.svg" alt="\mathcal{C}_{S-1} = \emptyset"/> and <img class="math" src="../_images/math/6fad7be07ad4363ffc4ad7adeb5a14bd118f4a94.svg" alt="\theta_{S-1} = 0"/>.</p>
 </section>
 </section>
 <hr class="docutils" />
 <section id="exact-dual-subgradients-and-unit-scaling">
-<span id="23-exact-dual-subgradients-and-unit-scaling"></span><h3>2.3 Exact Dual Subgradients and Unit Scaling<a class="headerlink" href="#exact-dual-subgradients-and-unit-scaling" title="Link to this heading"></a></h3>
+<h3>2.3 Exact Dual Subgradients and Unit Scaling<a class="headerlink" href="#exact-dual-subgradients-and-unit-scaling" title="Link to this heading"></a></h3>
 <p>In VeraGrid’s Linear OPF formulation (<code class="docutils literal notranslate"><span class="pre">linear_opf_ts.py</span></code>):</p>
 <ol class="arabic simple">
 <li><p><strong>Battery Marginal Value (<code class="docutils literal notranslate"><span class="pre">BatteryVars.energy_value</span></code>)</strong>:</p>
@@ -476,12 +477,12 @@ Q_s(e_{s-1}, v_{s-1}, \omega) = \min_{u_s, e, v, \theta_s} \quad &amp; \sum_{t \
 </li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/40d9b762d04e6f7cbf9eca703e497283cbe8bb57.svg" alt="\text{BV}_{\tau, k} = \texttt{batt\_vars.energy\_value}[\tau, k] = -\lambda_{\text{batt}, \tau, k} \quad \left[\frac{\text{currency}}{\text{MWh}}\right]"/></p>
+<p><img src="../_images/math/93f46bd1d8c9b7fb4267dc8fd5c2b2089348047d.svg" alt="\text{BV}_{\tau, k} = \texttt{batt\_vars.energy\_value}[\tau, k] = -\lambda_{\text{batt}, \tau, k} \quad \left[\frac{\text{currency}}{\text{MWh}}\right]"/></p>
 </div><ul class="simple">
 <li><p>Because <img class="math" src="../_images/math/d14c5dbe0483b6884427b68eae7a809ca89306f7.svg" alt="e_{s-1, k} / S_{\text{base}}"/> appears only on the right-hand side of the <img class="math" src="../_images/math/39459690c789d04b59d770a59094482bd27abf81.svg" alt="\tau = 0"/> battery balance equation with coefficient <img class="math" src="../_images/math/3297c822ba1a7cf7852095b144370d3abc0991cb.svg" alt="+1"/>, the exact subgradient of <img class="math" src="../_images/math/fe509b651497136a30280d28fbb05689a616044e.svg" alt="Q_s"/> with respect to <img class="math" src="../_images/math/edc1ebf6f114a06db4c4a4621adf7c14a74f25f8.svg" alt="e_{s-1, k}^{\text{pu}}"/> is:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/a793853c1ec910d288c49b8849097841418c7544.svg" alt="\pi_{\text{batt}, s-1, k}(\omega) = \frac{\partial Q_s(e_{s-1}, v_{s-1}, \omega)}{\partial (e_{s-1, k} / S_{\text{base}})} = +\lambda_{\text{batt}, 0, k}(\omega) = -\text{BV}_{0, k}(\omega)"/></p>
+<p><img src="../_images/math/84d709469173a2b8d4ea737163e819b5ac7a6093.svg" alt="\pi_{\text{batt}, s-1, k}(\omega) = \frac{\partial Q_s(e_{s-1}, v_{s-1}, \omega)}{\partial (e_{s-1, k} / S_{\text{base}})} = +\lambda_{\text{batt}, 0, k}(\omega) = -\text{BV}_{0, k}(\omega)"/></p>
 </div><ol class="arabic simple" start="2">
 <li><p><strong>Hydro Reservoir Water Value (<code class="docutils literal notranslate"><span class="pre">FluidNodeVars.fluid_value</span></code>)</strong>:</p>
 <ul class="simple">
@@ -490,32 +491,32 @@ Q_s(e_{s-1}, v_{s-1}, \omega) = \min_{u_s, e, v, \theta_s} \quad &amp; \sum_{t \
 </li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/02b41bc5ab906184d8ff15a4369e976708cae0a3.svg" alt="\text{WV}_{\tau, m} = \texttt{fluid\_node\_vars.fluid\_value}[\tau, m] = -\lambda_{\text{fluid}, \tau, m} \quad \left[\frac{\text{LP cost units}}{\text{m}^3}\right]"/></p>
+<p><img src="../_images/math/990ba846813528150f4402faa115945a3904e2f6.svg" alt="\text{WV}_{\tau, m} = \texttt{fluid\_node\_vars.fluid\_value}[\tau, m] = -\lambda_{\text{fluid}, \tau, m} \quad \left[\frac{\text{LP cost units}}{\text{m}^3}\right]"/></p>
 </div><ul class="simple">
 <li><p>Because <img class="math" src="../_images/math/f270cfe21272a11267f1cae6fc7a47a12f084312.svg" alt="v_{s-1, m}"/> appears only on the right-hand side of the <img class="math" src="../_images/math/39459690c789d04b59d770a59094482bd27abf81.svg" alt="\tau = 0"/> water balance equation with coefficient <img class="math" src="../_images/math/a2be7c8b95fc463423091030fc14a50574f0097a.svg" alt="+\rho_{0, m}"/>, the exact subgradient of <img class="math" src="../_images/math/fe509b651497136a30280d28fbb05689a616044e.svg" alt="Q_s"/> with respect to <img class="math" src="../_images/math/f270cfe21272a11267f1cae6fc7a47a12f084312.svg" alt="v_{s-1, m}"/> is:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/b668317fd171d5a83276858aeda6da5ea4537d6c.svg" alt="\pi_{\text{fluid}, s-1, m}(\omega) = \frac{\partial Q_s(e_{s-1}, v_{s-1}, \omega)}{\partial v_{s-1, m}} = +\rho_{0, m}\lambda_{\text{fluid}, 0, m}(\omega) = -\rho_{0, m}\,\text{WV}_{0, m}(\omega)"/></p>
+<p><img src="../_images/math/4c2d121552f68b521027870e1b110a6faf612aca.svg" alt="\pi_{\text{fluid}, s-1, m}(\omega) = \frac{\partial Q_s(e_{s-1}, v_{s-1}, \omega)}{\partial v_{s-1, m}} = +\rho_{0, m}\lambda_{\text{fluid}, 0, m}(\omega) = -\rho_{0, m}\,\text{WV}_{0, m}(\omega)"/></p>
 </div><ol class="arabic simple" start="3">
 <li><p><strong>Supporting Hyperplane Intercept (<img class="math" src="../_images/math/fa243efd9eafdc5ebbe2c10978c7d1134ecdb9d2.svg" alt="\alpha_{s-1}"/>)</strong>:
 Given the forward trial state <img class="math" src="../_images/math/efe1e07225e186ab029f244c3c0f0efeac867247.svg" alt="(\hat{e}_{s-1}, \hat{v}_{s-1})"/> and risk-adjusted scenario weights <img class="math" src="../_images/math/f2badc4ca4d1d5a85b4feedded92aeb3ac16dfc8.svg" alt="\tilde{p}_\omega"/>:</p></li>
 </ol>
 <div class="math">
-<p><img src="../_images/math/c9ebd5b9fb49ddedc964e041494c20ebfac0187b.svg" alt="\bar{Q}_s = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega Q_s(\hat{e}_{s-1}, \hat{v}_{s-1}, \omega), \quad
+<p><img src="../_images/math/a9463e207b3f475e5097ec8f86eafef39a94bdaa.svg" alt="\bar{Q}_s = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega Q_s(\hat{e}_{s-1}, \hat{v}_{s-1}, \omega), \quad
 \bar{\pi}_{\text{batt}, s-1} = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega \pi_{\text{batt}, s-1}(\omega), \quad
 \bar{\pi}_{\text{fluid}, s-1} = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega \pi_{\text{fluid}, s-1}(\omega)"/></p>
 </div><div class="math">
-<p><img src="../_images/math/2e8b5b099e1fd5cdc6144de399c94aee3513a3b7.svg" alt="\alpha_{s-1} = \bar{Q}_s - \sum_{k=1}^{N_{\text{batt}}} \bar{\pi}_{\text{batt}, s-1, k} \left(\frac{\hat{e}_{s-1, k}}{S_{\text{base}}}\right) - \sum_{m=1}^{N_{\text{fluid}}} \bar{\pi}_{\text{fluid}, s-1, m} \, \hat{v}_{s-1, m}"/></p>
+<p><img src="../_images/math/6df924927bb1673a8524ea6c58d9cbf66f43be23.svg" alt="\alpha_{s-1} = \bar{Q}_s - \sum_{k=1}^{N_{\text{batt}}} \bar{\pi}_{\text{batt}, s-1, k} \left(\frac{\hat{e}_{s-1, k}}{S_{\text{base}}}\right) - \sum_{m=1}^{N_{\text{fluid}}} \bar{\pi}_{\text{fluid}, s-1, m} \, \hat{v}_{s-1, m}"/></p>
 </div></section>
 <hr class="docutils" />
 <section id="risk-averse-nested-text-cvar-alpha-re-weighting">
-<span id="24-risk-averse-nested--re-weighting"></span><h3>2.4 Risk-Averse Nested <img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/> Re-Weighting<a class="headerlink" href="#risk-averse-nested-text-cvar-alpha-re-weighting" title="Link to this heading"></a></h3>
+<h3>2.4 Risk-Averse Nested <img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/> Re-Weighting<a class="headerlink" href="#risk-averse-nested-text-cvar-alpha-re-weighting" title="Link to this heading"></a></h3>
 <p>When <code class="docutils literal notranslate"><span class="pre">risk_measure_lambda</span></code> (<img class="math" src="../_images/math/75350cfc780aa9ff6f4991c4f2c270b7b2095dd7.svg" alt="\lambda \in [0, 1]"/>) is greater than zero, SDDP replaces the risk-neutral expectation <img class="math" src="../_images/math/ae6149df296f26448a81db1711e60b325c7421d3.svg" alt="\mathbb{E}_p[Z]"/> at each stage boundary with the convex combination of expectation and Conditional Value-at-Risk (<img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/>) at tail probability <img class="math" src="../_images/math/59c074d4d6fa0846f9868c2f485b927154f7291c.svg" alt="\alpha = \texttt{cvar\_alpha} \in (0, 1]"/>:</p>
 <div class="math">
-<p><img src="../_images/math/f11c66e33ae996ade97f013d9dada91c4e595293.svg" alt="\mathcal{R}_{\lambda, \alpha}(Z) = (1 - \lambda)\,\mathbb{E}_p[Z] + \lambda\,\text{CVaR}_\alpha(Z) = \max_{q \in \mathcal{U}_{\lambda, \alpha}(p)} \sum_{\omega=0}^{\Omega-1} q_\omega Z_\omega"/></p>
+<p><img src="../_images/math/05810f088d88a3d637b518feeaf1d2c06f267a8a.svg" alt="\mathcal{R}_{\lambda, \alpha}(Z) = (1 - \lambda)\,\mathbb{E}_p[Z] + \lambda\,\text{CVaR}_\alpha(Z) = \max_{q \in \mathcal{U}_{\lambda, \alpha}(p)} \sum_{\omega=0}^{\Omega-1} q_\omega Z_\omega"/></p>
 </div><p>By sorting the scenario objective values in descending order <img class="math" src="../_images/math/e5acae546349ee8e32e66c0fc6d50012f528bca6.svg" alt="Z_{\sigma(0)} \ge Z_{\sigma(1)} \ge \dots \ge Z_{\sigma(\Omega-1)}"/> (from highest cost to lowest cost), the maximizing CVaR distribution <img class="math" src="../_images/math/497c3da928c517e07677973463f9bc27e9ad59ae.svg" alt="q^{\text{CVaR}}"/> assigns weight <img class="math" src="../_images/math/4a688ad6859761ca1b10b9d9c1e5c5e2654da5c4.svg" alt="p_{\sigma(j)} / \alpha"/> to the worst scenarios until the cumulative probability reaches <img class="math" src="../_images/math/2f5aa019312e1bbc969deab8dca8b00f76025404.svg" alt="\alpha"/>. The resulting risk-adjusted probability weight used to average <img class="math" src="../_images/math/0700de5fe78ec69d4dc27a55f49ac067446fef7e.svg" alt="\bar{Q}_s"/>, <img class="math" src="../_images/math/062e018f97d386bea955dee370f230f8ef48587d.svg" alt="\bar{\pi}_{\text{batt}, s-1}"/>, and <img class="math" src="../_images/math/10cc1172d37c3a5e174e6421d11c638291b40d79.svg" alt="\bar{\pi}_{\text{fluid}, s-1}"/> is:</p>
 <div class="math">
-<p><img src="../_images/math/64bb471d27a9e0228cfba9267dafbfe6a64f2c4e.svg" alt="\tilde{p}_\omega = (1 - \lambda)\,p_\omega + \lambda\,q_\omega^{\text{CVaR}}"/></p>
+<p><img src="../_images/math/e845bb18fafe84fa0a270c6d753e473933d6f417.svg" alt="\tilde{p}_\omega = (1 - \lambda)\,p_\omega + \lambda\,q_\omega^{\text{CVaR}}"/></p>
 </div><p>This formulation preserves 100% LP linearity in every stage while systematically increasing the marginal value of stored water and battery energy to hedge against high-cost dry/shortfall scenarios.</p>
 <p><img alt="" src="../_images/sddp_fcf_and_marginal_values.png" /></p>
 <ul class="simple">
@@ -525,7 +526,7 @@ Given the forward trial state <img class="math" src="../_images/math/efe1e07225e
 </section>
 <hr class="docutils" />
 <section id="markov-chain-scenario-persistence-transition-matrix">
-<span id="25-markov-chain-scenario-persistence-transition_matrix"></span><h3>2.5 Markov-Chain Scenario Persistence (<code class="docutils literal notranslate"><span class="pre">transition_matrix</span></code>)<a class="headerlink" href="#markov-chain-scenario-persistence-transition-matrix" title="Link to this heading"></a></h3>
+<h3>2.5 Markov-Chain Scenario Persistence (<code class="docutils literal notranslate"><span class="pre">transition_matrix</span></code>)<a class="headerlink" href="#markov-chain-scenario-persistence-transition-matrix" title="Link to this heading"></a></h3>
 <p>Hydrological inflows and multi-day weather regimes exhibit strong serial correlation (a dry week is more likely to be followed by another dry week than by a wet flood week). When a row-stochastic transition matrix <img class="math" src="../_images/math/4e3028979735c60b7ac8c5d4c82eae546747583a.svg" alt="P \in \mathbb{R}^{\Omega \times \Omega}"/> (<code class="docutils literal notranslate"><span class="pre">SddpOptions.transition_matrix</span></code>) is provided, where <img class="math" src="../_images/math/dc7180c932449ea769b022de7f659fd58c1c1891.svg" alt="P_{i, j} = \mathbb{P}(\omega_{s+1} = j \mid \omega_s = i)"/>:</p>
 <ol class="arabic simple">
 <li><p><strong>Forward Pass Sampling</strong>: Given current stage scenario <img class="math" src="../_images/math/36b09d6d346fd941ebb0aba3618cfde4bfa6f618.svg" alt="\omega_{s-1} = i"/>, the next stage scenario <img class="math" src="../_images/math/c9cc0eed91101ca71b20ebd63a79b5b8aef2154f.svg" alt="\omega_s"/> is sampled according to row <img class="math" src="../_images/math/dd1aab0be6ffa3bdfadf0ece924fbb10e52b2a98.svg" alt="P_{i, :}"/>.</p></li>
@@ -534,7 +535,7 @@ Given the forward trial state <img class="math" src="../_images/math/efe1e07225e
 </section>
 <hr class="docutils" />
 <section id="end-of-horizon-boundary-conditions-cyclic-horizon-cut-pruning">
-<span id="26-end-of-horizon-boundary-conditions-cyclic-horizon--cut-pruning"></span><h3>2.6 End-of-Horizon Boundary Conditions, Cyclic Horizon &amp; Cut Pruning<a class="headerlink" href="#end-of-horizon-boundary-conditions-cyclic-horizon-cut-pruning" title="Link to this heading"></a></h3>
+<h3>2.6 End-of-Horizon Boundary Conditions, Cyclic Horizon &amp; Cut Pruning<a class="headerlink" href="#end-of-horizon-boundary-conditions-cyclic-horizon-cut-pruning" title="Link to this heading"></a></h3>
 <p>Without a terminal boundary condition at the final stage <img class="math" src="../_images/math/0ca8e356528f452c3e376ee5dffbf9473e34d74e.svg" alt="S-1"/> (<img class="math" src="../_images/math/409ec3cef6fef1c3998ff10536df2a930587e86d.svg" alt="\mathcal{Q}_S \equiv 0"/>), a finite-horizon optimization will naturally draw reservoirs and batteries down to their minimum operating bounds at the last time step. VeraGrid provides two mechanisms in <code class="docutils literal notranslate"><span class="pre">SddpOptions</span></code> to prevent artificial end-of-horizon emptying:</p>
 <ol class="arabic simple">
 <li><p><strong>Explicit Terminal Salvage Values (<code class="docutils literal notranslate"><span class="pre">terminal_water_value</span></code>, <code class="docutils literal notranslate"><span class="pre">terminal_battery_value</span></code>)</strong>:
@@ -547,13 +548,13 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="coupling-learned-sddp-cuts-into-short-term-opf-market-bid-curves">
-<span id="27-coupling-learned-sddp-cuts-into-short-term-opf--market-bid-curves"></span><h3>2.7 Coupling Learned SDDP Cuts into Short-Term OPF &amp; Market Bid Curves<a class="headerlink" href="#coupling-learned-sddp-cuts-into-short-term-opf-market-bid-curves" title="Link to this heading"></a></h3>
+<h3>2.7 Coupling Learned SDDP Cuts into Short-Term OPF &amp; Market Bid Curves<a class="headerlink" href="#coupling-learned-sddp-cuts-into-short-term-opf-market-bid-curves" title="Link to this heading"></a></h3>
 <p>Once a medium- or long-term SDDP run has converged, its polyhedral Future Cost Function at any stage <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/> can be exported and injected directly into a high-resolution short-term <code class="docutils literal notranslate"><span class="pre">OptimalPowerFlowTimeSeriesDriver</span></code> run via <code class="docutils literal notranslate"><span class="pre">opf_options.sddp_cuts</span> <span class="pre">=</span> <span class="pre">sddp_results.export_cuts_for_stage(stage_idx=s)</span></code>. The short-term Linear OPF appends the auxiliary epigraph variable <img class="math" src="../_images/math/b60f24df76be2dc75f8ef244170b6058799be422.svg" alt="\theta_{\text{FCF}}"/> and the Benders cut hyperplanes to its terminal time step <img class="math" src="../_images/math/9f038f820c1255ddcd2523bdae0188b0c2a67ddf.svg" alt="T-1"/>, ensuring that short-term hourly or 15-minute dispatch values end-of-horizon water and battery storage identically to the long-term stochastic policy.</p>
 <p>In addition, <code class="docutils literal notranslate"><span class="pre">sddp_results.to_bid_curves(stage_idx=s,</span> <span class="pre">n_blocks=...)</span></code> discretizes the Future Cost Function across storage blocks to produce piecewise-constant opportunity-cost market offer curves (<img class="math" src="../_images/math/b7e7a59a5d82e13e79370f23c1ce016514fb491f.svg" alt="\text{currency}/\text{MWh}"/>) for both hydro reservoirs and batteries.</p>
 </section>
 <hr class="docutils" />
 <section id="sddp-forward-backward-algorithm">
-<span id="28-sddp-forward-backward-algorithm"></span><h3>2.8 SDDP Forward-Backward Algorithm<a class="headerlink" href="#sddp-forward-backward-algorithm" title="Link to this heading"></a></h3>
+<h3>2.8 SDDP Forward-Backward Algorithm<a class="headerlink" href="#sddp-forward-backward-algorithm" title="Link to this heading"></a></h3>
 <div class="highlight-mermaid notranslate"><div class="highlight"><pre><span></span>flowchart TD
     INIT["1. Initialize Stage Partitioning, Initial Storage (e_0, v_0) &amp; Terminal Salvage Cuts"] --&gt; FW
     subgraph LOOP["Iterative Forward-Backward SDDP Loop"]
@@ -571,9 +572,9 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="veragrid-structures">
-<span id="3-veragrid-structures"></span><h2>3. VeraGrid Structures<a class="headerlink" href="#veragrid-structures" title="Link to this heading"></a></h2>
+<h2>3. VeraGrid Structures<a class="headerlink" href="#veragrid-structures" title="Link to this heading"></a></h2>
 <section id="input-data-structures">
-<span id="31-input-data-structures"></span><h3>3.1 Input Data Structures<a class="headerlink" href="#input-data-structures" title="Link to this heading"></a></h3>
+<h3>3.1 Input Data Structures<a class="headerlink" href="#input-data-structures" title="Link to this heading"></a></h3>
 <p>SDDP builds directly on three standard <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> structures:</p>
 <ol class="arabic simple">
 <li><p><strong>Stochastic Scenarios (<code class="docutils literal notranslate"><span class="pre">grid.scenarios</span></code>)</strong>:</p>
@@ -600,7 +601,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="sddpoptions">
-<span id="32-sddpoptions"></span><h3>3.2 <code class="docutils literal notranslate"><span class="pre">SddpOptions</span></code><a class="headerlink" href="#sddpoptions" title="Link to this heading"></a></h3>
+<h3>3.2 <code class="docutils literal notranslate"><span class="pre">SddpOptions</span></code><a class="headerlink" href="#sddpoptions" title="Link to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">SddpOptions</span></code> (in <code class="docutils literal notranslate"><span class="pre">VeraGridEngine.Simulations.Sddp.sddp_options</span></code>) configures the stage partitioning, solver, sampling, convergence, boundary conditions, Markov transitions, cut pruning, and risk parameters:</p>
 <table class="docutils align-default">
 <thead>
@@ -731,7 +732,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="sddpcut">
-<span id="33-sddpcut"></span><h3>3.3 <code class="docutils literal notranslate"><span class="pre">SddpCut</span></code><a class="headerlink" href="#sddpcut" title="Link to this heading"></a></h3>
+<h3>3.3 <code class="docutils literal notranslate"><span class="pre">SddpCut</span></code><a class="headerlink" href="#sddpcut" title="Link to this heading"></a></h3>
 <p>Each Benders cut generated in the backward pass is stored as an <code class="docutils literal notranslate"><span class="pre">SddpCut</span></code> object (in <code class="docutils literal notranslate"><span class="pre">VeraGridEngine.Simulations.Sddp.sddp_cut</span></code>) and supports dictionary serialization via <code class="docutils literal notranslate"><span class="pre">to_dict()</span></code> and <code class="docutils literal notranslate"><span class="pre">SddpCut.from_dict(...)</span></code>:</p>
 <table class="docutils align-default">
 <thead>
@@ -794,7 +795,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="sddpresults-registered-result-properties">
-<span id="34-sddpresults-registered-result-properties"></span><h3>3.4 <code class="docutils literal notranslate"><span class="pre">SddpResults</span></code> Registered Result Properties<a class="headerlink" href="#sddpresults-registered-result-properties" title="Link to this heading"></a></h3>
+<h3>3.4 <code class="docutils literal notranslate"><span class="pre">SddpResults</span></code> Registered Result Properties<a class="headerlink" href="#sddpresults-registered-result-properties" title="Link to this heading"></a></h3>
 <!-- BEGIN RESULTS REGISTERED PROPERTIES -->
 </section>
 </section>
@@ -885,19 +886,20 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 <li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpConvergence</span></code>: Iteration-by-iteration Lower Bound and Upper Bound convergence table <code class="docutils literal notranslate"><span class="pre">(n_iterations,</span> <span class="pre">2)</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpBendersCuts</span></code>: Complete table of learned Benders cuts across all stages and iterations.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpBidCurves</span></code>: Piecewise-constant opportunity-cost market bid curves across discretized storage blocks for every hydro reservoir and battery.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioFluidLevelFan</span></code>: Scenario quantile fan table (<img class="math" src="../_images/math/a8f4230f32bbf6d7eec437cc555256878466362f.svg" alt="P_{10}"/>, <img class="math" src="../_images/math/c7b4904b0ebb96829b947464fce650cc6d7414a6.svg" alt="P_{50}"/>, <img class="math" src="../_images/math/eebe868212f0ac1ecb1b71677882897533f9fb40.svg" alt="P_{90}"/>, <img class="math" src="../_images/math/79c18da8568976bf5b62d269f69283c68d2f40e6.svg" alt="\text{Mean}"/>) of reservoir storage trajectories across scenarios <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">4</span> <span class="pre">*</span> <span class="pre">n_fluid_node)</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioWaterValueFan</span></code>: Scenario quantile fan table (<img class="math" src="../_images/math/a8f4230f32bbf6d7eec437cc555256878466362f.svg" alt="P_{10}"/>, <img class="math" src="../_images/math/c7b4904b0ebb96829b947464fce650cc6d7414a6.svg" alt="P_{50}"/>, <img class="math" src="../_images/math/eebe868212f0ac1ecb1b71677882897533f9fb40.svg" alt="P_{90}"/>, <img class="math" src="../_images/math/79c18da8568976bf5b62d269f69283c68d2f40e6.svg" alt="\text{Mean}"/>) of reservoir water value trajectories across scenarios <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">4</span> <span class="pre">*</span> <span class="pre">n_fluid_node)</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioBatteryEnergyFan</span></code>: Scenario quantile fan table (<img class="math" src="../_images/math/a8f4230f32bbf6d7eec437cc555256878466362f.svg" alt="P_{10}"/>, <img class="math" src="../_images/math/c7b4904b0ebb96829b947464fce650cc6d7414a6.svg" alt="P_{50}"/>, <img class="math" src="../_images/math/eebe868212f0ac1ecb1b71677882897533f9fb40.svg" alt="P_{90}"/>, <img class="math" src="../_images/math/79c18da8568976bf5b62d269f69283c68d2f40e6.svg" alt="\text{Mean}"/>) of battery energy trajectories across scenarios <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">4</span> <span class="pre">*</span> <span class="pre">n_batt)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioFluidLevelP10</span></code>, <code class="docutils literal notranslate"><span class="pre">P50</span></code>, <code class="docutils literal notranslate"><span class="pre">P90</span></code> and <code class="docutils literal notranslate"><span class="pre">Mean</span></code>: separate reservoir-level tables, each <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">n_fluid_node)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioWaterValueP10</span></code>, <code class="docutils literal notranslate"><span class="pre">P50</span></code>, <code class="docutils literal notranslate"><span class="pre">P90</span></code> and <code class="docutils literal notranslate"><span class="pre">Mean</span></code>: separate water-value tables, each <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">n_fluid_node)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioBatteryEnergyP10</span></code>, <code class="docutils literal notranslate"><span class="pre">P50</span></code>, <code class="docutils literal notranslate"><span class="pre">P90</span></code> and <code class="docutils literal notranslate"><span class="pre">Mean</span></code>: separate battery-energy tables, each <code class="docutils literal notranslate"><span class="pre">(nt,</span> <span class="pre">n_batt)</span></code>.</p></li>
 </ul>
+<p>Each table uses asset names as its columns. The statistics are unweighted summaries of scenario columns, which in stochastic runs are conditional sample means; unvisited scenario-stage combinations remain zero. They are not probability-weighted path quantiles or confidence intervals. Each result computes its own array from the scenario data.</p>
 </section>
 </section>
 </section>
 <hr class="docutils" />
 <section id="gui-usage">
-<span id="4-gui-usage"></span><h2>4. GUI Usage<a class="headerlink" href="#gui-usage" title="Link to this heading"></a></h2>
+<h2>4. GUI Usage<a class="headerlink" href="#gui-usage" title="Link to this heading"></a></h2>
 <p>Running a multi-stage Stochastic Dual Dynamic Programming (SDDP) study and inspecting the resulting Water Values, Battery Electricity Values, Benders Cuts, and Opportunity-Cost Market Bid Curves in the VeraGrid GUI follows a four-step workflow:</p>
 <section id="step-1-configure-time-series-scenarios-and-storage-assets">
-<span id="41-step-1--configure-time-series-scenarios-and-storage-assets"></span><h3>4.1 Step 1 — Configure Time Series, Scenarios, and Storage Assets<a class="headerlink" href="#step-1-configure-time-series-scenarios-and-storage-assets" title="Link to this heading"></a></h3>
+<h3>4.1 Step 1 — Configure Time Series, Scenarios, and Storage Assets<a class="headerlink" href="#step-1-configure-time-series-scenarios-and-storage-assets" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
 <li><p><strong>Time Horizon and Stochastic Scenarios</strong>:</p>
 <ul class="simple">
@@ -916,7 +918,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="step-2-configure-the-dedicated-sddp-settings-tab">
-<span id="42-step-2--configure-the-dedicated-sddp-settings-tab"></span><h3>4.2 Step 2 — Configure the Dedicated <code class="docutils literal notranslate"><span class="pre">Sddp</span></code> Settings Tab<a class="headerlink" href="#step-2-configure-the-dedicated-sddp-settings-tab" title="Link to this heading"></a></h3>
+<h3>4.2 Step 2 — Configure the Dedicated <code class="docutils literal notranslate"><span class="pre">Sddp</span></code> Settings Tab<a class="headerlink" href="#step-2-configure-the-dedicated-sddp-settings-tab" title="Link to this heading"></a></h3>
 <p>Open the <strong>Settings</strong> top tab and select the <strong>Sddp</strong> sub-tab at the bottom bar (<code class="docutils literal notranslate"><span class="pre">Settings</span></code> <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <code class="docutils literal notranslate"><span class="pre">Sddp</span></code>). All SDDP preferences are automatically persisted in <code class="docutils literal notranslate"><span class="pre">gui_config.json</span></code> across sessions and are grouped into three panels:</p>
 <p><img alt="" src="../_images/sddp_gui_settings_tab.png" /></p>
 <ul class="simple">
@@ -954,7 +956,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="step-3-launch-the-sddp-simulation">
-<span id="43-step-3--launch-the-sddp-simulation"></span><h3>4.3 Step 3 — Launch the SDDP Simulation<a class="headerlink" href="#step-3-launch-the-sddp-simulation" title="Link to this heading"></a></h3>
+<h3>4.3 Step 3 — Launch the SDDP Simulation<a class="headerlink" href="#step-3-launch-the-sddp-simulation" title="Link to this heading"></a></h3>
 <p>Trigger the SDDP driver using either:</p>
 <ul class="simple">
 <li><p><strong>Main Toolbar</strong>: Click the <strong>OPF</strong> dropdown menu button (green optimal power flow icon) and choose <strong>Stochastic Dual Dynamic Programming (SDDP)</strong>, or</p></li>
@@ -964,7 +966,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="step-4-inspect-water-values-benders-cuts-and-bid-curves-in-the-results-tab">
-<span id="44-step-4--inspect-water-values-benders-cuts-and-bid-curves-in-the-results-tab"></span><h3>4.4 Step 4 — Inspect Water Values, Benders Cuts, and Bid Curves in the <code class="docutils literal notranslate"><span class="pre">Results</span></code> Tab<a class="headerlink" href="#step-4-inspect-water-values-benders-cuts-and-bid-curves-in-the-results-tab" title="Link to this heading"></a></h3>
+<h3>4.4 Step 4 — Inspect Water Values, Benders Cuts, and Bid Curves in the <code class="docutils literal notranslate"><span class="pre">Results</span></code> Tab<a class="headerlink" href="#step-4-inspect-water-values-benders-cuts-and-bid-curves-in-the-results-tab" title="Link to this heading"></a></h3>
 <p>Switch to the <strong>Results</strong> top tab and expand <strong>Stochastic Dual Dynamic Programming</strong> in the left results tree:</p>
 <ol class="arabic simple">
 <li><p><strong>Reservoir Water Values &amp; Battery Energy Values (<code class="docutils literal notranslate"><span class="pre">Fluid</span> <span class="pre">nodes</span></code> / <code class="docutils literal notranslate"><span class="pre">Batteries</span></code>)</strong>:</p>
@@ -996,9 +998,9 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="api-examples">
-<span id="5-api-examples"></span><h2>5. API Examples<a class="headerlink" href="#api-examples" title="Link to this heading"></a></h2>
+<h2>5. API Examples<a class="headerlink" href="#api-examples" title="Link to this heading"></a></h2>
 <section id="building-a-hydrothermal-battery-multi-scenario-grid">
-<span id="51-building-a-hydrothermal--battery-multi-scenario-grid"></span><h3>5.1 Building a Hydrothermal + Battery Multi-Scenario Grid<a class="headerlink" href="#building-a-hydrothermal-battery-multi-scenario-grid" title="Link to this heading"></a></h3>
+<h3>5.1 Building a Hydrothermal + Battery Multi-Scenario Grid<a class="headerlink" href="#building-a-hydrothermal-battery-multi-scenario-grid" title="Link to this heading"></a></h3>
 <p>The helper function below constructs a 2-bus hydrothermal and battery storage system with <code class="docutils literal notranslate"><span class="pre">FluidNode</span></code> reservoirs, a <code class="docutils literal notranslate"><span class="pre">FluidTurbine</span></code> coupled to a hydro <code class="docutils literal notranslate"><span class="pre">Generator</span></code>, a downstream <code class="docutils literal notranslate"><span class="pre">FluidPath</span></code>, a <code class="docutils literal notranslate"><span class="pre">Battery</span></code>, thermal generators, and scenario-dependent inflow and load profiles:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -1142,7 +1144,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="deterministic-multi-stage-verification-vs-monolithic-opf">
-<span id="52-deterministic-multi-stage-verification-vs-monolithic-opf"></span><h3>5.2 Deterministic Multi-Stage Verification vs. Monolithic OPF<a class="headerlink" href="#deterministic-multi-stage-verification-vs-monolithic-opf" title="Link to this heading"></a></h3>
+<h3>5.2 Deterministic Multi-Stage Verification vs. Monolithic OPF<a class="headerlink" href="#deterministic-multi-stage-verification-vs-monolithic-opf" title="Link to this heading"></a></h3>
 <p>When <code class="docutils literal notranslate"><span class="pre">grid.scenarios</span></code> has a single deterministic scenario (<code class="docutils literal notranslate"><span class="pre">n_scenarios</span> <span class="pre">=</span> <span class="pre">1</span></code>), multi-stage SDDP is mathematically equivalent to Benders stage decomposition of the full-horizon Linear OPF and converges to the exact same objective cost, terminal storage states, and marginal water/battery values:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Build a 24-hour 2-bus hydrothermal + battery system (1 deterministic scenario)</span>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">build_hydro_battery_grid</span><span class="p">(</span><span class="n">n_hours</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">n_scenarios</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -1193,7 +1195,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="multi-scenario-stochastic-sddp-risk-neutral-vs-risk-averse-text-cvar-alpha">
-<span id="53-multi-scenario-stochastic-sddp-risk-neutral-vs-risk-averse-"></span><h3>5.3 Multi-Scenario Stochastic SDDP (Risk-Neutral vs. Risk-Averse <img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/>)<a class="headerlink" href="#multi-scenario-stochastic-sddp-risk-neutral-vs-risk-averse-text-cvar-alpha" title="Link to this heading"></a></h3>
+<h3>5.3 Multi-Scenario Stochastic SDDP (Risk-Neutral vs. Risk-Averse <img class="math" src="../_images/math/25bcbfaa9487074c393593fe9d80285c20a5d9fd.svg" alt="\text{CVaR}_\alpha"/>)<a class="headerlink" href="#multi-scenario-stochastic-sddp-risk-neutral-vs-risk-averse-text-cvar-alpha" title="Link to this heading"></a></h3>
 <p>To compute Water Values and Battery Electricity Values under hydrological and load uncertainty (<code class="docutils literal notranslate"><span class="pre">Dry</span></code>, <code class="docutils literal notranslate"><span class="pre">Normal</span></code>, <code class="docutils literal notranslate"><span class="pre">Wet</span></code> scenarios):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Build a 24-hour 3-scenario (Dry / Normal / Wet) hydrothermal + battery system</span>
 <span class="n">grid</span> <span class="o">=</span> <span class="n">build_hydro_battery_grid</span><span class="p">(</span><span class="n">n_hours</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">n_scenarios</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
@@ -1243,7 +1245,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="querying-the-future-cost-function-exporting-benders-cuts">
-<span id="54-querying-the-future-cost-function--exporting-benders-cuts"></span><h3>5.4 Querying the Future Cost Function &amp; Exporting Benders Cuts<a class="headerlink" href="#querying-the-future-cost-function-exporting-benders-cuts" title="Link to this heading"></a></h3>
+<h3>5.4 Querying the Future Cost Function &amp; Exporting Benders Cuts<a class="headerlink" href="#querying-the-future-cost-function-exporting-benders-cuts" title="Link to this heading"></a></h3>
 <p>Once <code class="docutils literal notranslate"><span class="pre">SddpDriver.run()</span></code> finishes, <code class="docutils literal notranslate"><span class="pre">SddpResults.evaluate_storage_values(...)</span></code> can be called to evaluate the piecewise-linear Future Cost Function <img class="math" src="../_images/math/dc6132409bae16a3c6e22492200985e0ab1d4e81.svg" alt="\mathcal{Q}_{s+1}(e_s, v_s)"/> and obtain the active marginal Water Values and Battery Values at <strong>any</strong> hypothetical reservoir level or battery state of charge (e.g., to build opportunity-cost bid curves for Day-Ahead market clearing):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">ResultTypes</span>
@@ -1281,7 +1283,7 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="coupled-short-term-opf-opf-options-sddp-cuts-markov-transitions-cyclic-horizon-market-bid-curves">
-<span id="55-coupled-short-term-opf-opf_optionssddp_cuts-markov-transitions-cyclic-horizon--market-bid-curves"></span><h3>5.5 Coupled Short-Term OPF (<code class="docutils literal notranslate"><span class="pre">opf_options.sddp_cuts</span></code>), Markov Transitions, Cyclic Horizon &amp; Market Bid Curves<a class="headerlink" href="#coupled-short-term-opf-opf-options-sddp-cuts-markov-transitions-cyclic-horizon-market-bid-curves" title="Link to this heading"></a></h3>
+<h3>5.5 Coupled Short-Term OPF (<code class="docutils literal notranslate"><span class="pre">opf_options.sddp_cuts</span></code>), Markov Transitions, Cyclic Horizon &amp; Market Bid Curves<a class="headerlink" href="#coupled-short-term-opf-opf-options-sddp-cuts-markov-transitions-cyclic-horizon-market-bid-curves" title="Link to this heading"></a></h3>
 <p>The example below demonstrates four production workflows:</p>
 <ol class="arabic simple">
 <li><p>Calling the top-level convenience function <code class="docutils literal notranslate"><span class="pre">gce.sddp(grid,</span> <span class="pre">options=...)</span></code> with a Markov-chain transition matrix (<code class="docutils literal notranslate"><span class="pre">transition_matrix</span></code>), steady-state cyclic boundary conditions (<code class="docutils literal notranslate"><span class="pre">cyclic_horizon=True</span></code>), and dominated cut pruning (<code class="docutils literal notranslate"><span class="pre">prune_cuts=True</span></code>).</p></li>
@@ -1356,13 +1358,13 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 </section>
 <hr class="docutils" />
 <section id="par-p-hydro-inflow-generator-river-transport-delay-json-cut-persistence-scenario-quantile-fans">
-<span id="56-parp-hydro-inflow-generator-river-transport-delay-json-cut-persistence--scenario-quantile-fans"></span><h3>5.6 <code class="docutils literal notranslate"><span class="pre">PAR(p)</span></code> Hydro Inflow Generator, River Transport Delay, JSON Cut Persistence &amp; Scenario Quantile Fans<a class="headerlink" href="#par-p-hydro-inflow-generator-river-transport-delay-json-cut-persistence-scenario-quantile-fans" title="Link to this heading"></a></h3>
+<h3>5.6 <code class="docutils literal notranslate"><span class="pre">PAR(p)</span></code> Hydro Inflow Generator, River Transport Delay, JSON Cut Persistence &amp; Scenario Quantile Fans<a class="headerlink" href="#par-p-hydro-inflow-generator-river-transport-delay-json-cut-persistence-scenario-quantile-fans" title="Link to this heading"></a></h3>
 <p>The example below demonstrates:</p>
 <ol class="arabic simple">
 <li><p>Fitting a Periodic Autoregressive <img class="math" src="../_images/math/6b03d71ab97f2d8a78131cb91bc186d04fa8682c.svg" alt="\text{PAR}(2)"/> model to baseline reservoir inflows via <code class="docutils literal notranslate"><span class="pre">gce.fit_and_generate_par_inflow_scenarios(...)</span></code> to automatically populate <code class="docutils literal notranslate"><span class="pre">grid.scenarios</span></code>, 2D <code class="docutils literal notranslate"><span class="pre">FluidNode.inflow_prof</span></code>, and a row-stochastic Markov regime transition matrix.</p></li>
 <li><p>Modeling cascaded river transport travel time (<code class="docutils literal notranslate"><span class="pre">path_delay_steps={0:</span> <span class="pre">2}</span></code>) between upstream and downstream <code class="docutils literal notranslate"><span class="pre">FluidNode</span></code> reservoirs.</p></li>
 <li><p>Saving learned Benders cuts to JSON (<code class="docutils literal notranslate"><span class="pre">sddp_res.save_cuts_json(...)</span></code>), loading them back (<code class="docutils literal notranslate"><span class="pre">gce.load_cuts_from_json(...)</span></code>), and warm-starting a subsequent SDDP run (<code class="docutils literal notranslate"><span class="pre">initial_cuts=loaded_cuts</span></code>).</p></li>
-<li><p>Querying scenario quantile fan tables (<code class="docutils literal notranslate"><span class="pre">P10</span></code>, <code class="docutils literal notranslate"><span class="pre">P50</span></code>, <code class="docutils literal notranslate"><span class="pre">P90</span></code>, <code class="docutils literal notranslate"><span class="pre">Mean</span></code>) via <code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioFluidLevelFan</span></code>, <code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioWaterValueFan</span></code>, and <code class="docutils literal notranslate"><span class="pre">ResultTypes.SddpScenarioBatteryEnergyFan</span></code>.</p></li>
+<li><p>Querying separate scenario statistic tables (<code class="docutils literal notranslate"><span class="pre">P10</span></code>, <code class="docutils literal notranslate"><span class="pre">P50</span></code>, <code class="docutils literal notranslate"><span class="pre">P90</span></code>, <code class="docutils literal notranslate"><span class="pre">Mean</span></code>) for fluid levels, water values and battery energy.</p></li>
 </ol>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine.api</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
 
@@ -1406,10 +1408,10 @@ Periodically evaluates all accumulated cuts at the visited trial states <code cl
 <span class="p">)</span>
 <span class="n">warm_res</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">sddp</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">warm_opts</span><span class="p">)</span>
 
-<span class="c1"># 4. Extract P10 / P50 / P90 / Mean scenario fan tables</span>
-<span class="n">level_fan_table</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioFluidLevelFan</span><span class="p">)</span>
-<span class="n">wv_fan_table</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioWaterValueFan</span><span class="p">)</span>
-<span class="n">batt_fan_table</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioBatteryEnergyFan</span><span class="p">)</span>
+<span class="c1"># 4. Extract separate statistics, with one column per asset</span>
+<span class="n">level_p50</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioFluidLevelP50</span><span class="p">)</span>
+<span class="n">water_value_p90</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioWaterValueP90</span><span class="p">)</span>
+<span class="n">battery_mean</span> <span class="o">=</span> <span class="n">warm_res</span><span class="o">.</span><span class="n">mdl</span><span class="p">(</span><span class="n">gce</span><span class="o">.</span><span class="n">ResultTypes</span><span class="o">.</span><span class="n">SddpScenarioBatteryEnergyMean</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

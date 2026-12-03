@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -153,6 +158,11 @@
         <span class="s2">"shift_key"</span><span class="p">,</span>
         <span class="s2">"scalable"</span><span class="p">,</span>
         <span class="s2">"original_idx"</span><span class="p">,</span>
+        <span class="s2">"is_exponential"</span><span class="p">,</span>
+        <span class="s2">"alpha"</span><span class="p">,</span>
+        <span class="s2">"beta"</span><span class="p">,</span>
+        <span class="s2">"zip_load_idx"</span><span class="p">,</span>
+        <span class="s2">"exp_load_idx"</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nelm</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">nbus</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
@@ -211,6 +221,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">scalable</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">original_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nelm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
 
 <div class="viewcode-block" id="LoadData.size">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.load_data.LoadData.size">[docs]</a>
@@ -272,6 +287,9 @@
 
         <span class="n">data</span><span class="o">.</span><span class="n">mttf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mttf</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
         <span class="n">data</span><span class="o">.</span><span class="n">mttr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mttr</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_exponential</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">alpha</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">bus_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
@@ -288,6 +306,7 @@
         <span class="n">data</span><span class="o">.</span><span class="n">scalable</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scalable</span><span class="p">[</span><span class="n">elm_idx</span><span class="p">]</span>
 
         <span class="n">data</span><span class="o">.</span><span class="n">original_idx</span> <span class="o">=</span> <span class="n">elm_idx</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">rebuild_model_indices</span><span class="p">()</span>
 
         <span class="k">return</span> <span class="n">data</span></div>
 
@@ -357,18 +376,78 @@
         <span class="n">data</span><span class="o">.</span><span class="n">original_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">original_idx</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">shift_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shift_key</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">data</span><span class="o">.</span><span class="n">scalable</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scalable</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">is_exponential</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">alpha</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">zip_load_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">exp_load_idx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
         <span class="k">return</span> <span class="n">data</span></div>
+
+
+<div class="viewcode-block" id="LoadData.rebuild_model_indices">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.load_data.LoadData.rebuild_model_indices">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rebuild_model_indices</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Rebuild precomputed index arrays separating ZIP and exponential active loads.</span>
+
+<span class="sd">        :return: None.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nelm</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">valid_mask</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span> <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">valid_mask</span> <span class="o">&amp;</span> <span class="p">(</span><span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">valid_mask</span> <span class="o">&amp;</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="LoadData.get_effective_load">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.load_data.LoadData.get_effective_load">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_effective_load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Get effective load</span>
-<span class="sd">        :return:</span>
+<span class="sd">        Get effective constant-power load (excluding exponential loads).</span>
+<span class="sd">        :return: Complex load array in MVA.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">active</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">active</span> <span class="o">&amp;</span> <span class="p">(</span><span class="o">~</span><span class="bp">self</span><span class="o">.</span><span class="n">is_exponential</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="LoadData.get_exponential_power_injections_per_bus">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.load_data.LoadData.get_exponential_power_injections_per_bus">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_exponential_power_injections_per_bus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute exponential load power injections per bus at voltage magnitudes Vm.</span>
+
+<span class="sd">        :param Vm: Bus voltage magnitudes in p.u.</span>
+<span class="sd">        :return: Complex bus power injections in MVA (negative for load).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">exp_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span>
+            <span class="n">v_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">Vm</span><span class="p">[</span><span class="n">exp_bus_idx</span><span class="p">],</span> <span class="mf">1e-6</span><span class="p">)</span>
+            <span class="n">p_exp</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">v_bus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">])</span>
+            <span class="n">q_exp</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="o">.</span><span class="n">imag</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">v_bus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">])</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">tp</span><span class="o">.</span><span class="n">sum_per_bus_cx</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">exp_bus_idx</span><span class="p">,</span> <span class="n">p_exp</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">q_exp</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="LoadData.get_exponential_power_dS_dVm_per_bus">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.DataStructures.html#VeraGridEngine.DataStructures.load_data.LoadData.get_exponential_power_dS_dVm_per_bus">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_exponential_power_dS_dVm_per_bus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Compute derivative of exponential load power injections with respect to Vm.</span>
+
+<span class="sd">        :param Vm: Bus voltage magnitudes in p.u.</span>
+<span class="sd">        :return: Complex dS/dVm per bus in MVA/p.u. (negative for load).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">exp_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span>
+            <span class="n">v_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">Vm</span><span class="p">[</span><span class="n">exp_bus_idx</span><span class="p">],</span> <span class="mf">1e-6</span><span class="p">)</span>
+            <span class="n">dp_dv</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">v_bus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span>
+            <span class="n">dq_dv</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="o">.</span><span class="n">imag</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">v_bus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">exp_load_idx</span><span class="p">]</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">tp</span><span class="o">.</span><span class="n">sum_per_bus_cx</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">exp_bus_idx</span><span class="p">,</span> <span class="n">dp_dv</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">dq_dv</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="LoadData.get_linear_effective_load">
@@ -388,7 +467,10 @@
 <span class="sd">        Get Injections per bus with sign</span>
 <span class="sd">        :return:</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="o">-</span><span class="n">tp</span><span class="o">.</span><span class="n">sum_per_bus_cx</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_effective_load</span><span class="p">())</span></div>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="o">-</span><span class="n">tp</span><span class="o">.</span><span class="n">sum_per_bus_cx</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bus_idx</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">S</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">zip_load_idx</span><span class="p">])</span></div>
 
 
 <div class="viewcode-block" id="LoadData.get_static_generator_injections_per_bus">

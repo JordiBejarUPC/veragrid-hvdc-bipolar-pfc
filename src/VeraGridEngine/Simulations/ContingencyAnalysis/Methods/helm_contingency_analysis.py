@@ -22,11 +22,10 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
 def helm_contingency_analysis(grid: MultiCircuit,
                               options: ContingencyAnalysisOptions,
                               calling_class,
+                              scn_idx: int,
                               opf_results: VALID_OPF_RESULTS | None = None,
                               t: Union[int, None] = None,
-                              t_prob: float = 1.0,
-                              *,
-                              scn_idx: int) -> ContingencyAnalysisResults:
+                              t_prob: float = 1.0) -> ContingencyAnalysisResults:
     """
     Run N-1 simulation in series with HELM, non-linear solution
     :param grid:

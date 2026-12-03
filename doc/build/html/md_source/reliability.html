@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -144,7 +145,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="reliability">
-<span id="-reliability"></span><h1>🚧 Reliability<a class="headerlink" href="#reliability" title="Link to this heading"></a></h1>
+<h1>🚧 Reliability<a class="headerlink" href="#reliability" title="Link to this heading"></a></h1>
 <p>The reliability study in VeraGrid estimates how often the system enters degraded states and what the operational
 consequences are when devices fail and recover over time. It is a Monte Carlo study driven by the reliability
 parameters of the network elements, mainly their <code class="docutils literal notranslate"><span class="pre">mttf</span></code> and <code class="docutils literal notranslate"><span class="pre">mttr</span></code>.</p>
@@ -152,10 +153,10 @@ parameters of the network elements, mainly their <code class="docutils literal n
 those outages to the network, and accumulates reliability indicators from the resulting states.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-reliability-study-in-veragrid">
-<span id="0-zero-to-hero-guide-reliability-study-in-veragrid"></span><h2>0. Zero-to-Hero Guide: Reliability Study in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-reliability-study-in-veragrid" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Reliability Study in VeraGrid<a class="headerlink" href="#zero-to-hero-guide-reliability-study-in-veragrid" title="Link to this heading"></a></h2>
 <p>This guide bridges probabilistic power-system reliability theory and VeraGrid’s Monte Carlo reliability driver, metrics, and convergence diagnostics.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-probabilistic-reliability-assessment-matters">
 <h4>Level 1 — Intuition: Why Probabilistic Reliability Assessment Matters<a class="headerlink" href="#level-1-intuition-why-probabilistic-reliability-assessment-matters" title="Link to this heading"></a></h4>
 <p>Deterministic <img class="math" src="../_images/math/f91e7f01955f0d20f5986c6d91696e7f446f669b.svg" alt="N-1"/> checks test whether a grid survives specific individual outages, but they cannot quantify <em>how often</em>, <em>for how long</em>, or <em>how severely</em> customers will lose supply over a planning period. Probabilistic reliability assessment combines stochastic component failure/repair behavior with time-varying demand to estimate expected unserved energy and customer continuity indices.</p>
@@ -164,7 +165,7 @@ those outages to the network, and accumulates reliability indicators from the re
 <h4>Level 2 — Monte Carlo Reliability &amp; Customer Continuity Indices<a class="headerlink" href="#level-2-monte-carlo-reliability-customer-continuity-indices" title="Link to this heading"></a></h4>
 <p>Each repairable asset (generator, battery, or branch) is characterized by its Mean Time To Failure (<img class="math" src="../_images/math/45a3d22d3f9826f3e5d10942c73ee443fa57f1c8.svg" alt="\text{mttf}"/>) and Mean Time To Repair (<img class="math" src="../_images/math/da14e18638c409f621a6b8f394b917b08b18a958.svg" alt="\text{mttr}"/>), which govern its sampled availability trajectory across the study horizon. Over <img class="math" src="../_images/math/f52bdb98ac51b62f0e0c927286d9e20316200fb7.svg" alt="n_{\text{sim}}"/> Monte Carlo samples, VeraGrid accumulates adequacy metrics—Loss of Load Expectation (<img class="math" src="../_images/math/5b65e4aade4b6e6531545953bd0ff6c4f718c921.svg" alt="\text{LOLE}"/>), Energy Not Supplied (<img class="math" src="../_images/math/3a448a76c1f8b35cdfedd269d31269e409653934.svg" alt="\text{ENS}"/>), Loss of Load Frequency (<img class="math" src="../_images/math/c5f24aeea6e5557f77c7accdd39c605f0437ea7e.svg" alt="\text{LOLF}"/>), <img class="math" src="../_images/math/61d5bf6746ddc5f43e694710c98b6547b6c1caad.svg" alt="\text{LOLET}"/>, and <img class="math" src="../_images/math/7500e76bedb8c69163537eec500e0fe81507b7ba.svg" alt="\text{LOLFT}"/>—together with bus-level customer continuity indices computed from connected load <code class="docutils literal notranslate"><span class="pre">n_customers</span></code>:</p>
 <div class="math">
-<p><img src="../_images/math/b01d6766c08f908de08870c6b97bc8a05cf28340.svg" alt="\text{SAIDI} = \frac{\text{Total Customer Interruption Hours}}{\text{Total Customers}}, \qquad \text{SAIFI} = \frac{\text{Total Customer Interruptions}}{\text{Total Customers}}, \qquad \text{CAIDI} = \frac{\text{SAIDI}}{\text{SAIFI}}"/></p>
+<p><img src="../_images/math/05e879e7cec76d9acc89e5cc78617f7ec8cec5d8.svg" alt="\text{SAIDI} = \frac{\text{Total Customer Interruption Hours}}{\text{Total Customers}}, \qquad \text{SAIFI} = \frac{\text{Total Customer Interruptions}}{\text{Total Customers}}, \qquad \text{CAIDI} = \frac{\text{SAIDI}}{\text{SAIFI}}"/></p>
 </div><p>Note the distinction across the eight reported metrics:</p>
 <ul class="simple">
 <li><p><strong>Adequacy &amp; grid interruption metrics</strong>: <code class="docutils literal notranslate"><span class="pre">ENS</span></code> (total unserved demand energy), <code class="docutils literal notranslate"><span class="pre">LOLE</span></code> (hours with unmet demand), <code class="docutils literal notranslate"><span class="pre">LOLF</span></code> (interruption events with unmet demand), <code class="docutils literal notranslate"><span class="pre">LOLET</span></code> (total hours with failures, regardless of unmet demand), and <code class="docutils literal notranslate"><span class="pre">LOLFT</span></code> (total failure events, regardless of unmet demand).</p></li>
@@ -191,7 +192,7 @@ those outages to the network, and accumulates reliability indicators from the re
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-required-inputs-checklist">
 <h4>Step 1 — Required Inputs Checklist<a class="headerlink" href="#step-1-required-inputs-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

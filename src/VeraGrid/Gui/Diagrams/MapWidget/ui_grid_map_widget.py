@@ -181,6 +181,11 @@ class Ui_GridMapWidget(object):
         self.time_layout = QHBoxLayout(self.time_frame)
         self.time_layout.setObjectName(u"time_layout")
         self.time_layout.setContentsMargins(0, 0, 0, 0)
+        self.palette_comboBox = QComboBox(self.time_frame)
+        self.palette_comboBox.setObjectName(u"palette_comboBox")
+
+        self.time_layout.addWidget(self.palette_comboBox)
+
         self.results_combo = QComboBox(self.time_frame)
         self.results_combo.setObjectName(u"results_combo")
 
@@ -210,8 +215,8 @@ class Ui_GridMapWidget(object):
 
         self.time_layout.addItem(self.time_spacer)
 
-        self.time_layout.setStretch(2, 2)
-        self.time_layout.setStretch(4, 1)
+        self.time_layout.setStretch(3, 2)
+        self.time_layout.setStretch(5, 1)
 
         self.canvas_layout.addWidget(self.time_frame)
 
@@ -272,6 +277,9 @@ class Ui_GridMapWidget(object):
         self.action_reset.setText(QCoreApplication.translate("GridMapWidget", u"Reset diagram coordinates to database values", None))
         self.action_picture.setText(QCoreApplication.translate("GridMapWidget", u"Take picture", None))
         self.action_video.setText(QCoreApplication.translate("GridMapWidget", u"Record video", None))
+#if QT_CONFIG(tooltip)
+        self.palette_comboBox.setToolTip(QCoreApplication.translate("GridMapWidget", u"Color palette", None))
+#endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.results_combo.setToolTip(QCoreApplication.translate("GridMapWidget", u"Available results", None))
 #endif // QT_CONFIG(tooltip)

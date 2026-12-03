@@ -9,11 +9,10 @@ from VeraGridEngine.Compilers.Gslv.conversion import to_gslv
 
 
 def gslv_linear_matrices(circuit: MultiCircuit,
+                         scn_idx: int,
                          distributed_slack=False,
                          correctValues=False,
-                         override_branch_controls=False,
-                         *,
-                         scn_idx: int) -> "pg.LinearAnalysis":
+                         override_branch_controls=False) -> "pg.LinearAnalysis":
     """
     Newton linear analysis
     :param circuit: MultiCircuit instance

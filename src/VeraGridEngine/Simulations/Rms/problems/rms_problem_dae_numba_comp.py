@@ -33,7 +33,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     build_rms_single_equation_compiler,
     init_explicit_common,
 )
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     report_events_overridden_by_procedural_logic,
@@ -76,7 +76,7 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     initialize_rms_fmu_me_devices,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
@@ -135,8 +135,7 @@ def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
         Q[k] += val
 
 
-def _run_rms_model_pseudo_transient(*,
-                                    auto_fallback: bool,
+def _run_rms_model_pseudo_transient(auto_fallback: bool,
                                     **kwargs) -> Dict[int, float]:
     """Run model-wise PTC, allowing Auto to continue to global Newton on failure."""
     try:
@@ -201,7 +200,6 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         "_discrete_event_parameter_uids",
         "_continuous_runtime_events",
         "_scheduled_mode_events",
-        "_mode_event_cursor",
         "_active_events_group",
         "_equation_ad",
         "_mode_runtime_expression_by_uid",
@@ -384,7 +382,10 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         self._uid2idx_t: Dict[int, int] = dict()
 
         # We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
+        self._algebraic_vars = (
+            [var for var in self._algebraic_vars if var.diff_var is not None]
+            + [var for var in self._algebraic_vars if var.diff_var is None]
+        )
         diff_vars_from_states = [var.diff_var for var in self._state_vars]
         for i, var in enumerate(diff_vars_from_states):
             state_var = self._state_vars[i]
@@ -461,7 +462,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
             if not self.branch_takes_part(elm):
-                # A branch touching a de-energised bus has no operating point (see get_deenergised_buses).
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
                 pass
             elif elm.rms_model.empty():
                 if self.logger is not None:
@@ -519,7 +520,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                         configured_method=self.options.initialization_method,
                         mdl=elm.rms_model,
                         init_guess=self.init_guess,
@@ -753,7 +754,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             else:
 
                 # find init values for the variables of this model
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method,
                     mdl=elm.rms_model,
                     init_guess=self.init_guess,
@@ -971,7 +972,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                     bus_is_dc=elm.bus.is_dc,
                 )
 
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method,
                     mdl=elm.rms_model,
                     init_guess=self.init_guess,
@@ -1138,6 +1139,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]
+        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
+        self.release_deenergised_bus_balances(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
                 has_capacitive_dc_state: bool = (
@@ -1339,14 +1342,19 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
         if same_group_requested and self.is_initialized():
+            # A caller may append an event to the already selected group.
+            if self._deenergised_buses:
+                self._get_rms_events_for_group(rms_events_group)
+            else:
+                pass
             return
         else:
             pass
+        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
         self._equation_ad = None
 
-        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         active_runtime_eqs: List[Expr | Const]
         scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
         active_runtime_eqs, scheduled_mode_events = self._route_rms_events(selected_events)
@@ -2501,7 +2509,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         """
 
         if len(self._fmu_me_adapters) > 0:
-            return _prepare_rms_fmu_me_state_event_retry(
+            return prepare_rms_fmu_me_state_event_retry(
                 problem=self,
                 state_event_time_tolerance=self.options.fmi_state_event_time_tolerance,
                 state_event_max_iterations=self.options.fmi_state_event_max_iterations,

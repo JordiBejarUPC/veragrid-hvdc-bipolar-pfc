@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -143,7 +144,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="sigma-analysis">
-<span id="-sigma-analysis"></span><h1>🌘 Sigma analysis<a class="headerlink" href="#sigma-analysis" title="Link to this heading"></a></h1>
+<h1>🌘 Sigma analysis<a class="headerlink" href="#sigma-analysis" title="Link to this heading"></a></h1>
 <p>Sigma analysis is used to estimate how close an AC power-flow solution is to
 voltage collapse. It maps each bus to a point in the sigma plane and measures
 the distance from that point to the sigma stability boundary. Buses with smaller
@@ -158,10 +159,10 @@ formulation used by the HELM power-flow solver.</p>
 coordinates and distances to the sigma stability boundary.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-sigma-analysis">
-<span id="0-zero-to-hero-guide-sigma-analysis"></span><h2>0. Zero-to-Hero Guide: Sigma Analysis<a class="headerlink" href="#zero-to-hero-guide-sigma-analysis" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Sigma Analysis<a class="headerlink" href="#zero-to-hero-guide-sigma-analysis" title="Link to this heading"></a></h2>
 <p>This guide connects holomorphic embedding voltage-stability theory to VeraGrid’s <code class="docutils literal notranslate"><span class="pre">Classical</span> <span class="pre">HELM</span></code> and <code class="docutils literal notranslate"><span class="pre">DPR</span> <span class="pre">HELM</span></code> sigma diagnostics for fast, single-point voltage-collapse screening.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-single-point-stability-screening-matters">
 <h4>Level 1 — Intuition &amp; Why Single-Point Stability Screening Matters<a class="headerlink" href="#level-1-intuition-why-single-point-stability-screening-matters" title="Link to this heading"></a></h4>
 <p>Running full Continuation Power Flow (CPF) sweeps across many contingencies or operating points is computationally expensive. Planners need a <strong>single-operating-point diagnostic</strong> that immediately flags how close each bus is to <strong>saddle-node voltage collapse</strong> and identifies the weakest area of the network. Sigma analysis projects every bus onto a dimensionless complex <img class="math" src="../_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.svg" alt="\sigma"/>-plane where proximity to a universal parabolic boundary measures local voltage-stability margin.</p>
@@ -170,10 +171,10 @@ coordinates and distances to the sigma stability boundary.</p>
 <h4>Level 2 — Core Mathematical Formulation (HELM Series &amp; Sigma Boundary)<a class="headerlink" href="#level-2-core-mathematical-formulation-helm-series-sigma-boundary" title="Link to this heading"></a></h4>
 <p>Under the Holomorphic Embedding Load-flow Method (HELM), bus voltages <img class="math" src="../_images/math/96d9b6343311c3723617bea94fc30bf03b9e3dde.svg" alt="V(s)"/> and reciprocal-conjugate voltages <img class="math" src="../_images/math/edf365733882d5652bcc2a0aaef9a54febaec668.svg" alt="X(s)"/> are expanded as analytic power series in a complex embedding parameter <img class="math" src="../_images/math/106b04b320e75010b1d8029e59244f234f75e6f9.svg" alt="s"/> (where <img class="math" src="../_images/math/ffd666cb0fb26ec0967d3e4eeeeda1bf47209121.svg" alt="s=0"/> is the germ and <img class="math" src="../_images/math/3e5bc32502205f1d1c5c991d37978bc7c2d0f34f.svg" alt="s=1"/> is the target operating point):</p>
 <div class="math">
-<p><img src="../_images/math/534559cda86cf3727890cf6473f55369a42f60cf.svg" alt="V(s) = \sum_{k=0}^{N} U_k s^k, \qquad X(s) = \frac{1}{V^*(s)} = \sum_{k=0}^{N} X_k s^k"/></p>
+<p><img src="../_images/math/2705e4cfc50041199469506ee2bec5259f9d6528.svg" alt="V(s) = \sum_{k=0}^{N} U_k s^k, \qquad X(s) = \frac{1}{V^*(s)} = \sum_{k=0}^{N} X_k s^k"/></p>
 </div><p>Forming a Padé approximant that relates <img class="math" src="../_images/math/96d9b6343311c3723617bea94fc30bf03b9e3dde.svg" alt="V(s)"/> and <img class="math" src="../_images/math/edf365733882d5652bcc2a0aaef9a54febaec668.svg" alt="X(s)"/> yields a bus-wise complex parameter <img class="math" src="../_images/math/e42ea64aee363fce043bf260bcb146602d07c21f.svg" alt="\sigma = \sigma_r + j\sigma_i"/>. Across any two-bus or multi-bus equivalent, saddle-node bifurcation (loss of voltage solution) occurs precisely when <img class="math" src="../_images/math/b52df27bfb0b1e3af0c2c68a7b9da459178c2a7d.svg" alt="\sigma"/> crosses the universal <strong>sigma stability boundary</strong>:</p>
 <div class="math">
-<p><img src="../_images/math/aff15cd1e209ae26948257a41299cf94e19aa6e9.svg" alt="\sigma_i = \pm \sqrt{0.25 + \sigma_r}"/></p>
+<p><img src="../_images/math/2abaddee48e31f04a171a92b22522f7bf3e6b678.svg" alt="\sigma_i = \pm \sqrt{0.25 + \sigma_r}"/></p>
 </div><p>The Euclidean distance <img class="math" src="../_images/math/54082d366e30a6599eb4acf68fb943b5f94743c8.svg" alt="d_i"/> from bus <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/>’s point <img class="math" src="../_images/math/1ca558f323b9548c6d0ac5c7ec0626ee61754c44.svg" alt="(\sigma_{r,i}, \sigma_{i,i})"/> to this parabola quantifies its local voltage-stability margin: smaller distances indicate weaker buses closer to collapse.</p>
 </section>
 <section id="level-3-veragrid-algorithm-solver-mechanics-classical-helm-vs-dpr-helm">
@@ -197,7 +198,7 @@ coordinates and distances to the sigma stability boundary.</p>
 </section>
 </section>
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-grid-elements">
 <h4>Step 1 — Checklist of Required Grid Elements<a class="headerlink" href="#step-1-checklist-of-required-grid-elements" title="Link to this heading"></a></h4>
 <p>Before running Sigma Analysis, ensure your <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> has:</p>
@@ -367,16 +368,16 @@ table in place.</p></li>
 the target loading condition.</p>
 <p>The HELM voltage and inverse-voltage series are:</p>
 <div class="math">
-<p><img src="../_images/math/1aedca1ac494151d8867b7e9340c3e0de6365633.svg" alt="V(s) = \sum_{k=0}^{N} U_k s^k"/></p>
+<p><img src="../_images/math/8dad41c980806938ba8b1b3243e019fd24cd4af1.svg" alt="V(s) = \sum_{k=0}^{N} U_k s^k"/></p>
 </div><div class="math">
-<p><img src="../_images/math/7cddd2d96366472390a3ea2e185544e4d07cae99.svg" alt="X(s) = \frac{1}{V^*(s)} = \sum_{k=0}^{N} X_k s^k"/></p>
+<p><img src="../_images/math/1d342ab4f0753878b82ce4a4e8cf2e297afcfdec.svg" alt="X(s) = \frac{1}{V^*(s)} = \sum_{k=0}^{N} X_k s^k"/></p>
 </div><p>The sigma value is obtained from the Padé relationship between the voltage
 series and the reciprocal-conjugate voltage series. The resulting complex value</p>
 <div class="math">
-<p><img src="../_images/math/c6aecb33cdfe8bb812778f84f5764c64c91e9fbe.svg" alt="\sigma = \sigma_r + j \sigma_i"/></p>
+<p><img src="../_images/math/b96542341946728ba3e3e5fc75adc0a883638ed6.svg" alt="\sigma = \sigma_r + j \sigma_i"/></p>
 </div><p>is plotted against the sigma stability boundary:</p>
 <div class="math">
-<p><img src="../_images/math/aff15cd1e209ae26948257a41299cf94e19aa6e9.svg" alt="\sigma_i = \pm \sqrt{0.25 + \sigma_r}"/></p>
+<p><img src="../_images/math/2abaddee48e31f04a171a92b22522f7bf3e6b678.svg" alt="\sigma_i = \pm \sqrt{0.25 + \sigma_r}"/></p>
 </div><p>The reported distance is the distance from the bus sigma point to that boundary.
 Smaller distances indicate lower voltage-stability margin.</p>
 </section>
@@ -430,7 +431,7 @@ model.</p>
 <section id="api">
 <h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
 <section id="id1">
-<span id="classical-sigma-1"></span><h3>Classical sigma<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
+<h3>Classical sigma<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.IO.file_open</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileOpen</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowOptions</span>

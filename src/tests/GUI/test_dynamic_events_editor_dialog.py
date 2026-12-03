@@ -15,6 +15,7 @@ from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import Dynami
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_page import DynamicEventsPage
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import collect_block_runtime_event_parameters
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.Emt.line.ulm_line_emt_template import get_ulm_line_emt_template
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.enumerations import DynamicSimulationMode, VarPowerFlowReferenceType
@@ -198,3 +199,22 @@ def test_switch_sequence_candidates_use_reference_instead_of_name() -> None:
     unrelated = DynamicEventParameterCandidate(switch, unrelated_mode, True)
     page = SimpleNamespace(handler=SimpleNamespace(candidates=[mapped, unrelated]))
     assert DynamicEventsPage._switch_candidates(page) == [mapped]
+
+
+def test_collect_block_runtime_event_parameters_hides_ulm_history_sources() -> None:
+    """Hide numerical history on ULM without filtering ordinary model parameters."""
+    factory: VarFactory = VarFactory()
+    model: Block = get_ulm_line_emt_template(factory).block
+    parameters: list[Var]
+    mode_uids: set[int]
+    parameters, mode_uids = collect_block_runtime_event_parameters(model)
+    assert parameters == []
+    assert mode_uids == set()
+    assert [parameter.name for parameter in model.event_dict] == [
+        'Ih_f_A', 'Ih_f_B', 'Ih_f_C', 'Ih_t_A', 'Ih_t_B', 'Ih_t_C',
+    ]
+    ordinary_parameter: Var = factory.add_var(name='Ih_f_A')
+    ordinary: Block = Block(name='Ordinary model', event_dict={ordinary_parameter: Const(0.0)})
+    ordinary_parameters, ordinary_modes = collect_block_runtime_event_parameters(ordinary)
+    assert ordinary_parameters == [ordinary_parameter]
+    assert ordinary_modes == set()

@@ -21,9 +21,8 @@ if TYPE_CHECKING:
 def gslv_contingencies_snapshot(
         circuit: MultiCircuit,
         con_opt: ContingencyAnalysisOptions,
-        opf_results: Union[None, OptimalPowerFlowResults] = None,
-        *,
         scn_idx: int,
+        opf_results: Union[None, OptimalPowerFlowResults] = None,
 ) -> "pg.ContingencyResultsSnapshot":
     """
     GSLV power flow
@@ -76,10 +75,9 @@ def gslv_contingencies_snapshot(
 
 def gslv_contingencies_ts(circuit: MultiCircuit,
                           con_opt: ContingencyAnalysisOptions,
+                          scn_idx: int,
                           time_series: bool = False,
-                          time_indices: Union[IntVec, None] = None,
-                          *,
-                          scn_idx: int) -> "pg.ContingencyAnalysisResults":
+                          time_indices: Union[IntVec, None] = None) -> "pg.ContingencyAnalysisResults":
     """
     GSLV power flow
     :param circuit: MultiCircuit instance

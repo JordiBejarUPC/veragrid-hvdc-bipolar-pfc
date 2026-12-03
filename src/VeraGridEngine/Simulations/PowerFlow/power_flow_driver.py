@@ -10,7 +10,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.power_flow import gslv_pf, translate_gslv_pf_results
 from VeraGridEngine.Compilers.circuit_to_pgm import PGM_AVAILABLE, PGM_UNAVAILABLE_REASON, pgm_pf
@@ -18,15 +18,17 @@ from VeraGridEngine.Simulations.ShortCircuitStudies.study_signature import short
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
-    from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
+    from VeraGridEngine.Compilers.circuit_to_data import VALID_OPF_RESULTS
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
 
 
-class PowerFlowDriver(DriverTemplate):
+class PowerFlowDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "opf_results",
         "t_idx",
         "apply_snapshot_reference_policy",
+        "investments_modifiers",
         "convergence_reports",
     )
 
@@ -39,10 +41,10 @@ class PowerFlowDriver(DriverTemplate):
 
     def __init__(self, grid: MultiCircuit,
                  options: Union[PowerFlowOptions, None] = None,
-                 opf_results: Union[OptimalPowerFlowResults, None] = None,
+                 opf_results: VALID_OPF_RESULTS | None = None,
                  t_idx: int | None = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *, apply_snapshot_reference_policy: bool = False) -> None:
+                 engine: EngineType = EngineType.VeraGrid, apply_snapshot_reference_policy: bool = False,
+                 investments_modifiers: InvestmentsModifiers | None = None) -> None:
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit instance
@@ -53,15 +55,16 @@ class PowerFlowDriver(DriverTemplate):
         :param apply_snapshot_reference_policy: Use the declared-reference policy for a standalone VeraGrid snapshot.
         """
 
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
 
         # Options to use
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options
 
-        self.opf_results: Union[OptimalPowerFlowResults, None] = opf_results
+        self.opf_results: VALID_OPF_RESULTS | None = opf_results
 
         self.t_idx: int | None = t_idx
         self.apply_snapshot_reference_policy: bool = apply_snapshot_reference_policy
+        self.investments_modifiers: InvestmentsModifiers | None = investments_modifiers
 
         self.results: PowerFlowResults = PowerFlowResults(
             n=self.grid.get_bus_number(),
@@ -161,6 +164,7 @@ class PowerFlowDriver(DriverTemplate):
                                            options=self.options,
                                            opf_results=self.opf_results,
                                            logger=self.logger,
+                                           investments_modifiers=self.investments_modifiers,
                                            apply_snapshot_reference_policy=self.apply_snapshot_reference_policy)
             self.convergence_reports = self.results.convergence_reports
 

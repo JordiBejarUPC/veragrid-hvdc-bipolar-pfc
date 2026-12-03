@@ -13,7 +13,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.enumerations import EngineType, ContingencyMethod, SimulationTypes
 from VeraGridEngine.Simulations.ContingencyAnalysis.contingency_analysis_results import ContingencyAnalysisResults
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearMultiContingencies, LinearAnalysis
 from VeraGridEngine.Simulations.ContingencyAnalysis.contingency_analysis_options import ContingencyAnalysisOptions
@@ -28,7 +28,7 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 
 
-class ContingencyAnalysisDriver(DriverTemplate):
+class ContingencyAnalysisDriver(SimulationDriverTemplate):
     """
     Contingency analysis driver
     """
@@ -47,11 +47,10 @@ class ContingencyAnalysisDriver(DriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: ContingencyAnalysisOptions | None,
+                 scn_idx: int,
                  linear_multiple_contingencies: Union[LinearMultiContingencies, None] = None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 engine: EngineType = EngineType.VeraGrid):
         """
         ContingencyAnalysisDriver constructor
         :param grid: MultiCircuit Object
@@ -60,7 +59,7 @@ class ContingencyAnalysisDriver(DriverTemplate):
         :param engine Calculation engine to use
         :param scn_idx: Stochastic scenario column to analyze.
         """
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         self.scn_idx: int = scn_idx
 
         # Options to use

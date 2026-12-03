@@ -35,7 +35,7 @@ from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 import copy
 import math
 import numpy as np
-from typing import Set, Tuple, Dict
+from typing import Set, Tuple, Dict, List
 
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_battery_import import add_native_battery
 from VeraGridEngine.enumerations import ExternalGridMode, StationReactivePowerDistribution, StationControlMode, StationVoltageSetpointMode, ShuntControlMode, ConverterControlType, ConverterFaultControlType, GeneratorType, GeneratorControlMode, ShuntConnectionType
@@ -1473,13 +1473,27 @@ def add_elmvac_voltage_source(
         source: ElmVac,
         grid: dev.MultiCircuit,
         terminal: dev.Bus,
+        controlled_bus: dev.Bus | None,
         logger: Logger,
 ) -> None:
     """Represent an AC source and its explicit impedance in PF and RMS.
 
+    PowerFactory fixes one of two voltages for a source with impedance:
+
+    - When ``contbar`` is the source's own terminal, the terminal is held at
+      ``usetp``/``phisetp`` and the impedance sits behind it. A slack Generator
+      on the terminal reproduces this; its sequence impedances drive the
+      Thevenin RMS source, whose internal voltage comes from the power flow.
+    - Otherwise ``usetp``/``phisetp`` is the internal voltage. An internal
+      slack bus behind a SeriesReactance reproduces this.
+
+    An ideal source (R1 = X1 = 0) has no difference between both voltages and
+    is a plain ExternalGrid on its terminal.
+
     :param source: Native voltage source with impedances in ohms.
     :param grid: Receiving circuit, whose RMS preparation runs after import.
     :param terminal: Physical source terminal resolved through its cubicle.
+    :param controlled_bus: Bus resolved from ``contbar``, or None when unset.
     :param logger: Import diagnostics.
     :return: None.
     """
@@ -1493,32 +1507,55 @@ def add_elmvac_voltage_source(
         return
     else:
         pass
-    source_bus: dev.Bus = terminal
     impedance_base: float = terminal.Vnom * terminal.Vnom / grid.Sbase
     angle: float = math.radians(source.phisetp)
     magnitude: float = source.usetp * nominal_kv / terminal.Vnom
-    if source.R1 != 0.0 or source.X1 != 0.0:
-        # Both endpoints use the terminal voltage base. The internal source
-        # target carries the nominal-voltage conversion, avoiding a fictitious tap.
-        source_bus = dev.Bus(
-            name=f"{source.loc_name} internal", idtag=f"{ref_id(source.ID)}:internal",
-            Vnom=terminal.Vnom, Vm0=magnitude, Va0=angle,
-            active=active, is_slack=active)
-        grid.add_bus(source_bus)
-        impedance: dev.SeriesReactance = dev.SeriesReactance(
-            name=f"{source.loc_name} impedance", idtag=f"{ref_id(source.ID)}:impedance",
-            bus_from=source_bus, bus_to=terminal, active=active,
-            r=source.R1 / impedance_base, x=source.X1 / impedance_base,
+    has_impedance: bool = source.R1 != 0.0 or source.X1 != 0.0
+    if has_impedance and controlled_bus is terminal:
+        # The terminal is the fixed voltage: make it the slack at the setpoint.
+        # The impedance does not enter the power flow; RMS initialization derives
+        # the internal voltage E = V + Z I from the solved terminal power.
+        terminal.Vm0 = magnitude
+        terminal.Va0 = angle
+        if active:
+            terminal.set_is_slack_at(t=None, val=True, scn_idx=0)
+        else:
+            # An inactive source cannot anchor the island.
+            pass
+        # The sequence impedances, on the system base, are what the Thevenin RMS
+        # template and the short-circuit study read from the generator.
+        generator: dev.Generator = dev.Generator(
+            name=source.loc_name, idtag=ref_id(source.ID), code=source.for_name, active=active,
+            P=0.0, vset=magnitude, control_mode=GeneratorControlMode.V, Pmin=-9999.0,
+            r1=source.R1 / impedance_base, x1=source.X1 / impedance_base,
             r0=source.R0 / impedance_base, x0=source.X0 / impedance_base,
             r2=source.R2 / impedance_base, x2=source.X2 / impedance_base)
-        grid.add_series_reactance(impedance)
+        grid.add_generator(bus=terminal, api_obj=generator)
     else:
-        # An ideal source attaches directly; never manufacture an impedance.
-        pass
-    boundary: dev.ExternalGrid = dev.ExternalGrid(
-        name=source.loc_name, idtag=ref_id(source.ID), code=source.for_name, active=active,
-        mode=ExternalGridMode.VD, Vm=magnitude, Va=angle)
-    grid.add_external_grid(bus=source_bus, api_obj=boundary)
+        source_bus: dev.Bus = terminal
+        if has_impedance:
+            # The internal voltage is the fixed one: it needs its own slack bus.
+            # Both endpoints use the terminal voltage base. The internal source
+            # target carries the nominal-voltage conversion, avoiding a fictitious tap.
+            source_bus = dev.Bus(
+                name=f"{source.loc_name} internal", idtag=f"{ref_id(source.ID)}:internal",
+                Vnom=terminal.Vnom, Vm0=magnitude, Va0=angle,
+                active=active, is_slack=active)
+            grid.add_bus(source_bus)
+            impedance: dev.SeriesReactance = dev.SeriesReactance(
+                name=f"{source.loc_name} impedance", idtag=f"{ref_id(source.ID)}:impedance",
+                bus_from=source_bus, bus_to=terminal, active=active,
+                r=source.R1 / impedance_base, x=source.X1 / impedance_base,
+                r0=source.R0 / impedance_base, x0=source.X0 / impedance_base,
+                r2=source.R2 / impedance_base, x2=source.X2 / impedance_base)
+            grid.add_series_reactance(impedance)
+        else:
+            # An ideal source attaches directly; never manufacture an impedance.
+            pass
+        boundary: dev.ExternalGrid = dev.ExternalGrid(
+            name=source.loc_name, idtag=ref_id(source.ID), code=source.for_name, active=active,
+            mode=ExternalGridMode.VD, Vm=magnitude, Va=angle)
+        grid.add_external_grid(bus=source_bus, api_obj=boundary)
     if source.freq > 0.0 and abs(source.freq - grid.fBase) > 1.0e-9:
         logger.add_warning(msg="AC voltage source nominal frequency differs from the circuit base frequency",
                            device=source.loc_name, value=source.freq, expected_value=grid.fBase)
@@ -1550,7 +1587,10 @@ def add_elmvac_loads(dgs_grid: DgsCircuit,
                 terminal: dev.Bus = get_injection_bus(
                     elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
                     cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-                add_elmvac_voltage_source(elmvac, grid, terminal, logger)
+                # The controlled node decides which voltage PowerFactory fixes.
+                controlled_bus: dev.Bus | None = bus_by_term_id.get(ref_id(elmvac.contbar), None)
+                add_elmvac_voltage_source(source=elmvac, grid=grid, terminal=terminal,
+                                          controlled_bus=controlled_bus, logger=logger)
             elif elmvac.itype == 2:
                 bus, load = convert_dgs_ward_equivalent_to_load(
                     elmvac=elmvac,

@@ -86,6 +86,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -137,7 +138,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="grid-reduction">
-<span id="-grid-reduction"></span><h1>👾 Grid Reduction<a class="headerlink" href="#grid-reduction" title="Link to this heading"></a></h1>
+<h1>👾 Grid Reduction<a class="headerlink" href="#grid-reduction" title="Link to this heading"></a></h1>
 <p>VeraGrid has the ability to perform planning-style grid reductions.</p>
 <p>A) From the schematic:</p>
 <ol class="arabic simple">
@@ -157,10 +158,10 @@ You can expect that the reduced grid flows behave roughly like the original grid
 <p>This action cannot be undone.</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-grid-reduction">
-<span id="0-zero-to-hero-guide-grid-reduction"></span><h2>0. Zero-to-Hero Guide: Grid Reduction<a class="headerlink" href="#zero-to-hero-guide-grid-reduction" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Grid Reduction<a class="headerlink" href="#zero-to-hero-guide-grid-reduction" title="Link to this heading"></a></h2>
 <p>This section explains how to reduce large external network areas into compact electrical equivalents so you can run fast local studies while preserving boundary flows.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-planning-style-grid-reduction-matters">
 <h4>Level 1 — Why Planning-Style Grid Reduction Matters<a class="headerlink" href="#level-1-why-planning-style-grid-reduction-matters" title="Link to this heading"></a></h4>
 <p>When studying a local transmission or distribution area inside a massive interconnected grid (hundreds or thousands of buses), simulating the full external system slows down power flows, contingencies, and optimizations. Grid reduction eliminates the external buses you do not need to model in detail while replacing their electrical influence with equivalent boundary impedances, shunts, and power injections.</p>
@@ -172,7 +173,7 @@ You can expect that the reduced grid flows behave roughly like the original grid
 <li><p><strong>Ward Reduction (Kron Elimination)</strong>: Eliminates <img class="math" src="../_images/math/1815f600df7845409443aed470eac2d449e4ddb0.svg" alt="E"/> from the nodal admittance matrix <img class="math" src="../_images/math/7daf0d4815e763eb90f0d5f1dc406f668c1e21db.svg" alt="Y"/> using the base-case power-flow voltage solution <img class="math" src="../_images/math/c408f2255f51c7efbc1de8880795abe9f0b961cf.svg" alt="(V_b, V_e)"/>:</p></li>
 </ul>
 <div class="math">
-<p><img src="../_images/math/65b7764d151731c66425d5af5b97ed21411215a0.svg" alt="Y_{\text{eq}} = Y_{BE} Y_{EE}^{-1} Y_{EB}, \qquad
+<p><img src="../_images/math/2d456d95a7de682673a55bc615a8bd0db4373349.svg" alt="Y_{\text{eq}} = Y_{BE} Y_{EE}^{-1} Y_{EB}, \qquad
 I_{\text{eq}} = -Y_{BE} Y_{EE}^{-1} (Y_{EB} V_b + Y_{EE} V_e), \qquad
 S_{\text{eq}} = V_b \odot I_{\text{eq}}^*"/></p>
 </div><p>Entries of <img class="math" src="../_images/math/8c8734d666f294ba04223a414f51fa3510b74340.svg" alt="Y_{\text{eq}}"/> become equivalent inter-boundary branches or boundary shunts, and <img class="math" src="../_images/math/1d9d0b1a15269a9b51ccf467684ff5142108e947.svg" alt="S_{\text{eq}}"/> becomes equivalent boundary loads before deleting <img class="math" src="../_images/math/1815f600df7845409443aed470eac2d449e4ddb0.svg" alt="E"/>.</p>
@@ -201,7 +202,7 @@ S_{\text{eq}} = V_b \odot I_{\text{eq}}^*"/></p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

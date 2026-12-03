@@ -17,10 +17,11 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import BlockType, DeviceType, DynamicSimulationMode, FileType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
-    UserSymbolicTemplateImportDriver,
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
+    export_user_symbolic_template,
+    import_symbolic_templates_from_circuit,
+    open_user_symbolic_template_archive,
 )
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.IO.veragrid.zip_interface import save_veragrid_data_to_zip
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -77,14 +78,20 @@ def test_imported_symbolic_template_survives_project_roundtrip(
         source_var_factory=source_circuit.var_factory,
     )
 
-    # Import through the public scripting driver into an independent project.
-    target_circuit: MultiCircuit = MultiCircuit(name="Import target")
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    # Open the archive and import it through the public scripting functions
+    # into an independent project.
+    archive_circuit: MultiCircuit | None
+    archive_logger: Logger
+    archive_circuit, archive_logger = open_user_symbolic_template_archive(
         file_name=str(block_archive_path),
-        circuit=target_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
-    assert import_driver.logger.error_count() == 0
+    assert archive_logger.error_count() == 0
+    assert archive_circuit is not None
+    target_circuit: MultiCircuit = MultiCircuit(name="Import target")
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_symbolic_templates_from_circuit(
+        source_circuit=archive_circuit,
+        target_circuit=target_circuit,
+    )
     assert len(imported_templates) == 1
     imported_template: RmsModelTemplate | EmtModelTemplate = imported_templates[0]
     assert imported_template.block is not source_template.block
@@ -142,7 +149,7 @@ def _assert_invalid_vgblock_rejected(
     :return: None.
     """
     # Every case is persisted through the normal VeraGrid ZIP contract so the
-    # import driver validates real archive data rather than an artificial mock.
+    # archive opener validates real archive data rather than an artificial mock.
     archive_path: Path = tmp_path / (archive_name + ".vgblock")
     archive_logger: Logger = Logger()
     save_veragrid_data_to_zip(
@@ -154,18 +161,16 @@ def _assert_invalid_vgblock_rejected(
     )
     assert archive_logger.error_count() == 0
 
-    target_circuit: MultiCircuit = MultiCircuit(name="Unchanged target")
-    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
+    # An invalid archive yields no circuit, so nothing can be imported from it.
+    archive_circuit: MultiCircuit | None
+    open_logger: Logger
+    archive_circuit, open_logger = open_user_symbolic_template_archive(
         file_name=str(archive_path),
-        circuit=target_circuit,
     )
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
 
-    assert imported_templates == list()
-    assert import_driver.logger.error_count() == 1
-    assert expected_message in str(import_driver.logger)
-    assert len(target_circuit.rms_models) == 0
-    assert len(target_circuit.emt_models) == 0
+    assert archive_circuit is None
+    assert open_logger.error_count() == 1
+    assert expected_message in str(open_logger)
 
 
 def test_vgblock_import_rejects_archive_without_templates(tmp_path: Path) -> None:

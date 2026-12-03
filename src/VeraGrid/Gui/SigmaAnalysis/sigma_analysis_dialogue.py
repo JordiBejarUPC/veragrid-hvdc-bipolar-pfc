@@ -22,14 +22,13 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
     """
 
     def __init__(self,
+                 scn_idx: int,
                  parent: QtWidgets.QWidget | None = None,
                  results: SigmaAnalysisResults | None = None,
                  bus_names: np.ndarray | None = None,
                  grid: MultiCircuit | None = None,
                  options: PowerFlowOptions | None = None,
                  t_idx: int | None = None,
-                 *,
-                 scn_idx: int,
                  classical_sigma: bool = False,
                  dpr_use_stored_guess: bool = True,
                  dpr_control_q: bool | None = None,

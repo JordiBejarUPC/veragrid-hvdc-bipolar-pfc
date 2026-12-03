@@ -30,8 +30,9 @@ def convert_shunt(elm: Shunt,
                   technology_dict: Dict[Technology, "pg.Technology"],
                   n_time: int,
                   use_time_series: bool,
+                  scn_idx: int,
                   time_indices: IntVec | None = None,
-                  add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Shunt":
+                  add_three_phase_data: bool = False) -> "pg.Shunt":
     """
     Convert one VeraGrid shunt into one GSLV shunt.
 
@@ -96,9 +97,10 @@ def add_shunts(circuit: MultiCircuit,
                facility_dict: Dict[Facility, "pg.Facility"],
                technology_dict: Dict[Technology, "pg.Technology"],
                time_series: bool,
+               scn_idx: int,
                n_time: int = 1,
                time_indices: IntVec | None = None,
-               add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+               add_three_phase_data: bool = False) -> None:
     """
     Add every VeraGrid shunt to the target GSLV grid.
 

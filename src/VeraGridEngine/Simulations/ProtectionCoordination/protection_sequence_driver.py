@@ -15,7 +15,7 @@ from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevic
 from VeraGridEngine.Devices.Protection.fuse import FuseDevice
 from VeraGridEngine.Devices.Protection.sequence_case import ProtectionSequenceCase, ProtectionGroupMember
 from VeraGridEngine.enumerations import DeviceType, ResultTypes, SimulationTypes, StudyResultsType, MethodShortCircuit, LogSeverity
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsProperty, ResultsTemplate
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import ShortCircuitDriver
@@ -200,7 +200,7 @@ class ProtectionSequenceResults(ResultsTemplate):
             raise ValueError('Unknown protection sequence result type')
 
 
-class ProtectionSequenceDriver(DriverTemplate):
+class ProtectionSequenceDriver(SimulationDriverTemplate):
     """Run declared sequence cases, or one explicit case through the legacy API."""
 
     __slots__ = ('short_circuit', 'relays', 'fault_index', 'sequence', '_fault_clear_time')
@@ -217,7 +217,7 @@ class ProtectionSequenceDriver(DriverTemplate):
         :param fault_clear_time: Fault clearing time in seconds, or None for a permanent fault.
         :return: None.
         """
-        DriverTemplate.__init__(self, grid=short_circuit.grid)
+        SimulationDriverTemplate.__init__(self, grid=short_circuit.grid)
         self.short_circuit: ShortCircuitDriver = short_circuit
         self.relays: list[OvercurrentRelayDevice | FuseDevice] = relays if relays is not None else list()
         self.fault_index: int | None = fault_index

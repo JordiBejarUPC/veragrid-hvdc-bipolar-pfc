@@ -487,10 +487,9 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         :param hosted_device: Device referenced by the clicked cell.
         :return: None.
         """
-        from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
 
         # Use this editor's circuit context so selector delegates keep the same model visibility.
-        dialog: QtWidgets.QDialog = build_device_editor_dialog(api_object=hosted_device, circuit=self.circuit)
+        dialog: QtWidgets.QDialog = TemplateDeviceEditor(api_object=hosted_device, circuit=self.circuit)
         exec_dialog_safely(dialog=dialog)
 
     def show_properties_table_context_menu(self, position: QtCore.QPoint) -> None:

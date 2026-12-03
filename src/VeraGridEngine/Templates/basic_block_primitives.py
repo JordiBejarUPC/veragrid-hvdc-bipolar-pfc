@@ -10,10 +10,12 @@ from typing import Tuple, Sequence, List
 from VeraGridEngine.Devices.Dynamic.model_interconnections import build_interconnection_input_block
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Templates.basic_block_definition import mark_block_as_basic_library_definition
 from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (
     BlockType,
+    ModalTemplateKind,
     DerivativeInactiveBehavior,
     DerivativeOrder,
     DerivativeScalingMode,
@@ -682,9 +684,9 @@ def build_configurable_integrator_block(
     configuration["bound_source"] = bound_source.name
     configuration["scale_bounds_by_gain"] = scale_bounds_by_gain
     if startup_freeze:
-        block.modal_template_kind = "startup_freeze_integrator"
+        block.modal_template_kind = ModalTemplateKind.STARTUP_FREEZE_INTEGRATOR.value
     else:
-        block.modal_template_kind = "configurable_integrator"
+        block.modal_template_kind = ModalTemplateKind.CONFIGURABLE_INTEGRATOR.value
     block.modal_template_config = configuration
     return block
 
@@ -951,7 +953,7 @@ def build_configurable_derivative_block(
     configuration["order"] = derivative_order.name
     configuration["scaling"] = scaling_mode.name
     configuration["non_positive_time"] = inactive_behavior.name
-    block.modal_template_kind = "configurable_derivative"
+    block.modal_template_kind = ModalTemplateKind.CONFIGURABLE_DERIVATIVE.value
     block.modal_template_config = configuration
     return block
 
@@ -1460,6 +1462,9 @@ def build_exact_mathematical_block_template(
         name=template_name,
         is_decomposable=False,
     )
+    # Exact constants and gains use TEMPLATE diagram nodes, so record their
+    # Basic Library origin before wrapping the symbolic block for the editor.
+    mark_block_as_basic_library_definition(block=block)
 
     # Wrap the ordinary symbolic block in the same template container used by
     # every draggable imported Basic block.

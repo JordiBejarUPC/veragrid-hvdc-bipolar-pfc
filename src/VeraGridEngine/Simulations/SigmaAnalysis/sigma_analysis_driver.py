@@ -16,8 +16,8 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_power_flow import (helm_coefficients_josep,
                                                                                    sigma_function)
-from VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr import DprSigmaResult, sigma_dpr
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.SigmaAnalysis.sigma_dpr import DprSigmaResult, sigma_distance, sigma_dpr
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.basic_structures import Vec, StrVec, CxVec
 
 
@@ -193,10 +193,9 @@ class SigmaAnalysisResults(ResultsTemplate):
 
 def multi_island_sigma(multi_circuit: MultiCircuit,
                        options: PowerFlowOptions,
+                       scn_idx: int,
                        logger: Logger = Logger(),
                        t_idx: int | None = None,
-                       *,
-                       scn_idx: int,
                        classical_sigma: bool = False,
                        dpr_use_stored_guess: bool = True,
                        dpr_control_q: bool | None = None,
@@ -413,73 +412,7 @@ def multi_island_sigma(multi_circuit: MultiCircuit,
     return results
 
 
-@nb.jit(cache=True, nopython=True)
-def sigma_distance(sigma_real, sigma_imag) -> Vec:
-    """
-    Distance to the collapse in the sigma space
-
-    The boundary curve is given by y = sqrt(1/4 + x)
-
-    the distance is d = sqrt((x-a)^2 + (sqrt(1/4+ x) - b)^2)
-
-    the derivative of this is d'=(2 (-a + x) + (-b + sqrt(1/4 + x))/sqrt(1/4 + x))/(2 sqrt((-a + x)^2 + (-b + sqrt(1/4 + x))^2))
-
-    Making d'=0, and solving for x, we obtain:
-
-    x1 = 1/12 (-64 a^3 + 48 a^2
-               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)
-               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16)/
-         (192 (-64 a^3 + 48 a^2
-               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)
-               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)
-
-    x2 = 1/12 (-64 a^3 + 48 a^2
-               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)
-               - 12 a + 216 b^2 + 1)^(1/3) - (-256 a^2 + 128 a - 16) /
-         (192 (-64 a^3 + 48 a^2
-               + 12 sqrt(3) sqrt(-64 a^3 b^2 + 48 a^2 b^2 - 12 a b^2 + 108 b^4 + b^2)
-               - 12 a + 216 b^2 + 1)^(1/3)) + 1/12 (8 a - 5)
-    :param sigma_real: Sigma real array
-    :param sigma_imag: Sigma imag array
-    :return: distance of the sigma point to the curve sqrt(0.25 + x)
-    """
-    n = len(sigma_real)
-    x1 = np.zeros(n)
-
-    i = 0
-    sq3 = np.sqrt(3)
-
-    for a, b in zip(sigma_real, sigma_imag):
-
-        t0 = -64 * a ** 3 * b ** 2 \
-             + 48 * a ** 2 * b ** 2 \
-             - 12 * a * b ** 2 \
-             + 108 * b ** 4 + b ** 2
-
-        if t0 > 0:
-
-            t1 = (-64 * a ** 3
-                  + 48 * a ** 2
-                  + 12 * sq3 * np.sqrt(t0)
-                  - 12 * a + 216 * b ** 2 + 1) ** (1 / 3)
-
-            # the value is within limits
-            x1[i] = 1 / 12 * t1 - (-256 * a ** 2 + 128 * a - 16) / (192 * t1) + 1 / 12 * (8 * a - 5)
-        else:
-            t1 = (-64 * a ** 3
-                  + 48 * a ** 2
-                  + 12 * sq3 * np.sqrt(-t0)
-                  - 12 * a + 216 * b ** 2 + 1) ** (1 / 3)
-
-            # here I set the value negative to indicate that it is off-limits
-            x1[i] = -(1 / 12 * t1 - (-256 * a ** 2 + 128 * a - 16) / (192 * t1) + 1 / 12 * (8 * a - 5))
-
-        i += 1
-
-    return x1
-
-
-class SigmaAnalysisDriver(DriverTemplate):
+class SigmaAnalysisDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "t_idx",
@@ -499,9 +432,8 @@ class SigmaAnalysisDriver(DriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: PowerFlowOptions,
-                 t_idx: int | None = None,
-                 *,
                  scn_idx: int,
+                 t_idx: int | None = None,
                  classical_sigma: bool = False,
                  dpr_use_stored_guess: bool = True,
                  dpr_control_q: bool | None = None,
@@ -521,7 +453,7 @@ class SigmaAnalysisDriver(DriverTemplate):
         :param dpr_control_qv_droop: Apply generator QV droop controls in DPR sigma.
         :param dpr_distributed_slack: Apply distributed slack in DPR sigma. If None, use the power-flow option.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         # Options to use
         self.options = options

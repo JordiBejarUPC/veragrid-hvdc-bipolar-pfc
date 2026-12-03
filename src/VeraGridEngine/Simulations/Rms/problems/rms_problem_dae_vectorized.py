@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from typing import Dict, List, Callable, Any, Tuple, Set, Optional
+from operator import itemgetter
 import time
 import numpy as np
 import pandas as pd
@@ -28,7 +29,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     build_rms_single_equation_compiler,
     init_explicit_common,
 )
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     report_events_overridden_by_procedural_logic,
@@ -65,7 +66,7 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     advance_rms_fmu_me_devices,
     close_rms_fmu_me_devices,
     initialize_rms_fmu_me_devices,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
@@ -207,7 +208,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         "_discrete_event_parameter_uids",
         "_continuous_runtime_events",
         "_scheduled_mode_events",
-        "_mode_event_cursor",
         "_active_events_group",
         "_mode_runtime_expression_by_uid",
         "_mode_runtime_initialized_uids",
@@ -476,7 +476,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._uid2idx_t: Dict[int, int] = dict()
 
         # We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
+        self._algebraic_vars = (
+            [var for var in self._algebraic_vars if var.diff_var is not None]
+            + [var for var in self._algebraic_vars if var.diff_var is None]
+        )
         diff_vars_from_states = [var.diff_var for var in self._state_vars]
         for i, var in enumerate(diff_vars_from_states):
             state_var = self._state_vars[i]
@@ -560,7 +563,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
             if not self.branch_takes_part(elm):
-                # A branch touching a de-energised bus has no operating point (see get_deenergised_buses).
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
                 pass
             elif elm.rms_model.empty():
                 if self.logger is not None:
@@ -618,7 +621,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                         configured_method=self.options.initialization_method, mdl=elm.rms_model,
                         init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                     if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -815,7 +818,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             else:
 
                 # find init values for the variables of this model
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -948,7 +951,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 if VarPowerFlowReferenceType.Q in elm.rms_model.external_mapping:
                     setQ(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
 
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -1062,6 +1065,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         # add the nodal balance equations
         ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc() if elm.active]
+        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
+        self.release_deenergised_bus_balances(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
                 # An isolated bus, active (de-energized by topology) or not, keeps its voltage variables square
@@ -1159,13 +1164,18 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
         if same_group_requested and self.is_initialized():
+            # A caller may append an event to the already selected group.
+            if self._deenergised_buses:
+                self._get_rms_events_for_group(rms_events_group)
+            else:
+                pass
             return
         else:
             pass
+        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
 
-        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         active_runtime_eqs: List[Expr | Const]
         scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
         active_runtime_eqs, scheduled_mode_events = self._route_rms_events(selected_events)
@@ -1377,40 +1387,37 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # index mapping per (local_col, instance) from _x_gather_idx instead
         # of using a single offset per instance.
         block_specs = [
-            ("j11", "_j11_fn_by_types", "_model_state_eq_start_idx", False, False, False),
-            ("j12", "_j12_fn_by_types", "_model_state_eq_start_idx", False, True, False),
-            ("j21", "_j21_fn_by_types", "_model_algebraic_eq_start_idx", True, False, False),
-            ("j22", "_j22_fn_by_types", "_model_algebraic_eq_start_idx", True, True, False),
+            ("j11", self._j11_fn_by_types, self._model_state_eq_start_idx, False, False, False),
+            ("j12", self._j12_fn_by_types, self._model_state_eq_start_idx, False, True, False),
+            ("j21", self._j21_fn_by_types, self._model_algebraic_eq_start_idx, True, False, False),
+            ("j22", self._j22_fn_by_types, self._model_algebraic_eq_start_idx, True, True, False),
         ]
         if self._diff_vars:
-            block_specs.extend((name, None,
-                                "_model_algebraic_eq_start_idx" if name.startswith("j2")
-                                else "_model_state_eq_start_idx",
+            block_specs.extend((name, self._raw_partial_fns_by_type[name],
+                                self._model_algebraic_eq_start_idx if name.startswith("j2")
+                                else self._model_state_eq_start_idx,
                                 name.startswith("j2"), name in ("j12_raw", "j22_raw"),
                                 name in ("j13_raw", "j23_raw"))
                                for name in self._raw_partial_fns_by_type)
 
-        # Map block to the wrk_vars list used during compilation
-        wrt_vars_key = {
-            "j11": "_state_vars_equiv_class_dict",
-            "j12": "_algebraic_vars_equiv_class_dict",
-            "j21": "_state_vars_equiv_class_dict",
-            "j22": "_algebraic_vars_equiv_class_dict",
+        # Map block to the wrk_vars dict used during compilation
+        wrt_vars_map = {
+            "j11": self._state_vars_equiv_class_dict,
+            "j12": self._algebraic_vars_equiv_class_dict,
+            "j21": self._state_vars_equiv_class_dict,
+            "j22": self._algebraic_vars_equiv_class_dict,
         }
         if self._diff_vars:
-            wrt_vars_key.update({
-                "j11_raw": "_state_vars_equiv_class_dict",
-                "j12_raw": "_algebraic_vars_equiv_class_dict",
-                "j13_raw": "_diff_vars_equiv_class_dict",
-                "j21_raw": "_state_vars_equiv_class_dict",
-                "j22_raw": "_algebraic_vars_equiv_class_dict",
-                "j23_raw": "_diff_vars_equiv_class_dict",
+            wrt_vars_map.update({
+                "j11_raw": self._state_vars_equiv_class_dict,
+                "j12_raw": self._algebraic_vars_equiv_class_dict,
+                "j13_raw": self._diff_vars_equiv_class_dict,
+                "j21_raw": self._state_vars_equiv_class_dict,
+                "j22_raw": self._algebraic_vars_equiv_class_dict,
+                "j23_raw": self._diff_vars_equiv_class_dict,
             })
 
-        for block_name, fn_key, row_key, algeb_rows, algeb_cols, diff_cols in block_specs:
-            fn_dict = (self._raw_partial_fns_by_type[block_name] if fn_key is None
-                       else getattr(self, fn_key))
-            row_off_dict = getattr(self, row_key)
+        for block_name, fn_dict, row_off_dict, algeb_rows, algeb_cols, diff_cols in block_specs:
 
             entries = []
             nnz_per_type = {}
@@ -1432,7 +1439,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
 
                 # Build column index map: (lc, inst) -> global column index
-                wrt_vars_list = getattr(self, wrt_vars_key[block_name]).get(model_type, [])
+                wrt_vars_list = wrt_vars_map[block_name].get(model_type, [])
                 uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
                 x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
                 if x_gather is None:
@@ -1452,7 +1459,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         entries.append((gc, gr, model_type, j, i))
 
             # Sort by (col, row) to establish CSC data order
-            entries.sort(key=lambda e: (e[0], e[1]))
+            entries.sort(key=itemgetter(0, 1))
 
             # Build CSC matrix directly from sorted entries.
             # We must NOT use sp.coo_matrix here because it merges duplicate
@@ -2519,7 +2526,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         """
 
         if len(self._fmu_me_adapters) > 0:
-            return _prepare_rms_fmu_me_state_event_retry(
+            return prepare_rms_fmu_me_state_event_retry(
                 problem=self,
                 state_event_time_tolerance=self.options.fmi_state_event_time_tolerance,
                 state_event_max_iterations=self.options.fmi_state_event_max_iterations,
@@ -2687,8 +2694,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         csc_template.data[:] = 0.0
 
         _t0 = time.time()
+        fn_dict_map = {
+            "_j11_fn_by_types": self._j11_fn_by_types,
+            "_j12_fn_by_types": self._j12_fn_by_types,
+            "_j21_fn_by_types": self._j21_fn_by_types,
+            "_j22_fn_by_types": self._j22_fn_by_types,
+        }
         fn_dict = (self._raw_partial_fns_by_type[fn_key] if fn_key.endswith("_raw")
-                   else getattr(self, fn_key))
+                   else fn_dict_map[fn_key])
         for model_type, fn in fn_dict.items():
             if fn is None:
                 continue

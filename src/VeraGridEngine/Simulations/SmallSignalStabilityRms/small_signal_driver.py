@@ -16,7 +16,7 @@ from typing import Union, Any, NamedTuple
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_results import SmallSignalStabilityRmsResults
@@ -695,7 +695,7 @@ class SparseShiftAndInvertMethods:
         return solution_real[:self.n_states] + 1j * solution_imag[:self.n_states]
 
 
-class SmallSignalStabilityRmsDriver(DriverTemplate):
+class SmallSignalStabilityRmsDriver(SimulationDriverTemplate):
     """
     Small Signal Stability RMS driver
     """
@@ -706,7 +706,6 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         'k',
         'rms_options',
         'integration_methods_dict',
-        'results',
     ]
 
     name = 'Small Signal Stability Simulation'
@@ -729,7 +728,7 @@ class SmallSignalStabilityRmsDriver(DriverTemplate):
         """
 
         grid, pf_results, excluded_buses = exclude_single_node_islands(grid, pf_results)
-        DriverTemplate.__init__(self, grid=grid, engine=engine)
+        SimulationDriverTemplate.__init__(self, grid=grid, engine=engine)
         if excluded_buses:
             self.logger.add_info(
                 f"RMS small-signal analysis excluded {excluded_buses} buses in single-node islands"

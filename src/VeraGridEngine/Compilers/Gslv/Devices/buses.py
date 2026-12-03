@@ -98,10 +98,9 @@ def add_buses(
         voltage_level_dict: Dict[VoltageLevel, "pg.VoltageLevel"],
         country_dict: Dict[Country, "pg.Country"],
         use_time_series: bool,
+        scn_idx: int,
         n_time: int = 1,
         time_indices: Union[IntVec, None] = None,
-        *,
-        scn_idx: int,
 ) -> Dict[str, "pg.Bus"]:
     """
     Convert the buses to GSLV buses

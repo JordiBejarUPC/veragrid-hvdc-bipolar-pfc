@@ -82,6 +82,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -133,14 +134,14 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="model-debugging">
-<span id="-model-debugging"></span><h1>🪲 Model debugging<a class="headerlink" href="#model-debugging" title="Link to this heading"></a></h1>
+<h1>🪲 Model debugging<a class="headerlink" href="#model-debugging" title="Link to this heading"></a></h1>
 <p><img alt="" src="../_images/model-debug.png" /></p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-model-debugging">
-<span id="0-zero-to-hero-guide-model-debugging"></span><h2>0. Zero-to-Hero Guide: Model Debugging<a class="headerlink" href="#zero-to-hero-guide-model-debugging" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Model Debugging<a class="headerlink" href="#zero-to-hero-guide-model-debugging" title="Link to this heading"></a></h2>
 <p>This section shows how to audit a <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> before running iterative solvers so you can catch active/reactive power imbalances and overly tight limits immediately.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-pre-solve-input-auditing-matters">
 <h4>Level 1 — Why Pre-Solve Input Auditing Matters<a class="headerlink" href="#level-1-why-pre-solve-input-auditing-matters" title="Link to this heading"></a></h4>
 <p>When a power flow or optimal power flow (OPF) diverges—or converges to unrealistic voltages and branch overloads—the root cause is frequently in the static input data rather than the numerical solver. Common culprits include an area whose total load exceeds its available generation capacity, inverted active/reactive limits (<code class="docutils literal notranslate"><span class="pre">Pmin</span> <span class="pre">&gt;</span> <span class="pre">Pmax</span></code> or <code class="docutils literal notranslate"><span class="pre">Qmin</span> <span class="pre">&gt;</span> <span class="pre">Qmax</span></code>), or missing slack capacity. Auditing aggregated inputs first saves hours of blind solver tuning.</p>
@@ -149,7 +150,7 @@
 <h4>Level 2 — Core Balance &amp; Aggregation Model<a class="headerlink" href="#level-2-core-balance-aggregation-model" title="Link to this heading"></a></h4>
 <p>Partition the network into logical groupings such as areas <img class="math" src="../_images/math/f47b4f516f891b248aa6c0ad818d969c9175ec20.svg" alt="a \in \mathcal{A}"/>. For each area <img class="math" src="../_images/math/b3e65e3b6408fcfa00452530b73f55d1755f9965.svg" alt="a"/>, summing all attached injections yields the static active and reactive power balance and capability envelope:</p>
 <div class="math">
-<p><img src="../_images/math/2f4badeb74af9d99c7f81f646b9902b550166429.svg" alt="P_{\text{net}, a} = P_{\text{gen}, a} - P_{\text{load}, a} + P_{\text{batt}, a} + P_{\text{stagen}, a}, \qquad
+<p><img src="../_images/math/129ddf5e896c5e1b60d0ea63d839777111932769.svg" alt="P_{\text{net}, a} = P_{\text{gen}, a} - P_{\text{load}, a} + P_{\text{batt}, a} + P_{\text{stagen}, a}, \qquad
 \sum_{g \in a} P_{\min, g} \le P_{\text{gen}, a} \le \sum_{g \in a} P_{\max, g}"/></p>
 </div><p>and analogously for reactive power <img class="math" src="../_images/math/e0fd4f791321ed3930e8b3ef695108e641bf26aa.svg" alt="Q_a \in [Q_{\min, a}, Q_{\max, a}]"/>. Comparing <img class="math" src="../_images/math/1beb9261917ea9791bb46bdd9834c95978632272.svg" alt="P_{\text{net}, a}"/> against inter-area transfer capability—and verifying that <img class="math" src="../_images/math/71e7473e585bd5808c467686b008c5179c32eb63.svg" alt="Q_a"/> lies well inside <img class="math" src="../_images/math/3ebc355baf820768c3dabaa903ed34e3135a3467.svg" alt="[Q_{\min, a}, Q_{\max, a}]"/>—reveals feasibility bottlenecks before forming <img class="math" src="../_images/math/e6c1546cc42acae427d7a662455f32ca4c723989.svg" alt="Y_{\text{bus}}"/> or running Newton-Raphson.</p>
 </section>
@@ -173,7 +174,7 @@
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

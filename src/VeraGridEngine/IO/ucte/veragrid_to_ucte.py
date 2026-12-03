@@ -499,6 +499,7 @@ def update_aggregate_from_external_grid(aggregate: UcteBusAggregate,
         add_load_like_device(aggregate=aggregate,
                              device=external_grid,
                              t_idx=t_idx,
+                             scn_idx=scn_idx,
                              logger=logger)
     elif external_grid.mode == ExternalGridMode.PV:
         if aggregate.node_type != 3:
@@ -1186,9 +1187,9 @@ def write_empty_regulation_blocks(file_pointer: TextIO) -> None:
 
 def write_ucte(file_name: str,
                circuit: MultiCircuit,
+               scn_idx: int,
                t_idx: int | None = None,
-               logger: Logger | None = None,
-               *, scn_idx: int) -> Logger:
+               logger: Logger | None = None) -> Logger:
     """
     Write one VeraGrid circuit as one UCTE text file.
 

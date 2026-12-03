@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="a23-1-a11-a13a21-a23-stw-1-a11stw">
-<span id="a231a11-a13a21a23stw1a11stw"></span><h1>a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)<a class="headerlink" href="#a23-1-a11-a13a21-a23-stw-1-a11stw" title="Link to this heading"></a></h1>
+<h1>a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)<a class="headerlink" href="#a23-1-a11-a13a21-a23-stw-1-a11stw" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">309</span></code> (<code class="docutils literal notranslate"><span class="pre">a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,15 +158,15 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/2eab24430ab61e33c98efdf66bf6bdb5777e8fbf.svg" alt="\frac{d x}{dt} = a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx}"/></p>
+<p><img src="../../../../_images/math/b86c31530aa2ccced160b70457b4dc200c647396.svg" alt="\frac{d x}{dt} = a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d869cfdbfccdc4c2c240a4163839e1c8f9d0ca68.svg" alt="0 = (a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx} - \frac{yi - x}{a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Ta}})"/></p>
+<p><img src="../../../../_images/math/a791405b9aba4a18450aa9b6c584f1fb0a52e40e.svg" alt="0 = (a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx} - \frac{yi - x}{a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Ta}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c03ef71236fd6d14d7197474a03a750512677a64.svg" alt="0 = (yo - a23 \cdot (x + a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Tb} \cdot a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx}))"/></p>
+<p><img src="../../../../_images/math/e313f1ecc0213ba6cd15912f8cefabd775dfd1cb.svg" alt="0 = (yo - a23 \cdot (x + a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Tb} \cdot a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{dx}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/dfb1671a9fb9aa5c18681c88565eeb1e0ee55ffd.svg" alt="a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Tb}(t_0) = ((a11 - \frac{a13 \cdot a21}{a23}) \cdot Tw)"/></p>
+<p><img src="../../../../_images/math/e508265ab2662022ff3bad892bb8331c01a2d025.svg" alt="a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Tb}(t_0) = ((a11 - \frac{a13 \cdot a21}{a23}) \cdot Tw)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a7647fd9b93704ac8ff91f5d29d0c26222e24489.svg" alt="a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Ta}(t_0) = (a11 \cdot Tw)"/></p>
+<p><img src="../../../../_images/math/f38a963ebf669d54eabd3cf9a13ea837c179deaa.svg" alt="a23(1+(a11-a13a21/a23)sTw)/(1+a11sTw)_{Ta}(t_0) = (a11 \cdot Tw)"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

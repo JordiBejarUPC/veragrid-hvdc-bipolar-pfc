@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Sequence
 from PySide6 import QtCore, QtGui
 
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, CATEGORY_ICONS_DICT
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import is_measurement_block_type
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
@@ -714,12 +715,15 @@ class DynamicEditorLibrary:
     def __init__(self,
                  api_object: ALL_DEV_TYPES,
                  mode: DynamicSimulationMode = DynamicSimulationMode.RMS,
-                 templates_list: Optional[List[RmsModelTemplate | EmtModelTemplate | FmuTemplate]] = None) -> None:
+                 templates_list: Optional[List[RmsModelTemplate | EmtModelTemplate | FmuTemplate]] = None,
+                 include_block_ports: bool = False) -> None:
         """Create a library definition for one simulation mode.
 
         :param api_object: Static device associated with the editor workspace.
         :param mode: RMS or EMT editor mode.
         :param templates_list: Optional catalogue templates exposed as leaves.
+        :param include_block_ports: Whether to offer input and output ports,
+            which only exist inside a composite block.
         :return: None.
         """
 
@@ -742,6 +746,12 @@ class DynamicEditorLibrary:
             LibraryLeafSpec("Measurements", BlockType.INPUT_CONN),
             LibraryLeafSpec("Generic device", BlockType.GENERIC),
         ))
+
+        if include_block_ports:
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Input port", BlockType.BLOCK_INPUT))
+            self.tree_structure["Tools"].append(LibraryLeafSpec("Output port", BlockType.BLOCK_OUTPUT))
+        else:
+            pass
 
         if mode == DynamicSimulationMode.RMS:
             self.tree_structure["Tools"].append(
@@ -2208,6 +2218,10 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Connects bus measurements or external device variables to the dynamic model"
     elif block_type == BlockType.OUTPUT_CONN:
         description = "Maps a dynamic-model signal to an external device variable"
+    elif block_type == BlockType.BLOCK_INPUT:
+        description = "Adds a new input to the block being edited"
+    elif block_type == BlockType.BLOCK_OUTPUT:
+        description = "Adds a new output to the block being edited"
     elif block_type == BlockType.GENERIC:
         description = "Empty dynamic-model template for building a custom device or control"
     elif block_type == BlockType.PLL_TRANSFORM_RMS:
@@ -2254,7 +2268,7 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Imports signals published by Interconnection in blocks in another dynamic model"
     elif block_type == BlockType.INTERCONNECTION_IN:
         description = "Publishes one or more local signals for use by other dynamic models"
-    elif block_type.name.startswith("MEASUREMENTS_"):
+    elif is_measurement_block_type(block_type):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:
         description = "Produces a configurable constant signal"
@@ -2422,7 +2436,15 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))
-        elif payload in (BlockType.INPUT_CONN, BlockType.INTERCONNECTION) or payload.name.startswith("MEASUREMENTS_"):
+        elif payload in (
+                BlockType.INPUT_CONN,
+                BlockType.INTERCONNECTION,
+                BlockType.INTERCONNECTION_IN,
+                BlockType.BLOCK_INPUT,
+                BlockType.BLOCK_OUTPUT,
+        ) or is_measurement_block_type(payload):
+            # Every connection-like entry shares the measurement artwork, so
+            # the library separates signal connections from equation blocks.
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))
         elif payload == BlockType.SUM:
             item.setIcon(QtGui.QIcon(":/Icons/icons/plus.png"))

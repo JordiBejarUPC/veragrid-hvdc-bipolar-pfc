@@ -571,10 +571,9 @@ class GreedyDispatchInputs:
     def __init__(
         self,
         grid: MultiCircuit,
+        scn_idx: int,
         time_indices: IntVec | None = None,
         logger: Logger = Logger(),
-        *,
-        scn_idx: int,
     ) -> None:
         """
         GreedyDispatchInputs constructor.
@@ -751,10 +750,9 @@ class GreedyDispatchInputsSnapshot:
 def run_greedy_dispatch_ts(grid: MultiCircuit,
                            time_indices: IntVec | None,
                            logger: Logger,
+                           scn_idx: int,
                            text_prog=None,
-                           prog_func=None,
-                           *,
-                           scn_idx: int) -> Tuple[Mat, Mat, Mat, Mat, Mat, Mat, GreedyDispatchInputs]:
+                           prog_func=None) -> Tuple[Mat, Mat, Mat, Mat, Mat, Mat, GreedyDispatchInputs]:
     """
     Run a simple (greedy) dispatch
     :param grid: MultiCircuit

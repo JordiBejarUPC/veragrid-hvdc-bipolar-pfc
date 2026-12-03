@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -157,23 +158,23 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/9bb66063e95a87de3f8795dbebd249ff02bad78a.svg" alt="\frac{d x1}{dt} = x2"/></p>
+<p><img src="../../../../_images/math/bd7324ccd156d1cc45e35cdc65580a230a2850e3.svg" alt="\frac{d x1}{dt} = x2"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a64075fc261d4cba1b759122eb1c7197ff30078e.svg" alt="\frac{d x2}{dt} = (yi - \frac{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0}}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot x2 - (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x1)"/></p>
+<p><img src="../../../../_images/math/bfafa46423cedf652b576f180bd43f90af5f244a.svg" alt="\frac{d x2}{dt} = (yi - \frac{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0}}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot x2 - (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x1)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/c5989dfb3d66732524f294fd721c3d2ed5b33b66.svg" alt="0 = (yo - \frac{H0}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x2)"/></p>
+<p><img src="../../../../_images/math/a7c91ed0727e4d4b6acea4e5dfea146b8d842185.svg" alt="0 = (yo - \frac{H0}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x2)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/56a9363d21796e7b84f7e5eb8eac1e907f5022f3.svg" alt="yo(t_0) = (\frac{H0}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x2)"/></p>
+<p><img src="../../../../_images/math/1fc990a2dd29177d6f5ca3c0bdc1d9621833545c.svg" alt="yo(t_0) = (\frac{H0}{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0} \cdot x2)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/98a05a126ac83bf41ab770c74b38606ad2edf804.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}(t_0) = \sqrt{Fhigh \cdot Flow}"/></p>
+<p><img src="../../../../_images/math/0ecd4c0a76de7e16a45ad97bed298062ec5b6377.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}(t_0) = \sqrt{Fhigh \cdot Flow}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/462e91fc8c8755399f071432e054167ed69250aa.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0}(t_0) = ((H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0} \cdot 2 \cdot 3.14159)"/></p>
+<p><img src="../../../../_images/math/993ffefb07a89b6428566c3b1398c1aa54c57c82.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{w0}(t_0) = ((H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0} \cdot 2 \cdot 3.14159)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/424bdbcce143046db82d6b0eb60ef0b137ad24ef.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}(t_0) = (\frac{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}}{Fhigh - Flow})"/></p>
+<p><img src="../../../../_images/math/8996e58f22435e07469e334335b7e9ec861607a2.svg" alt="(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{Q}(t_0) = (\frac{(H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}}{Fhigh - Flow})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/f970e9ae941a209fb47143b0bcebb8a8d8b476c9.svg" alt="x1(t_0) = (\frac{yi}{4 \cdot 3.14159 \cdot 3.14159 \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}})"/></p>
+<p><img src="../../../../_images/math/6b6ca29e52fabc9afb6810183649c5fd0de8ada9.svg" alt="x1(t_0) = (\frac{yi}{4 \cdot 3.14159 \cdot 3.14159 \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0} \cdot (H0w0/Q)s/(w0^2+sw0/Q+s^2)_{F0}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/df9a6fcadd61dce0821539d1663e6c0e72b551d8.svg" alt="x2(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/074e2dc151af5f3e1814143020bdeaf39655309f.svg" alt="x2(t_0) = 0"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

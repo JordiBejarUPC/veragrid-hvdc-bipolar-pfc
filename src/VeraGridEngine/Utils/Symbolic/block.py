@@ -13,7 +13,7 @@ import uuid
 from typing import List, Dict, Any, Set, Tuple, TYPE_CHECKING
 from typing import Iterable, Mapping, Sequence
 
-from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, _expr_to_dict, Comparison
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, expr_to_dict, Comparison
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
@@ -1854,55 +1854,55 @@ class Block:
             "content_hash_version": 2,
             "content_hash": self.content_hash,
 
-            "state_vars": [_expr_to_dict(v) for v in self.state_vars],
-            "algebraic_vars": [_expr_to_dict(v) for v in self.algebraic_vars],
-            "diff_vars": [_expr_to_dict(v) for v in self.diff_vars],
-            "reformulated_vars": [_expr_to_dict(v) for v in self.reformulated_vars],
+            "state_vars": [expr_to_dict(v) for v in self.state_vars],
+            "algebraic_vars": [expr_to_dict(v) for v in self.algebraic_vars],
+            "diff_vars": [expr_to_dict(v) for v in self.diff_vars],
+            "reformulated_vars": [expr_to_dict(v) for v in self.reformulated_vars],
 
-            "in_vars": [_expr_to_dict(v) for v in self.in_vars],
-            "out_vars": [_expr_to_dict(v) for v in self.out_vars],
+            "in_vars": [expr_to_dict(v) for v in self.in_vars],
+            "out_vars": [expr_to_dict(v) for v in self.out_vars],
 
-            "state_eqs": [_expr_to_dict(e) for e in self.state_eqs],
-            "algebraic_eqs": [_expr_to_dict(e) for e in self.algebraic_eqs],
-            "inequalities": [_expr_to_dict(e) for e in self.inequalities],
-            "differential_eqs": [_expr_to_dict(e) for e in self.differential_eqs],
+            "state_eqs": [expr_to_dict(e) for e in self.state_eqs],
+            "algebraic_eqs": [expr_to_dict(e) for e in self.algebraic_eqs],
+            "inequalities": [expr_to_dict(e) for e in self.inequalities],
+            "differential_eqs": [expr_to_dict(e) for e in self.differential_eqs],
 
             "init_eqs": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.init_eqs.items()
             },
 
             "diff_init_eqs": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.diff_init_eqs.items()
             },
 
             "event_dict": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.event_dict.items()
             },
 
             "mode_dict": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.mode_dict.items()
             },
 
             "boolean_guards": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.boolean_guards.items()
             },
@@ -1913,42 +1913,42 @@ class Block:
 
             "parameters": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.parameters.items()
             },
 
             "init_values": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.init_values.items()
             },
 
             "external_mapping": {
-                k.value: _expr_to_dict(v) if v is not None else None
+                k.value: expr_to_dict(v) if v is not None else None
                 for k, v in self.external_mapping.items()
             },
 
             "api_obj_mapping": {
-                k.value: _expr_to_dict(v) if v is not None else None
+                k.value: expr_to_dict(v) if v is not None else None
                 for k, v in self.api_obj_mapping.items()
             },
 
             "discrete_eqs": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.discrete_eqs.items()
             },
 
             "post_init_seed_eqs": {
                 k.uid: {
-                    "key": _expr_to_dict(k),
-                    "value": _expr_to_dict(v),
+                    "key": expr_to_dict(k),
+                    "value": expr_to_dict(v),
                 }
                 for k, v in self.post_init_seed_eqs.items()
             },
@@ -3011,7 +3011,7 @@ class _BlockClassificationData:
         return alignment
 
 
-def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
+def compare_n_blocks_structurally(blocks: List[Block], by_class: bool = False):
     """
     Classify models using read-only snapshots local to this invocation.
 

@@ -36,7 +36,7 @@ from VeraGridEngine.IO.veragrid.symbolic_block_store import read_symbolic_block_
 import VeraGridEngine.Devices as dev
 
 
-def _validate_manufacturer_native_member_name(variant: dev.ManufacturerNativeBinaryVariant) -> None:
+def validate_manufacturer_native_member_name(variant: dev.ManufacturerNativeBinaryVariant) -> None:
     """Validate one content-addressed native archive member.
 
     :param variant: Persistent platform variant whose member is checked.
@@ -83,7 +83,7 @@ def _stream_manufacturer_native_member(f_zip_ptr: zipfile.ZipFile,
     :param source: Nonpersistent file or source-archive locator.
     :return: None.
     """
-    _validate_manufacturer_native_member_name(variant)
+    validate_manufacturer_native_member_name(variant)
     if source.platform != variant.platform:
         raise ValueError("Manufacturer native source platform does not match its variant")
     else:
@@ -718,6 +718,7 @@ def save_results_only(filename_zip: str,
         # Save the results into the zip file
         save_results_in_zip(f_zip_ptr=f_zip_ptr,
                             filename_zip=filename_zip,
+                            folder="sessions",
                             sessions_data=sessions_data,
                             text_func=text_func,
                             progress_func=progress_func)

@@ -21,7 +21,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp
-from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import _esst3a_fex, _anti_windup_state_derivative
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import esst3a_fex, anti_windup_state_derivative
 
 def build_exac1_template(vf: VarFactory, name: str | None = None) -> RmsModelTemplate:
     """Build the shared five-state brushless alternator and diode-bridge equations.
@@ -235,7 +235,7 @@ def build_exac1_template(vf: VarFactory, name: str | None = None) -> RmsModelTem
     algebraic_equations.append((avr_max1_y - ((avr_limiter_y * sym.heaviside((avr_limiter_y - avr_const_k))) + (avr_const_k * (sym.Const(1) - sym.heaviside((avr_limiter_y - avr_const_k)))))))
     algebraic_equations.append((avr_satChar_y - ((sym.heaviside(avr_limiter_y - avr_satChar_Asq) * (avr_satChar_Bsq * ((avr_limiter_y - avr_satChar_Asq) ** sym.Const(2.0)))) + ((sym.Const(1.0) - sym.heaviside(avr_limiter_y - avr_satChar_Asq)) * sym.Const(0.0)))))
     algebraic_equations.append(avr_division_y-avr_Kc*avr_IrPu/avr_max1_y)
-    algebraic_equations.append(avr_rectifierRegulationCharacteristic_y-_esst3a_fex(
+    algebraic_equations.append(avr_rectifierRegulationCharacteristic_y-esst3a_fex(
         avr_division_y, avr_rectifierRegulationCharacteristic_ULow,
         avr_rectifierRegulationCharacteristic_UHigh,
         avr_rectifierRegulationCharacteristic_A1, avr_rectifierRegulationCharacteristic_A2))
@@ -250,7 +250,7 @@ def build_exac1_template(vf: VarFactory, name: str | None = None) -> RmsModelTem
     algebraic_equations.append((avr_limitedFirstOrder_feedback_y - (avr_limitedFirstOrder_Gk_y - avr_limitedFirstOrder_y)))
     algebraic_equations.append((avr_limitedFirstOrder_G_y - (avr_limitedFirstOrder_G_k * avr_limitedFirstOrder_feedback_y)))
     # A directional stop includes equality at the bound and releases inward.
-    algebraic_equations.append(avr_limitedFirstOrder_I_u-_anti_windup_state_derivative(
+    algebraic_equations.append(avr_limitedFirstOrder_I_u-anti_windup_state_derivative(
         avr_limitedFirstOrder_I_y, avr_limitedFirstOrder_G_y,
         avr_limitedFirstOrder_lim_uMin, avr_limitedFirstOrder_lim_uMax))
     algebraic_variables: list[Var] = list()

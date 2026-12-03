@@ -42,6 +42,7 @@ from VeraGridEngine.enumerations import (CGMESVersions, SimulationTypes, FileTyp
                                          PsseTopologyExportMode, PsseExportMode, DgsExportMode,
                                          MatpowerExportMode, UcteExportMode, CgmesExportMode)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.circuit_to_pgm import save_pgm as save_pgm_circuit
 
 
 class FileSavingOptions:
@@ -71,6 +72,7 @@ class FileSavingOptions:
     )
 
     def __init__(self,
+                 scn_idx: int,
                  file_type: FileType | None = None,
                  sessions_data: List[DriverToSave] = None,
                  dictionary_of_json_files: Dict[str, Dict[str, Any]] = None,
@@ -86,9 +88,7 @@ class FileSavingOptions:
                  matpower_export_mode: MatpowerExportMode = MatpowerExportMode.SingleFile,
                  ucte_export_mode: UcteExportMode = UcteExportMode.SingleFile,
                  cgmes_export_mode: CgmesExportMode = CgmesExportMode.SingleFile,
-                 t_idx: int | None = None,
-                 *,
-                 scn_idx: int):
+                 t_idx: int | None = None):
         """
         Build one file-save options container.
 
@@ -766,14 +766,13 @@ def save_pgm(circuit: MultiCircuit, file_name: str, scn_idx: int) -> Logger:
     :param scn_idx: Stochastic scenario column to export.
     :return: Export logger.
     """
-    from VeraGridEngine.Compilers.circuit_to_pgm import save_pgm
     logger = Logger()
 
-    save_pgm(filename=file_name,
-             circuit=circuit,
-             logger=logger,
-             scn_idx=scn_idx,
-             time_series=circuit.has_time_series)
+    save_pgm_circuit(filename=file_name,
+                     circuit=circuit,
+                     logger=logger,
+                     scn_idx=scn_idx,
+                     time_series=circuit.has_time_series)
 
     return logger
 
@@ -801,9 +800,9 @@ def compose_dgs_batch_file_name(base_name: str,
 
 def save_dgs_batch_zip(circuit: MultiCircuit,
                        file_name: str,
+                       scn_idx: int,
                        text_func=None,
-                       progress_func=None,
-                       scn_idx: int = 0) -> Logger:
+                       progress_func=None) -> Logger:
     """
     Export every time-series point into one ZIP archive with one DGS file per step.
 

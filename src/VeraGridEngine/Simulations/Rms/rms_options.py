@@ -43,6 +43,7 @@ class RmsOptions(OptionsTemplate):
         "use_init_values",
         "max_iter",
         "init_fix_pf_bus_voltages",
+        "exclude_ac_deenergised_buses",
         "fmi_state_event_time_tolerance",
         "fmi_state_event_max_iterations",
         "fmi_me_newton_absolute_tolerance",
@@ -80,6 +81,7 @@ class RmsOptions(OptionsTemplate):
         GCProp(key="use_init_values", tpe=bool),
         GCProp(key="max_iter", tpe=int),
         GCProp(key="init_fix_pf_bus_voltages", tpe=bool),
+        GCProp(key="exclude_ac_deenergised_buses", tpe=bool),
         GCProp(key="fmi_state_event_time_tolerance", tpe=float),
         GCProp(key="fmi_state_event_max_iterations", tpe=int),
         GCProp(key="fmi_me_newton_absolute_tolerance", tpe=float),
@@ -125,13 +127,16 @@ class RmsOptions(OptionsTemplate):
                  bdf_suppress_algebraic: bool = False,
                  bdf_linear_solver: str = "sparse",
                  use_block_string_cache: bool = True,
-                 block_string_cache_path: str | None = None) -> None:
+                 block_string_cache_path: str | None = None,
+                 exclude_ac_deenergised_buses: bool = False) -> None:
         """
         RmsOptions
         :param time_step: time step of the simulations (s)
         :param simulation_time: simulation time (s)
         :param max_iter: max number of iterations
         :param init_fix_pf_bus_voltages: Keep RMS bus voltages fixed at their power-flow seeds during consistent initialization.
+        :param exclude_ac_deenergised_buses: For event-free power-balance DAE startup, omit injections on buses left
+            at zero voltage by the AC snapshot. A reduced problem cannot be used with RMS events.
         :param tolerance: Absolute Newton residual tolerance in the default
             mode, also used for the initial algebraic projection.
         :param use_weighted_newton_correction: Legacy setting; Backward Euler now
@@ -210,6 +215,7 @@ class RmsOptions(OptionsTemplate):
         self.use_init_values: bool = use_init_values
         self.max_iter: int = max_iter
         self.init_fix_pf_bus_voltages: bool = init_fix_pf_bus_voltages
+        self.exclude_ac_deenergised_buses: bool = exclude_ac_deenergised_buses
         if (
             math.isfinite(fmi_state_event_time_tolerance)
             and fmi_state_event_time_tolerance > 0.0

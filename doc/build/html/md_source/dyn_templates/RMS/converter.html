@@ -22,7 +22,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="DC line" href="dc_line.html" />
-    <link rel="prev" title="Complete generator" href="complete_generator.html" /> 
+    <link rel="prev" title="Constant impedance load (RMS)" href="constant_impedance_load.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -172,9 +173,9 @@
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <p>Representative equations are:</p>
 <div class="math">
-<p><img src="../../../_images/math/053a45f0543829926b6a0d6ebd821d613743a0bd.svg" alt="i_m = \frac{\sqrt{P_t^2 + Q_{t,ref}^2}}{V_{m,t}}"/></p>
+<p><img src="../../../_images/math/e2a4af4af2a1f908c8315abda37aa47f9af795f9.svg" alt="i_m = \frac{\sqrt{P_t^2 + Q_{t,ref}^2}}{V_{m,t}}"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/cfa4783be3726423ffe0975337e3e3d3927f4f64.svg" alt="P_f + P_t = \alpha_1 + \alpha_2 i_m + \alpha_3 i_m^2"/></p>
+<p><img src="../../../_images/math/a3c27ae118d11f176596693fbd8555c569d63495.svg" alt="P_f + P_t = \alpha_1 + \alpha_2 i_m + \alpha_3 i_m^2"/></p>
 </div><p>The first equation estimates converter current magnitude, and the second equation enforces the active-power balance including losses.</p>
 </section>
 <section id="interface-table">
@@ -269,7 +270,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="complete_generator.html" class="btn btn-neutral float-left" title="Complete generator" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="constant_impedance_load.html" class="btn btn-neutral float-left" title="Constant impedance load (RMS)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="dc_line.html" class="btn btn-neutral float-right" title="DC line" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

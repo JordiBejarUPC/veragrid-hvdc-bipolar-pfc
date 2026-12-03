@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
     QSizePolicy, QSlider, QSpacerItem, QSplitter,
     QTableView, QToolBar, QToolBox, QTreeView,
     QVBoxLayout, QWidget)
-from VeraGrid.Gui.Icons import icons_rc
+from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_SchematicWidget(object):
     def setupUi(self, SchematicWidget):
@@ -217,6 +217,11 @@ class Ui_SchematicWidget(object):
         self.time_layout = QHBoxLayout(self.time_frame)
         self.time_layout.setObjectName(u"time_layout")
         self.time_layout.setContentsMargins(0, 0, 0, 0)
+        self.palette_comboBox = QComboBox(self.time_frame)
+        self.palette_comboBox.setObjectName(u"palette_comboBox")
+
+        self.time_layout.addWidget(self.palette_comboBox)
+
         self.results_combo = QComboBox(self.time_frame)
         self.results_combo.setObjectName(u"results_combo")
 
@@ -246,8 +251,8 @@ class Ui_SchematicWidget(object):
 
         self.time_layout.addItem(self.time_spacer)
 
-        self.time_layout.setStretch(2, 2)
-        self.time_layout.setStretch(4, 1)
+        self.time_layout.setStretch(3, 2)
+        self.time_layout.setStretch(5, 1)
 
         self.canvas_layout.addWidget(self.time_frame)
 
@@ -325,6 +330,9 @@ class Ui_SchematicWidget(object):
         self.action_picture.setText(QCoreApplication.translate("SchematicWidget", u"Take picture", None))
         self.action_video.setText(QCoreApplication.translate("SchematicWidget", u"Record video", None))
 #if QT_CONFIG(tooltip)
+        self.palette_comboBox.setToolTip(QCoreApplication.translate("SchematicWidget", u"Color palette", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
         self.results_combo.setToolTip(QCoreApplication.translate("SchematicWidget", u"Available results", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
@@ -333,4 +341,3 @@ class Ui_SchematicWidget(object):
         self.time_label.setText(QCoreApplication.translate("SchematicWidget", u"Snapshot", None))
         pass
     # retranslateUi
-

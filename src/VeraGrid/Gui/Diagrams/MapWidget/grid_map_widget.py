@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import ast
 import os
-from typing import Union, List, Tuple, Dict, TYPE_CHECKING
-import json
+from typing import Any, Union, List, Tuple, Dict, TYPE_CHECKING
 import numpy as np
 import math
 from warnings import warn
@@ -18,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
                             QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect)
 from PySide6.QtGui import (QAction, QDragMoveEvent, QFont, QIcon, QPen, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
-                           QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
+                           QWheelEvent, QPainterPath, QKeySequence, QShortcut)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_polyline import MapLinePolyline
@@ -81,16 +80,20 @@ from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow, MapSizePreset
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_worker import PowerImportWorker
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_reconcile import PowerImportPlan, reconcile_power_import
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_import_worker import PowerImportWorker
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_circuit_enrichment import (
+    apply_power_line_catalogue,
+    connect_circuit_islands,
+    infer_power_transformers,
+)
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_import_reconcile import PowerImportPlan, reconcile_power_import
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
 from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import (BusPosition, IslandConnection,
-    active_topology, find_island_connections, repair_snapshot, add_island_connections)
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_circuit_enrichment import (BusPosition, IslandConnection,
+                                                                                active_topology, find_island_connections, repair_snapshot, add_island_connections)
 from VeraGridEngine.IO.file_system import tiles_path
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
@@ -485,7 +488,12 @@ class GridMapWidget(BaseDiagramWidget):
         self._power_import_circuit: MultiCircuit | None = None
         self._power_import_diagram: MapDiagram | None = None
         self._power_import_log: Logger | None = None
-        self._power_repair_options: tuple[float, bool, bool, OverheadLineType | SequenceLineType | UndergroundLineType | None] | None = None
+        self._power_import_dialog: PowerImportDialog | None = None
+        self._power_import_dialog_circuit: MultiCircuit | None = None
+        self._power_import_dialog_diagram: MapDiagram | None = None
+        self._power_area_selector: PowerAreaSelector | None = None
+        self._power_import_area: tuple[float, float, float, float] | None = None
+        self._power_area_initial_launch: bool = False
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
@@ -623,7 +631,9 @@ class GridMapWidget(BaseDiagramWidget):
                           function_ptr=self.delete_selected_from_context)
 
     def connect_islands(self, maximum: float, include_inactive: bool, include_links: bool,
-                        template: OverheadLineType | SequenceLineType | UndergroundLineType | None, logger: Logger) -> None:
+                        template: OverheadLineType | SequenceLineType | UndergroundLineType | None, logger: Logger,
+                        remove_small_islands: bool = False, min_island_buses: int = 10,
+                        keep_compact_islands_independent: bool = False) -> None:
         """Repair snapshot data and connect nearby geographic islands.
 
         :param maximum: Maximum connection distance in kilometres.
@@ -631,6 +641,9 @@ class GridMapWidget(BaseDiagramWidget):
         :param include_links: Treat controllable links as connections.
         :param template: Optional line catalogue entry.
         :param logger: Receives repairs and warnings.
+        :param remove_small_islands: Remove remaining small disconnected islands after merging.
+        :param min_island_buses: Minimum number of buses required to keep a disconnected island.
+        :param keep_compact_islands_independent: Do not merge two components that both have at least ``min_island_buses`` buses.
         :return: None.
         """
         circuit: MultiCircuit = self.circuit
@@ -638,48 +651,42 @@ class GridMapWidget(BaseDiagramWidget):
         existing_levels: set[str] = {level.idtag for level in circuit.voltage_levels}
         added: list[Line | DcLine] = list()
         try:
-            repair_snapshot(circuit, include_inactive, logger)
-            positions: list[BusPosition] = list()
-            for bus in circuit.buses:
-                if bus.substation is not None and not bus.internal:
-                    location = diagram.query_point(bus.substation)
-                    if isinstance(location, MapLocation):
-                        positions.append(BusPosition(bus, location.latitude, location.longitude))
-                    elif (math.isfinite(bus.substation.latitude) and math.isfinite(bus.substation.longitude)
-                          and (bus.substation.latitude != 0.0 or bus.substation.longitude != 0.0)):
-                        positions.append(BusPosition(bus, bus.substation.latitude, bus.substation.longitude))
-                    else:
-                        logger.add_warning('Bus has no mapped geographic position', device=bus.name)
-                else:
-                    pass
-            connections: list[IslandConnection] = find_island_connections(circuit, positions, maximum,
-                                                                           include_inactive, logger, template,
-                                                                           include_controllable_links=include_links)
-            added = add_island_connections(circuit, connections, template, logger)
-            actual = active_topology(circuit, include_inactive, include_links)
-            remaining: int = len({actual[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
-            logger.add_info('Components after creating connections', value=remaining)
-            logger.add_warning('New lines and transformers are inactive and need electrical review')
+            added = connect_circuit_islands(
+                circuit=circuit,
+                diagram=diagram,
+                maximum=maximum,
+                include_inactive=include_inactive,
+                include_links=include_links,
+                template=template,
+                logger=logger,
+                remove_small_islands=remove_small_islands,
+                min_island_buses=min_island_buses,
+                keep_compact_islands_independent=keep_compact_islands_independent,
+            )
         except Exception as error:
             logger.add_error('Island connection or repair failed', value=str(error))
         try:
-            # Draw only new objects and retain all existing diagram coordinates.
+            # Draw only new objects that survived pruning and retain all existing diagram coordinates.
+            surviving_lines: set[Line | DcLine] = set(circuit.lines) | set(circuit.get_dc_lines())
             for line in added:
-                for bus in (line.bus_from, line.bus_to):
-                    if bus is not None and bus.substation is not None and self.graphics_manager.query(bus.substation) is None:
-                        location = diagram.query_point(bus.substation)
-                        latitude: float = location.latitude if isinstance(location, MapLocation) else bus.substation.latitude
-                        longitude: float = location.longitude if isinstance(location, MapLocation) else bus.substation.longitude
-                        self.add_api_substation(bus.substation, latitude, longitude)
+                if line in surviving_lines:
+                    for bus in (line.bus_from, line.bus_to):
+                        if bus is not None and bus.substation is not None and self.graphics_manager.query(bus.substation) is None:
+                            location = diagram.query_point(bus.substation)
+                            latitude: float = location.latitude if isinstance(location, MapLocation) else bus.substation.latitude
+                            longitude: float = location.longitude if isinstance(location, MapLocation) else bus.substation.longitude
+                            self.add_api_substation(bus.substation, latitude, longitude)
+                        else:
+                            pass
+                    diagram.set_point(line, MapLocation(api_object=line))
+                    for point in line.locations.data:
+                        diagram.set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
+                    if isinstance(line, DcLine):
+                        self.add_api_dc_line(line)
                     else:
-                        pass
-                diagram.set_point(line, MapLocation(api_object=line))
-                for point in line.locations.data:
-                    diagram.set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
-                if isinstance(line, DcLine):
-                    self.add_api_dc_line(line)
+                        self.add_api_line(line)
                 else:
-                    self.add_api_line(line)
+                    pass
             for level in circuit.voltage_levels:
                 if level.idtag not in existing_levels and level.substation is not None:
                     station_graphic = self.graphics_manager.query(level.substation)
@@ -695,78 +702,190 @@ class GridMapWidget(BaseDiagramWidget):
                     station_graphic.sort_voltage_levels()
                 else:
                     pass
+            if remove_small_islands and any(entry.msg == 'Removed small disconnected islands' for entry in logger.entries):
+                self.draw_diagram(diagram)
+            else:
+                pass
             self.update_device_sizes()
         except Exception as error:
             logger.add_error('Could not draw all repaired equipment', value=str(error))
 
     def import_osm_power(self) -> None:
-        """Import power infrastructure for the visible map into this circuit.
+        """Start map area selection before opening the non-modal OSM import window.
 
         :return: None.
         """
         if self._power_import_worker is not None:
             self.gui.show_warning_toast(self.tr("An OSM power import is already running."))
+        elif self._power_import_dialog is not None and is_dialog_available(self._power_import_dialog):
+            # Reuse the active non-modal window instead of opening a duplicate.
+            self._power_import_dialog.show()
+            self._power_import_dialog.raise_()
+            self._power_import_dialog.activateWindow()
+        elif self._power_area_selector is not None and is_dialog_available(self._power_area_selector):
+            self._power_area_selector.setFocus()
         else:
-            circuit: MultiCircuit = self.circuit
-            diagram: MapDiagram = self.diagram
-            dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self, circuit=circuit)
-            area: tuple[float, float, float, float] = self.power_import_area(self.map.view.viewport().rect())
-            result: int = 2
-            while result == 2 and is_dialog_available(self) and is_dialog_available(dialog):
-                dialog.ui.area_label.setText(self.tr("West: {0:.4f}  South: {1:.4f}\nEast: {2:.4f}  North: {3:.4f}").format(*area))
-                result = dialog.exec()
-                if result == 2 and is_dialog_available(self):
-                    selector: PowerAreaSelector = PowerAreaSelector(self.map.view.viewport())
-                    loop: QEventLoop = QEventLoop()
-                    selector.finished.connect(loop.quit)
-                    selector.destroyed.connect(loop.quit)
-                    selector.show()
-                    selector.setFocus()
-                    self.gui.show_info_toast(self.tr("Drag on the map to select an area; press Escape to cancel."))
-                    loop.exec()
-                    if is_dialog_available(selector):
-                        if selector.selection is not None:
-                            area = self.power_import_area(selector.selection)
-                        else:
-                            pass
-                        selector.deleteLater()
-                    else:
-                        pass
-                else:
-                    pass
-            if (result == 3 and is_dialog_available(self) and is_dialog_available(dialog)
-                    and self.circuit is circuit and self.diagram is diagram):
-                logger: Logger = Logger()
-                self.connect_islands(dialog.ui.distance_spinBox.value(), dialog.ui.include_inactive_checkBox.isChecked(),
-                                     dialog.ui.include_links_checkBox.isChecked(), dialog.ui.template_comboBox.currentData(), logger)
-                self.gui.show_logs(logger, name=self.tr('Island connections and repairs'))
-            elif (result == QDialog.DialogCode.Accepted and is_dialog_available(self)
-                    and is_dialog_available(dialog) and self.circuit is circuit and self.diagram is diagram):
-                if dialog.ui.repair_after_import_checkBox.isChecked():
-                    self._power_repair_options = (dialog.ui.distance_spinBox.value(),
-                                                  dialog.ui.include_inactive_checkBox.isChecked(),
-                                                  dialog.ui.include_links_checkBox.isChecked(),
-                                                  dialog.ui.template_comboBox.currentData())
-                else:
-                    self._power_repair_options = None
-                zoom: int = dialog.ui.zoom_spinBox.value()
-                skip: int = dialog.ui.waypoint_skip_spinBox.value()
-                snap_distance: int = dialog.ui.snap_distance_spinBox.value()
-                aggressiveness: ConnectionAggressiveness = dialog.ui.aggressiveness_comboBox.currentData()
-                self._power_import_circuit = circuit
-                self._power_import_diagram = diagram
-                worker: PowerImportWorker = PowerImportWorker(area[0], area[1], area[2], area[3], zoom,
-                                                              os.path.join(tiles_path(), 'openfreemap_vectors'), skip,
-                                                              endpoint_snap_m=snap_distance,
-                                                              connection_aggressiveness=aggressiveness)
-                self._power_import_worker = worker
-                worker.signals.succeeded.connect(self.finish_osm_power_import)
-                worker.signals.failed.connect(self.fail_osm_power_import)
-                QThreadPool.globalInstance().start(worker)
-                self.gui.show_info_toast(self.tr("Importing OSM power infrastructure…"))
+            self._start_power_area_selection(initial_launch=True)
+
+    def _start_power_area_selection(self, initial_launch: bool) -> None:
+        """Overlay the map viewport to let the user drag a geographic selection box.
+
+        :param initial_launch: Whether this selection precedes opening the import window.
+        :return: None.
+        """
+        if is_dialog_available(self):
+            selector: PowerAreaSelector = PowerAreaSelector(self.map.view.viewport())
+            self._power_area_selector = selector
+            self._power_area_initial_launch = initial_launch
+            selector.finished.connect(self._on_power_area_selected)
+            selector.destroyed.connect(self._on_power_area_selector_destroyed)
+            selector.show()
+            selector.setFocus()
+            self.gui.show_info_toast(self.tr("Drag on the map to select an area; press Escape to cancel."))
+        else:
+            pass
+
+    def _on_power_area_selector_destroyed(self) -> None:
+        """Clear the selector reference if the viewport destroys it externally.
+
+        :return: None.
+        """
+        self._power_area_selector = None
+
+    def _on_power_area_selected(self) -> None:
+        """Handle completion or cancellation of the map area selection overlay.
+
+        :return: None.
+        """
+        selector: PowerAreaSelector | None = self._power_area_selector
+        self._power_area_selector = None
+        selection: QRect | None = None
+        if selector is not None and is_dialog_available(selector):
+            selection = selector.selection
+            selector.hide()
+            selector.deleteLater()
+        else:
+            pass
+
+        if self._power_area_initial_launch:
+            if selection is not None and is_dialog_available(self):
+                self._power_import_area = self.power_import_area(selection)
+                self._open_power_import_dialog()
+            else:
+                # Initial selection was cancelled; do not open the import window.
+                pass
+        else:
+            if selection is not None and is_dialog_available(self):
+                self._power_import_area = self.power_import_area(selection)
             else:
                 pass
+            dialog: PowerImportDialog | None = self._power_import_dialog
+            if dialog is not None and is_dialog_available(dialog):
+                self._update_power_import_area_label(dialog)
+                dialog.show()
+                dialog.raise_()
+                dialog.activateWindow()
+            else:
+                pass
+
+    def _update_power_import_area_label(self, dialog: PowerImportDialog) -> None:
+        """Display the current geographic bounds in the import window.
+
+        :param dialog: Active import dialog.
+        :return: None.
+        """
+        area: tuple[float, float, float, float] | None = self._power_import_area
+        if area is not None:
+            dialog.ui.area_label.setText(
+                self.tr("West: {0:.4f}  South: {1:.4f}\nEast: {2:.4f}  North: {3:.4f}").format(*area)
+            )
+        else:
+            pass
+
+    def _open_power_import_dialog(self) -> None:
+        """Create and show the non-modal OSM power import window.
+
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self, circuit=circuit)
+        dialog.setModal(False)
+        dialog.setWindowModality(Qt.WindowModality.NonModal)
+        self._update_power_import_area_label(dialog)
+        self._power_import_dialog = dialog
+        self._power_import_dialog_circuit = circuit
+        self._power_import_dialog_diagram = diagram
+        dialog.accepted.connect(self._on_power_import_accepted)
+        dialog.rejected.connect(self._on_power_import_rejected)
+        dialog.edit_area_requested.connect(self._on_power_import_edit_area)
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
+
+    def _cleanup_power_import_dialog(self) -> PowerImportDialog | None:
+        """Detach and schedule deletion of the tracked non-modal import window.
+
+        :return: Previous dialog instance if it was still valid.
+        """
+        dialog: PowerImportDialog | None = self._power_import_dialog
+        self._power_import_dialog = None
+        self._power_import_dialog_circuit = None
+        self._power_import_dialog_diagram = None
+        if dialog is not None and is_dialog_available(dialog):
             delete_dialog_safely(dialog)
+            return dialog
+        else:
+            return None
+
+    def _on_power_import_edit_area(self) -> None:
+        """Hide the non-modal import window while the user re-selects a map area.
+
+        :return: None.
+        """
+        dialog: PowerImportDialog | None = self._power_import_dialog
+        if dialog is not None and is_dialog_available(dialog):
+            dialog.hide()
+        else:
+            pass
+        self._start_power_area_selection(initial_launch=False)
+
+    def _on_power_import_accepted(self) -> None:
+        """Start the background OSM power import worker from the non-modal window.
+
+        :return: None.
+        """
+        circuit: MultiCircuit | None = self._power_import_dialog_circuit
+        diagram: MapDiagram | None = self._power_import_dialog_diagram
+        dialog: PowerImportDialog | None = self._power_import_dialog
+        area: tuple[float, float, float, float] | None = self._power_import_area
+        if (is_dialog_available(self) and dialog is not None and is_dialog_available(dialog)
+                and area is not None and self.circuit is circuit and self.diagram is diagram):
+            zoom: int = dialog.ui.zoom_spinBox.value()
+            skip: int = dialog.ui.waypoint_skip_spinBox.value()
+            snap_distance: int = dialog.ui.snap_distance_spinBox.value()
+            aggressiveness: ConnectionAggressiveness = dialog.ui.aggressiveness_comboBox.currentData()
+            self._cleanup_power_import_dialog()
+            self._power_import_circuit = circuit
+            self._power_import_diagram = diagram
+            worker: PowerImportWorker = PowerImportWorker(area[0], area[1], area[2], area[3], zoom,
+                                                          os.path.join(tiles_path(), 'openfreemap_vectors'), skip,
+                                                          endpoint_snap_m=snap_distance,
+                                                          connection_aggressiveness=aggressiveness)
+            self._power_import_worker = worker
+            worker.signals.succeeded.connect(self.finish_osm_power_import)
+            worker.signals.failed.connect(self.fail_osm_power_import)
+            QThreadPool.globalInstance().start(worker)
+            self.gui.show_info_toast(self.tr("Importing OSM power infrastructure…"))
+        else:
+            self._cleanup_power_import_dialog()
+
+    def _on_power_import_rejected(self) -> None:
+        """Clean up when the user cancels or closes the non-modal import window.
+
+        :return: None.
+        """
+        self._cleanup_power_import_dialog()
 
     def power_import_area(self, rectangle: QRect) -> tuple[float, float, float, float]:
         """Convert a viewport rectangle into clamped geographic bounds.
@@ -793,7 +912,6 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         self._power_import_worker = None
-        self._power_repair_options = None
         self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
 
     def show_power_import_log(self) -> None:
@@ -815,10 +933,8 @@ class GridMapWidget(BaseDiagramWidget):
         """
         self._power_import_worker = None
         if self.circuit is not self._power_import_circuit or self.diagram is not self._power_import_diagram:
-            self._power_repair_options = None
             self.gui.show_warning_toast(self.tr("The circuit changed while the OSM import was running."))
         elif len(imported.substations) == 0 and len(imported.get_lines()) == 0 and len(imported.get_hvdc()) == 0:
-            self._power_repair_options = None
             self.gui.show_warning_toast(self.tr("No power infrastructure was found in the visible area."))
         else:
             target: MultiCircuit = self.circuit
@@ -835,7 +951,6 @@ class GridMapWidget(BaseDiagramWidget):
                 else:
                     pass
             except Exception as error:
-                self._power_repair_options = None
                 self.gui.show_error_toast(self.tr("OSM power import failed: ") + str(error))
                 return
             self._power_import_log = logger
@@ -954,13 +1069,6 @@ class GridMapWidget(BaseDiagramWidget):
                     pass
             self.draw_diagram(source_diagram)
             self.update_device_sizes()
-            if self._power_repair_options is not None:
-                maximum, include_inactive, include_links, template = self._power_repair_options
-                self._power_repair_options = None
-                self.connect_islands(maximum, include_inactive, include_links, template, logger)
-                self.gui.show_logs(logger, name=self.tr('OSM import and repairs'))
-            else:
-                pass
             self.gui.show_warning_toast(self.tr("OSM power imported. Equipment is inactive; see the map's OSM import log for details."))
 
     def color_substations_by(self) -> None:
@@ -3171,8 +3279,6 @@ class GridMapWidget(BaseDiagramWidget):
                             profile_values = device.P_prof.toarray()
                         elif device.device_type == DeviceType.ExternalGridDevice:
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.BoundaryEquivalentDevice:
-                            profile_values = -device.P_prof.toarray()
                         elif device.device_type == DeviceType.BatteryDevice:
                             profile_values = device.P_prof.toarray()
                         else:

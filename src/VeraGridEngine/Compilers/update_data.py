@@ -12,8 +12,8 @@ from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_
                                                        set_control_dev,
                                                        get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
-                                                       _initialize_bus_angles_from_branch_shifts,
-                                                       _compute_boundary_equivalent_zip)
+                                                       initialize_bus_angles_from_branch_shifts,
+                                                       compute_dangling_line_zip)
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
@@ -39,21 +39,24 @@ from VeraGridEngine.DataStructures.fluid_pump_data import FluidPumpData
 from VeraGridEngine.DataStructures.fluid_p2x_data import FluidP2XData
 from VeraGridEngine.DataStructures.fluid_path_data import FluidPathData
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Compilers.opf_nc_applier import apply_opf_results_to_nc
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
+    from VeraGridEngine.DataStructures.investments_modifiers import InvestmentsModifiers
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
     from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
     from VeraGridEngine.Simulations.NTC.ntc_results import OptimalNetTransferCapacityResults
     from VeraGridEngine.Simulations.NTC.ntc_ts_results import OptimalNetTransferCapacityTimeSeriesResults
-    from VeraGridEngine.Simulations import OptimalNetTransferCapacityResults
+    from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 
     VALID_OPF_RESULTS = Union[
         OptimalPowerFlowResults,
         OptimalPowerFlowTimeSeriesResults,
         OptimalNetTransferCapacityResults,
-        OptimalNetTransferCapacityTimeSeriesResults
+        OptimalNetTransferCapacityTimeSeriesResults,
+        SddpResults,
     ]
 
 
@@ -173,12 +176,6 @@ def update_load_data(data: LoadData,
                 data.S[ii] = (elm.get_Sa_at(t_idx, scn_idx=scn_idx)
                               + elm.get_Sb_at(t_idx, scn_idx=scn_idx)
                               + elm.get_Sc_at(t_idx, scn_idx=scn_idx))
-
-            if opf_results is not None:
-                if opf_results.load_shedding.ndim == 1:
-                    data.S[ii] -= opf_results.load_shedding[ii]
-                elif opf_results.load_shedding.ndim == 2:
-                    data.S[ii] -= opf_results.load_shedding[t_idx, ii]
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
@@ -493,15 +490,19 @@ def update_load_data(data: LoadData,
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    bus_data.Y_shunt[:] = 0.0 + 0.0j
+    bus_data.I_norton[:] = 0.0 + 0.0j
+
     for elm in circuit.get_external_grids():
 
         if data.bus_idx[ii] == -1:
             data.active[ii] = False
         else:
             i = int(data.bus_idx[ii])
+            is_norton: bool = elm.r != 0.0 or elm.x != 0.0
 
             # change stuff depending on the modes
-            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD and not is_norton:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -517,8 +518,9 @@ def update_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
-
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV and not is_norton:
+                # Only clamp the bus voltage in PV mode when there is no series impedance (r=0, x=0);
+                # when r != 0 or x != 0, PV mode acts as a Norton equivalent whose terminal voltage floats.
                 set_bus_control_voltage(i=i,
                                         j=-1,
                                         remote_control=False,
@@ -528,6 +530,8 @@ def update_load_data(data: LoadData,
                                         candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
+            else:
+                pass
 
             data.S[ii] += elm.get_S_at(t_idx, scn_idx=scn_idx)
 
@@ -552,6 +556,39 @@ def update_load_data(data: LoadData,
                 # pass kW to MW
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
+
+            data.I[ii] = 0.0 + 0.0j
+            data.Y[ii] = 0.0 + 0.0j
+            if data.active[ii] and elm.bus is not None and elm.bus.Vnom > 0.0:
+                if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
+                    # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
+                    s_eq, i_eq, y_eq = compute_dangling_line_zip(
+                        elm=elm,
+                        s_base=circuit.Sbase,
+                        t_idx=t_idx,
+                        scn_idx=scn_idx,
+                    )
+                    data.S[ii] = s_eq
+                    data.I[ii] = i_eq
+                    data.Y[ii] = y_eq
+                elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
+                    # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
+                    z_pu_eg: complex = complex(elm.r, elm.x)
+                    y_pu_eg: complex = 1.0 / z_pu_eg
+                    vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
+                    va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
+                    e_eq: complex = vm_eq * np.exp(1j * va_eq)
+                    bus_data.Y_shunt[i] += y_pu_eg
+                    bus_data.I_norton[i] += e_eq * y_pu_eg
+                    if elm.g != 0.0 or elm.b != 0.0:
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b)
+                    else:
+                        pass
+                else:
+                    # Skip admittance when r=0 and x=0 (and g=0, b=0)
+                    pass
+            else:
+                pass
 
             # reactive power-sharing data
             if data.active[ii]:
@@ -603,34 +640,6 @@ def update_load_data(data: LoadData,
                 bus_data.b_fixed[i] += data.Y[ii].imag
 
         # data.C_bus_elm[i, ii] = 1
-        ii += 1
-
-    for elm in circuit.get_boundary_equivalents():
-
-        if data.bus_idx[ii] == -1:
-            data.active[ii] = False
-        else:
-            i = int(data.bus_idx[ii])
-            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
-                elm=elm,
-                s_base=circuit.Sbase,
-                t_idx=t_idx,
-                scn_idx=scn_idx,
-            )
-            data.S[ii] = s_eq
-            data.I[ii] = i_eq
-            data.Y[ii] = y_eq
-            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
-
-            if data.active[ii]:
-                bus_data.q_fixed[i] += data.S[ii].imag
-                bus_data.ii_fixed[i] += data.I[ii].imag
-                bus_data.b_fixed[i] += data.Y[ii].imag
-            else:
-                pass
-
         ii += 1
 
     data.rebuild_model_indices()
@@ -1224,13 +1233,6 @@ def update_generator_data(
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
 
-        if opf_results is not None:
-            # Overwrite P with the OPF results.
-            if opf_results.generator_power.ndim == 2:
-                data.p[k] = opf_results.generator_power[t_idx, k] - opf_results.generator_shedding[t_idx, k]
-            else:
-                data.p[k] = opf_results.generator_power[k] - opf_results.generator_shedding[k]
-
     return gen_index_dict
 
 
@@ -1276,14 +1278,6 @@ def update_battery_data(
                               scn_idx=scn_idx,
                               control_remote_voltage=control_remote_voltage,
                               fill_three_phase=fill_three_phase)
-
-
-        if opf_results is not None:
-            # overwrite P with the OPF results.
-            if opf_results.battery_power.ndim == 2:
-                data.p[k] = opf_results.battery_power[t_idx, k]
-            else:
-                data.p[k] = opf_results.battery_power[k]
 
 
 def update_parent_branch(i: int,
@@ -1391,18 +1385,8 @@ def update_controllable_branch(
     ctrl_data.Qset[ii] = elm.get_Qset_at(t_idx, scn_idx=scn_idx) / Sbase
     ctrl_data.vset[ii] = elm.get_vset_at(t_idx, scn_idx=scn_idx)
 
-    if opf_results is not None:
-        if opf_results.tap_angle.ndim == 1:
-            ctrl_data.tap_angle[ii] = opf_results.tap_angle[ii]
-        else:
-            ctrl_data.tap_angle[ii] = opf_results.tap_angle[t_idx, ii]
-
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
-        ctrl_data.tap_phase_control_mode[ii] = TapPhaseControl.fixed.idx()
-        ctrl_data.tap_module_control_mode[ii] = TapModuleControl.fixed.idx()
-    else:
-        ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx, scn_idx=scn_idx)
-        ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
+    ctrl_data.tap_angle[ii] = elm.get_tap_phase_at(t_idx, scn_idx=scn_idx)
+    ctrl_data.tap_module[ii] = elm.get_tap_module_at(t_idx, scn_idx=scn_idx)
 
 
     if ctrl_data.tap_module_control_mode[ii] != TapModuleControl.fixed.idx():
@@ -1872,31 +1856,6 @@ def update_vsc_data(
 
         control1_dev: Bus | BRANCH_TYPES | None = elm.get_control1_dev_at(t_idx, scn_idx=scn_idx)
         control2_dev: Bus | BRANCH_TYPES | None = elm.get_control2_dev_at(t_idx, scn_idx=scn_idx)
-        if opf_results is not None:
-            # Reproduce the optimized converter flow. The converter holding the DC voltage keeps
-            # closing its link balance, and every other one injects the optimized power at unit
-            # power factor. The AC side power is minus the flow leaving the DC (from) side.
-            if opf_results.vsc_Pf.ndim == 1:
-                vsc_flow: float = float(opf_results.vsc_Pf[i])
-            else:
-                vsc_flow = float(opf_results.vsc_Pf[t_idx, i])
-            if data.control1_int[ii] == ConverterControlType.Vm_dc.idx():
-                data.control2_int[ii] = ConverterControlType.Qac.idx()
-                data.control2_val[ii] = 0.0
-                control2_dev = None
-            elif data.control2_int[ii] == ConverterControlType.Vm_dc.idx():
-                data.control1_int[ii] = ConverterControlType.Qac.idx()
-                data.control1_val[ii] = 0.0
-                control1_dev = None
-            else:
-                data.control1_int[ii] = ConverterControlType.Pac.idx()
-                data.control1_val[ii] = -vsc_flow
-                data.control2_int[ii] = ConverterControlType.Qac.idx()
-                data.control2_val[ii] = 0.0
-                control1_dev = None
-                control2_dev = None
-        else:
-            pass  # keep the converter controls of the grid
 
         # Keep the measured passive branch separate from the VSC's own index.
         # Resolve after OPF overrides so their deliberately local targets stay local.
@@ -2011,16 +1970,6 @@ def update_vsc_data(
         data.lcc_scheduled_voltage[ii] = elm.dc_scheduled_voltage
         data.lcc_participation[ii] = elm.dc_participation
         data.lcc_margin[ii] = elm.dc_margin
-        if opf_results is not None and elm.lcc_control != LccControlType.DcVoltage:
-            optimized_flow: float = get_converter_opf_flow(opf_results, circuit, t_idx, ii)
-            optimized_power: float = -optimized_flow
-            if elm.operating_mode.idx() * optimized_power < -1e-7:
-                raise ValueError(f"{elm.name}: OPF converter flow reverses the LCC operating direction")
-            else:
-                data.lcc_control[ii] = LccControlType.DcPower.idx()
-                data.lcc_setpoint[ii] = optimized_power
-        else:
-            pass
         data.lcc_bridges[ii] = elm.bridges
         data.lcc_resistance[ii] = elm.commutation_resistance
         data.lcc_reactance[ii] = elm.commutation_reactance
@@ -2069,14 +2018,7 @@ def update_hvdc_data(data: HvdcData,
         data.protection_rates[i] = data.rates[i] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
         data.angle_droop[i] = elm.get_angle_droop_at(t_idx, scn_idx=scn_idx)
 
-        if opf_results is not None:
-            # a single operating point, or one row per time step
-            if opf_results.hvdc_Pf.ndim == 1:
-                data.Pset[i] = opf_results.hvdc_Pf[i]
-            else:
-                data.Pset[i] = opf_results.hvdc_Pf[t_idx, i]
-        else:
-            data.Pset[i] = elm.get_Pset_at(t_idx, scn_idx=scn_idx)
+        data.Pset[i] = elm.get_Pset_at(t_idx, scn_idx=scn_idx)
 
         data.Vset_f[i] = elm.get_Vset_f_at(t_idx, scn_idx=scn_idx)
         data.Vset_t[i] = elm.get_Vset_t_at(t_idx, scn_idx=scn_idx)
@@ -2338,6 +2280,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                                 control_taps_phase: bool = True,
                                 control_remote_voltage: bool = True,
                                 fill_three_phase: bool = False,
+                                investments_modifiers: InvestmentsModifiers | None = None,
                                 logger: Logger = Logger()) -> None:
     """Refresh profile-dependent values in an existing numerical circuit.
 
@@ -2632,7 +2575,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
@@ -2678,6 +2621,16 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
             scn_idx=scn_idx,
             logger=logger,
         )
+
+    if opf_results is not None:
+        apply_opf_results_to_nc(opf_results=opf_results, nc=nc, t_idx=t_idx)
+    else:
+        pass
+
+    if investments_modifiers is not None:
+        investments_modifiers.apply_to_nc(nc=nc, t_idx=t_idx)
+    else:
+        pass
 
     nc.t_idx = t_idx
 

@@ -14,7 +14,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions, multi_island_pf_nc
 from VeraGridEngine.enumerations import SimulationTypes
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 
 
 ########################################################################################################################
@@ -29,7 +29,7 @@ class StochasticPowerFlowType(Enum):
     LatinHypercube = 'Latin Hypercube'
 
 
-class StochasticPowerFlowDriver(DriverTemplate):
+class StochasticPowerFlowDriver(SimulationDriverTemplate):
     __slots__ = (
         "options",
         "scn_idx",
@@ -45,12 +45,10 @@ class StochasticPowerFlowDriver(DriverTemplate):
     name = 'Stochastic Power Flow'
     tpe = SimulationTypes.StochasticPowerFlow
 
-    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, mc_tol=1e-3, batch_size=100,
+    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, scn_idx: int, mc_tol=1e-3, batch_size=100,
                  sampling_points=10000,
                  opf_time_series_results=None,
-                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube,
-                 *,
-                 scn_idx: int):
+                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube):
         """
         Monte Carlo simulation constructor
         :param grid: MultiGrid instance
@@ -61,7 +59,7 @@ class StochasticPowerFlowDriver(DriverTemplate):
         :param simulation_type: Type of sampling method
         :param scn_idx: Stochastic scenario column to sample and compile.
         """
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.options = options
         self.scn_idx: int = scn_idx

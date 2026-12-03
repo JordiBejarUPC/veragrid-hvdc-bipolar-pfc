@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -131,7 +132,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="st-freeze-reset">
-<span id="1st-freeze-reset"></span><h1>1/sT (freeze) reset<a class="headerlink" href="#st-freeze-reset" title="Link to this heading"></a></h1>
+<h1>1/sT (freeze) reset<a class="headerlink" href="#st-freeze-reset" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">264</span></code> (<code class="docutils literal notranslate"><span class="pre">1/sT</span> <span class="pre">_incfreeze_reset</span></code>). It represents a continuous-time dynamic operation, including any declared internal states.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>1/sT (freeze) reset</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -157,13 +158,13 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/e7a31ffeeb841fa1ba74362d49e7aa5102de190f.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi}{T})"/></p>
+<p><img src="../../../../_images/math/51787374e3ea6795389e485fda476b7ac129e369.svg" alt="\frac{d x}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot \frac{yi}{T})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/13aa05bc004c6dca53a35823087ebd2ecd2f22ae.svg" alt="0 = (yo - x)"/></p>
+<p><img src="../../../../_images/math/169c1198fee061a668c973c381992946265d404f.svg" alt="0 = (yo - x)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4cda9287b58535452cf49aca282708db5aa30414.svg" alt="1/sT _{incfreeze\_reset\_t0}(t_0) = glob_{time}"/></p>
+<p><img src="../../../../_images/math/144eddae90f0713785f73b8d2a9b793efcd87d59.svg" alt="1/sT _{incfreeze\_reset\_t0}(t_0) = glob_{time}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/3fb488bf39a10d2f90de9c623b277c68053946c0.svg" alt="1/sT _{incfreeze\_reset\_xinc}(t_0) = x"/></p>
+<p><img src="../../../../_images/math/d28b8f3df296adb58cc9f557a494156405a76ab5.svg" alt="1/sT _{incfreeze\_reset\_xinc}(t_0) = x"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

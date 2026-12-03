@@ -84,7 +84,7 @@ Before building or editing a project in the GUI:
    - Right-click a bus to add loads, generators, or shunts, view bus profiles, or mark a short-circuit point.
 2. **Edit parameters & profiles in Tabular database editor**:
    - Select an object category from the left tree, filter property columns, and edit snapshot values (or Ctrl-click reference fields to jump to linked templates/owners).
-   - Load default RMS/EMT/FMU/device templates via **Actions** $\rightarrow$ **Add default catalogue**, or import CSV/Excel profiles from the **Timeseries** tab.
+   - Load default RMS/EMT/FMU/device templates with the **Add default catalogue** button of the main toolbar, or import CSV/Excel profiles from the **Timeseries** tab.
 3. **Validate before solving**:
    - Open the **Data analysis dashboard**, review grouped findings, and click **Fix Safe Issues** to repair deterministic data issues before running simulations.
 4. **Run a study and inspect outputs**:
@@ -204,7 +204,9 @@ The object tree on the left side of the database editor organizes the model obje
 
 Each row represents one object and each column represents one of its properties. The available columns depend on the selected object type and on the property-category filter applied above the table.
 
-You can the VeraGrid default catalogues for RMS, EMT, FMU, and device templates under Actions -> Add default catalogue
+The VeraGrid default catalogues of RMS, EMT, FMU, and device templates can be added to the project with the **Add default catalogue** button of the main toolbar. A dialog lists the available catalogue elements so that only the required ones are imported.
+
+Reusable dynamic templates created by users, FMUs, and manufacturer native libraries are imported from **File → Import data**. See [Importing dynamic models](dynamic_editor.md#importing-dynamic-models-from-other-sources).
 
 ### Branch templates
 

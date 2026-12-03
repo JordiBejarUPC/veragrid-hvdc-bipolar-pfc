@@ -78,6 +78,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -129,7 +130,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="device-relationship-graph">
-<span id="-device-relationship-graph"></span><h1>🌟 Device Relationship Graph<a class="headerlink" href="#device-relationship-graph" title="Link to this heading"></a></h1>
+<h1>🌟 Device Relationship Graph<a class="headerlink" href="#device-relationship-graph" title="Link to this heading"></a></h1>
 <p>This page shows an interactive graph of the device classes exposed by <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code>.
 It combines:</p>
 <ul class="simple">
@@ -146,10 +147,10 @@ It combines:</p>
 </ul>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-device-relationship-graph">
-<span id="0-zero-to-hero-guide-device-relationship-graph"></span><h2>0. Zero-to-Hero Guide: Device Relationship Graph<a class="headerlink" href="#zero-to-hero-guide-device-relationship-graph" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Device Relationship Graph<a class="headerlink" href="#zero-to-hero-guide-device-relationship-graph" title="Link to this heading"></a></h2>
 <p>This section explains how VeraGrid’s <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> device schema is structured as a typed relationship graph and how to explore it interactively or programmatically.</p>
 <section id="conceptual-mathematical-foundations">
-<span id="01-conceptual--mathematical-foundations"></span><h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Conceptual &amp; Mathematical Foundations<a class="headerlink" href="#conceptual-mathematical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-why-a-device-schema-graph-matters">
 <h4>Level 1 — Why a Device Schema Graph Matters<a class="headerlink" href="#level-1-why-a-device-schema-graph-matters" title="Link to this heading"></a></h4>
 <p>A full power-system model contains dozens of interconnected device classes: buses, branches, injections, substations, voltage levels, dynamic templates, contingencies, and measurements. When writing Python automation scripts, merging external models (such as CIM/CGMES), or debugging orphaned elements, guessing which object holds a reference to which other object—and in what direction—leads to broken links and silent data errors.</p>
@@ -184,7 +185,7 @@ It combines:</p>
 </section>
 <hr class="docutils" />
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="prerequisites-checklist">
 <h4>Prerequisites Checklist<a class="headerlink" href="#prerequisites-checklist" title="Link to this heading"></a></h4>
 <ol class="arabic simple">

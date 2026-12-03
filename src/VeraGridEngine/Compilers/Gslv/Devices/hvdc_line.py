@@ -74,8 +74,9 @@ def add_hvdcs(circuit: MultiCircuit,
               gslv_grid: "pg.MultiCircuit",
               bus_dict: Dict[str, "pg.Bus"],
               time_series: bool,
+              scn_idx: int,
               n_time: int = 1,
-              time_indices: IntVec | None = None, *, scn_idx: int) -> None:
+              time_indices: IntVec | None = None) -> None:
     """
     Add every VeraGrid HVDC line to the target GSLV grid.
 

@@ -168,7 +168,9 @@ class PfBasicFormulation(PfFormulationTemplate):
 
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm) + self.nc.get_exponential_load_injections_pu(Vm)
+        Sbus = (compute_zip_power(self.S0, self.I0, self.Y0, Vm)
+                + self.nc.get_exponential_load_injections_pu(Vm)
+                + V * np.conj(self.nc.bus_data.I_norton))
         Scalc = compute_power(self.adm.Ybus, V)
         dS = Scalc - Sbus  # compute the mismatch
         _f = np.r_[
@@ -194,7 +196,9 @@ class PfBasicFormulation(PfFormulationTemplate):
 
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
+        Sbus = (compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                + self.nc.get_exponential_load_injections_pu(self.Vm)
+                + self.V * np.conj(self.nc.bus_data.I_norton))
         self.Scalc = compute_power(self.adm.Ybus, self.V)
         dS = self.Scalc - Sbus  # compute the mismatch
         self._f = np.r_[
@@ -274,7 +278,9 @@ class PfBasicFormulation(PfFormulationTemplate):
         :return:
         """
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
+        Sbus = (compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                + self.nc.get_exponential_load_injections_pu(self.Vm)
+                + self.V * np.conj(self.nc.bus_data.I_norton))
         self.Scalc = compute_power(self.adm.Ybus, self.V)
         self._f = compute_fx(self.Scalc, Sbus, self.idx_dP, self.idx_dQ)
         return self._f

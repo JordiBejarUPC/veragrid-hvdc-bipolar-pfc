@@ -278,29 +278,31 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
         else:
             pass
 
-    # Boundary equivalents -> DanglingLines
-    be_dev: dev.BoundaryEquivalent
-    for idx_be, be_dev in enumerate(grid.boundary_equivalents):
-        if be_dev.bus is not None and be_dev.bus.idtag in bus_id_by_idtag:
-            vl_id_be: str = bus_vl_by_idtag[be_dev.bus.idtag]
-            b_id_be: str = bus_id_by_idtag[be_dev.bus.idtag]
-            v2_be: float = be_dev.bus.Vnom * be_dev.bus.Vnom
-            g_be_s: float = be_dev.g if abs(be_dev.g) > 0.0 else ((be_dev.G / v2_be) if v2_be > 0.0 else 0.0)
-            b_be_s: float = be_dev.b if abs(be_dev.b) > 0.0 else ((be_dev.B / v2_be) if v2_be > 0.0 else 0.0)
-            be_id: str = _unique_id(be_dev.code, f"DL_{idx_be}", used_ids)
+    # External grids with boundary impedance/pairing -> DanglingLines
+    eg_dev: dev.ExternalGrid
+    for idx_be, eg_dev in enumerate(grid.external_grids):
+        if (
+            eg_dev.bus is not None
+            and eg_dev.bus.idtag in bus_id_by_idtag
+            and (eg_dev.r != 0.0 or eg_dev.x != 0.0 or eg_dev.g != 0.0 or eg_dev.b != 0.0 or eg_dev.pairing_key != "")
+        ):
+            vl_id_be: str = bus_vl_by_idtag[eg_dev.bus.idtag]
+            b_id_be: str = bus_id_by_idtag[eg_dev.bus.idtag]
+            z_base_be: float = (eg_dev.bus.Vnom * eg_dev.bus.Vnom) / grid.Sbase if eg_dev.bus.Vnom > 0.0 else 1.0
+            be_id: str = _unique_id(eg_dev.code, f"DL_{idx_be}", used_ids)
             vl_obj_by_id[vl_id_be].dangling_lines.append(
                 IidmDanglingLine(
                     id_=be_id,
-                    name=be_dev.name,
-                    bus=b_id_be if be_dev.active else "",
+                    name=eg_dev.name,
+                    bus=b_id_be if eg_dev.active else "",
                     connectable_bus=b_id_be,
-                    p0=be_dev.P,
-                    q0=be_dev.Q,
-                    r=be_dev.r,
-                    x=be_dev.x,
-                    g=g_be_s,
-                    b=b_be_s,
-                    pairing_key=be_dev.pairing_key,
+                    p0=eg_dev.P,
+                    q0=eg_dev.Q,
+                    r=eg_dev.r * z_base_be,
+                    x=eg_dev.x * z_base_be,
+                    g=eg_dev.g / z_base_be,
+                    b=eg_dev.b / z_base_be,
+                    pairing_key=eg_dev.pairing_key,
                 )
             )
         else:
@@ -316,12 +318,20 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
             v_nom_g: float = vl_obj_by_id[vl_id_g].nominalV
             target_v_kv: float | None = gen_dev.Vset * v_nom_g if v_nom_g > 0.0 else None
             v_reg_on: bool = gen_dev.control_mode == GeneratorControlMode.V
+            sources: List[EnergySource] = [source for source in EnergySource
+                                            if any(technology.code == f"IIDM:energySource:{source.name}"
+                                                   for technology in gen_dev.technologies.to_list()
+                                                   if isinstance(technology, dev.Technology))]
+            if len(sources) > 1:
+                raise ValueError(f"Generator {g_id} has conflicting IIDM energy sources")
+            else:
+                source: EnergySource = sources[0] if sources else EnergySource.OTHER
             iidm_gen: IidmGenerator = IidmGenerator(
                 id_=g_id,
                 name=gen_dev.name,
                 bus=b_id_g if gen_dev.active else "",
                 connectable_bus=b_id_g,
-                energy_source=EnergySource.OTHER,
+                energy_source=source,
                 min_p=gen_dev.Pmin,
                 max_p=gen_dev.Pmax,
                 rated_s=gen_dev.Snom if gen_dev.Snom > 0.0 else None,
@@ -482,9 +492,9 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     connectable_bus2=b2_ln,
                     r=line_dev.R * z_base_ln,
                     x=line_dev.X * z_base_ln,
-                    g1=0.0,
+                    g1=0.5 * line_dev.G * y_base_ln,
                     b1=0.5 * line_dev.B * y_base_ln,
-                    g2=0.0,
+                    g2=0.5 * line_dev.G * y_base_ln,
                     b2=0.5 * line_dev.B * y_base_ln,
                     permanent_limit1=perm_i,
                     permanent_limit2=perm_i,
@@ -506,7 +516,8 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
             b2_tr: str = bus_id_by_idtag[tr2_dev.bus_to.idtag]
             vl1_tr: str = bus_vl_by_idtag[tr2_dev.bus_from.idtag]
             vl2_tr: str = bus_vl_by_idtag[tr2_dev.bus_to.idtag]
-            v2_tr: float = tr2_dev.bus_to.Vnom if tr2_dev.bus_to.Vnom > 0.0 else tr2_dev.LV
+            _, rated_u2, _ = tr2_dev.get_from_to_nominal_voltages()
+            v2_tr: float = rated_u2 if rated_u2 > 0.0 else tr2_dev.bus_to.Vnom
             z_base_tr: float = (v2_tr * v2_tr / grid.Sbase) if v2_tr > 0.0 else 1.0
             y_base_tr: float = 1.0 / z_base_tr
             tr_id: str = _unique_id(tr2_dev.code, f"TR2_{idx_tr}", used_ids)
@@ -522,8 +533,8 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     regulation_mode=PhaseRegulationMode.CURRENT_LIMITER,
                     steps=[
                         IidmPhaseTapChangerStep(
-                            rho=tr2_dev.tap_module,
-                            alpha=math.degrees(tr2_dev.tap_phase),
+                            rho=1.0 / tr2_dev.tap_module,
+                            alpha=-math.degrees(tr2_dev.tap_phase),
                         )
                     ],
                 )
@@ -533,11 +544,11 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                 if tc.total_positions > 1:
                     pos_idx: int
                     for pos_idx in range(tc.total_positions):
-                        rho_pos: float = tr2_dev.tap_module + float(pos_idx - tc.tap_position) * tc.dV
+                        rho_pos: float = 1.0 / (tr2_dev.tap_module + float(pos_idx - tc.tap_position) * tc.dV)
                         steps_rtc.append(IidmRatioTapChangerStep(rho=rho_pos))
                     cur_tap: int = tc.tap_position
                 else:
-                    steps_rtc.append(IidmRatioTapChangerStep(rho=tr2_dev.tap_module))
+                    steps_rtc.append(IidmRatioTapChangerStep(rho=1.0 / tr2_dev.tap_module))
                     cur_tap = 0
                 rtc = IidmRatioTapChanger(
                     low_tap_position=0,

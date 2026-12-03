@@ -115,7 +115,7 @@ def _needs_parens(child: Expr, parent_prec: int, child_prec: int,
     return False
 
 
-def _wrap(latex: str, needs: bool, *, big: bool = False) -> str:
+def _wrap(latex: str, needs: bool, big: bool = False) -> str:
     """Wrap *latex* in parentheses if *needs* is True."""
     if not needs:
         return latex
@@ -362,7 +362,7 @@ def _print_comparison(expr: Comparison) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _latex(expr: Expr, prec: int = _ATOM, *, right: bool = False) -> str:
+def _latex(expr: Expr, prec: int = _ATOM, right: bool = False) -> str:
     """
     Recursively convert *expr* to LaTeX.
 

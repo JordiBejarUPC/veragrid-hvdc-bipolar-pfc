@@ -47,7 +47,7 @@ def _new_uid() -> int:
 # -----------------------------------------------------------------------------
 
 
-def _to_expr(val: "Expr | NUMBER | None") -> "Expr":
+def to_expr(val: "Expr | NUMBER | None") -> "Expr":
     """
 
     returns an expression
@@ -151,7 +151,7 @@ class Comparison:
 
         :return: Equivalent symbolic expression.
         """
-        rhs_expr: Expr = _to_expr(self.rhs)
+        rhs_expr: Expr = to_expr(self.rhs)
         if self.op == CmpOp.LT:
             return heaviside(rhs_expr - self.lhs)
         elif self.op == CmpOp.LE:
@@ -170,11 +170,11 @@ class Comparison:
         return f"Comparison(lhs={self.lhs!r}, op={self.op!r}, rhs={self.rhs!r})"
 
     def subs(self, mapping: Dict["Expr | str", "Expr"]) -> "Comparison":
-        rhs_expr: Expr = _to_expr(self.rhs)
+        rhs_expr: Expr = to_expr(self.rhs)
         return Comparison(self.lhs.subs(mapping), self.op, rhs_expr.subs(mapping))
 
     def to_residual(self) -> "Expr":
-        rhs_expr: Expr = _to_expr(self.rhs)
+        rhs_expr: Expr = to_expr(self.rhs)
         if self.op in (CmpOp.LE, CmpOp.LT):
             return self.lhs - rhs_expr
         elif self.op in (CmpOp.GE, CmpOp.GT):
@@ -269,51 +269,51 @@ class Expr:
         :return:
         :rtype:
         """
-        return _expr_to_dict(self)
+        return expr_to_dict(self)
 
     def to_json(self, **json_kwargs: Any) -> str:
         return json.dumps(self.to_dict(), **json_kwargs)
 
     @staticmethod
     def from_dict(data: Dict[str, Any]) -> "Expr | Comparison":
-        return _dict_to_expr(data)
+        return dict_to_expr(data)
 
     @staticmethod
     def from_json(blob: str) -> "Expr | Comparison":
-        return _dict_to_expr(json.loads(blob))
+        return dict_to_expr(json.loads(blob))
 
     # ------------------------------------------------------------------
     # Operator helpers
     # ------------------------------------------------------------------
     def __add__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(self, "+", _to_expr(other))
+        return BinOp(self, "+", to_expr(other))
 
     def __radd__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(_to_expr(other), "+", self)
+        return BinOp(to_expr(other), "+", self)
 
     def __sub__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(self, "-", _to_expr(other))
+        return BinOp(self, "-", to_expr(other))
 
     def __rsub__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(_to_expr(other), "-", self)
+        return BinOp(to_expr(other), "-", self)
 
     def __mul__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(self, "*", _to_expr(other))
+        return BinOp(self, "*", to_expr(other))
 
     def __rmul__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(_to_expr(other), "*", self)
+        return BinOp(to_expr(other), "*", self)
 
     def __truediv__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(self, "/", _to_expr(other))
+        return BinOp(self, "/", to_expr(other))
 
     def __rtruediv__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(_to_expr(other), "/", self)
+        return BinOp(to_expr(other), "/", self)
 
     def __pow__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(self, "**", _to_expr(other))
+        return BinOp(self, "**", to_expr(other))
 
     def __rpow__(self, other: "Expr | NUMBER | None") -> Expr:
-        return BinOp(_to_expr(other), "**", self)
+        return BinOp(to_expr(other), "**", self)
 
     def __neg__(self) -> "Expr":
         return UnOp("-", self)
@@ -617,7 +617,7 @@ class Var(Expr):
         """
         # reconstruct base_var
         base_data = data["base_var"]
-        base_var = _dict_to_expr(base_data)
+        base_var = dict_to_expr(base_data)
         if not isinstance(base_var, Var):
             raise TypeError("base_var must be a Var")
 
@@ -1010,9 +1010,9 @@ class BinOp(Expr):
                 new_den = den_factors.copy()
 
                 for f in num_factors:
-                    for g in new_den:
+                    for idx_g, g in enumerate(new_den):
                         if f.uid == g.uid:  # or f == g if structural equality
-                            new_den.remove(g)
+                            new_den.pop(idx_g)
                             break
                     else:
                         new_num.append(f)
@@ -1131,7 +1131,7 @@ class UnOp(Expr):
 
     @staticmethod
     def parse(data: Dict[str, Any]) -> Expr:
-        obj = UnOp(data["op"], _dict_to_expr(data["operand"]))
+        obj = UnOp(data["op"], dict_to_expr(data["operand"]))
         obj.uid = data["uid"]
         return obj
 
@@ -1441,7 +1441,7 @@ class Func(Expr):
         op = data["op"]
         if op is None:
             op = data["name"]
-        obj = Func(_dict_to_expr(data["arg"]), op)
+        obj = Func(dict_to_expr(data["arg"]), op)
         obj.uid = data["uid"]
         return obj
 
@@ -1484,7 +1484,7 @@ def _symbolic_abs(x: Expr) -> Expr:
     :param x: Symbolic argument.
     :return: Symbolic absolute-value node.
     """
-    return Func(_to_expr(x), "abs")
+    return Func(to_expr(x), "abs")
 
 
 def abs_diff(u: Expr, du: Expr) -> Expr:
@@ -1492,23 +1492,23 @@ def abs_diff(u: Expr, du: Expr) -> Expr:
 
 
 def real(x: Expr) -> Expr:
-    return Func(_to_expr(x), "real")
+    return Func(to_expr(x), "real")
 
 
 def imag(x: Expr) -> Expr:
-    return Func(_to_expr(x), "imag")
+    return Func(to_expr(x), "imag")
 
 
 def conj(x: Expr) -> Expr:
-    return Func(_to_expr(x), "conj")
+    return Func(to_expr(x), "conj")
 
 
 def angle(x: Expr) -> Expr:
-    return Func(_to_expr(x), "angle")
+    return Func(to_expr(x), "angle")
 
 
 def sin(x: Expr) -> Expr:
-    return Func(_to_expr(x), "sin")
+    return Func(to_expr(x), "sin")
 
 
 def sin_diff(u: Expr, du: Expr) -> Expr:
@@ -1528,7 +1528,7 @@ def sec(x: Expr) -> Expr:
 
 
 def tan(x: Expr) -> Expr:
-    return Func(_to_expr(x), "tan")
+    return Func(to_expr(x), "tan")
 
 
 def tan_diff(u: Expr, du: Expr) -> Expr:
@@ -1536,7 +1536,7 @@ def tan_diff(u: Expr, du: Expr) -> Expr:
 
 
 def exp(x: Expr) -> Expr:
-    return Func(_to_expr(x), "exp")
+    return Func(to_expr(x), "exp")
 
 
 def exp_diff(u: Expr, du: Expr) -> Expr:
@@ -1544,7 +1544,7 @@ def exp_diff(u: Expr, du: Expr) -> Expr:
 
 
 def log(x: Expr) -> Expr:
-    return Func(_to_expr(x), "log")
+    return Func(to_expr(x), "log")
 
 
 def log_diff(u: Expr, du: Expr) -> Expr:
@@ -1552,7 +1552,7 @@ def log_diff(u: Expr, du: Expr) -> Expr:
 
 
 def log10(x: Expr) -> Expr:
-    return Func(_to_expr(x), "log10")
+    return Func(to_expr(x), "log10")
 
 
 def log10_diff(u: Expr, du: Expr) -> Expr:
@@ -1560,7 +1560,7 @@ def log10_diff(u: Expr, du: Expr) -> Expr:
 
 
 def sqrt(x: Expr) -> Expr:
-    return Func(_to_expr(x), "sqrt")
+    return Func(to_expr(x), "sqrt")
 
 
 def sqrt_diff(u: Expr, du: Expr) -> Expr:
@@ -1584,7 +1584,7 @@ def sqrt_diff(u: Expr, du: Expr) -> Expr:
 
 
 def asin(x: Expr) -> Expr:
-    return Func(_to_expr(x), "asin")
+    return Func(to_expr(x), "asin")
 
 
 def asin_diff(u: Expr, du: Expr) -> Expr:
@@ -1592,7 +1592,7 @@ def asin_diff(u: Expr, du: Expr) -> Expr:
 
 
 def acos(x: Expr) -> Expr:
-    return Func(_to_expr(x), "acos")
+    return Func(to_expr(x), "acos")
 
 
 def acos_diff(u: Expr, du: Expr) -> Expr:
@@ -1600,7 +1600,7 @@ def acos_diff(u: Expr, du: Expr) -> Expr:
 
 
 def atan(x: Expr) -> Expr:
-    return Func(_to_expr(x), "atan")
+    return Func(to_expr(x), "atan")
 
 
 def atan_diff(u: Expr, du: Expr) -> Expr:
@@ -1608,11 +1608,11 @@ def atan_diff(u: Expr, du: Expr) -> Expr:
 
 
 def sinh(x: Expr) -> Expr:
-    return Func(_to_expr(x), "sinh")
+    return Func(to_expr(x), "sinh")
 
 
 def cosh(x: Expr) -> Expr:
-    return Func(_to_expr(x), "cosh")
+    return Func(to_expr(x), "cosh")
 
 
 def sinh_diff(u: Expr, du: Expr) -> Expr:
@@ -1624,7 +1624,7 @@ def cosh_diff(u: Expr, du: Expr) -> Expr:
 
 
 def tanh(x: Expr) -> Expr:
-    return Func(_to_expr(x), "tanh")
+    return Func(to_expr(x), "tanh")
 
 
 def tanh_diff(u: Expr, du: Expr) -> Expr:
@@ -1632,15 +1632,15 @@ def tanh_diff(u: Expr, du: Expr) -> Expr:
 
 
 def floor(x: Expr) -> Expr:
-    return Func(_to_expr(x), "floor")
+    return Func(to_expr(x), "floor")
 
 
 def ceil(x: Expr) -> Expr:
-    return Func(_to_expr(x), "ceil")
+    return Func(to_expr(x), "ceil")
 
 
 def round_expr(x: Expr) -> Expr:
-    return Func(_to_expr(x), "round")
+    return Func(to_expr(x), "round")
 
 
 def round(x: Expr) -> Expr:
@@ -1648,7 +1648,7 @@ def round(x: Expr) -> Expr:
 
 
 def frac(x: Expr) -> Expr:
-    expr = _to_expr(x)
+    expr = to_expr(x)
     return expr - floor(expr)
 
 
@@ -1659,11 +1659,11 @@ def heaviside(x: Expr) -> Expr:
     :param x: Argument expression.
     :return: Heaviside expression.
     """
-    return Func(_to_expr(x), "heaviside")
+    return Func(to_expr(x), "heaviside")
 
 
 def rand(x: Expr) -> Expr:
-    return Func(_to_expr(x), "rand")
+    return Func(to_expr(x), "rand")
 
 
 #
@@ -1683,8 +1683,8 @@ def _symbolic_max(x: Expr | NUMBER, y: Expr | NUMBER) -> Expr:
     :param y: Second operand.
     :return: Symbolic maximum expression.
     """
-    x_expr: Expr = _to_expr(x)
-    y_expr: Expr = _to_expr(y)
+    x_expr: Expr = to_expr(x)
+    y_expr: Expr = to_expr(y)
     return x_expr * heaviside((x_expr - y_expr)) + y_expr * (Const(1) - heaviside((x_expr - y_expr)))
 
 
@@ -1696,8 +1696,8 @@ def _symbolic_min(x: Expr | NUMBER, y: Expr | NUMBER) -> Expr:
     :param y: Second operand.
     :return: Symbolic minimum expression.
     """
-    x_expr: Expr = _to_expr(x)
-    y_expr: Expr = _to_expr(y)
+    x_expr: Expr = to_expr(x)
+    y_expr: Expr = to_expr(y)
     return x_expr * heaviside(y_expr - x_expr) + y_expr * (Const(1) - heaviside(y_expr - x_expr))
 
 
@@ -1734,7 +1734,7 @@ def min(x: Expr | NUMBER, y: Expr | NUMBER) -> Expr:
 
 
 def atan2(x: Expr, y: Expr) -> Expr:
-    return Func2("atan2", _to_expr(x), _to_expr(y))
+    return Func2("atan2", to_expr(x), to_expr(y))
 
 
 def safe_divide(
@@ -1753,9 +1753,9 @@ def safe_divide(
     :param zero_denominator_value: Explicit replacement for an exact zero.
     :return: Symbolic division with an explicit zero-denominator branch.
     """
-    numerator_expression: Expr = _to_expr(numerator)
-    denominator_expression: Expr = _to_expr(denominator)
-    zero_denominator_expression: Expr = _to_expr(zero_denominator_value)
+    numerator_expression: Expr = to_expr(numerator)
+    denominator_expression: Expr = to_expr(denominator)
+    zero_denominator_expression: Expr = to_expr(zero_denominator_value)
     if (
             isinstance(zero_denominator_expression, Const)
             and zero_denominator_expression.value == 0
@@ -1785,8 +1785,8 @@ def hard_sat(x: Expr, x_min: Expr | NUMBER, x_max: Expr | NUMBER) -> Expr:
     :param x_max: Upper saturation limit.
     :return: Symbolic saturation expression.
     """
-    x_min_expr: Expr = _to_expr(x_min)
-    x_max_expr: Expr = _to_expr(x_max)
+    x_min_expr: Expr = to_expr(x_min)
+    x_max_expr: Expr = to_expr(x_max)
     return x_min_expr + (x - x_min_expr) * heaviside(x - x_min_expr) - (x - x_max_expr) * heaviside(x - x_max_expr)
 
 
@@ -1817,12 +1817,12 @@ def piecewise(time_var: Expr, t_events: np.ndarray, new_values: np.ndarray, defa
     default_value : Any
         Value before the first event
     """
-    t_expr = _to_expr(time_var)
-    result = _to_expr(default_value)
+    t_expr = to_expr(time_var)
+    result = to_expr(default_value)
 
     for t_event, new_value in zip(t_events, new_values):
         step = heaviside(t_expr - Const(t_event))
-        result = step * _to_expr(new_value) + (Const(1) - step) * result
+        result = step * to_expr(new_value) + (Const(1) - step) * result
 
     return result
 
@@ -2024,7 +2024,7 @@ def _substitute_expression(expression: Expr, mapping: Dict[Expr | str, Expr],
     return result
 
 
-def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
+def expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
     """
     Serialise any `Expr` tree into a plain Python dictionary that’s
     JSON-friendly.  Each node type becomes a small dict that records:
@@ -2075,7 +2075,7 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
                     if expr.shared_ref is None
                     else {"name": expr.shared_ref.name, "uid": expr.shared_ref.uid}
                 ),
-                "base_var": _expr_to_dict(expr.base_var),
+                "base_var": expr_to_dict(expr.base_var),
             }
 
     # ------------------------------------------------------------------
@@ -2085,8 +2085,8 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
         return {
             "type": "BinOp",
             "op": expr.op,
-            "left": _expr_to_dict(expr.left),
-            "right": _expr_to_dict(expr.right),
+            "left": expr_to_dict(expr.left),
+            "right": expr_to_dict(expr.right),
             "uid": expr.uid,
         }
 
@@ -2094,7 +2094,7 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
         return {
             "type": "UnOp",
             "op": expr.op,  # only \"-\" for now
-            "operand": _expr_to_dict(expr.operand),
+            "operand": expr_to_dict(expr.operand),
             "uid": expr.uid,
         }
 
@@ -2102,7 +2102,7 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
         return {
             "type": "Func",
             "op": expr.op,
-            "arg": _expr_to_dict(expr.arg),
+            "arg": expr_to_dict(expr.arg),
             "uid": expr.uid,
         }
 
@@ -2110,17 +2110,17 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
         return {
             "type": "Func2",
             "name": expr.name,
-            "arg1": _expr_to_dict(expr.arg1),
-            "arg2": _expr_to_dict(expr.arg2),
+            "arg1": expr_to_dict(expr.arg1),
+            "arg2": expr_to_dict(expr.arg2),
             "uid": expr.uid,
         }
 
     if isinstance(expr, Comparison):
         return {
             "type": "Comparison",
-            "lhs": _expr_to_dict(expr.lhs),
+            "lhs": expr_to_dict(expr.lhs),
             "op": expr.op.value,
-            "rhs": _expr_to_dict(_to_expr(expr.rhs)),
+            "rhs": expr_to_dict(to_expr(expr.rhs)),
         }
 
     # ------------------------------------------------------------------
@@ -2129,7 +2129,7 @@ def _expr_to_dict(expr: Expr | Comparison) -> Dict[str, Any]:
     raise TypeError(f"Unsupported Expr subclass: {type(expr).__name__}")
 
 
-def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
+def dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
     """
     De-Serialize expression from dictionary
     :param data:
@@ -2207,7 +2207,7 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
         else:
             # reconstruct base_var
             base_data = data["base_var"]
-            base_var = _dict_to_expr(base_data)
+            base_var = dict_to_expr(base_data)
             if not isinstance(base_var, Var):
                 raise TypeError("base_var must be a Var")
 
@@ -2220,22 +2220,22 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
 
 
     elif t == "BinOp":
-        obj = BinOp(_dict_to_expr(data["left"]), data["op"], _dict_to_expr(data["right"]))
+        obj = BinOp(dict_to_expr(data["left"]), data["op"], dict_to_expr(data["right"]))
 
     elif t == "UnOp":
-        obj = UnOp(data["op"], _dict_to_expr(data["operand"]))
+        obj = UnOp(data["op"], dict_to_expr(data["operand"]))
 
     elif t == "Func":
         op = data.get("op", None)
         if op is None:
             op = data["name"]
-        obj = Func(_dict_to_expr(data["arg"]), op)
+        obj = Func(dict_to_expr(data["arg"]), op)
 
     elif t == "Func2":
-        obj = Func2(data["name"], _dict_to_expr(data["arg1"]), _dict_to_expr(data["arg2"]))
+        obj = Func2(data["name"], dict_to_expr(data["arg1"]), dict_to_expr(data["arg2"]))
     elif t == "Comparison":
-        lhs_expr = _dict_to_expr(data["lhs"])
-        rhs_expr = _dict_to_expr(data["rhs"])
+        lhs_expr = dict_to_expr(data["lhs"])
+        rhs_expr = dict_to_expr(data["rhs"])
         if not isinstance(lhs_expr, Expr) or not isinstance(rhs_expr, Expr):
             raise TypeError("Comparison serialization expects symbolic Expr operands")
 
@@ -2863,7 +2863,7 @@ def _ast_to_symbolic(node: ast.AST, symbol_namespace: Mapping[str, Expr | NUMBER
             raise ValueError(f"Unsupported constant value {node.value!r}")
     elif isinstance(node, ast.Name):
         if node.id in symbol_namespace:
-            return _to_expr(symbol_namespace[node.id])
+            return to_expr(symbol_namespace[node.id])
         else:
             raise ValueError(f"Unknown symbol '{node.id}'")
     elif isinstance(node, ast.BinOp):
@@ -3044,10 +3044,10 @@ __all__ = [
     'expression2numba',
     'heaviside_num',
     'get_expression_vars',
-    '_dict_to_expr',
-    '_expr_to_dict',
+    'dict_to_expr',
+    'expr_to_dict',
     'abs',
-    '_to_expr',
+    'to_expr',
     'get_namespace',
     'SharedVarReferenceType',
     'get_expr_factors',

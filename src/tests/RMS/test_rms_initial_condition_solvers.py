@@ -33,6 +33,10 @@ class InitialConditionDae(DecayDae):
         self._variable_parameters_values = np.zeros(1)
         self._constant_params: Vec = np.empty(0)
 
+    @property
+    def constant_params(self) -> Vec:
+        return self._constant_params
+
     def has_fixed_equation_jacobian_pattern(self) -> bool:
         """Use ordinary Jacobian assembly for this small equation block.
 

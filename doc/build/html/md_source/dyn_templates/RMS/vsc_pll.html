@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -178,11 +179,11 @@
 <section id="equations">
 <h2>Equations<a class="headerlink" href="#equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../_images/math/f5efaec4274f855b205372e426f7209e37bd0e92.svg" alt="e_{PLL}=V_m\sin(V_a-\theta),\qquad
+<p><img src="../../../_images/math/6483f8b10b45bbbcb3c69fce7dced0918ab14fcc.svg" alt="e_{PLL}=V_m\sin(V_a-\theta),\qquad
 v_d=V_m\sin(V_a-\theta),\qquad
 v_q=V_m\cos(V_a-\theta),"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/2b8ce1e2361c3e849cf05a7ec9f82348a2f2c2eb.svg" alt="\dot{\xi}_{PLL}=e_{PLL},\qquad
+<p><img src="../../../_images/math/d70172b5260a5483d3f71b8475e264a2c8b6eff2.svg" alt="\dot{\xi}_{PLL}=e_{PLL},\qquad
 \omega=K_{p,PLL}e_{PLL}+K_{i,PLL}\xi_{PLL},\qquad
 \dot{\theta}=2\pi f_n(\omega-1)."/></p>
 </div><p>The nominal frequency is represented by the integrator bias; there is no separate <code class="docutils literal notranslate"><span class="pre">+1</span></code> term in the PI output equation. Do not substitute a d-axis-aligned PLL without adapting the converter equations and controls.</p>

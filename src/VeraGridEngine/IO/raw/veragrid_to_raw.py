@@ -1880,10 +1880,9 @@ class RawCounter:
 def veragrid_to_raw(grid: MultiCircuit,
                     version: int,
                     logger: Logger,
+                    scn_idx: int,
                     topology_mode: PsseTopologyExportMode = PsseTopologyExportMode.BusBranch,
-                    t_idx: int | None = None,
-                    *,
-                    scn_idx: int) -> PsseCircuit:
+                    t_idx: int | None = None) -> PsseCircuit:
     """
     Convert a VeraGrid circuit into a PSSE RAW circuit.
 

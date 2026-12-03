@@ -317,8 +317,8 @@ def _write_voltage_level(parent: ET.Element, vl: IidmVoltageLevel) -> None:
     for batt in vl.batteries:
         bt_attrs: Dict[str, str] = {
             "id": batt.id,
-            "targetP": str(batt.targetP),
-            "targetQ": str(batt.targetQ),
+            "p0": str(batt.targetP),
+            "q0": str(batt.targetQ),
             "minP": str(batt.minP),
             "maxP": str(batt.maxP),
         }

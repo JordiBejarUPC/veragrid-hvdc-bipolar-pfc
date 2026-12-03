@@ -22,14 +22,14 @@ from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results import
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Devices import Line, Bus
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.Simulations.driver_template import DriverTemplate
+from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_options import ShortCircuitOptions
 from VeraGridEngine.Simulations.ShortCircuitStudies.study_signature import short_circuit_snapshot_signature
 from VeraGridEngine.enumerations import FaultType, SimulationTypes, MethodShortCircuit, PhasesShortCircuit
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 
 
-class ShortCircuitDriver(DriverTemplate):
+class ShortCircuitDriver(SimulationDriverTemplate):
     __slots__ = (
         "pf_results",
         "pf_results3ph",
@@ -59,7 +59,7 @@ class ShortCircuitDriver(DriverTemplate):
         :param fault_indices: Optional subset of event indices to solve while retaining result identities.
         """
         # assert isinstance(pf_results, PowerFlowResults)
-        DriverTemplate.__init__(self, grid=grid)
+        SimulationDriverTemplate.__init__(self, grid=grid)
 
         self.pf_results: PowerFlowResults | None = pf_results
         self.pf_results3ph: PowerFlowResults3Ph | None  = pf_results3ph

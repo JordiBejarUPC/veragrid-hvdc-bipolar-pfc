@@ -328,7 +328,7 @@
   <action name="actionExport_selected_user_symbolic_models">
    <property name="icon">
     <iconset resource="../../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/export_pickle.png</normaloff>:/Icons/icons/export_pickle.png</iconset>
+     <normaloff>:/Icons/icons/export_symbolic.png</normaloff>:/Icons/icons/export_symbolic.png</iconset>
    </property>
    <property name="text">
     <string>Export selected models</string>

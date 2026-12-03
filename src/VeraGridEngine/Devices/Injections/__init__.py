@@ -15,4 +15,3 @@ from VeraGridEngine.Devices.Injections.generator_q_curve import GeneratorQCurve
 from VeraGridEngine.Devices.Injections.statcom import STATCOM
 from VeraGridEngine.Devices.Injections.svc import SVC
 from VeraGridEngine.Devices.Injections.synchronous_compensator import SynchronousCompensator
-from VeraGridEngine.Devices.Injections.boundary_equivalent import BoundaryEquivalent

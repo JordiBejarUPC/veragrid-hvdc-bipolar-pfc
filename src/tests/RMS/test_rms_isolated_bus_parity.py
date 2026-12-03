@@ -128,7 +128,9 @@ def test_deenergised_island_with_machine_is_left_out() -> None:
         assert np.abs(pf.voltage[[2, 3]]).max() == 0.0
 
         logger: Logger = Logger()
-        problem: RmsProblemTemplate = build_rms_problem(grid, RmsOptions(problem_type=problem_type), pf, logger=logger)
+        problem: RmsProblemTemplate = build_rms_problem(grid, RmsOptions(problem_type=problem_type,
+                                                                           exclude_ac_deenergised_buses=True),
+                                                      pf, logger=logger)
         problem.set_events_group(RmsEventsGroup())
         problem.reset_boundary_update_state(0.0)
         assert problem.get_deenergised_buses() == {island_a, island_b}

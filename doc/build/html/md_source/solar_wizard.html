@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -144,7 +145,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="solar-power-wizard">
-<span id="-solar-power-wizard"></span><h1>☀️ Solar power wizard<a class="headerlink" href="#solar-power-wizard" title="Link to this heading"></a></h1>
+<h1>☀️ Solar power wizard<a class="headerlink" href="#solar-power-wizard" title="Link to this heading"></a></h1>
 <p>The solar power wizard creates an active power time profile for a generator from the bus coordinates, generator peak
 power and the circuit time profile. It is intended for planning studies where a weather-based photovoltaic production
 profile is needed but no measured plant profile is available.</p>
@@ -153,10 +154,10 @@ circuit time profile because the generated photovoltaic power is written into th
 (<code class="docutils literal notranslate"><span class="pre">P_prof</span></code>).</p>
 <hr class="docutils" />
 <section id="zero-to-hero-guide-solar-power-wizard">
-<span id="0-zero-to-hero-guide-solar-power-wizard"></span><h2>0. Zero-to-Hero Guide: Solar Power Wizard<a class="headerlink" href="#zero-to-hero-guide-solar-power-wizard" title="Link to this heading"></a></h2>
+<h2>0. Zero-to-Hero Guide: Solar Power Wizard<a class="headerlink" href="#zero-to-hero-guide-solar-power-wizard" title="Link to this heading"></a></h2>
 <p>This guide explains the physical photovoltaic (PV) modeling behind VeraGrid’s solar power wizard and walks you through generating weather-driven <code class="docutils literal notranslate"><span class="pre">P_prof</span></code> time series from bus coordinates and generator peak power.</p>
 <section id="academic-physical-foundations">
-<span id="01-academic--physical-foundations"></span><h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
+<h3>0.1 Academic &amp; Physical Foundations<a class="headerlink" href="#academic-physical-foundations" title="Link to this heading"></a></h3>
 <section id="level-1-intuition-why-planning-studies-need-weather-driven-pv-profiles">
 <h4>Level 1 — Intuition &amp; Why Planning Studies Need Weather-Driven PV Profiles<a class="headerlink" href="#level-1-intuition-why-planning-studies-need-weather-driven-pv-profiles" title="Link to this heading"></a></h4>
 <p>When modeling proposed or unmeasured solar plants in time-series power flow or OPF studies, no SCADA production history exists. Using a synthetic clear-sky curve ignores cloud transients and seasonal weather variability, which underestimates ramping and overstates capacity value. VeraGrid’s <strong>solar power wizard</strong> synthesizes realistic, site-specific hourly active-power planning profiles directly from geographic coordinates (<code class="docutils literal notranslate"><span class="pre">Latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">Longitude</span></code>), rated peak power (<code class="docutils literal notranslate"><span class="pre">Pmax</span></code>), and the circuit’s <code class="docutils literal notranslate"><span class="pre">time_profile</span></code>.</p>
@@ -165,10 +166,10 @@ circuit time profile because the generated photovoltaic power is written into th
 <h4>Level 2 — Core Mathematical Formulation (Irradiance, Temperature &amp; Capacity Factor)<a class="headerlink" href="#level-2-core-mathematical-formulation-irradiance-temperature-capacity-factor" title="Link to this heading"></a></h4>
 <p>At each timestamp <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/>, DC photovoltaic output scales rated peak power <img class="math" src="../_images/math/3c40ad598ff9bbb629e9664f52b360818c72d8f3.svg" alt="P_{\text{rated}}"/> by plane-of-array irradiance <img class="math" src="../_images/math/1baff2aa7603b1e99c1a9fec8be09c57278af726.svg" alt="G_{\text{poa}}(t)"/> relative to standard test conditions (<img class="math" src="../_images/math/7b75dcace77cc05df89a1b8fceee6ac81a13d752.svg" alt="G_{\text{stc}} = 1000\ \text{W}/\text{m}^2"/>), a module temperature correction factor <img class="math" src="../_images/math/f47952172be494e496ed5d8c161db265d43b2323.svg" alt="f_T(t)"/>, and aggregate system losses <img class="math" src="../_images/math/8bf436411d558d00f1c996e216b2fea8d68c47e8.svg" alt="f_{\text{loss}}"/>, while inverter efficiency <img class="math" src="../_images/math/1f86856330f3b50d9bd5886098a1764bfc2a196c.svg" alt="\eta_{\text{inv}}(t)"/> converts DC to AC power:</p>
 <div class="math">
-<p><img src="../_images/math/ffa59b6caa18fe590bd190b5ca2b7bb25d45dd79.svg" alt="P_{dc}(t) = P_{\text{rated}} \cdot \frac{G_{poa}(t)}{G_{stc}} \cdot f_T(t) \cdot f_{loss}, \qquad P_{ac}(t) = \eta_{inv}(t) \cdot P_{dc}(t)"/></p>
+<p><img src="../_images/math/38e59676e92a0a389cf534a6408069512c9deaf0.svg" alt="P_{dc}(t) = P_{\text{rated}} \cdot \frac{G_{poa}(t)}{G_{stc}} \cdot f_T(t) \cdot f_{loss}, \qquad P_{ac}(t) = \eta_{inv}(t) \cdot P_{dc}(t)"/></p>
 </div><p>To validate whether the synthesized profile is physically plausible for the site, compute its capacity factor <img class="math" src="../_images/math/34ad301baeea4d1b7cf11c18445fd82075e15228.svg" alt="CF"/> over total horizon <img class="math" src="../_images/math/e8dea8254118f111b5fb20895b03528c17566f06.svg" alt="T"/> (hours) with step <img class="math" src="../_images/math/b4ed9c2e208e08edeca8b1550ec0840acd090276.svg" alt="\Delta t"/>:</p>
 <div class="math">
-<p><img src="../_images/math/3070e5e2572501ab76e9f6185ced29d928548c42.svg" alt="CF = \frac{\sum_t P(t)\Delta t}{P_{rated} \cdot T}"/></p>
+<p><img src="../_images/math/2e06954f54615aac6bc7272582ed75fba1db9ee5.svg" alt="CF = \frac{\sum_t P(t)\Delta t}{P_{rated} \cdot T}"/></p>
 </div></section>
 <section id="level-3-veragrid-algorithm-implementation-mechanics">
 <h4>Level 3 — VeraGrid Algorithm &amp; Implementation Mechanics<a class="headerlink" href="#level-3-veragrid-algorithm-implementation-mechanics" title="Link to this heading"></a></h4>
@@ -191,7 +192,7 @@ circuit time profile because the generated photovoltaic power is written into th
 </section>
 </section>
 <section id="step-by-step-practical-guide">
-<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
 <section id="step-1-checklist-of-required-inputs">
 <h4>Step 1 — Checklist of Required Inputs<a class="headerlink" href="#step-1-checklist-of-required-inputs" title="Link to this heading"></a></h4>
 <p>Before invoking the solar power wizard, verify:</p>
@@ -434,7 +435,7 @@ seasonal variation and weather-driven variability.</p>
 <p>Photovoltaic active power depends mainly on irradiance, module temperature, system rating and losses. A simplified
 model can be written as:</p>
 <div class="math">
-<p><img src="../_images/math/736e786668bb3f76e40aa02f52b5d3de1e92fd16.svg" alt="P_{dc}(t) = P_{rated} \cdot \frac{G_{poa}(t)}{G_{stc}} \cdot f_T(t) \cdot f_{loss}"/></p>
+<p><img src="../_images/math/dbb38c762c814e3eb37d3dbbc45ad7d2929b2c3b.svg" alt="P_{dc}(t) = P_{rated} \cdot \frac{G_{poa}(t)}{G_{stc}} \cdot f_T(t) \cdot f_{loss}"/></p>
 </div><p>Where:</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/3b3a525db1f1b8f5cd6b5509c9ab853ae863edab.svg" alt="P_{dc}(t)"/> is the DC photovoltaic power at time <img class="math" src="../_images/math/907a4add6d5db5b7f197f7924f1371b8ac404fe6.svg" alt="t"/>.</p></li>
@@ -446,7 +447,7 @@ model can be written as:</p>
 </ul>
 <p>The final AC power also depends on inverter behavior:</p>
 <div class="math">
-<p><img src="../_images/math/10916797004c442840c666adf5933dd3db7d3f15.svg" alt="P_{ac}(t) = \eta_{inv}(t) \cdot P_{dc}(t)"/></p>
+<p><img src="../_images/math/5704ed2071712cdc6f2f12f03f819a534da9b500.svg" alt="P_{ac}(t) = \eta_{inv}(t) \cdot P_{dc}(t)"/></p>
 </div><p>In practice, PVGIS and <code class="docutils literal notranslate"><span class="pre">pvlib</span></code> handle these calculations with more detailed assumptions than the equations above.
 The important point for VeraGrid is that the resulting time series is an active power injection profile in MW.</p>
 </section>
@@ -488,7 +489,7 @@ factor are checked.</p>
 </ul>
 <p>The capacity factor can be estimated as:</p>
 <div class="math">
-<p><img src="../_images/math/3070e5e2572501ab76e9f6185ced29d928548c42.svg" alt="CF = \frac{\sum_t P(t)\Delta t}{P_{rated} \cdot T}"/></p>
+<p><img src="../_images/math/2e06954f54615aac6bc7272582ed75fba1db9ee5.svg" alt="CF = \frac{\sum_t P(t)\Delta t}{P_{rated} \cdot T}"/></p>
 </div><p>Where <img class="math" src="../_images/math/e8dea8254118f111b5fb20895b03528c17566f06.svg" alt="T"/> is the total simulated time in hours and <img class="math" src="../_images/math/b4ed9c2e208e08edeca8b1550ec0840acd090276.svg" alt="\Delta t"/> is the time-step duration in hours.</p>
 </section>
 <section id="troubleshooting">

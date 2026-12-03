@@ -51,7 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -59,6 +59,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
@@ -99,7 +100,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -199,13 +200,13 @@
 <h2>Equations<a class="headerlink" href="#equations" title="Link to this heading"></a></h2>
 <p>The equations below reproduce the implemented dq signs and time scaling:</p>
 <div class="math">
-<p><img src="../../../_images/math/d1ca0921cfd32f864849775998213b5818995b25.svg" alt="\dot{i}_d=\frac{v_d-v_{d,c}-Ri_d+\omega Li_q}{L},\qquad
+<p><img src="../../../_images/math/ec1ef74481460f75f9af81587bfa67f63bf072ec.svg" alt="\dot{i}_d=\frac{v_d-v_{d,c}-Ri_d+\omega Li_q}{L},\qquad
 \dot{i}_q=\frac{v_q-v_{q,c}+Ri_q+\omega Li_d}{L},"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/35983b784a2a9e921c52f2ec6629bc13a989f28d.svg" alt="v_{d,c}=y_{vd,hat}+v_d-L\omega i_q,\qquad
+<p><img src="../../../_images/math/744c2b25649153fa1ae9fb435046ea6a9b23d7e9.svg" alt="v_{d,c}=y_{vd,hat}+v_d-L\omega i_q,\qquad
 v_{q,c}=y_{vq,hat}+v_q+L\omega i_d,"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/a4a39a6da427238d244e050ee69ea657a5488d5f.svg" alt="P_{t,vsc}=-(v_qi_q+v_di_d),\qquad Q_{t,vsc}=-(v_qi_d-v_di_q)."/></p>
+<p><img src="../../../_images/math/4a4ece1db371c9ab9129ed2cfc2d3db817bbf77a.svg" alt="P_{t,vsc}=-(v_qi_q+v_di_d),\qquad Q_{t,vsc}=-(v_qi_d-v_di_q)."/></p>
 </div><p>Use these components together with their matching PLL and current controllers. Replacing individual signs with another dq convention changes the model.</p>
 </section>
 <section id="dynamic-parameters">
@@ -234,9 +235,9 @@ v_{q,c}=y_{vq,hat}+v_q+L\omega i_d,"/></p>
 <h2>Explicit initialization<a class="headerlink" href="#explicit-initialization" title="Link to this heading"></a></h2>
 <p>The power flow initializes <code class="docutils literal notranslate"><span class="pre">Pt_vsc0</span></code> and <code class="docutils literal notranslate"><span class="pre">Qt_vsc0</span></code> directly. With the PLL initialized on the q axis:</p>
 <div class="math">
-<p><img src="../../../_images/math/5d9a58db6f425d0d67cfb4be5921256ee2a7d71e.svg" alt="i_{q0}=-P_{t,vsc0}/v_{q0},\qquad i_{d0}=-Q_{t,vsc0}/v_{q0},"/></p>
+<p><img src="../../../_images/math/b935f50cc90308602161cf4b4f43d73e0407b429.svg" alt="i_{q0}=-P_{t,vsc0}/v_{q0},\qquad i_{d0}=-Q_{t,vsc0}/v_{q0},"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/ed2a7b1f8ca7c9ed5be9d0403f76425774f95896.svg" alt="v_{d,c0}=v_{d0}-Ri_{d0}+\omega_0Li_{q0},\qquad
+<p><img src="../../../_images/math/a259262573d3014efe7516eb826e72b9d1a78f64.svg" alt="v_{d,c0}=v_{d0}-Ri_{d0}+\omega_0Li_{q0},\qquad
 v_{q,c0}=v_{q0}+Ri_{q0}+\omega_0Li_{d0}."/></p>
 </div><p>The current-PI output biases are then derived from the two algebraic voltage equations. They must not be forced to zero. This initialization requires a nonzero AC voltage <code class="docutils literal notranslate"><span class="pre">vq0</span></code> and a consistent power-flow operating point.</p>
 </section>

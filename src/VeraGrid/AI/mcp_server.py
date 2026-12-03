@@ -27,6 +27,8 @@ from VeraGrid.AI.types_and_tools import (
     ProviderType,
     ToolSpec,
 )
+from VeraGrid.__version__ import __VeraGrid_VERSION__
+from VeraGridEngine.__version__ import __VeraGridEngine_VERSION__
 
 
 class VeraGridAiMcpServer:
@@ -247,13 +249,11 @@ class VeraGridAiMcpServer:
         lines: list[str] = list()
 
         try:
-            from VeraGrid.__version__ import __VeraGrid_VERSION__
             lines.append("VeraGrid: " + __VeraGrid_VERSION__)
         except ImportError as exc:
             lines.append("VeraGrid: unavailable (" + str(exc) + ")")
 
         try:
-            from VeraGridEngine.__version__ import __VeraGridEngine_VERSION__
             lines.append("VeraGridEngine: " + __VeraGridEngine_VERSION__)
         except ImportError as exc:
             lines.append("VeraGridEngine: unavailable (" + str(exc) + ")")

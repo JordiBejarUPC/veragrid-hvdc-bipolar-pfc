@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -118,6 +123,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseLinearSolverBackendProvider</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.problems.rms_problem_dae</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsProblemDae</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.basic_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition</span><span class="w"> </span><span class="kn">import</span> <span class="n">matches_initial_residual</span>
 
 
 <div class="viewcode-block" id="BackEulerImplicitTensygrid">
@@ -212,6 +218,19 @@
         <span class="c1"># we assume steady state</span>
         <span class="n">dx0</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_diff_var_number</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
+        <span class="c1"># Match the initialized equations without an inferred noise threshold.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">update_variable_params</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">t0</span><span class="p">,</span> <span class="n">x_snapshot</span><span class="o">=</span><span class="n">x0</span><span class="p">)</span>
+        <span class="n">state_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">get_states_number</span><span class="p">()</span>
+        <span class="n">initial_equations</span><span class="p">:</span> <span class="n">Vec</span>
+        <span class="n">initial_condition_unchanged</span><span class="p">:</span> <span class="nb">bool</span>
+        <span class="k">if</span> <span class="n">state_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># The legacy native solver needs rate tracking only for differential states.</span>
+            <span class="n">initial_equations</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">evaluate_equations</span><span class="p">(</span><span class="n">x0</span><span class="p">,</span> <span class="n">dx0</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">initial_condition_unchanged</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">initial_equations</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-7</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">initial_equations</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+            <span class="n">initial_condition_unchanged</span> <span class="o">=</span> <span class="kc">False</span>
+
         <span class="c1"># timing accumulators</span>
         <span class="n">timings</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"jacobian_time"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
@@ -255,30 +274,17 @@
 
                 <span class="n">residual</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
                 <span class="n">converged</span> <span class="o">=</span> <span class="n">residual</span> <span class="o">&lt;</span> <span class="n">tol</span>
-                <span class="n">Jf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_implicit</span><span class="p">(</span><span class="n">x_new</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>
-
-                <span class="c1">### print info ###</span>
-                <span class="k">if</span> <span class="n">step_idx</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                    <span class="n">Jf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_implicit</span><span class="p">(</span><span class="n">x_new</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>
-                    <span class="n">delta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">solve_sparse_system_once</span><span class="p">(</span><span class="n">Jf</span><span class="p">,</span> <span class="o">-</span><span class="n">rhs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_solver_backend_provider</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sparse_linear_solver</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">converged</span><span class="p">:</span>
-                        <span class="c1"># print("System well initialized.")</span>
-                        <span class="c1"># print(f"x is {x_new}")</span>
-                        <span class="k">pass</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="n">well_initialized</span> <span class="o">=</span> <span class="kc">False</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"System bad initialized. DAE resiudal is </span><span class="si">{</span><span class="n">residual</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'rhs is </span><span class="si">{</span><span class="n">rhs</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
-                        <span class="n">non_zero_indexes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-7</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-                        <span class="n">all_eq</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">_state_eqs</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">problem</span><span class="o">.</span><span class="n">_algebraic_eqs</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="s2">"eqs are"</span><span class="p">)</span>
-                        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">non_zero_indexes</span><span class="p">:</span>
-                            <span class="n">eq</span> <span class="o">=</span> <span class="n">all_eq</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-                            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"eq </span><span class="si">{</span><span class="n">eq</span><span class="si">}</span><span class="s2"> with error </span><span class="si">{</span><span class="n">rhs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                            <span class="nb">print</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-
+                <span class="k">if</span> <span class="n">initial_condition_unchanged</span><span class="p">:</span>
+                    <span class="n">initial_condition_unchanged</span> <span class="o">=</span> <span class="n">matches_initial_residual</span><span class="p">(</span>
+                        <span class="n">rhs</span><span class="p">,</span> <span class="n">initial_equations</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">,</span> <span class="n">state_count</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+                <span class="n">converged</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+                    <span class="n">converged</span> <span class="ow">and</span> <span class="p">(</span><span class="n">state_count</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">initial_condition_unchanged</span>
+                                   <span class="ow">or</span> <span class="n">n_iter</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">residual</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">))</span>
 
                 <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
+                    <span class="n">Jf</span><span class="p">:</span> <span class="n">sp</span><span class="o">.</span><span class="n">csc_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_jacobian_implicit</span><span class="p">(</span><span class="n">x_new</span><span class="p">,</span> <span class="n">dx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>
 
                     <span class="n">solved</span> <span class="o">=</span> <span class="kc">False</span>
                     <span class="n">linear_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
