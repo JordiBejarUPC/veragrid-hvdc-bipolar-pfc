@@ -24,6 +24,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import (
     DynamicBlockEditorGUI,
 )
 from VeraGridEngine.enumerations import BlockSymbolKind
+from VeraGridEngine.enumerations import ModalTemplateKind
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     BlockParameterDraftModel,
     BlockSymbolDraftRow,
@@ -65,6 +66,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import (
     render_wrapped_equation,
     write_equation_pdf,
 )
+from VeraGridEngine.Templates.basic_block_definition import get_modal_template_kind
 from VeraGridEngine.Templates.device_template_materialization import create_block_of_type
 from VeraGridEngine.Templates.device_template_materialization import (
     create_default_template_builder,
@@ -2442,7 +2444,7 @@ def test_configurable_integrator_builds_and_recovers_general_structure() -> None
     assert len(block.state_vars) == 1
     assert len(block.state_eqs) == 1
     assert len(block.out_vars) == 1
-    assert block.modal_template_kind == "configurable_integrator"
+    assert get_modal_template_kind(block) == ModalTemplateKind.CONFIGURABLE_INTEGRATOR
     assert block.modal_template_config is not None
     assert block.modal_template_config["output_saturation"] == IntegratorSaturationMode.BOTH.name
 
