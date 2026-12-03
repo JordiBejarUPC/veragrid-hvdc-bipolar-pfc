@@ -1536,8 +1536,11 @@ class Block:
         :return: Nothing.
         """
         # Mutation-aware collections call this after changing compiler-relevant state.
-        self._content_hash = None
-        self._content_hash_dirty = True
+        # These two slots are plain bookkeeping, never wrapped collections, so they
+        # bypass Block.__setattr__: going through it would re-check every
+        # structural field name on each of the millions of edits a large import makes.
+        object.__setattr__(self, "_content_hash", None)
+        object.__setattr__(self, "_content_hash_dirty", True)
         # Slot-based pickle restoration assigns structural collections before all
         # hash-lifecycle slots exist. Mark the local hash dirty now, then defer
         # parent propagation until the complete block state has been restored.

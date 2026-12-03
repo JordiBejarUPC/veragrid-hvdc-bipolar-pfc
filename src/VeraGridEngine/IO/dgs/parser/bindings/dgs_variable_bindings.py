@@ -104,8 +104,8 @@ class DgsVariableBindings:
         self.factory: VarFactory = factory
         self.assembly_path: tuple[str, ...] = assembly_path
         self._relations: tuple[DgsDynamicRelation, ...] = tuple(
-            relation for relation in connection_map.relations
-            if relation.instance_path[:len(assembly_path)] == assembly_path)
+            connection_map.relations[relation_index]
+            for relation_index in connection_map.relation_indices_under(assembly_path))
         self.bindings: dict[int, DgsVariableBinding] = dict()
         self.auxiliary_variables: dict[int, DgsAuxiliaryVariable] = dict()
         self.diagnostics: list[DgsBindingDiagnostic] = list()
@@ -115,12 +115,11 @@ class DgsVariableBindings:
         self._reported: set[tuple[DgsBindingIssue, tuple[str, ...], tuple[str, ...], str]] = set()
         index: int
         declaration: DgsDynamicVariable
-        for index, declaration in enumerate(connection_map.variables):
-            if declaration.instance_path[:len(assembly_path)] == assembly_path:
-                self._declarations[declaration.instance_path, declaration.category, declaration.position] = index
-                self._by_path.setdefault(declaration.instance_path, list()).append(index)
-            else:
-                pass
+        # Only this assembly's subtree, looked up from the map's root index.
+        for index in connection_map.variable_indices_under(assembly_path):
+            declaration = connection_map.variables[index]
+            self._declarations[declaration.instance_path, declaration.category, declaration.position] = index
+            self._by_path.setdefault(declaration.instance_path, list()).append(index)
 
     def report(self, issue: DgsBindingIssue, path: tuple[str, ...],
                source_ids: tuple[str, ...], message: str) -> None:
