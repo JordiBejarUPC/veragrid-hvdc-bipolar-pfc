@@ -123,6 +123,7 @@ from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import (
     convert_dgs_staticgen_to_gen,
     convert_dgs_staticgen_to_battery,
     convert_dgs_to_static_gen,
+    set_dgs_genstat_qv_droop,
 )
 
 
@@ -1028,8 +1029,11 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     if typsym is None:
         typsym = typsym_dict.get(ref_id(elmsym.typ_id), None)
 
-    p_mw = float(elmsym.pgini)
-    q_mvar = float(elmsym.qgini)
+    # PF's synchronous motor (i_mot=1) is load oriented (TechRef Synchronous Machine): its dispatch, Q limits
+    # and capability curve are consumption. VeraGrid generators inject, so the motor's values change sign.
+    motor_sign: float = -1.0 if elmsym.i_mot == 1 else 1.0
+    p_mw = motor_sign * float(elmsym.pgini)
+    q_mvar = motor_sign * float(elmsym.qgini)
 
     # Voltage control
     vset = elmsym.usetp
@@ -1085,6 +1089,11 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                            device=name, device_class='ElmSym')
     qmin = float(q_source.q_min) * q_scale
     qmax = float(q_source.q_max) * q_scale
+    if elmsym.i_mot == 1:
+        # A consumed-Q range [qmin, qmax] is the injected range [-qmax, -qmin].
+        qmin, qmax = -qmax, -qmin
+    else:
+        pass
 
     k_droop: float = 1.0
     if control_mode == GeneratorControlMode.QVDroop:
@@ -2300,7 +2309,7 @@ def add_elmvscmono_devices(
 
 def get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: float) -> np.ndarray:
     """
-    Get the capability points of one machine in MW and Mvar.
+    Get the capability points of one machine in MW and Mvar, in generator orientation.
 
     :param curve: Capability curve the machine points to.
     :param source: Machine that scales the reactive limits in percent.
@@ -2321,6 +2330,11 @@ def get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: flo
         pass
     else:
         points[:, 2] *= source.scaleQmax / 100.0
+    if isinstance(source, ElmSym) and source.i_mot == 1:
+        # A synchronous motor's curve is load oriented: consumed (P, Qmin, Qmax) is injected (-P, -Qmax, -Qmin).
+        points = np.column_stack((-points[:, 0], -points[:, 2], -points[:, 1]))
+    else:
+        pass
     return points[np.argsort(points[:, 0], kind="stable")]
 
 
@@ -2605,7 +2619,8 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid.add_static_generator(bus=bus, api_obj=host)
                         if use_complete_models_for_injections and complete_injection_hosts is not None:
                             complete_injection_hosts.append(host)
-                elif elmgenstat.cCategory == 'HVDC Terminal' and elmgenstat.av_mode != 'vdroop':
+                elif elmgenstat.cCategory == 'HVDC Terminal':
+                    # Generator path for every terminal law: its Q-V droop clips to the Q capability.
                     bus, gen = convert_dgs_staticgen_to_gen(
                         elmgenstat=elmgenstat,
                         stacubic_dict=stacubic_dict,
@@ -2618,6 +2633,10 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         Sbase=grid.Sbase,
                         switch_by_cubic_id=switch_by_cubic_id
                     )
+                    if elmgenstat.av_mode == 'vdroop':
+                        set_dgs_genstat_qv_droop(gen=gen, elmgenstat=elmgenstat, logger=logger)
+                    else:
+                        pass
                     grid.add_generator(bus=bus, api_obj=gen)
 
                 elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'constq':
