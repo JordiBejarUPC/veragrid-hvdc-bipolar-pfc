@@ -5,8 +5,8 @@
 
 
 import warnings
-from copy import deepcopy
-from typing import Dict, List, Set
+from copy import copy, deepcopy
+from typing import Dict, List, Set, Tuple
 import numpy as np
 
 import scipy.sparse as sp
@@ -22,6 +22,14 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
 from VeraGridEngine.basic_structures import Vec
+import scipy.optimize as spo
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
+from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state, solve_rms_newton_correction
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
+from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 
 
 def _block_has_complete_explicit_initialization(mdl: Block,
@@ -2004,3 +2012,670 @@ def init_pseudo_transient(mdl: Block,
             event_parameters_eqs[ep_idx] = Const(value)
 
     return init_guess
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Relaxed initialization: last resort when the integrator cannot start from the regular initialization
+# ----------------------------------------------------------------------------------------------------------------------
+
+class RelaxedInitializationRules:
+    """
+    Initialization expressions replaced by the relaxed rules, and the lags they found.
+    """
+    __slots__ = ("blocks", "variables", "previous", "lags")
+
+    def __init__(self) -> None:
+        """
+        Create an empty record of replaced initialization expressions.
+        """
+        self.blocks: List[Block] = list()
+        self.variables: List[Var] = list()
+        self.previous: List[Expr | None] = list()
+        self.lags: List[Tuple[Var, Var]] = list()
+
+    def replace(self, block: Block, variable: Var, expression: Expr) -> None:
+        """
+        Replace one initialization expression and remember the previous one.
+
+        :param block: Block whose ``init_eqs`` is changed.
+        :param variable: Key of the entry.
+        :param expression: New initialization expression.
+        :return: None.
+        """
+        self.blocks.append(block)
+        self.variables.append(variable)
+        self.previous.append(block.init_eqs.get(variable, None))
+        block.init_eqs[variable] = expression
+
+    def restore(self) -> None:
+        """
+        Put back every initialization expression replaced through this record.
+
+        :return: None.
+        """
+        # Undo in reverse order, so an entry replaced twice ends at its first value.
+        position: int
+        for position in range(len(self.blocks) - 1, -1, -1):
+            previous: Expr | None = self.previous[position]
+            if previous is None:
+                del self.blocks[position].init_eqs[self.variables[position]]
+            else:
+                self.blocks[position].init_eqs[self.variables[position]] = previous
+
+
+class RelaxedInitializationReport:
+    """
+    Outcome of the relaxed initialization.
+    """
+    __slots__ = ("converged", "message", "projected_residual", "continuation_fraction", "settle_time",
+                 "max_state_rate", "accepted_steps", "rejected_steps")
+
+    def __init__(self) -> None:
+        """
+        Create the report of an initialization that has not run yet.
+        """
+        self.converged: bool = False
+        self.message: str = ""
+        self.projected_residual: float = float("nan")
+        self.continuation_fraction: float = 0.0
+        self.settle_time: float = 0.0
+        self.max_state_rate: float = float("nan")
+        self.accepted_steps: int = 0
+        self.rejected_steps: int = 0
+
+
+class LagContinuationConstraint:
+    """
+    Row-scaled algebraic residual with the lag states blended between their seed and their input.
+    """
+    __slots__ = ("problem", "seed", "pairs", "dx", "fraction", "weights", "offset")
+
+    def __init__(self, problem: RmsProblemTemplate, seed: Vec, pairs: np.ndarray) -> None:
+        """
+        Bind the fixed states and the lag state/input column pairs.
+
+        :param problem: Compiled RMS problem.
+        :param seed: Consistent point the continuation starts from.
+        :param pairs: Lag state and lag input columns, one row per lag.
+        """
+        self.problem: RmsProblemTemplate = problem
+        self.seed: Vec = seed.copy()
+        self.pairs: np.ndarray = pairs
+        self.dx: Vec = np.zeros(problem.get_diff_var_number(), dtype=float)
+        self.fraction: float = 0.0
+        self.offset: int = problem.get_states_number()
+        self.weights: Vec = np.ones(seed.size - self.offset, dtype=float)
+        # Fixed row weights: one over the largest Jacobian entry of each row at the seed.
+        jacobian: np.ndarray = self.jacobian(seed[self.offset:])
+        self.weights[:] = 1.0 / np.maximum(np.max(np.abs(jacobian), axis=1), 1.0)
+
+    def constrain(self, algebraic: Vec) -> Vec:
+        """
+        Build the full vector for a set of algebraic values.
+
+        :param algebraic: Algebraic unknowns.
+        :return: Full vector; each lag state is the blend of its seed and its current input.
+        """
+        values: Vec = self.seed.copy()
+        values[self.offset:] = algebraic
+        values[self.pairs[:, 0]] = ((1.0 - self.fraction) * self.seed[self.pairs[:, 0]]
+                                    + self.fraction * values[self.pairs[:, 1]])
+        return values
+
+    def residual(self, algebraic: Vec) -> Vec:
+        """
+        Evaluate the scaled algebraic residual.
+
+        :param algebraic: Algebraic unknowns.
+        :return: Row-scaled residual.
+        """
+        return self.weights * self.problem.rhs_algebraic(self.constrain(algebraic), self.dx)
+
+    def jacobian(self, algebraic: Vec) -> np.ndarray:
+        """
+        Evaluate the scaled Jacobian, with the lag state/input chain rule.
+
+        :param algebraic: Algebraic unknowns.
+        :return: Dense reduced Jacobian.
+        """
+        values: Vec = self.constrain(algebraic)
+        full: np.ndarray = self.problem.evaluate_equation_jacobian(values, self.dx).toarray()[self.offset:, :]
+        reduced: np.ndarray = full[:, self.offset:].copy()
+        position: int
+        for position in range(self.pairs.shape[0]):
+            reduced[:, self.pairs[position, 1] - self.offset] += self.fraction * full[:, self.pairs[position, 0]]
+        return self.weights[:, None] * reduced
+
+
+def get_first_order_lag_input(state: Var, derivative: Expr) -> Var | None:
+    """
+    Return the input of a first-order lag, or None when the derivative has another form.
+
+    :param state: State variable.
+    :param derivative: Its derivative, expected as ``(u - x) / T``.
+    :return: The input ``u`` when it is a variable and ``T`` is free of the state.
+    """
+    inlet: Var | None = None
+    if isinstance(derivative, BinOp) and derivative.op == '/' and isinstance(derivative.left, BinOp):
+        difference: BinOp = derivative.left
+        if (difference.op == '-' and isinstance(difference.right, Var) and difference.right.uid == state.uid
+                and isinstance(difference.left, Var) and not derivative.right.contains_var(state)):
+            inlet = difference.left
+        else:
+            pass
+    else:
+        pass
+    return inlet
+
+
+def initialization_expression_reaches(start: Expr, target_uid: int, dependencies: Dict[int, Expr]) -> bool:
+    """
+    Tell whether an expression depends on a variable through a dependency graph.
+
+    :param start: Expression whose dependencies are followed.
+    :param target_uid: Variable looked for.
+    :param dependencies: Expression per variable uid.
+    :return: True when the variable is reached.
+    """
+    found: bool = False
+    seen: Set[int] = set()
+    pending: List[Var] = list(start.get_vars())
+    while len(pending) > 0 and not found:
+        variable: Var = pending.pop()
+        if variable.uid == target_uid:
+            found = True
+        elif variable.uid in seen:
+            pass
+        else:
+            seen.add(variable.uid)
+            expression: Expr | None = dependencies.get(variable.uid, None)
+            if expression is None or isinstance(expression, Const):
+                pass
+            else:
+                pending.extend(expression.get_vars())
+    return found
+
+
+def apply_relaxed_initialization_rules(grid: MultiCircuit) -> RelaxedInitializationRules:
+    """
+    Replace declared initial values by two rules read from the model equations.
+
+    Declared-at-rest lag: a state whose derivative is ``(u - x) / T`` and whose
+    declared initial value is its own output starts at its input ``u``; the
+    declaration says the lag is at rest but closes a cycle.
+
+    The equation wins: an algebraic variable with a declared initial value and
+    a direct assignment ``v - expression = 0`` starts at the expression, unless
+    that closes a cycle in the initialization graph.
+
+    The ``init_eqs`` of the injection RMS models are changed in memory; call
+    ``restore`` on the result once the RMS problem has been built.
+
+    :param grid: Circuit whose injection RMS models are changed.
+    :return: Record of the replaced expressions and the lag state/input pairs.
+    """
+    rules: RelaxedInitializationRules = RelaxedInitializationRules()
+    blocks: List[Block] = list()
+    device: InjectionParent
+    block: Block
+    for device in grid.get_injection_devices_iter():
+        if device.rms_model.empty():
+            pass
+        else:
+            for block in device.rms_model.get_all_blocks():
+                blocks.append(block)
+
+    # Blocks that declare an initial value for each variable.
+    owner_blocks: Dict[int, List[Block]] = dict()
+    owner_keys: Dict[int, List[Var]] = dict()
+    variable: Var
+    for block in blocks:
+        for variable in block.init_eqs:
+            if variable.uid in owner_blocks:
+                owner_blocks[variable.uid].append(block)
+                owner_keys[variable.uid].append(variable)
+            else:
+                owner_blocks[variable.uid] = list((block,))
+                owner_keys[variable.uid] = list((variable,))
+
+    # Direct assignments of the model: v - expression = 0 without v in the expression.
+    assignments: Dict[int, Expr] = dict()
+    equation: Expr
+    for block in blocks:
+        for equation in block.algebraic_eqs:
+            if (isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var)
+                    and not equation.right.contains_var(equation.left)):
+                assignments[equation.left.uid] = equation.right
+            else:
+                pass
+
+    # Rule: a lag declared at its own output starts at its input.
+    position: int
+    owner_position: int
+    for block in blocks:
+        for position in range(len(block.state_vars)):
+            state: Var = block.state_vars[position]
+            inlet: Var | None = get_first_order_lag_input(state, block.state_eqs[position])
+            declared_at_output: bool = False
+            if state.uid in owner_blocks:
+                for owner_position in range(len(owner_blocks[state.uid])):
+                    declared: Expr = owner_blocks[state.uid][owner_position].init_eqs[
+                        owner_keys[state.uid][owner_position]]
+                    if isinstance(declared, Const):
+                        pass
+                    elif initialization_expression_reaches(declared, state.uid, assignments):
+                        declared_at_output = True
+                    else:
+                        pass
+            else:
+                pass
+            if inlet is None or not declared_at_output:
+                pass
+            else:
+                for owner_position in range(len(owner_blocks[state.uid])):
+                    rules.replace(owner_blocks[state.uid][owner_position], owner_keys[state.uid][owner_position], inlet)
+                rules.replace(block, state, inlet)
+                rules.lags.append((state, inlet))
+
+    # Initialization graph after the lag rule: one expression per variable uid.
+    dependencies: Dict[int, Expr] = dict()
+    expression: Expr
+    for block in blocks:
+        for variable, expression in block.init_eqs.items():
+            dependencies[variable.uid] = expression
+
+    # Rule: a direct algebraic assignment replaces the declared initial value.
+    for block in blocks:
+        for equation in block.algebraic_eqs:
+            if (isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var)
+                    and equation.left.uid in owner_blocks and not equation.right.contains_var(equation.left)):
+                target: Var = equation.left
+                if initialization_expression_reaches(equation.right, target.uid, dependencies):
+                    # Keep the declared value: it is what breaks this cycle.
+                    pass
+                else:
+                    for owner_position in range(len(owner_blocks[target.uid])):
+                        rules.replace(owner_blocks[target.uid][owner_position],
+                                      owner_keys[target.uid][owner_position], equation.right)
+                    dependencies[target.uid] = equation.right
+            else:
+                pass
+    return rules
+
+
+def reconcile_relaxed_initial_point(problem: RmsProblemTemplate,
+                                    lags: List[Tuple[Var, Var]],
+                                    tolerance: float,
+                                    max_iter: int,
+                                    report: RelaxedInitializationReport) -> Vec | None:
+    """
+    Project the explicit point on the algebraic equations and bring the lags towards rest.
+
+    The explicit point is projected with all states fixed. The lag states are
+    then re-seeded with their input while that reduces their mismatch, and a
+    continuation moves them from the best point towards their input as far as
+    the algebraic equations stay solvable. The network variables are unknowns
+    of these solves: the power-flow point is not preserved.
+
+    :param problem: Compiled RMS problem, explicitly initialized.
+    :param lags: Lag state and input variables.
+    :param tolerance: Infinity norm required of the algebraic residual.
+    :param max_iter: Maximum Newton iterations of each projection.
+    :param report: Report updated with the residual and the continuation fraction reached.
+    :return: Algebraically consistent vector, or None when the first projection fails.
+    """
+    x0: Vec = problem.get_x0()
+    dx: Vec = np.zeros(problem.get_diff_var_number(), dtype=float)
+    problem.reset_boundary_update_state(0.0)
+    problem.update_variable_params(0.0, x_snapshot=x0, scheduled_t=0.0)
+    problem.update_with_current_parameters(0.0, x0)
+    sample: Vec
+    initialized: bool
+    residual: float
+    sample, initialized, residual = project_initial_algebraic_state(
+        problem, initial_values=x0, differential_values=dx, tolerance=tolerance, max_iter=max_iter)
+    if not initialized:
+        report.projected_residual = residual
+        report.message = "The algebraic projection of the explicit point did not converge"
+        return None
+    else:
+        pass
+
+    best: Vec = sample.copy()
+    if len(lags) > 0:
+        pairs: np.ndarray = np.empty((len(lags), 2), dtype=int)
+        position: int
+        for position in range(len(lags)):
+            pairs[position, 0] = problem.uid2idx_vars[lags[position][0].uid]
+            pairs[position, 1] = problem.uid2idx_vars[lags[position][1].uid]
+
+        # Re-seed the lags with their input while the projection keeps converging.
+        best_gap: float = float(np.max(np.abs(best[pairs[:, 0]] - best[pairs[:, 1]])))
+        rounds: int = 0
+        failed: bool = False
+        while rounds < 12 and not failed and best_gap >= 1e-8:
+            candidate: Vec = sample.copy()
+            candidate[pairs[:, 0]] = sample[pairs[:, 1]]
+            sample, initialized, residual = project_initial_algebraic_state(
+                problem, initial_values=candidate, differential_values=dx, tolerance=tolerance, max_iter=max_iter)
+            gap: float = float(np.max(np.abs(sample[pairs[:, 0]] - sample[pairs[:, 1]])))
+            if initialized and gap < best_gap:
+                best = sample.copy()
+                best_gap = gap
+            else:
+                pass
+            failed = not initialized
+            rounds += 1
+
+        # Continuation from the best point: lag states move towards their input.
+        constraint: LagContinuationConstraint = LagContinuationConstraint(problem, best, pairs)
+        z: Vec = best[constraint.offset:].copy()
+        reached: float = 0.0
+        increment: float = 0.125
+        attempts: int = 0
+        while reached < 1.0 and increment >= 1e-6 and attempts < 120:
+            constraint.fraction = min(1.0, reached + increment)
+            solution: spo.OptimizeResult = spo.root(constraint.residual, z, jac=constraint.jacobian, method='hybr',
+                                                    options=dict(maxfev=500, xtol=1e-10))
+            joint_residual: float = float(np.max(np.abs(
+                problem.rhs_algebraic(constraint.constrain(solution.x), dx))))
+            if joint_residual < tolerance:
+                reached = constraint.fraction
+                z = solution.x.copy()
+                increment = min(0.25, increment * 1.5)
+            else:
+                increment *= 0.5
+            attempts += 1
+        constraint.fraction = reached
+        best = constraint.constrain(z)
+        report.continuation_fraction = reached
+    else:
+        pass
+    report.projected_residual = float(np.max(np.abs(problem.rhs_algebraic(best, dx))))
+    return best
+
+
+def get_timer_state_columns(problem: RmsProblemTemplate, grid: MultiCircuit) -> np.ndarray:
+    """
+    Return the columns of the states whose derivative is a non-zero constant.
+
+    Such a state is a timer: it never settles, so it is left out of the
+    steady-state test and returned to its initial value afterwards.
+
+    :param problem: Compiled RMS problem.
+    :param grid: Circuit that owns the RMS models.
+    :return: Columns of the timer states in the variable vector.
+    """
+    columns: List[int] = list()
+    device: InjectionParent
+    for device in grid.get_injection_devices_iter():
+        if device.rms_model.empty():
+            pass
+        else:
+            block: Block
+            for block in device.rms_model.get_all_blocks():
+                position: int
+                for position in range(len(block.state_vars)):
+                    derivative: Expr = block.state_eqs[position]
+                    index: int | None = problem.uid2idx_vars.get(block.state_vars[position].uid, None)
+                    if (index is not None and isinstance(derivative, Const) and derivative.value is not None
+                            and derivative.value != 0.0):
+                        columns.append(index)
+                    else:
+                        pass
+    return np.array(columns, dtype=int)
+
+
+def settle_relaxed_initial_point(problem: RmsProblemTemplate,
+                                 x_start: Vec,
+                                 timer_columns: np.ndarray,
+                                 max_step: float,
+                                 settle_time: float,
+                                 settle_tolerance: float,
+                                 tolerance: float,
+                                 max_iter: int,
+                                 report: RelaxedInitializationReport) -> Vec:
+    """
+    Integrate without events from a consistent point until the states stop moving.
+
+    Backward Euler with a full Newton iteration per step, an Armijo line search
+    down to ``2**-40`` and an adaptive step: a rejected step restores the
+    runtime parameters and the procedural memories and is retried with half the
+    step; an easily accepted step doubles the next one, up to ``max_step``.
+
+    :param problem: Compiled RMS problem with an event-free group selected.
+    :param x_start: Algebraically consistent start vector.
+    :param timer_columns: Columns left out of the steady-state test.
+    :param max_step: Largest integration step (s).
+    :param settle_time: Longest simulated time allowed (s).
+    :param settle_tolerance: Largest state derivative, relative to ``max(|x|, 1)``, accepted as steady state.
+    :param tolerance: Infinity norm required of each step residual.
+    :param max_iter: Maximum Newton corrections per step.
+    :param report: Report updated with the settling figures.
+    :return: Last accepted vector.
+    """
+    state_count: int = problem.get_states_number()
+    watched: np.ndarray = np.setdiff1d(np.arange(state_count), timer_columns)
+    steady_dx: Vec = np.zeros(problem.get_diff_var_number(), dtype=float)
+    provider: SparseLinearSolverBackendProvider | None = problem.get_sparse_solver_backend_provider()
+    if provider is None:
+        provider = SuperLUSparseBackendProvider()
+    else:
+        pass
+    linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(provider)
+
+    x_prev: Vec = x_start.copy()
+    dx_last: Vec = steady_dx.copy()
+    t_prev: float = 0.0
+    step: float = max_step
+    first_step: bool = True
+    failed: bool = False
+    settled: bool = False
+    rate: float = float("nan")
+    if watched.size > 0:
+        rate = float(np.max(np.abs(problem.rhs_state(x_prev, steady_dx)[watched])
+                            / np.maximum(np.abs(x_prev[watched]), 1.0)))
+        settled = rate < settle_tolerance
+    else:
+        settled = True
+
+    while not settled and not failed and t_prev < settle_time - 1e-15:
+        # Checkpoint what a rejected step must not leave changed.
+        runtime_checkpoint: Vec = problem._variable_parameters_values.copy()
+        logic_checkpoint: List[ProceduralLogicBase] = list()
+        if problem._block_boundary_updater is None:
+            pass
+        else:
+            entry: ProceduralLogicBase
+            for entry in problem._block_boundary_updater.logic_entries:
+                logic_checkpoint.append(copy(entry))
+        cursor_checkpoint: Dict = deepcopy(problem._mode_event_cursor)
+        initialized_checkpoint: Set[int] = problem._mode_runtime_initialized_uids.copy()
+
+        t_curr: float = min(settle_time, t_prev + step)
+        h: float = t_curr - t_prev
+        x_new: Vec = x_prev.copy()
+        problem.update_variable_params(t=t_curr, x_snapshot=x_new, scheduled_t=t_prev)
+        problem.update_with_current_parameters(t_curr, x_new)
+
+        # Newton iteration of the Backward Euler step.
+        dx: Vec = dx_last
+        iterations: int = 0
+        step_converged: bool = False
+        step_failed: bool = False
+        while not step_converged and not step_failed:
+            if first_step:
+                dx = steady_dx.copy()
+            else:
+                dx = problem.get_dx(x_new, x_prev, dx_last, h)
+            residual: Vec = problem.evaluate_equations(x_new, dx).copy()
+            residual[:state_count] = x_new[:state_count] - x_prev[:state_count] - h * residual[:state_count]
+            norm: float = float(np.linalg.norm(residual, np.inf))
+            if not np.isfinite(norm):
+                step_failed = True
+            elif norm < tolerance and (iterations > 0 or norm == 0.0):
+                step_converged = True
+            elif iterations >= max_iter:
+                step_failed = True
+            else:
+                jacobian: sp.csc_matrix = problem.get_jacobian(x_new, dx, h)
+                reference: tuple[int, int] | None = problem.get_small_signal_reference_indices()
+                delta: Vec = np.full(x_new.size, np.nan)
+                linear_solver.invalidate()
+                try:
+                    delta = solve_rms_newton_correction(
+                        jacobian=jacobian, residual=residual,
+                        reference_column=None if reference is None else reference[1],
+                        sparse_solver_backend_provider=provider, linear_solver=linear_solver)
+                except (RuntimeError, ValueError, np.linalg.LinAlgError):
+                    # A singular step matrix rejects the step; the step is halved.
+                    pass
+                if np.all(np.isfinite(delta)):
+                    # Armijo line search on the infinity norm of the step residual.
+                    scale: float = 1.0
+                    accepted: bool = False
+                    while scale >= 2.0 ** -40 and not accepted:
+                        trial: Vec = x_new + scale * delta
+                        trial_residual: Vec = problem.evaluate_equations(trial, dx).copy()
+                        trial_residual[:state_count] = (trial[:state_count] - x_prev[:state_count]
+                                                        - h * trial_residual[:state_count])
+                        trial_norm: float = float(np.linalg.norm(trial_residual, np.inf))
+                        if trial_norm < tolerance or trial_norm <= (1.0 - 1e-4 * scale) * norm:
+                            accepted = True
+                        else:
+                            scale *= 0.5
+                    if accepted:
+                        x_new = x_new + scale * delta
+                        iterations += 1
+                    else:
+                        step_failed = True
+                else:
+                    step_failed = True
+
+        if step_converged:
+            # Commit the procedural memories at the accepted boundary.
+            problem.resolve_manufacturer_native_boundary(t=float(t_curr), x=x_new)
+            dx_last = dx.copy()
+            x_prev = x_new.copy()
+            t_prev = t_curr
+            first_step = False
+            report.accepted_steps += 1
+            if iterations <= 12:
+                step = min(max_step, 2.0 * h)
+            else:
+                step = h
+            if watched.size > 0:
+                rate = float(np.max(np.abs(problem.rhs_state(x_prev, steady_dx)[watched])
+                                    / np.maximum(np.abs(x_prev[watched]), 1.0)))
+                settled = rate < settle_tolerance
+            else:
+                settled = True
+        else:
+            # Roll back and retry with half the step.
+            report.rejected_steps += 1
+            problem._variable_parameters_values[:] = runtime_checkpoint
+            if problem._block_boundary_updater is None:
+                pass
+            else:
+                problem._block_boundary_updater.logic_entries[:] = logic_checkpoint
+            problem._mode_event_cursor = cursor_checkpoint
+            problem._mode_runtime_initialized_uids = initialized_checkpoint
+            step = h / 2.0
+            failed = step < 1e-8
+
+    report.settle_time = t_prev
+    report.max_state_rate = rate
+    report.converged = settled
+    if settled:
+        pass
+    elif failed:
+        report.message = f"The settling integration stopped at {t_prev:g} s: the step fell below 1e-8 s"
+    else:
+        report.message = (f"Steady state not reached in {settle_time:g} s: "
+                          f"largest relative state derivative {rate:g}, required {settle_tolerance:g}")
+    return x_prev
+
+
+def init_relaxed_settling(problem: RmsProblemTemplate,
+                          grid: MultiCircuit,
+                          lags: List[Tuple[Var, Var]],
+                          logger: Logger,
+                          max_step: float,
+                          tolerance: float,
+                          max_iter: int = 80,
+                          settle_time: float = 10.0,
+                          settle_tolerance: float = 1e-3) -> RelaxedInitializationReport:
+    """
+    Initialize an RMS problem by reconciliation and settling, as a last resort.
+
+    The problem must have been built with the explicit initialization after
+    ``apply_relaxed_initialization_rules``. The explicit point is reconciled
+    with the algebraic equations and integrated without events, with an
+    adaptive step, until the states stop moving. The settled point is written
+    to ``problem.init_guess``; timer states go back to their initial value.
+
+    The power-flow point is not preserved: the network settles with the models.
+    The caller selects the events group to simulate afterwards.
+
+    :param problem: RMS problem built with the explicit initialization.
+    :param grid: Circuit that owns the RMS models.
+    :param lags: Lag state and input variables found by the relaxed rules.
+    :param logger: Logger for the outcome.
+    :param max_step: Largest settling step (s).
+    :param tolerance: Infinity norm required of the residuals.
+    :param max_iter: Maximum Newton iterations of each projection and step.
+    :param settle_time: Longest simulated settling time (s).
+    :param settle_tolerance: Largest state derivative, relative to ``max(|x|, 1)``, accepted as steady state.
+    :return: Report of the initialization.
+    """
+    report: RelaxedInitializationReport = RelaxedInitializationReport()
+    # Settle without events; an empty group keeps the scheduled ones out.
+    problem.set_events_group(RmsEventsGroup(name="Relaxed initialization"))
+    start: Vec | None = reconcile_relaxed_initial_point(problem=problem, lags=lags, tolerance=tolerance,
+                                                         max_iter=max_iter, report=report)
+    if start is None:
+        logger.add_error(msg="Relaxed RMS initialization failed: " + report.message,
+                         value=report.projected_residual, expected_value=tolerance)
+    else:
+        timer_columns: np.ndarray = get_timer_state_columns(problem, grid)
+        timer_values: Vec = start[timer_columns].copy()
+        settled: Vec = settle_relaxed_initial_point(
+            problem=problem, x_start=start, timer_columns=timer_columns, max_step=max_step,
+            settle_time=settle_time, settle_tolerance=settle_tolerance, tolerance=tolerance,
+            max_iter=max_iter, report=report)
+        # Timers restart from their initial value at the new time zero.
+        settled[timer_columns] = timer_values
+        uid: int
+        index: int
+        for uid, index in problem.uid2idx_vars.items():
+            problem.init_guess[uid] = float(settled[index])
+        # The memories of the procedural logic (held samples, limiter outputs) start
+        # from their settled value too; the declared parameters are not touched.
+        if problem._block_boundary_updater is None:
+            pass
+        else:
+            # The start values are stored in declaration order, the runtime values in partition order.
+            source_position: Dict[int, int] = dict()
+            position: int
+            for position in range(len(problem._runtime_all_parameters_source)):
+                source_position[problem._runtime_all_parameters_source[position].uid] = position
+            logic: ProceduralLogicBase
+            for logic in problem._block_boundary_updater.logic_entries:
+                for index in logic.get_output_parameter_indices():
+                    uid = problem._variable_parameters[index].uid
+                    declared: int | None = source_position.get(uid, None)
+                    if declared is not None and isinstance(problem._runtime_all_eqs_source0[declared], Const):
+                        memory: float = float(problem._variable_parameters_values[index])
+                        problem._runtime_all_eqs_source0[declared] = Const(memory)
+                        problem.event_params_init_dict[uid] = memory
+                    else:
+                        pass
+        if report.converged:
+            logger.add_info(msg="Relaxed RMS initialization settled",
+                            value=report.max_state_rate, expected_value=settle_tolerance,
+                            comment=f"{report.settle_time:g} s simulated, {report.accepted_steps} steps accepted, "
+                                    f"{report.rejected_steps} rejected")
+        else:
+            logger.add_warning(msg="Relaxed RMS initialization did not reach steady state: " + report.message,
+                               value=report.max_state_rate, expected_value=settle_tolerance)
+    return report

@@ -25,7 +25,12 @@ from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
 from VeraGridEngine.Simulations.dynamic_parameter_results import collect_declared_dynamic_parameter_values
 from VeraGridEngine.enumerations import DynamicSimulationMode, EngineType, SimulationTypes, DynamicIntegrationMethod
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
-from VeraGridEngine.basic_structures import Vec, StrVec
+from VeraGridEngine.basic_structures import Vec, StrVec, Mat
+from copy import copy
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Simulations.Rms.initialization import (RelaxedInitializationRules, apply_relaxed_initialization_rules,
+                                                           init_relaxed_settling)
+from VeraGridEngine.enumerations import RmsInitializationMethod
 from VeraGridEngine.enumerations import PlotSimulationType, RmsProblemTypes
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
@@ -154,6 +159,152 @@ class RmsSimulationDriver(SimulationDriverTemplate):
             sparse_solver_backend_provider=provider,
         )
 
+    def _simulate_events_group(self,
+                               problem: RmsProblemTemplate,
+                               provider: SparseLinearSolverBackendProvider,
+                               rms_events_group: RmsEventsGroup,
+                               group_idx: int) -> tuple[Vec, Mat, bool, bool]:
+        """
+        Select one events group in the problem and integrate it with the configured method.
+
+        :param problem: RMS problem to simulate.
+        :param provider: Sparse LU provider used by the solver.
+        :param rms_events_group: Events group to simulate.
+        :param group_idx: Position of the group in the results.
+        :return: Accepted times and values, initialization status and convergence status.
+        """
+        problem.set_events_group(rms_events_group=rms_events_group)
+        problem.reset_boundary_update_state(0.0)
+
+        # DaeTrapezoidal = "DAE_Trapezoidal"
+        # DaeBackEuler = "DAE_BackEuler"
+        # DaeBDF2 = "DAE_bdf2"
+        # DaeContinuous = "DAE_Continuous"
+        # OdeRungeKutta4 = "ODE_Runge_Kutta 4"
+        # OdeEuler = "ODE_Euler"
+
+        if self.options.integration_method in (DynamicIntegrationMethod.DaeAdaptiveBdf12,
+                                               DynamicIntegrationMethod.DaeAdaptiveBdf15):
+            if self.options.problem_type not in RMS_POWER_BALANCE_DAE_TYPES:
+                raise ValueError("Adaptive BDF requires a PowerBalance RMS problem")
+            else:
+                pass
+            if self.options.integration_method == DynamicIntegrationMethod.DaeAdaptiveBdf15:
+                self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/5")
+                solver = AdaptiveBdf15Integration(
+                    problem=problem, t0=0, t_end=self.options.simulation_time,
+                    h=self.options.time_step, max_iter=self.options.max_iter,
+                    tolerance=self.options.tolerance,
+                    absolute_tolerance=self.options.bdf_absolute_tolerance,
+                    relative_tolerance=self.options.bdf_relative_tolerance,
+                    cancel_checker=self.is_cancel,
+                    initial_step=self.options.bdf_initial_step or None,
+                    minimum_step=self.options.bdf_min_step,
+                    maximum_step=self.options.bdf_max_step,
+                    maximum_order=self.options.bdf_max_order,
+                    maximum_steps=self.options.bdf_max_steps,
+                    maximum_failures=self.options.bdf_max_failures,
+                    suppress_algebraic=self.options.bdf_suppress_algebraic,
+                    linear_solver=self.options.bdf_linear_solver,
+                    sparse_solver_backend_provider=provider,
+                )
+            else:
+                self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/2")
+                solver = AdaptiveBdf12Integration(
+                    problem=problem, t0=0, t_end=self.options.simulation_time,
+                    h=self.options.time_step, max_iter=self.options.max_iter,
+                    tolerance=self.options.tolerance,
+                    absolute_tolerance=self.options.bdf_absolute_tolerance,
+                    relative_tolerance=self.options.bdf_relative_tolerance,
+                    cancel_checker=self.is_cancel,
+                    sparse_solver_backend_provider=provider,
+                )
+        elif self.options.integration_method == DynamicIntegrationMethod.DaeBackEuler:
+
+            self.report_text(
+                f"Simulating RMS event group  {rms_events_group.name} with "
+                f"{self.options.integration_method.value}"
+            )
+
+            solver: BackEulerImplicitIntegration = (
+                self._build_back_euler_solver(problem=problem, provider=provider))
+
+        else:
+            self.logger.add_info("Falling back to DAE-BackEuler method")
+
+            self.report_text(
+                f"Simulating RMS event group  {rms_events_group.name} with back euler as fallback"
+            )
+
+            solver = self._build_back_euler_solver(problem=problem, provider=provider)
+
+        native_session: ManufacturerNativeRuntimeSession | None = None
+        if len(self.grid.manufacturer_native_models) > 0:
+            native_session = ManufacturerNativeRuntimeSession(
+                providers=self.grid.manufacturer_native_models,
+                platform=None,
+                limits=NativeWorkerLimits(),
+                logger=self.logger,
+            )
+            try:
+                problem._set_manufacturer_native_runtime_session(native_session)
+            except BaseException:
+                native_session.close()
+                raise
+        else:
+            pass
+        # Capture the complete scalar state before the solver applies
+        # any step or ramp belonging to this event group.
+        self.results.initial_parameter_value_maps[group_idx] = _collect_rms_group_parameter_values(
+            problem=problem,
+            grid=self.grid,
+        )
+        try:
+            t, y, well_initialized, converged = solver.simulate()
+        finally:
+            problem._set_manufacturer_native_runtime_session(None)
+            if native_session is not None:
+                native_session.close()
+            else:
+                pass
+        return t, y, well_initialized, converged
+
+    def _build_relaxed_problem(self, provider: SparseLinearSolverBackendProvider) -> RmsProblemTemplate:
+        """
+        Rebuild the RMS problem with the relaxed initialization, the last resort.
+
+        The relaxed rules replace declared initial values only while the problem
+        is built; the models are restored before the settling integration runs.
+
+        :param provider: Sparse LU provider used by the solver.
+        :return: RMS problem whose initial point is the settled one.
+        """
+        # The relaxed initialization starts from the explicit one, whatever method was selected.
+        options: RmsOptions = copy(self.options)
+        options.initialization_method = RmsInitializationMethod.Explicit
+        rules: RelaxedInitializationRules = apply_relaxed_initialization_rules(self.grid)
+        try:
+            problem: RmsProblemTemplate = build_rms_problem(
+                grid=self.grid,
+                options=options,
+                pf_results=self.pf_results,
+                progress_signal=self.progress_signal,
+                logger=self.logger,
+                t_idx=self.t_idx,
+                scn_idx=self.scn_idx,
+            )
+        finally:
+            rules.restore()
+        problem.set_sparse_solver_backend_provider(provider)
+        init_relaxed_settling(problem=problem,
+                              grid=self.grid,
+                              lags=rules.lags,
+                              logger=self.logger,
+                              max_step=self.options.time_step,
+                              tolerance=self.options.tolerance,
+                              max_iter=max(80, self.options.max_iter))
+        return problem
+
     def run_time_simulation(self):
         """
         Performs the numerical integration using the chosen method.
@@ -221,6 +372,7 @@ class RmsSimulationDriver(SimulationDriverTemplate):
         else:
             pass
 
+        relaxed_initialization_used: bool = False
         for group_idx, rms_events_group in enumerate(rms_events_groups):
 
             if self.is_cancel():
@@ -234,103 +386,24 @@ class RmsSimulationDriver(SimulationDriverTemplate):
                 self.progress_signal.emit(5)
 
                 self.report_text("Simulating RMS event group " + rms_events_group.name)
-                problem.set_events_group(rms_events_group=rms_events_group)
-                problem.reset_boundary_update_state(0.0)
+                t, y, well_initialized, converged = self._simulate_events_group(
+                    problem=problem, provider=sparse_solver_backend_provider,
+                    rms_events_group=rms_events_group, group_idx=group_idx)
 
-                # DaeTrapezoidal = "DAE_Trapezoidal"
-                # DaeBackEuler = "DAE_BackEuler"
-                # DaeBDF2 = "DAE_bdf2"
-                # DaeContinuous = "DAE_Continuous"
-                # OdeRungeKutta4 = "ODE_Runge_Kutta 4"
-                # OdeEuler = "ODE_Euler"
-
-                if self.options.integration_method in (DynamicIntegrationMethod.DaeAdaptiveBdf12,
-                                                       DynamicIntegrationMethod.DaeAdaptiveBdf15):
-                    if self.options.problem_type not in RMS_POWER_BALANCE_DAE_TYPES:
-                        raise ValueError("Adaptive BDF requires a PowerBalance RMS problem")
-                    else:
-                        pass
-                    if self.options.integration_method == DynamicIntegrationMethod.DaeAdaptiveBdf15:
-                        self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/5")
-                        solver = AdaptiveBdf15Integration(
-                            problem=problem, t0=0, t_end=self.options.simulation_time,
-                            h=self.options.time_step, max_iter=self.options.max_iter,
-                            tolerance=self.options.tolerance,
-                            absolute_tolerance=self.options.bdf_absolute_tolerance,
-                            relative_tolerance=self.options.bdf_relative_tolerance,
-                            cancel_checker=self.is_cancel,
-                            initial_step=self.options.bdf_initial_step or None,
-                            minimum_step=self.options.bdf_min_step,
-                            maximum_step=self.options.bdf_max_step,
-                            maximum_order=self.options.bdf_max_order,
-                            maximum_steps=self.options.bdf_max_steps,
-                            maximum_failures=self.options.bdf_max_failures,
-                            suppress_algebraic=self.options.bdf_suppress_algebraic,
-                            linear_solver=self.options.bdf_linear_solver,
-                            sparse_solver_backend_provider=sparse_solver_backend_provider,
-                        )
-                    else:
-                        self.report_text(f"Simulating RMS event group {rms_events_group.name} with adaptive BDF1/2")
-                        solver = AdaptiveBdf12Integration(
-                            problem=problem, t0=0, t_end=self.options.simulation_time,
-                            h=self.options.time_step, max_iter=self.options.max_iter,
-                            tolerance=self.options.tolerance,
-                            absolute_tolerance=self.options.bdf_absolute_tolerance,
-                            relative_tolerance=self.options.bdf_relative_tolerance,
-                            cancel_checker=self.is_cancel,
-                            sparse_solver_backend_provider=sparse_solver_backend_provider,
-                        )
-                elif self.options.integration_method == DynamicIntegrationMethod.DaeBackEuler:
-
-                    self.report_text(
-                        f"Simulating RMS event group  {rms_events_group.name} with "
-                        f"{self.options.integration_method.value}"
-                    )
-
-                    solver: BackEulerImplicitIntegration = (
-                        self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider))
-
-                else:
-                    self.logger.add_info("Falling back to DAE-BackEuler method")
-
-                    self.report_text(
-                        f"Simulating RMS event group  {rms_events_group.name} with back euler as fallback"
-                    )
-
-                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider)
-
-                native_session: ManufacturerNativeRuntimeSession | None = None
-                if len(self.grid.manufacturer_native_models) > 0:
-                    native_session = ManufacturerNativeRuntimeSession(
-                        providers=self.grid.manufacturer_native_models,
-                        platform=None,
-                        limits=NativeWorkerLimits(),
-                        logger=self.logger,
-                    )
-                    try:
-                        problem._set_manufacturer_native_runtime_session(native_session)
-                    except BaseException:
-                        native_session.close()
-                        raise
+                # Last resort: the integrator could not leave the initial point.
+                start_failed: bool = not well_initialized or (not converged and y.shape[0] <= 1)
+                if (start_failed and not relaxed_initialization_used and not self.is_cancel()
+                        and len(self.grid.manufacturer_native_models) == 0):
+                    self.logger.add_warning("Simulation bad initialized, check model consistency",
+                                            device=rms_events_group.name)
+                    relaxed_initialization_used = True
+                    problem = self._build_relaxed_problem(provider=sparse_solver_backend_provider)
+                    self.problem = problem
+                    t, y, well_initialized, converged = self._simulate_events_group(
+                        problem=problem, provider=sparse_solver_backend_provider,
+                        rms_events_group=rms_events_group, group_idx=group_idx)
                 else:
                     pass
-                _t_start = time.time()
-                # Capture the complete scalar state before the solver applies
-                # any step or ramp belonging to this event group.
-                self.results.initial_parameter_value_maps[group_idx] = _collect_rms_group_parameter_values(
-                    problem=problem,
-                    grid=self.grid,
-                )
-                try:
-                    t, y, well_initialized, converged = solver.simulate()
-                finally:
-                    problem._set_manufacturer_native_runtime_session(None)
-                    if native_session is not None:
-                        native_session.close()
-                    else:
-                        pass
-                _t_end = time.time()
-                # print(f"RMS simulation time: {_t_end - _t_start:.4f} s")
 
                 if self.is_cancel():
                     self.report_text("Cancelled!")
