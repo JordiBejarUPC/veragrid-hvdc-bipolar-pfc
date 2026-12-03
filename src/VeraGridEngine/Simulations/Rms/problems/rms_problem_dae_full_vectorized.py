@@ -760,7 +760,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         print("starting to type models")
 
         self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
-            self.grid, [elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)])
+            self.grid,
+            injection_devices=[elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)],
+            branch_devices=self.get_classified_branches())
         print("typing models done!")
         ######################################## Initialize devices ########################################
 
@@ -805,7 +807,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # initialize branches
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch touching a de-energised bus has no operating point (see get_deenergised_buses).
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,

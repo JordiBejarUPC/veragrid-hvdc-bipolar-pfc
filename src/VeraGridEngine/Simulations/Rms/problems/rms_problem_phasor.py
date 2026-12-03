@@ -351,7 +351,10 @@ class RmsProblemPhasor(RmsProblemTemplate):
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
             # Todo: missing default initialization for the model
             # flatten model
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch touching a de-energised bus has no operating point (see get_deenergised_buses).
+                pass
+            elif elm.rms_model.empty():
                 self.logger.add_error("No RMS model",
                                       device_class=elm.device_type.value,
                                       device=elm.name)

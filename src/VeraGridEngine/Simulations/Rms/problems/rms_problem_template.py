@@ -9,12 +9,12 @@ from typing import Dict, List, Optional, Set, Tuple
 from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
-from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, BRANCH_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.enumerations import (StaticGeneratorControlMode, ShuntControlMode, BusMode,
-                                         GeneratorControlMode, VarPowerFlowReferenceType)
+                                         GeneratorControlMode, VarPowerFlowReferenceType, DeviceType)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     voltage_q_droop, split_reactive_power_between_generators_and_batteries,
 )
@@ -470,6 +470,7 @@ class RmsProblemTemplate(ABC):
         "_block_string_cache",
         "_circular_init_report",
         "_aligned_event_times",
+        "_deenergised_buses",
     )
 
     def __init__(self,
@@ -508,6 +509,8 @@ class RmsProblemTemplate(ABC):
         # Explicit initial values derived from a cycle-rejected default, across every model of this problem.
         self._circular_init_report: CircularInitializationReport = CircularInitializationReport(logger)
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
+        # Buses left without voltage by the power flow; built on first use, once the results are bound.
+        self._deenergised_buses: Set[Bus] | None = None
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -1343,10 +1346,70 @@ class RmsProblemTemplate(ABC):
         device takes part exactly when it injects. A load is kept even out of service: that exception stands in for
         "an event can connect it" until participation follows the events of the group.
 
+        An injection on a bus the power flow left de-energised does not take part, whatever its status: see
+        ``get_deenergised_buses``.
+
         :param elm: Injection device.
         :return: True when the problem assembles its model.
         """
-        return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+        if elm.bus in self.get_deenergised_buses():
+            return False
+        else:
+            return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+
+    def branch_takes_part(self, elm: BRANCH_TYPES) -> bool:
+        """Whether a branch's RMS model takes part in the problem.
+
+        A branch touching a bus the power flow left de-energised is omitted, so that the island's buses keep no
+        connected power and receive the fixed-voltage boundary equations of an isolated bus. An open switch between
+        an energised and a de-energised bus is omitted as well: it carries no power at the initial point.
+
+        :param elm: Branch device.
+        :return: True when the problem assembles its model.
+        """
+        deenergised: Set[Bus] = self.get_deenergised_buses()
+        return elm.bus_from not in deenergised and elm.bus_to not in deenergised
+
+    def get_classified_branches(self) -> List[BRANCH_TYPES]:
+        """Branches whose models the vectorized problems classify into equivalence classes.
+
+        Branches and switches follow ``branch_takes_part``, as in the branch loop that assembles them. VSCs and HVDC
+        lines are assembled by their own loops, which keep every device, so they are always classified.
+
+        :return: Branches in the order of ``get_branches_iter``.
+        """
+        classified: List[BRANCH_TYPES] = list()
+        for elm in self.grid.get_branches_iter(add_switch=True):
+            if elm.device_type == DeviceType.VscDevice or elm.device_type == DeviceType.HVDCLineDevice:
+                classified.append(elm)
+            elif self.branch_takes_part(elm):
+                classified.append(elm)
+            else:
+                pass
+        return classified
+
+    def get_deenergised_buses(self) -> Set[Bus]:
+        """Buses the power flow left without voltage.
+
+        The power flow gives zero voltage to the buses of an island with no voltage source (a de-energised island)
+        and to one-node islands it skips. PowerFactory excludes such islands from the RMS initialization. Their
+        devices have no operating point: a generator there is initialized at zero voltage and zero power, which makes
+        controller states such as a governor's flow demand meaningless and the initial Jacobian singular. The set is
+        built once, on first use, from the power-flow results bound by the concrete constructor.
+
+        :return: De-energised buses.
+        """
+        if self._deenergised_buses is None:
+            voltage: np.ndarray = np.asarray(self.power_flow_results.voltage)
+            # The same criterion as the bus initialization: a non-finite or zero voltage is no operating point.
+            dead: np.ndarray = ~np.isfinite(voltage) | (np.abs(voltage) <= 1.0e-12)
+            buses: List[Bus] = self.grid.buses
+            self._deenergised_buses = set()
+            for bus_index in np.flatnonzero(dead):
+                self._deenergised_buses.add(buses[int(bus_index)])
+        else:
+            pass
+        return self._deenergised_buses
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
         """Restore ideal-connector transfers without discarding recovered PF flows.
@@ -1365,7 +1428,7 @@ class RmsProblemTemplate(ABC):
 
         branch_index: int
         for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
-            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx) or not self.branch_takes_part(device):
                 continue
             mapping = device.rms_model.external_mapping
             # The template publishes forest membership by typed reference; it
