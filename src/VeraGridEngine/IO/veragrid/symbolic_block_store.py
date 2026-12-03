@@ -12,12 +12,13 @@ The member is written as valid JSON with exactly one compact record per line::
     }
 
 Any JSON reader can still decode it whole, which keeps older VeraGrid releases
-compatible. The streaming reader does not depend on that layout: the C JSON
-decoder finds the end of each record while decoding it, so indented tables
-from older archives and single-line tables are read the same way. Line breaks
-and the indentation after them are removed from each chunk as it is read, so
-indented records are decoded once, at about the cost of compact ones. Records
-are stored as read in a temporary file indexed by block UID.
+compatible. The streaming reader frames that layout by its line breaks, without
+decoding the records: each one is decoded once, later, when the block is built.
+Other layouts (indented tables from older archives, single-line tables) are
+read by the C JSON decoder, which finds the end of each record while decoding
+it. Line breaks and the indentation after them are removed from each chunk as
+it is read, so indented records are decoded once, at about the cost of compact
+ones. Records are stored as read in a temporary file indexed by block UID.
 """
 
 from __future__ import annotations
@@ -36,32 +37,48 @@ from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
 
 
 class StoredBlockInfo:
-    """Keep the record position and hierarchy independently of equations."""
+    """Keep the record position and, once indexed, its hierarchy links."""
 
-    __slots__ = ("offset", "length", "children", "parameter_uids", "mapping_names")
+    __slots__ = ("offset", "length", "links_indexed", "children", "parameter_uids", "mapping_names")
 
-    def __init__(self, offset: int, length: int, record: dict[str, Any]) -> None:
-        """Index a record without retaining its expression dictionaries.
+    def __init__(self, offset: int, length: int, record: dict[str, Any] | None) -> None:
+        """Locate a record, indexing its links when it was already decoded.
 
         :param offset: Record position in the temporary backing file.
         :param length: Encoded record length in bytes.
-        :param record: Decoded block record.
+        :param record: Decoded block record, or None when it was framed
+            without decoding; its links are then indexed on first request.
         :return: None.
         """
         self.offset: int = offset
         self.length: int = length
-        self.children: tuple[int, ...] = tuple(record.get("children", tuple()))
+        self.links_indexed: bool = False
+        self.children: tuple[int, ...] = tuple()
+        self.parameter_uids: frozenset[int] = frozenset()
+        self.mapping_names: frozenset[str] | None = frozenset()
+        if record is not None:
+            self.index_links(record=record)
+        else:
+            pass
+
+    def index_links(self, record: dict[str, Any]) -> None:
+        """Index the hierarchy links without retaining expression dictionaries.
+
+        :param record: Decoded block record.
+        :return: None.
+        """
+        self.children = tuple(record.get("children", tuple()))
         # Malformed parameter containers are ignored, as the legacy migrations did.
         raw_parameters: Any = record.get("parameters", list())
         parameter_items: list[Any] = raw_parameters if isinstance(raw_parameters, list) else list()
-        self.parameter_uids: frozenset[int] = frozenset(
+        self.parameter_uids = frozenset(
             item["var"] for item in parameter_items
             if isinstance(item, dict) and isinstance(item.get("var", None), int))
         # Static mapping names let the legacy migrations decode only the records
         # they could change; None marks a malformed mapping container.
         raw_mapping: Any = record.get("api_obj_mapping", dict())
-        self.mapping_names: frozenset[str] | None = (
-            frozenset(raw_mapping) if isinstance(raw_mapping, dict) else None)
+        self.mapping_names = frozenset(raw_mapping) if isinstance(raw_mapping, dict) else None
+        self.links_indexed = True
 
 
 class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
@@ -90,7 +107,12 @@ class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
             self._file.seek(info.offset)
             encoded: bytes = self._file.read(info.length)
         record: dict[str, Any] = json.loads(encoded)
-        return record
+        # Framed records were indexed by their table key; the record UID is
+        # authoritative, so a hand-edited key that disagrees is rejected.
+        if _get_record_uid(record) == uid:
+            return record
+        else:
+            raise ValueError(f"Symbolic block table key {uid} does not match its record uid")
 
     def __setitem__(self, uid: int, record: dict[str, Any]) -> None:
         """Re-encode a record changed after reading (compatibility migrations).
@@ -132,11 +154,12 @@ class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
         """
         return uid in self._index
 
-    def add_encoded(self, uid: int, record: dict[str, Any], encoded: bytes) -> None:
-        """Append the bytes a record was decoded from, without encoding it again.
+    def add_encoded(self, uid: int, record: dict[str, Any] | None, encoded: bytes) -> None:
+        """Append the bytes a record was read from, without encoding it again.
 
         :param uid: Authoritative persisted block identity.
-        :param record: Decoded record, used only to build the index entry.
+        :param record: Decoded record, used only to index its links, or None
+            when it was framed without decoding.
         :param encoded: Valid JSON for exactly this record.
         :return: None.
         """
@@ -146,27 +169,20 @@ class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
         self._index[uid] = StoredBlockInfo(offset, len(encoded), record)
 
     def get_info(self, uid: int) -> StoredBlockInfo | None:
-        """Read ownership metadata without materializing a block record.
+        """Read ownership metadata, decoding a framed record the first time.
+
+        Only the legacy migrations ask for it, so files that skip them never
+        decode a record outside the parser.
 
         :param uid: Persisted block identity.
         :return: Lightweight metadata, or None for an absent record.
         """
         info: StoredBlockInfo | None = self._index.get(uid, None)
+        if info is not None and not info.links_indexed:
+            info.index_links(record=self[uid])
+        else:
+            pass
         return info
-
-    def get_child_uids(self) -> set[int]:
-        """Collect every UID referenced as a child, without decoding records.
-
-        Roots are the records that no other record lists as a child, so the
-        parser uses this set to find them.
-
-        :return: Child identities across the whole table.
-        """
-        child_uids: set[int] = set()
-        info: StoredBlockInfo
-        for info in self._index.values():
-            child_uids.update(info.children)
-        return child_uids
 
     def close(self) -> None:
         """Release backing storage after a failed or abandoned read.
@@ -312,6 +328,88 @@ class _BlockTableReader:
         return value, text
 
 
+def _frame_compact_line(line: bytes, store: SymbolicBlockStore) -> bool:
+    """Store one ``"uid":{...}`` line of the compact layout without decoding it.
+
+    JSON strings cannot hold a raw line break, so a line is exactly one entry.
+    The record is only checked to be an object; it is decoded, and its UID
+    checked against the key, when the block is built.
+
+    :param line: Entry line without its line break and trailing comma.
+    :param store: Store receiving the record bytes.
+    :return: Whether the line had the compact entry form.
+    """
+    key_end: int = line.find(b'":', 1)
+    if line.startswith(b'"') and key_end > 1:
+        key: bytes = line[1:key_end]
+        record_text: bytes = line[key_end + 2:]
+        if key.isdigit() and record_text.startswith(b"{") and record_text.endswith(b"}"):
+            store.add_encoded(uid=int(key), record=None, encoded=record_text)
+            return True
+        else:
+            return False
+    else:
+        return False
+
+
+def _frame_compact_table(source: BinaryIO, store: SymbolicBlockStore, chunk_size: int) -> bool:
+    """Frame the one-record-per-line layout of write_symbolic_block_table.
+
+    Lines are split in bytes and records are stored without decoding, so each
+    record is decoded once, by the parser. Any other layout, or a line that
+    does not have the compact form, stops the framing; the caller then reads
+    the member again with the JSON decoder, which accepts any layout.
+
+    :param source: Binary archive member positioned at its start.
+    :param store: Empty store receiving the records.
+    :param chunk_size: Bytes requested per read.
+    :return: Whether the whole member was framed.
+    """
+    buffer: bytearray = bytearray()
+    # Lines are consumed by moving this position; consumed bytes are dropped
+    # only when more input is read, not once per line.
+    position: int = 0
+    eof: bool = False
+    opened: bool = False
+    closed: bool = False
+    # The writer puts a comma after every entry but the last one.
+    expects_entry: bool = True
+    valid: bool = True
+    while valid and not (eof and position >= len(buffer)):
+        line_end: int = buffer.find(b"\n", position)
+        if line_end < 0 and not eof:
+            del buffer[:position]
+            position = 0
+            chunk: bytes = source.read(chunk_size)
+            if len(chunk) == 0:
+                eof = True
+            else:
+                buffer += chunk
+        else:
+            # A line ends at its break, or at the end of the member.
+            stop: int = line_end if line_end >= 0 else len(buffer)
+            line: bytes = bytes(buffer[position:stop]).rstrip(b"\r")
+            position = stop + 1
+            if not opened:
+                # "utf-8-sig" archives may start with a byte order mark.
+                opened = line.removeprefix(b"\xef\xbb\xbf") == b"{"
+                valid = opened
+            elif closed:
+                # Only blank lines may follow the closing brace.
+                valid = len(line.strip()) == 0
+            elif line == b"}":
+                closed = True
+                valid = not expects_entry
+            elif expects_entry:
+                has_comma: bool = line.endswith(b",")
+                entry: bytes = line[:-1] if has_comma else line
+                expects_entry = has_comma
+                valid = _frame_compact_line(line=entry, store=store)
+            else:
+                valid = False
+    return valid and closed
+
+
 def read_symbolic_block_store(source: BinaryIO, chunk_size: int = 1 << 22) -> SymbolicBlockStore:
     """Stream a persisted JSON block table into temporary disk storage.
 
@@ -324,6 +422,24 @@ def read_symbolic_block_store(source: BinaryIO, chunk_size: int = 1 << 22) -> Sy
     :return: Indexed records without a whole-member JSON buffer.
     """
     store: SymbolicBlockStore = SymbolicBlockStore()
+    if source.seekable():
+        # Try the compact layout first; reading again from the start is only
+        # needed for other layouts, so a non-seekable member skips the attempt.
+        start: int = source.tell()
+        framed: bool = False
+        try:
+            framed = _frame_compact_table(source=source, store=store, chunk_size=chunk_size)
+        except Exception:
+            store.close()
+            raise
+        if framed:
+            return store
+        else:
+            store.close()
+            store = SymbolicBlockStore()
+            source.seek(start)
+    else:
+        pass
     # newline="" keeps the text exactly as stored; "utf-8-sig" drops a BOM.
     text_stream: TextIOWrapper = TextIOWrapper(source, encoding="utf-8-sig", newline="")
     reader: _BlockTableReader = _BlockTableReader(stream=text_stream, chunk_size=chunk_size)

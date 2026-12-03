@@ -216,7 +216,13 @@ def test_record_per_line_table_round_trip(tmp_path: Path, record_count: int) -> 
         assert set(store) == set(blocks)
         for uid in blocks:
             assert store[uid] == blocks[uid]
-        assert store.get_child_uids() == set(range(2, record_count + 1))
+        # Framed records index their links only when a migration asks for them.
+        child_uids: set[int] = set()
+        for uid in blocks:
+            info: StoredBlockInfo | None = store.get_info(uid)
+            assert info is not None
+            child_uids.update(info.children)
+        assert child_uids == set(range(2, record_count + 1))
     finally:
         store.close()
 

@@ -2374,7 +2374,7 @@ class BlockParser:
             else:
                 return None
 
-    def parse(self, data: Dict[str, Any], block_child_uids: set[int] | None = None) -> List[Block]:
+    def parse(self, data: Dict[str, Any], blocks_keyed_by_uid: bool = False) -> List[Block]:
         """Restore a complete symbolic section in dependency order.
 
         Variables and connections must be reconstructed before block expressions
@@ -2382,9 +2382,9 @@ class BlockParser:
         optional because historical VeraGrid files may not contain those fields.
 
         :param data: Complete symbolic section from a VeraGrid JSON payload.
-        :param block_child_uids: Every UID referenced as a child, when the reader
-            already indexed it. In that case data["blocks"] must be keyed by UID,
-            and records are then decoded only once, while parsing.
+        :param blocks_keyed_by_uid: True when data["blocks"] is already keyed by
+            each record's UID (the streamed store). Its records are then read
+            only while parsing, never to index them.
         :return: Restored root blocks.
         """
         references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
@@ -2408,18 +2408,18 @@ class BlockParser:
         self._rebuild_persisted_identity_lookups()
 
         blocks_data: Mapping[int | str, Dict[str, Any]] = data["blocks"]
-        return self._parse_blocks(blocks_data=blocks_data, block_child_uids=block_child_uids)
+        return self._parse_blocks(blocks_data=blocks_data, blocks_keyed_by_uid=blocks_keyed_by_uid)
 
     def _index_decoded_blocks(self,
                               blocks_data: Mapping[int | str, Dict[str, Any]]
-                              ) -> Tuple[Dict[int, Dict[str, Any]], set[int]]:
-        """Index an in-memory block table by record UID and collect its child links.
+                              ) -> Dict[int, Dict[str, Any]]:
+        """Index an in-memory block table by record UID.
 
         JSON may rewrite the outer key as a string, so records are re-keyed by
         their own UID. Records without a valid UID are reported and skipped.
 
         :param blocks_data: Flat persisted block table already decoded in memory.
-        :return: Records keyed by UID, and every UID referenced as a child.
+        :return: Records keyed by UID.
         """
         decoded_by_uid: Dict[int, Dict[str, Any]] = dict()
         block_data: Dict[str, Any]
@@ -2433,15 +2433,11 @@ class BlockParser:
                                   block_uid=0,
                                   field_name="uid",
                                   missing_uid=None)
-
-        child_uids: set[int] = set()
-        for block_data in decoded_by_uid.values():
-            child_uids.update(block_data.get("children", list()))
-        return decoded_by_uid, child_uids
+        return decoded_by_uid
 
     def _parse_blocks(self,
                       blocks_data: Mapping[int | str, Dict[str, Any]],
-                      block_child_uids: set[int] | None) -> List[Block]:
+                      blocks_keyed_by_uid: bool) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
@@ -2449,41 +2445,55 @@ class BlockParser:
         dictionary key as a string, so parser lookups are built from each
         record instead of depending on the transport representation of that key.
 
+        Every record is built once, in table order. A child reached before its
+        parent is cached in ``block_dict`` and reused when the parent is built,
+        so the order does not change the resulting blocks. Roots are then the
+        built blocks that no built block lists as a child.
+
         :param blocks_data: Flat persisted block table.
-        :param block_child_uids: Child UIDs indexed by the reader, or None to
-            derive them from the decoded records.
+        :param blocks_keyed_by_uid: True when the table is already keyed by UID.
         :return: Parsed root blocks.
         """
         blocks_by_uid: Mapping[int, Dict[str, Any]]
-        child_uids: set[int]
-        if block_child_uids is not None:
-            # The archive reader already indexed both the records and their
-            # child links. Find roots without decoding any record.
+        if blocks_keyed_by_uid:
             blocks_by_uid = blocks_data
-            child_uids = block_child_uids
         else:
-            blocks_by_uid, child_uids = self._index_decoded_blocks(blocks_data=blocks_data)
+            blocks_by_uid = self._index_decoded_blocks(blocks_data=blocks_data)
 
-        # A root is the only structural block that no other block references as
-        # a child, so the flat table already contains the complete root index.
-        root_block_uids: List[int] = list()
+        # Build every record. Building needs no root index, so the streamed
+        # store never has to decode its records just to find the children.
+        block_uid: int
         for block_uid in blocks_by_uid:
-            if block_uid not in child_uids:
-                root_block_uids.append(block_uid)
+            self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                                         block_uid=block_uid,
+                                         ancestor_uids=set())
+
+        # A root is the only structural block that no other block references
+        # as a child; the built blocks already hold every child link.
+        child_uids: set[int] = set()
+        built_block: Block
+        for built_block in self.block_dict.values():
+            child_block: Block
+            for child_block in built_block.children:
+                child_uids.add(child_block.uid)
+
+        parsed_blocks: List[Block] = list()
+        for block_uid in blocks_by_uid:
+            root_block: Block | None = self.block_dict.get(block_uid, None)
+            if root_block is not None and block_uid not in child_uids:
+                parsed_blocks.append(root_block)
             else:
                 pass
 
-        parsed_blocks: List[Block] = list()
+        # Migration needs each complete hierarchy. Shared children are the
+        # same objects whichever root reached them first, so migrating after
+        # building everything matches migrating root by root.
         migrated_parameter_count: int = 0
-        root_block_uid: int
-        for root_block_uid in root_block_uids:
-            parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
-                                                               block_uid=root_block_uid,
-                                                               ancestor_uids=set())
+        parsed_block: Block
+        for parsed_block in parsed_blocks:
             migrated_parameter_count += self._migrate_legacy_static_api_parameters(
                 root_block=parsed_block
             )
-            parsed_blocks.append(parsed_block)
 
         if migrated_parameter_count > 0:
             self._add_legacy_parameter_migration_info(

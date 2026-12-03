@@ -2654,14 +2654,11 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     if symbolic_data is not None:
         if len(symbolic_data) > 0:
             # BlockParser owns symbolic dependency ordering and compatibility
-            # with historical dynamics containers. A streamed table already
-            # knows its child links, so the parser can find roots without
-            # decoding every record an extra time.
+            # with historical dynamics containers. A streamed table is already
+            # keyed by UID, so its records are decoded only while parsing.
             streamed_blocks: Any = symbolic_data.get("blocks", None)
-            if isinstance(streamed_blocks, SymbolicBlockStore):
-                block_parser.parse(data=symbolic_data, block_child_uids=streamed_blocks.get_child_uids())
-            else:
-                block_parser.parse(data=symbolic_data)
+            block_parser.parse(data=symbolic_data,
+                               blocks_keyed_by_uid=isinstance(streamed_blocks, SymbolicBlockStore))
         else:
             pass  # the symbolic data is empty
     else:
