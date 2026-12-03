@@ -13,7 +13,7 @@ the library only appear inside a block.
 from __future__ import annotations
 
 import sys
-from typing import Dict, List
+from typing import List
 
 from PySide6 import QtWidgets
 
@@ -28,19 +28,20 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.block_interface_editor import (
     has_network_ports,
     is_port_used_by_equations,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_node_block_type
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     DynamicEditorLibrary,
     LibraryLeafSpec,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramNode
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramConnection, BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Templates.device_template_materialization import create_generic_block
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode
 
 
@@ -56,20 +57,24 @@ def get_qt_application() -> QtWidgets.QApplication:
         return application
 
 
-def count_port_nodes(diagram: BlockDiagram) -> Dict[str, int]:
-    """Count the explicit block-port nodes of one diagram by type.
+def count_port_nodes(diagram: BlockDiagram) -> tuple[int, int]:
+    """Count the explicit block-port nodes of one diagram.
 
     :param diagram: Diagram to inspect.
-    :return: Mapping from ``BLOCK_INPUT``/``BLOCK_OUTPUT`` to node counts.
+    :return: ``(BLOCK_INPUT count, BLOCK_OUTPUT count)``.
     """
-    counts: Dict[str, int] = dict(((BlockType.BLOCK_INPUT.name, 0), (BlockType.BLOCK_OUTPUT.name, 0),))
+    input_count: int = 0
+    output_count: int = 0
     node: BlockDiagramNode
     for node in diagram.node_data.values():
-        if node.tpe in counts:
-            counts[node.tpe] += 1
+        node_block_type: BlockType | None = get_node_block_type(node.tpe)
+        if node_block_type == BlockType.BLOCK_INPUT:
+            input_count += 1
+        elif node_block_type == BlockType.BLOCK_OUTPUT:
+            output_count += 1
         else:
             pass
-    return counts
+    return input_count, output_count
 
 
 def build_editor(block: Block, root_block: Block, var_factory: VarFactory) -> DynamicBlockEditorGUI:
@@ -187,10 +192,10 @@ def test_only_composite_blocks_have_an_editable_interface() -> None:
 
     # Port shells alone never turn an equation block into a composite one.
     assert count_content_children(generic) == 0
-    assert can_edit_block_interface(generic, BlockType.GENERIC.name) is True
-    assert can_edit_block_interface(generic, "CUSTOM") is False
-    assert can_edit_block_interface(generic, BlockType.BLOCK_INPUT.name) is False
-    assert can_edit_block_interface(None, BlockType.GENERIC.name) is False
+    assert can_edit_block_interface(generic, BlockType.GENERIC) is True
+    assert can_edit_block_interface(generic, None) is False
+    assert can_edit_block_interface(generic, BlockType.BLOCK_INPUT) is False
+    assert can_edit_block_interface(None, BlockType.GENERIC) is False
 
 
 def test_removing_a_port_shifts_the_parent_wires() -> None:
@@ -199,6 +204,9 @@ def test_removing_a_port_shifts_the_parent_wires() -> None:
     :return: None.
     """
     var_factory: VarFactory = VarFactory()
+    parent: Block
+    source: Block
+    generic: Block
     parent, source, generic = build_parent_with_wired_generic(var_factory)
     interface: BlockInterfaceEditor = BlockInterfaceEditor(var_factory=var_factory)
 
@@ -264,6 +272,9 @@ def test_deleting_a_port_item_removes_the_public_port() -> None:
     """
     application: QtWidgets.QApplication = get_qt_application()
     var_factory: VarFactory = VarFactory()
+    parent: Block
+    source: Block
+    generic: Block
     parent, source, generic = build_parent_with_wired_generic(var_factory)
 
     editor: DynamicBlockEditorGUI = build_editor(generic, parent, var_factory)
@@ -309,7 +320,7 @@ def test_wire_drop_on_a_generic_block_adds_and_connects_an_input() -> None:
     # not checked: a wire substitutes the target input by the source signal.
     assert len(target.in_vars) == 2
     assert target.in_vars[0].name == "input0"
-    new_wires: List[object] = list(
+    new_wires: List[BlockDiagramConnection] = list(
         connection for connection in outer.diagram.con_data.values()
         if connection.from_uid == source.uid and connection.to_uid == target.uid
     )
@@ -328,10 +339,13 @@ def test_library_offers_port_entries_only_inside_blocks() -> None:
                                                         include_block_ports=True)
     device_level: DynamicEditorLibrary = DynamicEditorLibrary(None, DynamicSimulationMode.RMS, list())
 
-    nested_payloads: List[object] = list(spec.payload for spec in nested.tree_structure["Tools"]
-                                         if isinstance(spec, LibraryLeafSpec))
-    device_payloads: List[object] = list(spec.payload for spec in device_level.tree_structure["Tools"]
-                                         if isinstance(spec, LibraryLeafSpec))
+    # Only block-type leaves matter here; other Tools leaves carry descriptors.
+    nested_payloads: List[BlockType] = list(spec.payload for spec in nested.tree_structure["Tools"]
+                                            if isinstance(spec, LibraryLeafSpec)
+                                            and isinstance(spec.payload, BlockType))
+    device_payloads: List[BlockType] = list(spec.payload for spec in device_level.tree_structure["Tools"]
+                                            if isinstance(spec, LibraryLeafSpec)
+                                            and isinstance(spec.payload, BlockType))
     assert BlockType.BLOCK_INPUT in nested_payloads
     assert BlockType.BLOCK_OUTPUT in nested_payloads
     assert BlockType.BLOCK_INPUT not in device_payloads
@@ -354,7 +368,7 @@ def get_behaviour_snapshot(block: Block) -> List[str]:
         lines.append(f"out {variable.uid} {variable.name}")
     for variable in block.init_eqs.keys():
         lines.append(f"init {variable.uid} {block.init_eqs[variable]}")
-    equation: object
+    equation: Expr
     for equation in block.state_eqs:
         lines.append(f"state {equation}")
     for equation in block.algebraic_eqs:
@@ -374,6 +388,9 @@ def test_legacy_block_opens_without_changing_its_behaviour() -> None:
     """
     application: QtWidgets.QApplication = get_qt_application()
     var_factory: VarFactory = VarFactory()
+    parent: Block
+    source: Block
+    generic: Block
     parent, source, generic = build_parent_with_wired_generic(var_factory)
     input_shell: Block = Block(name=generic.in_vars[0].name, out_vars=list((generic.in_vars[0],)))
     output_shell: Block = Block(name=generic.out_vars[0].name, in_vars=list((generic.out_vars[0],)))
@@ -398,8 +415,7 @@ def test_legacy_block_opens_without_changing_its_behaviour() -> None:
         (connection.from_uid, connection.to_uid, connection.port_number_from, connection.port_number_to)
         for connection in parent.diagram.con_data.values()
     ) == parent_wires_before
-    assert count_port_nodes(generic.diagram) == dict(((BlockType.BLOCK_INPUT.name, 2),
-                                                            (BlockType.BLOCK_OUTPUT.name, 1),))
+    assert count_port_nodes(generic.diagram) == (2, 1)
     assert generic.diagram.node_data[input_shell.uid].x == 0.0
     ports: List[graph.InterfacePortItem] = get_port_items(editor)
     assert sorted(port.port_number for port in ports if port.is_input_port()) == list((1, 2))
@@ -460,7 +476,7 @@ def test_blocks_with_network_ports_keep_their_interface() -> None:
     generic: Block = create_generic_block(var_factory=var_factory, inputs=1, outputs=0, name="generic")
     generic.in_vars.append(var_factory.add_var(name="Vm", network_conn=True))
     assert has_network_ports(generic) is True
-    assert can_edit_block_interface(generic, BlockType.GENERIC.name) is False
+    assert can_edit_block_interface(generic, BlockType.GENERIC) is False
 
 
 def test_deleting_a_port_used_by_equations_is_refused() -> None:

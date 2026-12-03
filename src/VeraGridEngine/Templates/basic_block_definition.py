@@ -7,7 +7,26 @@
 from __future__ import annotations
 
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.enumerations import BlockType
+from VeraGridEngine.enumerations import BlockType, ModalTemplateKind
+
+
+def get_modal_template_kind(block: Block) -> ModalTemplateKind | None:
+    """Convert the persisted modal template identity of a block into its enum.
+
+    The identity is stored as text so older files keep opening; every
+    decision compares the converted :class:`ModalTemplateKind`.
+
+    :param block: Block whose identity is read.
+    :return: Matching kind, or ``None`` when the block has no known identity.
+    """
+    stored_kind: str | None = block.modal_template_kind
+    kind: ModalTemplateKind
+    for kind in ModalTemplateKind:
+        if kind.value == stored_kind:
+            return kind
+        else:
+            pass
+    return None
 
 
 def mark_block_as_basic_library_definition(block: Block) -> None:
@@ -25,7 +44,7 @@ def mark_block_as_basic_library_definition(block: Block) -> None:
     if block.modal_template_kind is None:
         # Reuse the existing generated-template contract so save/open remains
         # backward compatible and no new persistence field is introduced.
-        block.modal_template_kind = "basic_library"
+        block.modal_template_kind = ModalTemplateKind.BASIC_LIBRARY.value
     else:
         # Structural builders such as configurable integrators already carry a
         # stronger identity and are classified through their native BlockType.
@@ -45,7 +64,7 @@ def block_has_canonical_basic_dae(block: Block, block_type: BlockType | None) ->
     :param block_type: Persisted native block type, or ``None`` for templates.
     :return: ``True`` when the Basic Library defines the block equations.
     """
-    if block.modal_template_kind == "basic_library":
+    if get_modal_template_kind(block) == ModalTemplateKind.BASIC_LIBRARY:
         return True
     else:
         pass

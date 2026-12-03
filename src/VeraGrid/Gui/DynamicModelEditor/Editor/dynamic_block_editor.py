@@ -119,13 +119,13 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
 )
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_validation as valid
 from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import (
-    INTERFACE_SHELL_NODE_TYPES,
-    InterfaceNodeRole,
     classify_interface_node,
     get_interface_node_type,
+    get_node_block_type,
     is_block_port_role,
-    is_input_interface_node_type,
-    is_output_interface_node_type,
+    is_input_interface_block_type,
+    is_measurement_block_type,
+    is_output_interface_block_type,
     migrate_legacy_block_port_nodes,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.block_interface_editor import (
@@ -183,7 +183,7 @@ from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, Temp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
-from VeraGridEngine.enumerations import BlockType, RoutingAxis
+from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole, RoutingAxis
 from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
@@ -298,7 +298,6 @@ class InterfacePortClipboardEntry:
         return self._node_snapshot
 
 
-CanvasClipboardEntry: TypeAlias = BlockClipboardEntry | SignalPairOutputClipboardEntry | InterfacePortClipboardEntry
 DynamicLibraryPayload: TypeAlias = (
     BlockType
     | DerivativePresetDescriptor
@@ -1943,7 +1942,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self._document = document
         self._block2blocktype: Dict[int, BlockType] = block2blocktype if block2blocktype is not None else dict()
         self._navigation_delegate = None
-        self._block_clipboard_entries: List[CanvasClipboardEntry] = list()
+        self._block_clipboard_entries: List[BlockClipboardEntry | SignalPairOutputClipboardEntry | InterfacePortClipboardEntry] = list()
         self._clipboard_paste_count: int = 0
         self.templates_list: List[
             RmsModelTemplate | EmtModelTemplate | FmuTemplate] = templates_list if templates_list is not None else list()
@@ -2331,23 +2330,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return: None.
         """
-        boundary_node_types: set[str] = set((
-            BlockType.INPUT_CONN.name,
-            BlockType.OUTPUT_CONN.name,
-            BlockType.BLOCK_INPUT.name,
-            BlockType.BLOCK_OUTPUT.name,
-            BlockType.MEASUREMENTS_CURRENT_FROM_DC.name,
-            BlockType.MEASUREMENTS_CURRENT_FROM_PQ.name,
-            BlockType.MEASUREMENTS_P_Q.name,
-            BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name,
-            BlockType.MEASUREMENTS_VOLTAGE_FROM_DC.name,
-            BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR.name,
-            BlockType.MEASUREMENTS_PLL.name,
-        ))
-        individual_wrapper_node_types: set[str] = set((
-            BlockType.INPUT_CONN.name,
-            BlockType.OUTPUT_CONN.name,
-        ))
+        individual_wrapper_types: tuple[BlockType, ...] = (
+            BlockType.INPUT_CONN,
+            BlockType.OUTPUT_CONN,
+        )
 
         # Build one UID lookup because old diagrams can key a node differently
         # while retaining the current symbolic block UID in ``device_uid``.
@@ -2372,7 +2358,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 )
                 if (
                         matching_node is not None
-                        and matching_node.tpe in individual_wrapper_node_types
+                        and get_node_block_type(matching_node.tpe) in individual_wrapper_types
                         and child_block.name != matching_node.tpe
                         and is_root_interface_wrapper_block(child_block, self.diagram)
                 ):
@@ -2418,7 +2404,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Existing current or legacy nested interfaces are already complete.
         has_boundary: bool = False
         for node in self.diagram.node_data.values():
-            if node.tpe in boundary_node_types:
+            # Interface shells and grouped measurements both form a boundary.
+            node_block_type: BlockType | None = get_node_block_type(node.tpe)
+            if (is_input_interface_block_type(node_block_type)
+                    or is_output_interface_block_type(node_block_type)
+                    or is_measurement_block_type(node_block_type)):
                 has_boundary = True
             else:
                 pass
@@ -3310,7 +3300,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for owner in self.root_block.get_all_blocks():
             node: BlockDiagramNode
             for node in owner.diagram.node_data.values():
-                if node.tpe == BlockType.INTERCONNECTION.name and node.api_object_name != "":
+                if get_node_block_type(node.tpe) == BlockType.INTERCONNECTION and node.api_object_name != "":
                     source_device: DynamicDevice | None = self._find_dynamic_device_by_idtag(node.api_object_name)
                     receiver: Block | None = None
                     child: Block
@@ -4009,9 +3999,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         if diagram_node is not None:
             block_type_name = diagram_node.tpe
-            if diagram_node.tpe in set(
-                    (BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name,
-                     BlockType.BLOCK_INPUT.name, BlockType.BLOCK_OUTPUT.name, BlockType.FROM_GOTO.name,)):
+            diagram_block_type: BlockType | None = get_node_block_type(diagram_node.tpe)
+            if (is_input_interface_block_type(diagram_block_type)
+                    or is_output_interface_block_type(diagram_block_type)
+                    or diagram_block_type == BlockType.FROM_GOTO):
                 can_open = False
             else:
                 pass
@@ -5424,9 +5415,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Keep the diagram synchronized so later features can rebuild from the same data source.
         # The layout kind is shared with the automatic layout; nested editors
         # persist it with the explicit block-port role.
-        block_type = self._get_layout_block_kind(block_model)
-        if block_type in (BlockType.INPUT_CONN.name, BlockType.OUTPUT_CONN.name):
-            block_type = get_interface_node_type(block_type=BlockType[block_type],
+        block_type: str = self._get_layout_block_kind(block_model)
+        layout_block_type: BlockType | None = get_node_block_type(block_type)
+        if layout_block_type == BlockType.INPUT_CONN or layout_block_type == BlockType.OUTPUT_CONN:
+            block_type = get_interface_node_type(block_type=layout_block_type,
                                                  is_root_editor=self.is_root_editor)
         else:
             pass
@@ -5592,8 +5584,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         target_node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(target_block.uid)
-        target_node_type: str = "" if target_node is None else target_node.tpe
-        if not can_edit_block_interface(block=target_block, node_type=target_node_type):
+        target_block_type: BlockType | None = None if target_node is None else get_node_block_type(target_node.tpe)
+        if not can_edit_block_interface(block=target_block, block_type=target_block_type):
             return False
         else:
             pass
@@ -6726,7 +6718,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 if selected_node is not None:
                     is_export_boundary = (
                         is_export_boundary
-                        or selected_node.tpe == BlockType.INTERCONNECTION_IN.name
+                        or get_node_block_type(selected_node.tpe) == BlockType.INTERCONNECTION_IN
                     )
                 else:
                     pass
@@ -6885,21 +6877,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # controller diagnostics which were not connected to the device's own
         # OUTPUT_CONN. A generic nested export has no authoritative boundary and
         # therefore derives both directions from free child ports.
-        authoritative_boundary_types: set[str] = set((
-            BlockType.INPUT_CONN.name,
-            BlockType.OUTPUT_CONN.name,
-            BlockType.MEASUREMENTS_CURRENT_FROM_DC.name,
-            BlockType.MEASUREMENTS_CURRENT_FROM_PQ.name,
-            BlockType.MEASUREMENTS_P_Q.name,
-            BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name,
-            BlockType.MEASUREMENTS_VOLTAGE_FROM_DC.name,
-            BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR.name,
-            BlockType.MEASUREMENTS_PLL.name,
-        ))
         has_authoritative_root_boundary: bool = False
         node: BlockDiagramNode
         for node in self.diagram.node_data.values():
-            if node.tpe in authoritative_boundary_types:
+            node_block_type: BlockType | None = get_node_block_type(node.tpe)
+            if (node_block_type == BlockType.INPUT_CONN
+                    or node_block_type == BlockType.OUTPUT_CONN
+                    or is_measurement_block_type(node_block_type)):
                 has_authoritative_root_boundary = True
             else:
                 pass
@@ -7270,7 +7254,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return: None.
         """
-        copied_entries: List[CanvasClipboardEntry] = list()
+        copied_entries: List[BlockClipboardEntry | SignalPairOutputClipboardEntry | InterfacePortClipboardEntry] = list()
         selected_item: QGraphicsItem
         signal_pair: BlockDiagramSignalPair | None
         for selected_item in self.scene.selectedItems():
@@ -7374,14 +7358,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         paste_offset: float = 30.0 * float(self._clipboard_paste_count)
         pasted_block_uids: List[int] = list()
-        clipboard_entry: CanvasClipboardEntry
+        clipboard_entry: BlockClipboardEntry | SignalPairOutputClipboardEntry | InterfacePortClipboardEntry
         for clipboard_entry in self._block_clipboard_entries:
             source_node: BlockDiagramNode = clipboard_entry.get_node_snapshot()
             if isinstance(clipboard_entry, BlockClipboardEntry):
                 pasted_block: Block = duplicate_block(
                     block=clipboard_entry.get_block_snapshot(),
                     var_factory=self.var_factory,
-                    preserve_external_network_connections=source_node.tpe == BlockType.INTERCONNECTION.name,
+                    preserve_external_network_connections=(
+                        get_node_block_type(source_node.tpe) == BlockType.INTERCONNECTION
+                    ),
                     copy_diagram=source_node.sub_diagram is not None,
                 )
                 # Only the node is added to the parent diagram. No connection
@@ -9162,8 +9148,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # A port of the edited composite block is removed from the block
         # interface and from the wires of the parent diagram.
+        node_block_type: BlockType | None = get_node_block_type(node_data.tpe)
         port_role: InterfaceNodeRole = classify_interface_node(
-            node_type=node_data.tpe,
+            block_type=node_block_type,
             block_model=item.subsys,
             is_root_editor=self.is_root_editor,
         )
@@ -9174,13 +9161,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        if node_data.tpe == BlockType.INPUT_CONN.name:
+        if node_block_type == BlockType.INPUT_CONN:
             if len(item.subsys.out_vars) > 0:
                 connection_var = item.subsys.out_vars[0]
                 self._remove_root_connection_var(connection_var=connection_var, direction="input")
             else:
                 pass
-        elif node_data.tpe == BlockType.OUTPUT_CONN.name:
+        elif node_block_type == BlockType.OUTPUT_CONN:
             if len(item.subsys.in_vars) > 0:
                 connection_var = item.subsys.in_vars[0]
                 self._remove_root_connection_var(connection_var=connection_var, direction="output")
@@ -9948,7 +9935,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             item.setPos(center + offset * graph.EditorGraphicsCommonFeatures.INITIAL_LAYOUT_SCALE)
 
         for node in self.diagram.node_data.values():
-            if node.tpe in INTERFACE_SHELL_NODE_TYPES:
+            node_block_type: BlockType | None = get_node_block_type(node.tpe)
+            if is_input_interface_block_type(node_block_type) or is_output_interface_block_type(node_block_type):
                 for item in interface_items:
                     if item.subsys.uid == node.device_uid:
                         node.x = item.pos().x()
@@ -9996,10 +9984,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         for node_uid, node in self.diagram.node_data.items():
-            if node.tpe == BlockType.INPUT_CONN.name:
+            node_block_type: BlockType | None = get_node_block_type(node.tpe)
+            if node_block_type == BlockType.INPUT_CONN:
                 input_nodes.append((node_uid, node))
                 interface_nodes.append((node_uid, node))
-            elif node.tpe == BlockType.OUTPUT_CONN.name:
+            elif node_block_type == BlockType.OUTPUT_CONN:
                 output_nodes.append((node_uid, node))
                 interface_nodes.append((node_uid, node))
             else:
@@ -10570,10 +10559,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if node_uid in uid_to_blockitem:
                 pass
             else:
-                if node.tpe == BlockType.INPUT_CONN.name:
-                    block_type = BlockType.INPUT_CONN
-                elif node.tpe == BlockType.OUTPUT_CONN.name:
-                    block_type = BlockType.OUTPUT_CONN
+                node_block_type: BlockType | None = get_node_block_type(node.tpe)
+                if node_block_type == BlockType.INPUT_CONN or node_block_type == BlockType.OUTPUT_CONN:
+                    block_type = node_block_type
                 else:
                     block_type = None
 
@@ -11766,10 +11754,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             if matching_node is None or matching_node_key is None:
                 pass
             else:
-                if is_input_interface_node_type(matching_node.tpe) and len(child.out_vars) == 1:
+                matching_block_type: BlockType | None = get_node_block_type(matching_node.tpe)
+                if is_input_interface_block_type(matching_block_type) and len(child.out_vars) == 1:
                     wrapper_variable = child.out_vars[0]
                     matches_direction = removes_input
-                elif is_output_interface_node_type(matching_node.tpe) and len(child.in_vars) == 1:
+                elif is_output_interface_block_type(matching_block_type) and len(child.in_vars) == 1:
                     wrapper_variable = child.in_vars[0]
                     matches_direction = removes_output
                 else:
@@ -12623,7 +12612,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # network measurements. Decide the role first so they never reach
             # the measurement reconstruction below.
             interface_role: InterfaceNodeRole = classify_interface_node(
-                node_type=node.tpe,
+                block_type=get_node_block_type(node.tpe),
                 block_model=block_model,
                 is_root_editor=self.is_root_editor,
             )

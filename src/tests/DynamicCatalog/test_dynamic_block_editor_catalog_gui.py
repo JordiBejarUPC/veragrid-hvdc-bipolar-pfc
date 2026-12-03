@@ -55,6 +55,7 @@ from VeraGridEngine.Templates.template_catalogue import (
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_node_block_type
 from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.enumerations import DynEditorGraphicsModes
@@ -760,7 +761,7 @@ def test_procedural_library_double_click_materializes_canvas_block() -> None:
     inserted_block: Block = editor.main_block.children[-1]
     assert len(inserted_block.procedural_logic) == 1
     assert inserted_block.procedural_logic[0].logic_tpe == descriptor.logic_tpe
-    assert editor.diagram.node_data[inserted_block.uid].tpe == BlockType.PROCEDURAL_LOGIC.name
+    assert get_node_block_type(editor.diagram.node_data[inserted_block.uid].tpe) == BlockType.PROCEDURAL_LOGIC
 
     editor.has_unapplied_changes = False
     editor.close()
@@ -2001,9 +2002,9 @@ def test_device_export_preserves_root_contract_and_output_signal_pair() -> None:
     signal_to_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.BLOCK_INPUT.name:
+        if get_node_block_type(projection_node.tpe) == BlockType.BLOCK_INPUT:
             interface_input_uids.add(projection_node.device_uid)
-        elif projection_node.tpe == BlockType.BLOCK_OUTPUT.name:
+        elif get_node_block_type(projection_node.tpe) == BlockType.BLOCK_OUTPUT:
             interface_output_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             signal_from_uids.add(projection_node.device_uid)
@@ -2158,7 +2159,7 @@ def test_selected_blocks_share_one_boundary_input_through_signal_pair() -> None:
     projected_signal_output_uids: set[int] = set()
     projection_node: BlockDiagramNode
     for projection_node in projection_editor.diagram.node_data.values():
-        if projection_node.tpe == BlockType.BLOCK_INPUT.name:
+        if get_node_block_type(projection_node.tpe) == BlockType.BLOCK_INPUT:
             interface_input_uids.add(projection_node.device_uid)
         elif projection_node.tpe == "signal_in":
             projected_signal_input_uids.add(projection_node.device_uid)

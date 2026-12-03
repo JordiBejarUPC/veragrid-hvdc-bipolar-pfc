@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Sequence
 from PySide6 import QtCore, QtGui
 
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, CATEGORY_ICONS_DICT
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import is_measurement_block_type
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
@@ -2267,7 +2268,7 @@ def build_block_type_description(block_type: BlockType) -> str:
         description = "Imports signals published by Interconnection in blocks in another dynamic model"
     elif block_type == BlockType.INTERCONNECTION_IN:
         description = "Publishes one or more local signals for use by other dynamic models"
-    elif block_type.name.startswith("MEASUREMENTS_"):
+    elif is_measurement_block_type(block_type):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:
         description = "Produces a configurable constant signal"
@@ -2441,7 +2442,7 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
                 BlockType.INTERCONNECTION_IN,
                 BlockType.BLOCK_INPUT,
                 BlockType.BLOCK_OUTPUT,
-        ) or payload.name.startswith("MEASUREMENTS_"):
+        ) or is_measurement_block_type(payload):
             # Every connection-like entry shares the measurement artwork, so
             # the library separates signal connections from equation blocks.
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))

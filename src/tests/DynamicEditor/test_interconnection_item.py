@@ -11,6 +11,7 @@ from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.DynamicModelEditor.Editor import dynamic_editor_graphics as graph
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_node_block_type
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     add_interconnection_block,
@@ -145,10 +146,13 @@ def test_library_item_and_imported_diagram_rebuild_as_interconnection_items() ->
     assert len(copied) == 2
     assert all(item.outputs[0].base_var.uid == published_output.uid for item in copied)
     # The drag/drop dispatch also creates the specialized class and diagram type.
-    provisional: object = editor.create_library_payload_item(BlockType.INTERCONNECTION, 200.0, 300.0)
+    provisional: (graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem
+                  | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem
+                  | graph.PairedItem | None) = editor.create_library_payload_item(BlockType.INTERCONNECTION,
+                                                                                  200.0, 300.0)
     assert isinstance(provisional, graph.InterconnectionItem)
     assert provisional.subsys is not None
-    assert editor.diagram.node_data[provisional.subsys.uid].tpe == BlockType.INTERCONNECTION.name
+    assert get_node_block_type(editor.diagram.node_data[provisional.subsys.uid].tpe) == BlockType.INTERCONNECTION
     editor.has_unapplied_changes = False
     editor.close()
     application.processEvents()
@@ -239,9 +243,13 @@ def test_editor_names_published_outputs_after_their_inputs() -> None:
     :return: None.
     """
     application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit
+    device: Generator
     circuit, device = build_single_device_circuit()
     var_factory: VarFactory = VarFactory()
     signal: Var = var_factory.add_var(name="vd")
+    root: Block
+    publisher: Block
     root, publisher = build_publisher_model(var_factory, 2, signal)
 
     editor: DynamicBlockEditorGUI = open_editor(var_factory, root, device, circuit)
@@ -257,9 +265,13 @@ def test_legacy_published_output_names_are_updated_on_open() -> None:
     :return: None.
     """
     application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit
+    device: Generator
     circuit, device = build_single_device_circuit()
     var_factory: VarFactory = VarFactory()
     signal: Var = var_factory.add_var(name="vd")
+    root: Block
+    publisher: Block
     root, publisher = build_publisher_model(var_factory, 1, signal)
     publisher.out_vars[0].set_name("inter_out_1")
     published_uid: int = publisher.out_vars[0].uid
@@ -277,9 +289,13 @@ def test_renaming_the_wired_signal_renames_the_published_output() -> None:
     :return: None.
     """
     application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit
+    device: Generator
     circuit, device = build_single_device_circuit()
     var_factory: VarFactory = VarFactory()
     signal: Var = var_factory.add_var(name="vd")
+    root: Block
+    publisher: Block
     root, publisher = build_publisher_model(var_factory, 1, signal)
     editor: DynamicBlockEditorGUI = open_editor(var_factory, root, device, circuit)
 
@@ -304,6 +320,8 @@ def test_received_variables_follow_the_current_publisher_name() -> None:
     circuit.add_generator(bus, source)
     circuit.add_generator(bus, receiver)
     signal: Var = circuit.var_factory.add_var(name="vd")
+    source_root: Block
+    publisher: Block
     source_root, publisher = build_publisher_model(circuit.var_factory, 1, signal)
     source.rms_model = source_root
     published_output: Var = publisher.out_vars[0]

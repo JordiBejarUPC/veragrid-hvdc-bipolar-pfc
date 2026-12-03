@@ -22,47 +22,24 @@ dependency so it can be used by the editor and by tests alike.
 """
 from __future__ import annotations
 
-from enum import Enum
-from typing import List, TYPE_CHECKING
+from typing import List
 
-from VeraGridEngine.enumerations import BlockType
-
-if TYPE_CHECKING:
-    from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramNode
-    from VeraGridEngine.Utils.Symbolic.block import Block
-    from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramNode
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole
 
 
-class InterfaceNodeRole(Enum):
-    """Role of one diagram node with respect to the edited block interface."""
+def get_node_block_type(node_type: str) -> BlockType | None:
+    """Convert the persisted type of one diagram node into its block type.
 
-    NONE = "none"
-    NETWORK_BOUNDARY = "network_boundary"
-    BLOCK_INPUT_PORT = "block_input_port"
-    BLOCK_OUTPUT_PORT = "block_output_port"
+    Diagram nodes store the :class:`BlockType` member name as text. Every
+    decision about a node compares the converted enum, never the stored text.
 
-
-LEGACY_CONNECTION_NODE_TYPES: frozenset[str] = frozenset((
-    BlockType.INPUT_CONN.name,
-    BlockType.OUTPUT_CONN.name,
-))
-
-BLOCK_PORT_NODE_TYPES: frozenset[str] = frozenset((
-    BlockType.BLOCK_INPUT.name,
-    BlockType.BLOCK_OUTPUT.name,
-))
-
-INPUT_INTERFACE_NODE_TYPES: frozenset[str] = frozenset((
-    BlockType.INPUT_CONN.name,
-    BlockType.BLOCK_INPUT.name,
-))
-
-OUTPUT_INTERFACE_NODE_TYPES: frozenset[str] = frozenset((
-    BlockType.OUTPUT_CONN.name,
-    BlockType.BLOCK_OUTPUT.name,
-))
-
-INTERFACE_SHELL_NODE_TYPES: frozenset[str] = INPUT_INTERFACE_NODE_TYPES | OUTPUT_INTERFACE_NODE_TYPES
+    :param node_type: Persisted diagram node type.
+    :return: Matching block type, or ``None`` for types outside :class:`BlockType`.
+    """
+    return BlockType.__members__.get(node_type, None)
 
 
 def get_block_port_node_type(is_input: bool) -> str:
@@ -97,32 +74,53 @@ def get_interface_node_type(block_type: BlockType, is_root_editor: bool) -> str:
         return block_type.name
 
 
-def is_input_interface_node_type(node_type: str) -> bool:
-    """Return whether a node type represents an inward interface shell.
+def is_input_interface_block_type(block_type: BlockType | None) -> bool:
+    """Return whether a block type represents an inward interface shell.
 
-    :param node_type: Persisted diagram node type.
+    :param block_type: Block type of one diagram node.
     :return: ``True`` for ``INPUT_CONN`` and ``BLOCK_INPUT``.
     """
-    return node_type in INPUT_INTERFACE_NODE_TYPES
+    input_types: tuple[BlockType, ...] = (BlockType.INPUT_CONN, BlockType.BLOCK_INPUT)
+    return block_type in input_types
 
 
-def is_output_interface_node_type(node_type: str) -> bool:
-    """Return whether a node type represents an outward interface shell.
+def is_output_interface_block_type(block_type: BlockType | None) -> bool:
+    """Return whether a block type represents an outward interface shell.
 
-    :param node_type: Persisted diagram node type.
+    :param block_type: Block type of one diagram node.
     :return: ``True`` for ``OUTPUT_CONN`` and ``BLOCK_OUTPUT``.
     """
-    return node_type in OUTPUT_INTERFACE_NODE_TYPES
+    output_types: tuple[BlockType, ...] = (BlockType.OUTPUT_CONN, BlockType.BLOCK_OUTPUT)
+    return block_type in output_types
 
 
-def _contains_variable(variables: List["Var"], candidate: "Var") -> bool:
+def is_measurement_block_type(block_type: BlockType | None) -> bool:
+    """Return whether a block type is one of the grouped measurement blocks.
+
+    :param block_type: Block type of one diagram node.
+    :return: ``True`` for every ``MEASUREMENTS_*`` block type.
+    """
+    measurement_types: tuple[BlockType, ...] = (
+        BlockType.MEASUREMENTS_VOLTAGE_ANGLE,
+        BlockType.MEASUREMENTS_P_Q,
+        BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
+        BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
+        BlockType.MEASUREMENTS_CURRENT_FROM_PQ,
+        BlockType.MEASUREMENTS_CURRENT_FROM_DC,
+        BlockType.MEASUREMENTS_CURRENT_PARK,
+        BlockType.MEASUREMENTS_PLL,
+    )
+    return block_type in measurement_types
+
+
+def _contains_variable(variables: List[Var], candidate: Var) -> bool:
     """Return whether a variable list contains one variable identity.
 
     :param variables: Variables owned by the edited block interface.
     :param candidate: Variable exposed by one shell.
     :return: ``True`` when the identity or its stable UID matches.
     """
-    variable: "Var"
+    variable: Var
     for variable in variables:
         if variable is candidate or variable.non_mutable_uid == candidate.non_mutable_uid:
             return True
@@ -131,7 +129,7 @@ def _contains_variable(variables: List["Var"], candidate: "Var") -> bool:
     return False
 
 
-def is_block_port_shell(block_model: "Block | None", is_input: bool) -> bool:
+def is_block_port_shell(block_model: Block | None, is_input: bool) -> bool:
     """Return whether a block has the shape of one nested port shell.
 
     A port shell carries exactly one variable in the port direction and no
@@ -157,28 +155,28 @@ def is_block_port_shell(block_model: "Block | None", is_input: bool) -> bool:
         return True
 
 
-def classify_interface_node(node_type: str,
-                            block_model: "Block | None",
+def classify_interface_node(block_type: BlockType | None,
+                            block_model: Block | None,
                             is_root_editor: bool) -> InterfaceNodeRole:
     """Decide the interface role of one diagram node.
 
-    :param node_type: Persisted diagram node type.
+    :param block_type: Block type of the node (see :func:`get_node_block_type`).
     :param block_model: Symbolic block represented by the node, when found.
     :param is_root_editor: Whether the diagram is the top level of a device model.
     :return: Interface role of the node.
     """
-    if node_type == BlockType.BLOCK_INPUT.name:
+    if block_type == BlockType.BLOCK_INPUT:
         if is_block_port_shell(block_model, is_input=True):
             return InterfaceNodeRole.BLOCK_INPUT_PORT
         else:
             return InterfaceNodeRole.NONE
-    elif node_type == BlockType.BLOCK_OUTPUT.name:
+    elif block_type == BlockType.BLOCK_OUTPUT:
         if is_block_port_shell(block_model, is_input=False):
             return InterfaceNodeRole.BLOCK_OUTPUT_PORT
         else:
             return InterfaceNodeRole.NONE
-    elif node_type in LEGACY_CONNECTION_NODE_TYPES:
-        is_input: bool = node_type == BlockType.INPUT_CONN.name
+    elif block_type == BlockType.INPUT_CONN or block_type == BlockType.OUTPUT_CONN:
+        is_input: bool = block_type == BlockType.INPUT_CONN
         if not is_root_editor and is_block_port_shell(block_model, is_input=is_input):
             # Legacy nested diagrams persisted block ports with the device
             # boundary types; their shape and editor level identify them.
@@ -188,7 +186,7 @@ def classify_interface_node(node_type: str,
                 return InterfaceNodeRole.BLOCK_OUTPUT_PORT
         else:
             return InterfaceNodeRole.NETWORK_BOUNDARY
-    elif node_type.startswith("MEASUREMENTS_"):
+    elif is_measurement_block_type(block_type):
         return InterfaceNodeRole.NETWORK_BOUNDARY
     else:
         return InterfaceNodeRole.NONE
@@ -203,7 +201,7 @@ def is_block_port_role(role: InterfaceNodeRole) -> bool:
     return role in (InterfaceNodeRole.BLOCK_INPUT_PORT, InterfaceNodeRole.BLOCK_OUTPUT_PORT)
 
 
-def _find_direct_child(owner: "Block", node_key: int, node: "BlockDiagramNode") -> "Block | None":
+def _find_direct_child(owner: Block, node_key: int, node: BlockDiagramNode) -> Block | None:
     """Resolve a diagram node to one direct child of its owner.
 
     :param owner: Block owning the diagram.
@@ -211,7 +209,7 @@ def _find_direct_child(owner: "Block", node_key: int, node: "BlockDiagramNode") 
     :param node: Diagram node.
     :return: Direct child represented by the node, or ``None``.
     """
-    child: "Block"
+    child: Block
     for child in owner.children:
         if child.uid == node.device_uid or child.uid == node_key:
             return child
@@ -220,7 +218,7 @@ def _find_direct_child(owner: "Block", node_key: int, node: "BlockDiagramNode") 
     return None
 
 
-def migrate_legacy_block_port_nodes(owner: "Block") -> int:
+def migrate_legacy_block_port_nodes(owner: Block) -> int:
     """Convert legacy nested port nodes of one block diagram in place.
 
     Only ``INPUT_CONN``/``OUTPUT_CONN`` nodes whose shell is a direct child of
@@ -231,17 +229,18 @@ def migrate_legacy_block_port_nodes(owner: "Block") -> int:
     :param owner: Nested block whose diagram is migrated.
     :return: Number of converted nodes.
     """
-    diagram: "BlockDiagram" = owner.diagram
+    diagram: BlockDiagram = owner.diagram
     converted: int = 0
     node_key: int
-    node: "BlockDiagramNode"
+    node: BlockDiagramNode
     for node_key, node in diagram.node_data.items():
-        if node.tpe in LEGACY_CONNECTION_NODE_TYPES:
-            is_input: bool = node.tpe == BlockType.INPUT_CONN.name
-            shell: "Block | None" = _find_direct_child(owner, node_key, node)
+        node_block_type: BlockType | None = get_node_block_type(node.tpe)
+        if node_block_type == BlockType.INPUT_CONN or node_block_type == BlockType.OUTPUT_CONN:
+            is_input: bool = node_block_type == BlockType.INPUT_CONN
+            shell: Block | None = _find_direct_child(owner, node_key, node)
             if is_block_port_shell(shell, is_input=is_input):
                 if is_input:
-                    exposed: "Var" = shell.out_vars[0]
+                    exposed: Var = shell.out_vars[0]
                     belongs_to_owner: bool = _contains_variable(owner.in_vars, exposed)
                 else:
                     exposed = shell.in_vars[0]

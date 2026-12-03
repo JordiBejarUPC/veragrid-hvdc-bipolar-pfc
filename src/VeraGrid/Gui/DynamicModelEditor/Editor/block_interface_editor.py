@@ -15,39 +15,23 @@ has no Qt dependency; the editor calls it and then rebuilds its scene.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple, TYPE_CHECKING
+from typing import Dict, List, Tuple
 
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramConnection, BlockDiagramNode
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.enumerations import BlockType, VarPowerFlowReferenceType
 from VeraGridEngine.Utils.Symbolic.block import Block, normalize_dynamic_connection_intents
-from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr
+from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var
 from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import (
-    BLOCK_PORT_NODE_TYPES,
-    INTERFACE_SHELL_NODE_TYPES,
     get_block_port_node_type,
-    is_input_interface_node_type,
+    get_node_block_type,
+    is_input_interface_block_type,
+    is_measurement_block_type,
+    is_output_interface_block_type,
 )
 
-if TYPE_CHECKING:
-    from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramConnection, BlockDiagramNode
-    from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-    from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
-
-# Node types that never own an editable public interface, even with children.
-NON_EDITABLE_INTERFACE_NODE_TYPES: frozenset[str] = frozenset((
-    "signal_in",
-    "signal_out",
-    BlockType.FROM_GOTO.name,
-    BlockType.INTERCONNECTION.name,
-    BlockType.INTERCONNECTION_IN.name,
-    BlockType.INTERCONNECTION_OUT.name,
-)) | INTERFACE_SHELL_NODE_TYPES
-
-PORT_SHELL_HORIZONTAL_GAP: float = 180.0
-PORT_SHELL_VERTICAL_STEP: float = 100.0
-
-
-def _same_variable(first: "Var", second: "Var") -> bool:
+def _same_variable(first: Var, second: Var) -> bool:
     """Return whether two variables represent the same symbolic identity.
 
     :param first: First variable.
@@ -57,7 +41,7 @@ def _same_variable(first: "Var", second: "Var") -> bool:
     return first is second or first.non_mutable_uid == second.non_mutable_uid
 
 
-def _index_of_variable(variables: List["Var"], variable: "Var") -> int:
+def _index_of_variable(variables: List[Var], variable: Var) -> int:
     """Return the position of one variable in a port list.
 
     :param variables: Ordered public ports.
@@ -65,7 +49,7 @@ def _index_of_variable(variables: List["Var"], variable: "Var") -> int:
     :return: Zero-based index, or ``-1`` when absent.
     """
     index: int
-    candidate: "Var"
+    candidate: Var
     for index, candidate in enumerate(variables):
         if _same_variable(candidate, variable):
             return index
@@ -85,9 +69,10 @@ def count_content_children(block: Block) -> int:
     """
     shell_uids: set[int] = set()
     node_key: int
-    node: "BlockDiagramNode"
+    node: BlockDiagramNode
     for node_key, node in block.diagram.node_data.items():
-        if node.tpe in INTERFACE_SHELL_NODE_TYPES:
+        node_block_type: BlockType | None = get_node_block_type(node.tpe)
+        if is_input_interface_block_type(node_block_type) or is_output_interface_block_type(node_block_type):
             shell_uids.add(node_key)
             shell_uids.add(node.device_uid)
         else:
@@ -95,7 +80,7 @@ def count_content_children(block: Block) -> int:
     return sum(1 for child in block.children if child.uid not in shell_uids)
 
 
-def can_edit_block_interface(block: Block | None, node_type: str) -> bool:
+def can_edit_block_interface(block: Block | None, block_type: BlockType | None) -> bool:
     """Return whether the user may add or remove ports of one block.
 
     Generic blocks and every composite block (one with children) qualify.
@@ -104,16 +89,27 @@ def can_edit_block_interface(block: Block | None, node_type: str) -> bool:
     block whose ports are bound to network terminals.
 
     :param block: Candidate block.
-    :param node_type: Persisted diagram node type of the block.
+    :param block_type: Block type of the block's diagram node, ``None`` when it has none.
     :return: ``True`` when the interface is editable.
     """
+    # Signal pairs persist their own node types and have no children, so the
+    # content check below already rejects them.
+    infrastructure_types: tuple[BlockType, ...] = (
+        BlockType.FROM_GOTO,
+        BlockType.INTERCONNECTION,
+        BlockType.INTERCONNECTION_IN,
+        BlockType.INTERCONNECTION_OUT,
+    )
     if block is None:
         return False
-    elif node_type in NON_EDITABLE_INTERFACE_NODE_TYPES or node_type.startswith("MEASUREMENTS_"):
+    elif (block_type in infrastructure_types
+          or is_input_interface_block_type(block_type)
+          or is_output_interface_block_type(block_type)
+          or is_measurement_block_type(block_type)):
         return False
     elif has_network_ports(block):
         return False
-    elif node_type == BlockType.GENERIC.name:
+    elif block_type == BlockType.GENERIC:
         return True
     elif count_content_children(block) > 0:
         return True
@@ -130,7 +126,7 @@ def has_network_ports(block: Block) -> bool:
     :param block: Block to inspect.
     :return: ``True`` when any input or output is a network connection.
     """
-    variable: "Var"
+    variable: Var
     for variable in block.in_vars:
         if variable.network_conn:
             return True
@@ -144,7 +140,7 @@ def has_network_ports(block: Block) -> bool:
     return False
 
 
-def _expression_uses_variable(expression: "Expr | Comparison | float | int", variable: "Var") -> bool:
+def _expression_uses_variable(expression: Expr | Comparison | float | int, variable: Var) -> bool:
     """Return whether one symbolic expression references a variable.
 
     :param expression: Expression, comparison or plain number.
@@ -155,7 +151,7 @@ def _expression_uses_variable(expression: "Expr | Comparison | float | int", var
         return (_expression_uses_variable(expression.lhs, variable)
                 or _expression_uses_variable(expression.rhs, variable))
     elif isinstance(expression, Expr):
-        candidate: "Var"
+        candidate: Var
         for candidate in expression.get_vars():
             if _same_variable(candidate, variable):
                 return True
@@ -166,7 +162,7 @@ def _expression_uses_variable(expression: "Expr | Comparison | float | int", var
         return False
 
 
-def is_port_used_by_equations(block: Block, variable: "Var") -> bool:
+def is_port_used_by_equations(block: Block, variable: Var) -> bool:
     """Return whether the equations of a block reference one of its ports.
 
     Removing such a port would leave the equations with a variable that no
@@ -176,7 +172,7 @@ def is_port_used_by_equations(block: Block, variable: "Var") -> bool:
     :param variable: Public variable of the port.
     :return: ``True`` when any equation of the block uses the variable.
     """
-    expressions: List["Expr | Comparison"] = list()
+    expressions: List[Expr | Comparison] = list()
     expressions.extend(block.state_eqs)
     expressions.extend(block.algebraic_eqs)
     expressions.extend(block.differential_eqs)
@@ -190,14 +186,14 @@ def is_port_used_by_equations(block: Block, variable: "Var") -> bool:
 
     # The initialization equation of the port itself is removed with the
     # port; only the initialization of other variables counts as a use.
-    initialized: "Var"
+    initialized: Var
     for initialized in block.init_eqs.keys():
         if _same_variable(initialized, variable):
             pass
         else:
             expressions.append(block.init_eqs[initialized])
 
-    expression: "Expr | Comparison"
+    expression: Expr | Comparison
     for expression in expressions:
         if _expression_uses_variable(expression, variable):
             return True
@@ -238,7 +234,7 @@ def _resolve_direct_child(owner: Block, endpoint_uid: int) -> Block | None:
         else:
             pass
 
-    node: "BlockDiagramNode | None" = owner.diagram.node_data.get(endpoint_uid, None)
+    node: BlockDiagramNode | None = owner.diagram.node_data.get(endpoint_uid, None)
     if node is not None:
         for child in owner.children:
             if child.uid == node.device_uid:
@@ -262,7 +258,7 @@ def get_next_port_name(block: Block, is_input: bool) -> str:
 
     # Every variable collection of the block is checked, because the model
     # validation reports two distinct variables with the same name as an issue.
-    variable_lists: Tuple[List["Var"], ...] = (
+    variable_lists: Tuple[List[Var], ...] = (
         block.in_vars,
         block.out_vars,
         block.state_vars,
@@ -273,8 +269,8 @@ def get_next_port_name(block: Block, is_input: bool) -> str:
         list(block.mode_dict.keys()),
         list(block.discrete_eqs.keys()),
     )
-    variable_list: List["Var"]
-    variable: "Var"
+    variable_list: List[Var]
+    variable: Var
     for variable_list in variable_lists:
         for variable in variable_list:
             used_names.add(variable.name)
@@ -296,15 +292,16 @@ def get_port_shells(block: Block) -> List[Tuple[Block, int, bool]]:
     """
     shells: List[Tuple[Block, int, bool]] = list()
     node_key: int
-    node: "BlockDiagramNode"
+    node: BlockDiagramNode
     for node_key, node in block.diagram.node_data.items():
-        if node.tpe in INTERFACE_SHELL_NODE_TYPES:
+        node_block_type: BlockType | None = get_node_block_type(node.tpe)
+        if is_input_interface_block_type(node_block_type) or is_output_interface_block_type(node_block_type):
             shell: Block | None = _resolve_direct_child(block, node_key)
             if shell is None:
                 shell = _resolve_direct_child(block, node.device_uid)
             else:
                 pass
-            is_input: bool = is_input_interface_node_type(node.tpe)
+            is_input: bool = is_input_interface_block_type(node_block_type)
             if shell is None:
                 pass
             elif is_input and len(shell.out_vars) == 1 and len(shell.in_vars) == 0:
@@ -318,7 +315,7 @@ def get_port_shells(block: Block) -> List[Tuple[Block, int, bool]]:
     return shells
 
 
-def _get_shell_variable(shell: Block, is_input: bool) -> "Var":
+def _get_shell_variable(shell: Block, is_input: bool) -> Var:
     """Return the public variable exposed by one shell.
 
     :param shell: Port shell.
@@ -336,13 +333,13 @@ class BlockInterfaceEditor:
 
     __slots__ = ("_var_factory",)
 
-    def __init__(self, var_factory: "VarFactory") -> None:
+    def __init__(self, var_factory: VarFactory) -> None:
         """Create an interface editor bound to the working variable factory.
 
         :param var_factory: Factory that owns every working-tree variable.
         :return: None.
         """
-        self._var_factory: "VarFactory" = var_factory
+        self._var_factory: VarFactory = var_factory
 
     # ------------------------------------------------------------------
     # Port shells inside the block
@@ -355,12 +352,15 @@ class BlockInterfaceEditor:
         :param is_input: Whether the shell represents an input.
         :return: ``(x, y)`` scene position.
         """
+        # Distances between shells, in scene units.
+        horizontal_gap: float = 180.0
+        vertical_step: float = 100.0
         same_side_x: List[float] = list()
         same_side_y: List[float] = list()
         all_x: List[float] = list()
         all_y: List[float] = list()
         node_key: int
-        node: "BlockDiagramNode"
+        node: BlockDiagramNode
         shell_keys: Dict[int, bool] = dict()
         shell: Block
         shell_is_input: bool
@@ -377,20 +377,20 @@ class BlockInterfaceEditor:
                 pass
 
         if len(same_side_x) > 0:
-            return min(same_side_x) if is_input else max(same_side_x), max(same_side_y) + PORT_SHELL_VERTICAL_STEP
+            return min(same_side_x) if is_input else max(same_side_x), max(same_side_y) + vertical_step
         elif len(all_x) > 0:
             if is_input:
-                return min(all_x) - PORT_SHELL_HORIZONTAL_GAP, min(all_y)
+                return min(all_x) - horizontal_gap, min(all_y)
             else:
-                return max(all_x) + PORT_SHELL_HORIZONTAL_GAP, min(all_y)
+                return max(all_x) + horizontal_gap, min(all_y)
         elif is_input:
             return 100.0, 100.0
         else:
-            return 100.0 + 3.0 * PORT_SHELL_HORIZONTAL_GAP, 100.0
+            return 100.0 + 3.0 * horizontal_gap, 100.0
 
     def add_port_shell(self,
                        block: Block,
-                       variable: "Var",
+                       variable: Var,
                        is_input: bool,
                        position: Tuple[float, float] | None = None) -> Block:
         """Draw one public port inside its block.
@@ -420,7 +420,7 @@ class BlockInterfaceEditor:
         )
         return shell
 
-    def _remove_port_shells(self, block: Block, variable: "Var", is_input: bool) -> int:
+    def _remove_port_shells(self, block: Block, variable: Var, is_input: bool) -> int:
         """Delete the shells of one public variable and their internal wires.
 
         :param block: Block owning the shells.
@@ -473,8 +473,8 @@ class BlockInterfaceEditor:
 
         changed: bool = False
         shells: List[Tuple[Block, int, bool]] = get_port_shells(block)
-        shown_inputs: List["Var"] = list()
-        shown_outputs: List["Var"] = list()
+        shown_inputs: List[Var] = list()
+        shown_outputs: List[Var] = list()
         shell: Block
         node_key: int
         is_input: bool
@@ -486,17 +486,19 @@ class BlockInterfaceEditor:
 
         # Remove explicit port shells that no longer represent a public port.
         for shell, node_key, is_input in shells:
-            node: "BlockDiagramNode | None" = block.diagram.node_data.get(node_key, None)
-            public_vars: List["Var"] = block.in_vars if is_input else block.out_vars
-            shown_var: "Var" = _get_shell_variable(shell, is_input)
-            if node is not None and node.tpe in BLOCK_PORT_NODE_TYPES and _index_of_variable(public_vars, shown_var) < 0:
+            node: BlockDiagramNode | None = block.diagram.node_data.get(node_key, None)
+            public_vars: List[Var] = block.in_vars if is_input else block.out_vars
+            shown_var: Var = _get_shell_variable(shell, is_input)
+            is_explicit_port: bool = (node is not None
+                                      and get_node_block_type(node.tpe) in (BlockType.BLOCK_INPUT, BlockType.BLOCK_OUTPUT))
+            if is_explicit_port and _index_of_variable(public_vars, shown_var) < 0:
                 self._remove_port_shells(block=block, variable=shown_var, is_input=is_input)
                 changed = True
             else:
                 pass
 
         # Create the shells of public ports that are not drawn yet.
-        variable: "Var"
+        variable: Var
         for variable in block.in_vars:
             if _index_of_variable(shown_inputs, variable) < 0:
                 self.add_port_shell(block=block, variable=variable, is_input=True)
@@ -520,7 +522,7 @@ class BlockInterfaceEditor:
     # Public ports
     # ------------------------------------------------------------------
 
-    def add_port(self, block: Block, is_input: bool, name: str | None = None) -> "Var":
+    def add_port(self, block: Block, is_input: bool, name: str | None = None) -> Var:
         """Append one public input or output to a block.
 
         The shell inside the block is not created here: the nested editor
@@ -533,7 +535,7 @@ class BlockInterfaceEditor:
         :return: New public variable.
         """
         port_name: str = name if name is not None else get_next_port_name(block, is_input)
-        variable: "Var" = self._var_factory.add_var(port_name)
+        variable: Var = self._var_factory.add_var(port_name)
         if is_input:
             block.in_vars.append(variable)
         else:
@@ -548,7 +550,7 @@ class BlockInterfaceEditor:
 
     def remove_port(self,
                     block: Block,
-                    variable: "Var",
+                    variable: Var,
                     parent: Block | None,
                     remove_shells: bool = True) -> bool:
         """Remove one public port from a block and from its parent diagram.
@@ -590,7 +592,7 @@ class BlockInterfaceEditor:
 
         mapping_keys: List[VarPowerFlowReferenceType] = list()
         mapping_key: VarPowerFlowReferenceType
-        mapped_var: "Var | None"
+        mapped_var: Var | None
         for mapping_key, mapped_var in block.external_mapping.items():
             if mapped_var is not None and _same_variable(mapped_var, variable):
                 mapping_keys.append(mapping_key)
@@ -599,8 +601,8 @@ class BlockInterfaceEditor:
         for mapping_key in mapping_keys:
             del block.external_mapping[mapping_key]
 
-        init_keys: List["Var"] = list(key for key in block.init_eqs.keys() if _same_variable(key, variable))
-        init_key: "Var"
+        init_keys: List[Var] = list(key for key in block.init_eqs.keys() if _same_variable(key, variable))
+        init_key: Var
         for init_key in init_keys:
             del block.init_eqs[init_key]
 
@@ -611,7 +613,7 @@ class BlockInterfaceEditor:
     # Parent diagram maintenance
     # ------------------------------------------------------------------
 
-    def _disconnect(self, owner: Block, connection: "BlockDiagramConnection") -> None:
+    def _disconnect(self, owner: Block, connection: BlockDiagramConnection) -> None:
         """Unregister the symbolic edge of one parent diagram connection.
 
         :param owner: Block owning the diagram.
@@ -620,8 +622,8 @@ class BlockInterfaceEditor:
         """
         source_block: Block | None = _resolve_direct_child(owner, connection.from_uid)
         target_block: Block | None = _resolve_direct_child(owner, connection.to_uid)
-        source_var: "Var | None" = None
-        target_var: "Var | None" = None
+        source_var: Var | None = None
+        target_var: Var | None = None
         if source_block is not None and 0 <= connection.port_number_from < len(source_block.out_vars):
             source_var = source_block.out_vars[connection.port_number_from]
         else:
@@ -644,7 +646,7 @@ class BlockInterfaceEditor:
         """
         removed: List[int] = list()
         connection_uid: int
-        connection: "BlockDiagramConnection"
+        connection: BlockDiagramConnection
         for connection_uid, connection in owner.diagram.con_data.items():
             if connection.from_uid in endpoint_uids or connection.to_uid in endpoint_uids:
                 self._disconnect(owner=owner, connection=connection)
@@ -665,7 +667,7 @@ class BlockInterfaceEditor:
         """
         removed: List[int] = list()
         connection_uid: int
-        connection: "BlockDiagramConnection"
+        connection: BlockDiagramConnection
         for connection_uid, connection in parent.diagram.con_data.items():
             if is_input and _resolve_direct_child(parent, connection.to_uid) is block:
                 if connection.port_number_to == port_index:
