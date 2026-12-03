@@ -52,30 +52,7 @@ from VeraGridEngine.enumerations import (DeviceType, AvailableTransferMode, Solv
                                          RmsProblemTypes, EmtProblemTypes)
 
 
-def get_valid_controls_start_tolerance_index(tolerance_idx: int,
-                                             controls_start_tolerance_idx: int,
-                                             controls_start_tolerance_min_idx: int) -> int:
-    """
-    Keep the controls activation tolerance above the solver tolerance.
-
-    :param tolerance_idx: Solver tolerance exponent shown as ``1e-idx``
-    :param controls_start_tolerance_idx: Controls activation exponent shown as ``1e-idx``
-    :param controls_start_tolerance_min_idx: Minimum exponent allowed by the GUI spin box
-    :return: Valid controls activation exponent
-    """
-    if controls_start_tolerance_idx > tolerance_idx:
-        # The GUI stores exponents, so ``tol * 100`` means subtracting two decades.
-        adjusted_idx: int = tolerance_idx - 2
-
-        # Clamp to the spin box minimum because the GUI cannot represent values larger than ``1e-1``.
-        if adjusted_idx < controls_start_tolerance_min_idx:
-            adjusted_idx = controls_start_tolerance_min_idx
-        else:
-            pass
-
-        return adjusted_idx
-    else:
-        return controls_start_tolerance_idx
+from VeraGrid.Gui.Settings.settings_window import get_valid_controls_start_tolerance_index
 
 
 class SimulationsMain(TimeEventsMain):
@@ -110,293 +87,6 @@ class SimulationsMain(TimeEventsMain):
         # Non-modal procedural grid expansion dialog (single instance, deleted on close)
         self.procedural_grid_window: ProceduralGridWindow | None = None
 
-        # Power Flow Methods
-        self.ui.se_solver_comboBox.setModel(
-            gf.ComboModel(enum_values=[SolverType.NR,
-                                       SolverType.LM,
-                                       SolverType.GN],
-                          translate=self.tr)
-        )
-        self.ui.se_solver_comboBox.setCurrentIndex(0)
-
-        # SE Methods
-        self.ui.solver_comboBox.setModel(
-            gf.ComboModel(enum_values=[SolverType.NR,
-                                       SolverType.IWAMOTO,
-                                       SolverType.LM,
-                                       SolverType.PowellDogLeg,
-                                       SolverType.FASTDECOUPLED,
-                                       SolverType.HELM,
-                                       SolverType.GAUSS,
-                                       SolverType.LACPF,
-                                       SolverType.Linear],
-                          translate=self.tr)
-        )
-        self.ui.solver_comboBox.setCurrentIndex(0)
-
-        # transfer modes
-        self.ui.transferMethodComboBox.setModel(
-            gf.ComboModel(enum_values=[AvailableTransferMode.Generation,
-                                       AvailableTransferMode.InstalledPower,
-                                       AvailableTransferMode.Load,
-                                       AvailableTransferMode.GenerationAndLoad],
-                          translate=self.tr)
-        )
-        self.ui.transferMethodComboBox.setCurrentIndex(1)
-
-        # opf solvers dictionary
-        self.ui.lpf_solver_comboBox.setModel(
-            gf.ComboModel(enum_values=[SolverType.LINEAR_OPF,
-                                       SolverType.NONLINEAR_OPF,
-                                       SolverType.GREEDY_DISPATCH_OPF],
-                          translate=self.tr)
-        )
-
-        # opf dispatch methods
-        self.ui.opfDispatchModeComboBox.setModel(
-            gf.ComboModel(enum_values=[OpfDispatchMode.Normal,
-                                       OpfDispatchMode.UnitCommitment,
-                                       OpfDispatchMode.InterAreaRedispatch,
-                                       OpfDispatchMode.GenerationExpansionPlanning],
-                          translate=self.tr)
-        )
-
-        # MIP frameworks
-        self.ui.mip_framework_comboBox.setModel(
-            gf.ComboModel(enum_values=get_available_mip_frameworks(), translate=self.tr)
-        )
-
-        # reliability modes
-        self.ui.reliability_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[ReliabilityMode.GenerationAdequacy,
-                                       ReliabilityMode.GridMetrics],
-                          translate=self.tr)
-        )
-
-        # ips solvers dictionary
-        self.ui.ips_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[SolverType.NR, SolverType.NR_PC], translate=self.tr)
-        )
-
-        # the MIP combobox models assigning is done in modify_ui_options_according_to_the_engine
-        self.ui.mip_solver_comboBox.setModel(
-            gf.ComboModel(enum_values=[MIPSolvers.HIGHS,
-                                       MIPSolvers.SCIP,
-                                       MIPSolvers.CPLEX,
-                                       MIPSolvers.GUROBI,
-                                       MIPSolvers.XPRESS,
-                                       MIPSolvers.CBC,
-                                       MIPSolvers.PDLP],
-                          translate=self.tr)
-        )
-
-        # opf solvers dictionary
-        self.ui.nodal_capacity_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[NodalCapacityMethod.LinearOptimization,
-                                       NodalCapacityMethod.NonlinearOptimization,
-                                       NodalCapacityMethod.CPF],
-                          translate=self.tr)
-        )
-
-        # branch types for reduction
-        mdl = gf.get_list_model([DeviceType.LineDevice.value,
-                                 DeviceType.SwitchDevice.value], checks=True)
-        self.ui.removeByTypeListView.setModel(mdl)
-
-        # OPF grouping modes
-        self.ui.opf_time_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=[TimeGrouping.NoGrouping,
-                                       TimeGrouping.Monthly,
-                                       TimeGrouping.Weekly,
-                                       TimeGrouping.Daily,
-                                       TimeGrouping.Hourly],
-                          translate=self.tr)
-        )
-
-        # zonal opf grouping
-        zonal_grouping_values = [
-            ZonalGrouping.NoGrouping,
-            ZonalGrouping.All,
-            ZonalGrouping.BiddingZone,
-            ZonalGrouping.Area,
-            ZonalGrouping.Zone,
-            ZonalGrouping.Country,
-            ZonalGrouping.Region,
-            ZonalGrouping.Community,
-            ZonalGrouping.Municipality,
-            ZonalGrouping.Substation,
-            ZonalGrouping.VoltageLevel,
-        ]
-        self.ui.opfZonalGroupByComboBox.setModel(
-            gf.ComboModel(enum_values=zonal_grouping_values,
-                          translate=self.tr)
-        )
-
-        # SDDP tab combo boxes
-        self.ui.sddp_time_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=[TimeGrouping.NoGrouping,
-                                       TimeGrouping.Monthly,
-                                       TimeGrouping.Weekly,
-                                       TimeGrouping.Daily,
-                                       TimeGrouping.Hourly],
-                          translate=self.tr)
-        )
-        self.ui.sddp_time_grouping_comboBox.setCurrentIndex(3)
-
-        self.ui.sddp_zonal_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=zonal_grouping_values,
-                          translate=self.tr)
-        )
-        self.ui.sddp_zonal_grouping_comboBox.setCurrentIndex(0)
-
-        self.ui.sddp_dispatch_mode_comboBox.setModel(
-            gf.ComboModel(enum_values=[OpfDispatchMode.Normal,
-                                       OpfDispatchMode.UnitCommitment,
-                                       OpfDispatchMode.InterAreaRedispatch,
-                                       OpfDispatchMode.GenerationExpansionPlanning],
-                          translate=self.tr)
-        )
-        self.ui.sddp_dispatch_mode_comboBox.setCurrentIndex(0)
-
-        # voltage collapse mode (full, nose)
-        self.ui.vc_stop_at_comboBox.setModel(
-            gf.ComboModel(enum_values=[sim.CpfStopAt.Nose,
-                                       sim.CpfStopAt.ExtraOverloads],
-                          translate=self.tr)
-        )
-        self.ui.vc_stop_at_comboBox.setCurrentIndex(0)
-
-        # reactive power controls
-        self.ui.contingencyEngineComboBox.setModel(
-            gf.ComboModel(enum_values=[ContingencyMethod.PowerFlow,
-                                       ContingencyMethod.Linear,
-                                       ContingencyMethod.PTDF_scan],
-                          translate=self.tr)
-        )
-
-        contingency_pf_solver_items = [
-            ("Use Power Flow tab", None),
-            (SolverType.Linear.value, SolverType.Linear),
-            (SolverType.NR.value, SolverType.NR),
-            (SolverType.IWAMOTO.value, SolverType.IWAMOTO),
-            (SolverType.LM.value, SolverType.LM),
-            (SolverType.PowellDogLeg.value, SolverType.PowellDogLeg),
-            (SolverType.FASTDECOUPLED.value, SolverType.FASTDECOUPLED),
-            (SolverType.HELM.value, SolverType.HELM),
-            (SolverType.GAUSS.value, SolverType.GAUSS),
-            (SolverType.LACPF.value, SolverType.LACPF),
-        ]
-        self.ui.contingencyBaseSolverComboBox.setModel(
-            gf.ComboModel(text_items=contingency_pf_solver_items, translate=self.tr)
-        )
-        self.ui.contingencySolverComboBox.setModel(
-            gf.ComboModel(text_items=contingency_pf_solver_items, translate=self.tr)
-        )
-        self.ui.contingencyEngineComboBox.currentIndexChanged.connect(self.on_contingency_engine_changed)
-        self.on_contingency_engine_changed()
-
-        # list of stochastic power flow methods
-        self.ui.stochastic_pf_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[sim.StochasticPowerFlowType.LatinHypercube,
-                                       sim.StochasticPowerFlowType.MonteCarlo],
-                          translate=self.tr)
-        )
-
-        # investment evaluation methods
-        self.ui.investment_evaluation_method_ComboBox.setModel(
-            gf.ComboModel(enum_values=[InvestmentEvaluationMethod.CBA_PINT_TOOT,
-                                       InvestmentEvaluationMethod.PINT_TOOT_NSGA3,
-                                       InvestmentEvaluationMethod.NSGA3,
-                                       InvestmentEvaluationMethod.MVRSM,
-                                       InvestmentEvaluationMethod.MixedVariableGA],
-                          translate=self.tr)
-        )
-
-        # contingency filtering modes
-        self.ui.contingency_filter_by_comboBox.setModel(
-            gf.ComboModel(enum_values=[ContingencyFilteringMethods.AllActive,
-                                       ContingencyFilteringMethods.Country,
-                                       ContingencyFilteringMethods.Community,
-                                       ContingencyFilteringMethods.Region,
-                                       ContingencyFilteringMethods.Municipality,
-                                       ContingencyFilteringMethods.Area,
-                                       ContingencyFilteringMethods.Zone,
-                                       ContingencyFilteringMethods.SensitiveToMonitored],
-                          translate=self.tr)
-        )
-
-        # investment modes
-        self.ui.investment_evaluation_objfunc_ComboBox.setModel(
-            gf.ComboModel(enum_values=[InvestmentsEvaluationObjectives.PowerFlow,
-                                       InvestmentsEvaluationObjectives.TimeSeriesPowerFlow,
-                                       InvestmentsEvaluationObjectives.LinearOptimalPowerFlowTimeSeries,
-                                       InvestmentsEvaluationObjectives.OptimalPowerFlowThenPowerFlowTimeSeries,
-                                       InvestmentsEvaluationObjectives.GenerationAdequacy,
-                                       InvestmentsEvaluationObjectives.SimpleDispatch],
-                          translate=self.tr)
-        )
-
-        # rms simulation
-        self.ui.rms_integration_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[DynamicIntegrationMethod.DaeBackEuler,
-                                       DynamicIntegrationMethod.DaeTrapezoidal,
-                                       DynamicIntegrationMethod.DaeBDF2,
-                                       DynamicIntegrationMethod.OdeEuler,
-                                       DynamicIntegrationMethod.DaeAdaptiveBdf15],
-                          translate=self.tr)
-        )
-
-        self.ui.rms_initialization_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[RmsInitializationMethod.Explicit,
-                                       RmsInitializationMethod.PseudoTransient],
-                          translate=self.tr)
-
-        )
-
-        self.ui.rms_problem_comboBox.setModel(
-            gf.ComboModel(enum_values=[RmsProblemTypes.PowerBalance,
-                                       RmsProblemTypes.PowerBalanceVectorized],
-                          translate=self.tr)
-
-        )
-
-        # emt simulation
-        self.ui.emt_integration_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[DynamicIntegrationMethod.DaeTrapezoidal,
-                                       DynamicIntegrationMethod.DaeBackEuler,
-                                       DynamicIntegrationMethod.DaeBDF2],
-                          translate=self.tr)
-        )
-
-        self.ui.emt_initialization_method_comboBox.setModel(
-            gf.ComboModel(enum_values=[EmtInitializationMethod.Explicit,
-                                       EmtInitializationMethod.ConsistentNewton,
-                                       EmtInitializationMethod.PseudoTransient,
-                                       EmtInitializationMethod.Auto],
-                          translate=self.tr)
-        )
-
-        self.ui.emt_problem_comboBox.setModel(
-            gf.ComboModel(enum_values=[EmtProblemTypes.CurrentBalance,
-                                       EmtProblemTypes.CurrentBalance],
-                          translate=self.tr)
-        )
-
-        self.ui.emt_solver_type_comboBox.setModel(
-            gf.ComboModel(enum_values=[EmtSolverTypes.Symbolic,
-                                       EmtSolverTypes.StructuralAD,
-                                       EmtSolverTypes.StructuralCompiled,
-                                       EmtSolverTypes.Automatic],
-                          translate=self.tr)
-        )
-
-        # emt small-signal
-        self.ui.emt_sss_build_type_comboBox.setModel(
-            gf.ComboModel(enum_values=[SmallSignalEmtBuildTypes.Arnoldi,
-                                       SmallSignalEmtBuildTypes.HybridArnoldi],
-                          translate=self.tr)
-        )
-
         # dictionaries for available results
         self.available_results_dict: Union[Dict[SimulationTypes, Dict[ResultTypes, ResultTypes]], None] = dict()
 
@@ -407,13 +97,6 @@ class SimulationsMain(TimeEventsMain):
         self.ui.actionPower_flow.triggered.connect(self.power_flow_dispatcher)
         self.ui.actionPower_flow_3ph.triggered.connect(self.power_flow_3ph_dispatcher)
         self.harmonics_3ph_action.triggered.connect(self.run_harmonics_3ph)
-        self.ui.harmonics_use_spectra_checkBox.toggled.connect(self.ui.harmonics_selection_widget.setDisabled)
-        self.ui.harmonics_add_order_pushButton.clicked.connect(self.add_harmonic_order)
-        self.ui.harmonics_remove_order_pushButton.clicked.connect(self.remove_harmonic_orders)
-        for order in (3.0, 5.0, 7.0, 11.0, 13.0):
-            self.ui.harmonics_order_doubleSpinBox.setValue(order)
-            self.add_harmonic_order()
-        self.ui.harmonics_order_doubleSpinBox.setValue(3.0)
         self.ui.actionShort_Circuit.triggered.connect(self.run_short_circuit)
         self.protection_coordination_action: QtGui.QAction = QtGui.QAction(self.tr('Protection coordination'), self)
         self.protection_coordination_action.setIcon(QtGui.QIcon(':/Icons/icons/protection.png'))
@@ -462,15 +145,13 @@ class SimulationsMain(TimeEventsMain):
         self.ui.actionNodal_capacity.triggered.connect(self.nodal_capacity_dispatcher)
         self.ui.actionLaunch_data_analysis_tool.triggered.connect(self.display_grid_analysis)
 
-        # combobox change
-        self.ui.engineComboBox.currentIndexChanged.connect(self.modify_ui_options_according_to_the_engine)
-        self.ui.contingency_filter_by_comboBox.currentTextChanged.connect(self.modify_contingency_filter_mode)
-        self.ui.mip_framework_comboBox.currentIndexChanged.connect(self.update_available_mip_solvers)
-        self.ui.tolerance_spinBox.valueChanged.connect(self.adjust_controls_start_tolerance)
-        self.ui.controls_start_tolerance_spinBox.valueChanged.connect(self.adjust_controls_start_tolerance)
-
-        # button
-        self.ui.find_automatic_precission_Button.clicked.connect(self.automatic_pf_precision)
+        # Settings window signal connections
+        self.settings_window.contingencies_ui.contingency_filter_by_comboBox.currentTextChanged.connect(
+            self.modify_contingency_filter_mode
+        )
+        self.settings_window.power_flow_ui.find_automatic_precission_Button.clicked.connect(
+            self.automatic_pf_precision
+        )
 
     def get_simulations(self) -> List[DRIVER_OBJECTS]:
         """
@@ -521,92 +202,17 @@ class SimulationsMain(TimeEventsMain):
 
     def modify_ui_options_according_to_the_engine(self) -> None:
         """
-        Change the UI depending on the engine options
-        :return:
+        Change the UI depending on the engine options.
+
+        :return: None.
         """
-        eng = self.get_preferred_engine()
-
-        if eng == EngineType.GSLV:
-
-            # add the AC_OPF option
-            self.ui.lpf_solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.LINEAR_OPF,
-                                           SolverType.NONLINEAR_OPF,
-                                           SolverType.GREEDY_DISPATCH_OPF],
-                              translate=self.tr)
-            )
-
-            # Power Flow Methods
-            self.ui.solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.NR,
-                                           SolverType.IWAMOTO,
-                                           SolverType.LM,
-                                           SolverType.FASTDECOUPLED,
-                                           SolverType.HELM,
-                                           SolverType.GAUSS,
-                                           SolverType.LACPF,
-                                           SolverType.Linear],
-                              translate=self.tr)
-            )
-            self.ui.solver_comboBox.setCurrentIndex(0)
-
-            self.update_available_mip_solvers()
-
-        elif eng == EngineType.VeraGrid:
-
-            # no AC opf option
-            self.ui.lpf_solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.LINEAR_OPF,
-                                           SolverType.NONLINEAR_OPF,
-                                           SolverType.GREEDY_DISPATCH_OPF],
-                              translate=self.tr)
-            )
-
-            # Power Flow Methods
-            self.ui.solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.NR,
-                                           SolverType.IWAMOTO,
-                                           SolverType.LM,
-                                           SolverType.PowellDogLeg,
-                                           SolverType.FASTDECOUPLED,
-                                           SolverType.HELM,
-                                           SolverType.GAUSS,
-                                           SolverType.LACPF,
-                                           SolverType.Linear],
-                              translate=self.tr)
-            )
-            self.ui.solver_comboBox.setCurrentIndex(0)
-
-            # MIP solvers
-            self.update_available_mip_solvers()
-
-        elif eng == EngineType.PGM:
-
-            # no AC opf option
-            self.ui.lpf_solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.LINEAR_OPF,
-                                           SolverType.GREEDY_DISPATCH_OPF],
-                              translate=self.tr)
-            )
-
-            # Power Flow Methods
-            self.ui.solver_comboBox.setModel(
-                gf.ComboModel(enum_values=[SolverType.NR,
-                                           SolverType.BFS,
-                                           SolverType.BFS_linear,
-                                           SolverType.Constant_Impedance_linear],
-                              translate=self.tr)
-            )
-            self.ui.solver_comboBox.setCurrentIndex(0)
-
-        else:
-            raise Exception('Unsupported engine ' + str(eng.value))
+        self.settings_window.modify_ui_options_according_to_the_engine()
 
     def modify_contingency_filter_mode(self) -> None:
         """
-        Modify the objects
+        Modify the contingency filter list model based on the selected filter mode.
         """
-        filter_mode = self.ui.contingency_filter_by_comboBox.currentData()
+        filter_mode = self.settings_window.get_contingency_filter_by()
 
         if filter_mode == ContingencyFilteringMethods.AllActive:
             mdl = None
@@ -647,9 +253,9 @@ class SimulationsMain(TimeEventsMain):
             if res is None:
                 self.show_warning_toast(self.tr("Run a linear analysis to enable filter contingencies by sensitivity"))
                 mdl = None
-                self.ui.contingency_filter_by_comboBox.setCurrentIndex(0)
+                self.settings_window.contingencies_ui.contingency_filter_by_comboBox.setCurrentIndex(0)
             else:
-                threshold = self.ui.lodf_threshold_doubleSpinBox.value()
+                threshold = self.settings_window.get_linear_options().lodf_threshold
                 sensitive_idx = self.circuit.get_contingency_groups_sensitive_to_monitoring(LODF=res.LODF,
                                                                                             threshold=threshold)
                 mdl = gf.get_elm_chck_list_model(lst=self.circuit.contingency_groups,
@@ -657,87 +263,69 @@ class SimulationsMain(TimeEventsMain):
         else:
             raise Exception('Unsupported ContingencyFilteringMethod ' + str(filter_mode.value))
 
-        self.ui.contingency_group_filter_listView.setModel(mdl)
+        self.settings_window.set_contingency_groups_filter_model(mdl)
 
     def get_contingency_groups_matching_the_filter(self) -> List[dev.ContingencyGroup]:
         """
         Get the list of contingencies that match the group
         :return:
         """
-
-        # get the filter mode
-        filter_mode = self.ui.contingency_filter_by_comboBox.currentData()
+        filter_mode = self.settings_window.get_contingency_filter_by()
+        filter_model = self.settings_window.contingencies_ui.contingency_group_filter_listView.model()
 
         if filter_mode == ContingencyFilteringMethods.AllActive:
-            # no filtering, we're safe
             return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Country:
-
             if self.circuit.get_country_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_countries()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Community:
-
             if self.circuit.get_communities_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_communities()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Region:
-
             if self.circuit.get_regions_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_regions()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Municipality:
-
             if self.circuit.get_municipalities_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_municipalities()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Area:
             if self.circuit.get_area_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_areas()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Zone:
             if self.circuit.get_zone_number() > 0:
-                # get the selection indices
-                idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+                idx = gf.get_checked_indices(filter_model)
                 elements = self.circuit.get_areas()
                 return self.circuit.get_contingency_groups_in(grouping_elements=[elements[i] for i in idx])
             else:
-                # default to returning all groups, since it's safer
                 return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.SensitiveToMonitored:
-            idx = gf.get_checked_indices(self.ui.contingency_group_filter_listView.model())
+            idx = gf.get_checked_indices(filter_model)
             return [self.circuit.contingency_groups[i] for i in idx]
         else:
             raise Exception('Unsupported ContingencyFilteringMethod ' + str(filter_mode.value))
@@ -799,26 +387,26 @@ class SimulationsMain(TimeEventsMain):
         self.ui.dataStructureTableView.setModel(None)
         self.ui.resultsLogsTreeView.setModel(None)
 
-        self.ui.sbase_doubleSpinBox.setValue(self.circuit.Sbase)
-        self.ui.fbase_doubleSpinBox.setValue(self.circuit.fBase)
-        self.ui.model_version_label.setText(
+        self.settings_window.set_sbase(self.circuit.Sbase)
+        self.settings_window.set_fbase(self.circuit.fBase)
+        self.settings_window.set_model_version_text(
             QtCore.QCoreApplication.translate("SimulationsMain", "Model v. {model_version}").format(
                 model_version=self.circuit.model_version,
             )
         )
-        self.ui.grid_idtag_label.setText(
+        self.settings_window.set_grid_idtag_text(
             QtCore.QCoreApplication.translate("SimulationsMain", "idtag. {idtag}").format(
                 idtag=self.circuit.idtag,
             )
         )
-        self.ui.user_name_label.setText(
+        self.settings_window.file_ui.user_name_label.setText(
             QtCore.QCoreApplication.translate("SimulationsMain", "User: {user_name}").format(
                 user_name=self.circuit.user_name,
             )
         )
         if self.open_file_thread_object is not None:
             if isinstance(self.open_file_thread_object.file_name, str):
-                self.ui.file_information_label.setText(self.open_file_thread_object.file_name)
+                self.settings_window.set_file_info_text(self.open_file_thread_object.file_name)
 
         self.ui.units_label.setText("")
 
@@ -1176,19 +764,17 @@ class SimulationsMain(TimeEventsMain):
         Get the lists that help defining the inter area objects
         :return: InterAggregationInfo
         """
-        if self.ui.fromListView.model() is not None:
-            dev_tpe_from = self.ui.fromComboBox.currentData()
+        dev_tpe_from, dev_tpe_to = self.settings_window.get_from_to_exchange_types()
+        from_idx, to_idx = self.settings_window.get_from_to_checked_indices()
+        if self.settings_window.transfer_ui.fromListView.model() is not None:
             devs_from = self.circuit.get_elements_by_type(dev_tpe_from)
-            from_idx = gf.get_checked_indices(self.ui.fromListView.model())
             objects_from: List[AREA_TYPES] = [devs_from[i] for i in from_idx]
         else:
             objects_from: List[AREA_TYPES] = []
             self.show_error_toast(self.tr("No from areas!"))
 
-        if self.ui.toListView.model() is not None:
-            dev_tpe_to = self.ui.toComboBox.currentData()
+        if self.settings_window.transfer_ui.toListView.model() is not None:
             devs_to = self.circuit.get_elements_by_type(dev_tpe_to)
-            to_idx = gf.get_checked_indices(self.ui.toListView.model())
             objects_to: List[AREA_TYPES] = [devs_to[i] for i in to_idx]
         else:
             objects_to: List[AREA_TYPES] = []
@@ -1205,42 +791,11 @@ class SimulationsMain(TimeEventsMain):
 
     def get_selected_power_flow_options(self) -> sim.PowerFlowOptions:
         """
-        Gather power flow run options
+        Gather power flow run options from the SettingsWindow.
+
         :return: sim.PowerFlowOptions
         """
-        self.adjust_controls_start_tolerance()
-
-        tolerance = 1.0 / (10.0 ** self.ui.tolerance_spinBox.value())
-        controls_start_tolerance = 1.0 / (10.0 ** self.ui.controls_start_tolerance_spinBox.value())
-
-        if self.ui.apply_impedance_tolerances_checkBox.isChecked():
-            branch_impedance_tolerance_mode = BranchImpedanceMode.Upper
-        else:
-            branch_impedance_tolerance_mode = BranchImpedanceMode.Specified
-
-        ops = sim.PowerFlowOptions(
-            solver_type=self.ui.solver_comboBox.currentData(),
-            retry_with_other_methods=self.ui.helm_retry_checkBox.isChecked(),
-            verbose=self.ui.verbositySpinBox.value(),
-            tolerance=tolerance,
-            controls_start_tolerance=controls_start_tolerance,
-            max_iter=self.ui.max_iterations_spinBox.value(),
-            control_q=self.ui.control_q_checkBox.isChecked(),
-            control_taps_phase=self.ui.control_tap_phase_checkBox.isChecked(),
-            control_taps_modules=self.ui.control_tap_modules_checkBox.isChecked(),
-            control_remote_voltage=self.ui.control_remote_voltage_checkBox.isChecked(),
-            orthogonalize_controls=self.ui.orthogonalize_pf_controls_checkBox.isChecked(),
-            apply_temperature_correction=self.ui.temperature_correction_checkBox.isChecked(),
-            branch_impedance_tolerance_mode=branch_impedance_tolerance_mode,
-            distributed_slack=self.ui.distributed_slack_checkBox.isChecked(),
-            ignore_single_node_islands=self.ui.ignore_single_node_islands_checkBox.isChecked(),
-            trust_radius=self.ui.muSpinBox.value(),
-            use_stored_guess=self.ui.use_voltage_guess_checkBox.isChecked(),
-            initialize_angles=self.ui.initialize_pf_angles_checkBox.isChecked(),
-            generate_report=self.ui.addPowerFlowReportCheckBox.isChecked(),
-        )
-
-        return ops
+        return self.settings_window.get_selected_power_flow_options()
 
     def adjust_controls_start_tolerance(self, value: int | None = None) -> None:
         """
@@ -1249,79 +804,39 @@ class SimulationsMain(TimeEventsMain):
         :param value: Qt signal payload, unused
         :return: Nothing
         """
-        del value
-
-        tolerance_idx: int = self.ui.tolerance_spinBox.value()
-        controls_start_tolerance_idx: int = self.ui.controls_start_tolerance_spinBox.value()
-        adjusted_idx: int = get_valid_controls_start_tolerance_index(
-            tolerance_idx=tolerance_idx,
-            controls_start_tolerance_idx=controls_start_tolerance_idx,
-            controls_start_tolerance_min_idx=self.ui.controls_start_tolerance_spinBox.minimum(),
-        )
-
-        if adjusted_idx != controls_start_tolerance_idx:
-            self.ui.controls_start_tolerance_spinBox.setValue(adjusted_idx)
-        else:
-            pass
+        self.settings_window.adjust_controls_start_tolerance(value=value)
 
     def get_selected_rms_simulation_options(self) -> sim.RmsOptions:
         """
-        Gather rms simulation run options
+        Gather rms simulation run options from the SettingsWindow.
+
         :return: sim.RmsOptions
         """
-        ops = sim.RmsOptions(
-            time_step=self.ui.rms_h_spinBox.value(),
-            simulation_time=self.ui.rms_sim_time_spinBox.value(),
-            tolerance=1.0 / (10.0 ** self.ui.tolerance_rms_spinBox.value()),
-            integration_method=self.ui.rms_integration_method_comboBox.currentData(),
-            initialization_method=self.ui.rms_initialization_method_comboBox.currentData(),
-            problem_type=self.ui.rms_problem_comboBox.currentData()
-        )
-
-        return ops
+        return self.settings_window.get_selected_rms_simulation_options()
 
     def get_selected_rms_small_signal_stability_options(self) -> sim.RmsSmallSignalStabilityOptions:
         """
-        Gather RMS SmallSignal simulation run options
+        Gather RMS SmallSignal simulation run options from the SettingsWindow.
+
         :return: RmsSmallSignalStabilityOptions
         """
-        ops = sim.RmsSmallSignalStabilityOptions(
-            k=self.ui.rms_small_signal_modes_number_spinBox.value(),
-            ss_assessment_time=self.ui.rms_ss_assessment_time_spinBox.value(),
-        )
-
-        return ops
+        return self.settings_window.get_selected_rms_small_signal_stability_options()
 
     def get_selected_emt_simulation_options(self) -> sim.EmtOptions:
         """
-        Gather EMT simulation run options
+        Gather EMT simulation run options from the SettingsWindow.
+
         :return: sim.EmtOptions
         """
-        ops = sim.EmtOptions(
-            time_step=self.ui.emt_h_spinBox.value(),
-            simulation_time=self.ui.emt_sim_time_spinBox.value(),
-            tolerance=1.0 / (10.0 ** self.ui.tolerance_emt_spinBox.value()),
-            integration_method=self.ui.emt_integration_method_comboBox.currentData(),
-            initialization_method=self.ui.emt_initialization_method_comboBox.currentData(),
-            solver_type=self.ui.emt_solver_type_comboBox.currentData(),
-            problem_type=self.ui.emt_problem_comboBox.currentData()
-        )
-
-        return ops
+        return self.settings_window.get_selected_emt_simulation_options()
 
     def get_selected_emt_small_signal_stability_options(self) -> sim.SmallSignalStabilityEmtOptions:
         """
-        Gather EMT SmallSignal simulation run options
-        :return: sim.SmallSignalOptions
-        """
-        ops = sim.SmallSignalStabilityEmtOptions(
-            k=self.ui.emt_small_signal_modes_number_spinBox.value(),
-            target_period=self.ui.emt_sss_target_period_spinBox.value(),
-            ss_assessment_time=self.ui.emt_ss_assessment_time_spinBox.value(),
-            build_type=self.ui.emt_sss_build_type_comboBox.currentData(),
-        )
+        Gather EMT SmallSignal simulation run options from the SettingsWindow.
 
-        return ops
+        :return: sim.SmallSignalStabilityEmtOptions
+        """
+        return self.settings_window.get_selected_emt_small_signal_stability_options()
 
     def select_optimization_results(self, computed: List[SimulationTypes]) -> SimulationTypes | None:
         """
@@ -1954,31 +1469,12 @@ class SimulationsMain(TimeEventsMain):
                 self.UNLOCK()
 
     def add_harmonic_order(self) -> None:
-        """Add a checked order, preserving the numeric value independently of its label.
-
-        :return: None.
-        """
-        order: float = self.ui.harmonics_order_doubleSpinBox.value()
-        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
-        existing: list[float] = [float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
-                                 for index in range(orders_list.count())]
-        if order not in existing:
-            item: QtWidgets.QListWidgetItem = QtWidgets.QListWidgetItem(f'{order:g}')
-            item.setData(QtCore.Qt.ItemDataRole.UserRole, order)
-            item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(QtCore.Qt.CheckState.Checked)
-            orders_list.addItem(item)
-        else:
-            pass
+        """Add the harmonic order configured in the SettingsWindow."""
+        self.settings_window.add_harmonic_order()
 
     def remove_harmonic_orders(self) -> None:
-        """Remove highlighted orders from the list.
-
-        :return: None.
-        """
-        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
-        for item in orders_list.selectedItems():
-            orders_list.takeItem(orders_list.row(item))
+        """Remove highlighted orders from the SettingsWindow."""
+        self.settings_window.remove_harmonic_orders()
 
     def run_harmonics_3ph(self) -> None:
         """Start a harmonic study with an internally computed three-phase power flow.
@@ -1988,8 +1484,10 @@ class SimulationsMain(TimeEventsMain):
         if self.circuit.valid_for_simulation():
             if not self.session.is_this_running(SimulationTypes.Harmonics3phase_run):
                 selected_orders: np.ndarray | None = None
-                if not self.ui.harmonics_use_spectra_checkBox.isChecked():
-                    orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+                if not self.settings_window.get_harmonics_use_spectra():
+                    orders_list: QtWidgets.QListWidget = (
+                        self.settings_window.harmonics_ui.harmonics_orders_listWidget
+                    )
                     selected_orders = np.array([float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
                                                 for index in range(orders_list.count())
                                                 if orders_list.item(index).checkState() == QtCore.Qt.CheckState.Checked])
@@ -2101,23 +1599,11 @@ class SimulationsMain(TimeEventsMain):
 
     def get_se_options(self) -> sim.StateEstimationOptions:
         """
+        Gather State Estimation options from the SettingsWindow.
 
-        :return:
+        :return: StateEstimationOptions
         """
-        return sim.StateEstimationOptions(
-            solver=self.ui.se_solver_comboBox.currentData(),
-            tol=self.ui.se_tolerance_spinBox.value(),
-            max_iter=self.ui.se_max_iterations_spinBox.value(),
-            verbose=0,
-            prefer_correct=self.ui.se_prefer_correct_checkBox.isChecked(),
-            c_threshold=4.0,
-            fixed_slack=self.ui.se_fixed_slack_checkBox.isChecked(),
-            run_observability_analyis=self.ui.se_observability_analysis_checkBox.isChecked(),
-            add_pseudo_measurements=self.ui.se_add_pseudo_measurements_checkBox.isChecked(),
-            run_measurement_profiling=self.ui.se_measurements_profiling_checkBox.isChecked(),
-            include_line_measurements_on_both_ends=True,
-            pseudo_meas_std=1.0
-        )
+        return self.settings_window.get_se_options()
 
     def run_state_estimation(self):
         """
@@ -2213,7 +1699,7 @@ class SimulationsMain(TimeEventsMain):
             return short_circuit
         else:
             options: sim.PowerFlowOptions = self.get_selected_power_flow_options()
-            if self.ui.apply_impedance_tolerances_checkBox.isChecked():
+            if self.settings_window.get_apply_impedance_tolerances():
                 options.branch_impedance_tolerance_mode = BranchImpedanceMode.Lower
             else:
                 options.branch_impedance_tolerance_mode = BranchImpedanceMode.Specified
@@ -2358,7 +1844,7 @@ class SimulationsMain(TimeEventsMain):
 
                         self.LOCK()
 
-                        if self.ui.apply_impedance_tolerances_checkBox.isChecked():
+                        if self.settings_window.get_apply_impedance_tolerances():
                             branch_impedance_tolerance_mode = BranchImpedanceMode.Lower
                         else:
                             branch_impedance_tolerance_mode = BranchImpedanceMode.Specified
@@ -2429,18 +1915,11 @@ class SimulationsMain(TimeEventsMain):
 
     def get_linear_options(self) -> sim.LinearAnalysisOptions:
         """
-        Get the LinearAnalysisOptions defined by the GUI
+        Get the LinearAnalysisOptions defined by the SettingsWindow.
+
         :return: LinearAnalysisOptions
         """
-        options = sim.LinearAnalysisOptions(
-            distribute_slack=self.ui.ptdf_distributed_slack_checkBox.isChecked(),
-            correct_values=self.ui.ptdf_correct_nonsense_values_checkBox.isChecked(),
-            ptdf_threshold=self.ui.ptdf_threshold_doubleSpinBox.value(),
-            lodf_threshold=self.ui.lodf_threshold_doubleSpinBox.value(),
-            use_jacobian_ptdf=self.ui.ptdf_use_jacobian_checkBox.isChecked()
-        )
-
-        return options
+        return self.settings_window.get_linear_options()
 
     def run_linear_analysis(self):
         """
@@ -2559,69 +2038,17 @@ class SimulationsMain(TimeEventsMain):
 
         :return: None.
         """
-        method = self.ui.contingencyEngineComboBox.currentData()
-        if method == ContingencyMethod.Linear:
-            idx_lin: int = self.ui.contingencyBaseSolverComboBox.findData(SolverType.Linear)
-            if idx_lin >= 0:
-                self.ui.contingencyBaseSolverComboBox.setCurrentIndex(idx_lin)
-            else:
-                pass
-            self.ui.contingencySolverComboBox.setEnabled(False)
-        else:
-            self.ui.contingencySolverComboBox.setEnabled(method == ContingencyMethod.PowerFlow)
-
-    def _build_contingency_pf_options(self,
-                                      selected_solver: SolverType | None,
-                                      distributed_slack: bool) -> sim.PowerFlowOptions:
-        """
-        Build PowerFlowOptions for base or post-contingency solves from the Contingency tab.
-
-        :param selected_solver: Selected SolverType or None to inherit from the Power Flow tab.
-        :param distributed_slack: Distributed slack setting from the Contingency tab.
-        :return: Configured PowerFlowOptions.
-        """
-        opts: sim.PowerFlowOptions = self.get_selected_power_flow_options()
-        if selected_solver is not None:
-            opts.solver_type = selected_solver
-        else:
-            pass
-        opts.distributed_slack = distributed_slack
-        return opts
+        self.settings_window.on_contingency_engine_changed()
 
     def get_contingency_options(self) -> sim.ContingencyAnalysisOptions:
         """
-        Collect contingency analysis options from the Contingencies tab.
+        Collect contingency analysis options from the Contingencies page.
 
         :return: ContingencyAnalysisOptions instance.
         """
-        dist_slack: bool = self.ui.contingency_distributed_slack_checkBox.isChecked()
-        base_pf_options: sim.PowerFlowOptions = self._build_contingency_pf_options(
-            selected_solver=self.ui.contingencyBaseSolverComboBox.currentData(),
-            distributed_slack=dist_slack,
-        )
-        con_pf_options: sim.PowerFlowOptions = self._build_contingency_pf_options(
-            selected_solver=self.ui.contingencySolverComboBox.currentData(),
-            distributed_slack=dist_slack,
-        )
-        lin_options: sim.LinearAnalysisOptions = self.get_linear_options()
-        lin_options.distribute_slack = dist_slack
-
-        options = sim.ContingencyAnalysisOptions(
-            pf_options=con_pf_options,
-            base_pf_options=base_pf_options,
-            lin_options=lin_options,
-            use_srap=self.ui.use_srap_checkBox.isChecked(),
-            srap_max_power=self.ui.srap_limit_doubleSpinBox.value(),
-            srap_top_n=self.ui.srap_top_n_SpinBox.value(),
-            srap_deadband=self.ui.srap_deadband_doubleSpinBox.value(),
-            srap_rever_to_nominal_rating=self.ui.srap_revert_to_nominal_rating_checkBox.isChecked(),
-            detailed_massive_report=self.ui.contingency_detailed_massive_report_checkBox.isChecked(),
-            contingency_deadband=self.ui.contingency_deadband_SpinBox.value(),
-            contingency_method=self.ui.contingencyEngineComboBox.currentData(),
+        return self.settings_window.get_contingency_options(
             contingency_groups=self.get_contingency_groups_matching_the_filter()
         )
-
-        return options
 
     def run_contingency_analysis(self):
         """
@@ -2755,10 +2182,11 @@ class SimulationsMain(TimeEventsMain):
         if self.circuit.valid_for_simulation():
 
             if not self.session.is_this_running(SimulationTypes.NetTransferCapacity_run):
-                distributed_slack = self.ui.distributed_slack_checkBox.isChecked()
+                atc_params = self.settings_window.get_atc_params()
+                distributed_slack = atc_params["distributed_slack"]
                 dT = 1.0
-                threshold = self.ui.atcThresholdSpinBox.value()
-                max_report_elements = 5  # TODO: self.ui.ntcReportLimitingElementsSpinBox.value()
+                threshold = atc_params["threshold"]
+                max_report_elements = 5
                 # available transfer capacity inter areas
                 info: dev.InterAggregationInfo = self.get_compatible_from_to_buses_and_inter_branches()
 
@@ -2774,7 +2202,7 @@ class SimulationsMain(TimeEventsMain):
                 idx_hvdc_br: IntVec = info.idx_hvdc
                 sense_hvdc_br: Vec = info.sense_hvdc
 
-                if self.ui.usePfValuesForAtcCheckBox.isChecked():
+                if atc_params["use_pf_values"]:
                     _, pf_results = self.session.power_flow
                     if pf_results is not None:
                         Pf = pf_results.Sf.real
@@ -2803,7 +2231,7 @@ class SimulationsMain(TimeEventsMain):
                     error_msg(self.tr('There are no inter-area Branches!'))
                     return
 
-                mode = self.ui.transferMethodComboBox.currentData()
+                mode = atc_params["transfer_method"]
 
                 options = sim.AvailableTransferCapacityOptions(distributed_slack=distributed_slack,
                                                                use_provided_flows=use_provided_flows,
@@ -2868,10 +2296,11 @@ class SimulationsMain(TimeEventsMain):
             if self.valid_time_series():
                 if not self.session.is_this_running(SimulationTypes.NetTransferCapacity_run):
 
-                    distributed_slack = self.ui.distributed_slack_checkBox.isChecked()
+                    atc_params = self.settings_window.get_atc_params()
+                    distributed_slack = atc_params["distributed_slack"]
                     dT = 1.0
-                    threshold = self.ui.atcThresholdSpinBox.value()
-                    max_report_elements = 5  # TODO: self.ui.ntcReportLimitingElementsSpinBox.value()
+                    threshold = atc_params["threshold"]
+                    max_report_elements = 5
 
                     # available transfer capacity inter areas
                     info: dev.InterAggregationInfo = self.get_compatible_from_to_buses_and_inter_branches()
@@ -2888,7 +2317,7 @@ class SimulationsMain(TimeEventsMain):
                     idx_hvdc_br = info.idx_hvdc
                     sense_hvdc_br = info.sense_hvdc
 
-                    if self.ui.usePfValuesForAtcCheckBox.isChecked():
+                    if atc_params["use_pf_values"]:
                         _, pf_results = self.session.power_flow_ts
                         if pf_results is not None:
                             Pf = pf_results.Sf.real
@@ -2917,8 +2346,8 @@ class SimulationsMain(TimeEventsMain):
                         error_msg(self.tr('There are no inter-area Branches!'))
                         return
 
-                    mode = self.ui.transferMethodComboBox.currentData()
-                    cluster_number = self.ui.cluster_number_spinBox.value()
+                    mode = atc_params["transfer_method"]
+                    cluster_number = self.settings_window.get_cluster_number()
                     options = sim.AvailableTransferCapacityOptions(distributed_slack=distributed_slack,
                                                                    use_provided_flows=use_provided_flows,
                                                                    bus_idx_from=idx_from,
@@ -2997,16 +2426,17 @@ class SimulationsMain(TimeEventsMain):
                 if not self.session.is_this_running(SimulationTypes.ContinuationPowerFlow_run):
 
                     # get the selected UI options
-                    use_alpha = self.ui.start_vs_from_default_radioButton.isChecked()
+                    cpf_params = self.settings_window.get_cpf_params()
+                    use_alpha = cpf_params["start_from_default"]
 
                     # direction vector
-                    alpha = self.ui.alpha_doubleSpinBox.value()
+                    alpha = cpf_params["alpha"]
                     n = len(self.circuit.buses)
 
                     # vector that multiplies the target power: The continuation direction
                     alpha_vec = np.ones(n)
 
-                    if self.ui.atcRadioButton.isChecked():
+                    if cpf_params["atc_mode"]:
                         use_alpha = True
                         info: dev.InterAggregationInfo = self.get_compatible_from_to_buses_and_inter_branches()
 
@@ -3036,9 +2466,9 @@ class SimulationsMain(TimeEventsMain):
                             sel_bus_idx = np.array([k for k, bus, graphic_obj in sel_buses])
                             alpha_vec[sel_bus_idx] = alpha_vec[sel_bus_idx] * alpha
 
-                    use_profiles = self.ui.start_vs_from_selected_radioButton.isChecked()
-                    start_idx = self.ui.vs_departure_comboBox.currentIndex()
-                    end_idx = self.ui.vs_target_comboBox.currentIndex()
+                    use_profiles = cpf_params["start_from_selected"]
+                    start_idx = cpf_params["departure_idx"]
+                    end_idx = cpf_params["target_idx"]
 
                     if len(sel_bus_idx) > 0:
                         S = self.circuit.get_Sbus()
@@ -3060,7 +2490,7 @@ class SimulationsMain(TimeEventsMain):
                                                                   error_tol=1e-3,
                                                                   tol=pf_options.tolerance,
                                                                   max_it=pf_options.max_iter,
-                                                                  stop_at=self.ui.vc_stop_at_comboBox.currentData(),
+                                                                  stop_at=cpf_params["stop_at"],
                                                                   verbose=0)
 
                     if use_alpha:
@@ -3303,10 +2733,7 @@ class SimulationsMain(TimeEventsMain):
 
                     pf_options = self.get_selected_power_flow_options()
 
-                    simulation_type = self.ui.stochastic_pf_method_comboBox.currentData()
-
-                    tol = 10 ** (-1 * self.ui.tolerance_stochastic_spinBox.value())
-                    max_iter = self.ui.max_iterations_stochastic_spinBox.value()
+                    simulation_type, tol, max_iter = self.settings_window.get_stochastic_params()
                     drv = sim.StochasticPowerFlowDriver(self.circuit,
                                                         pf_options,
                                                         mc_tol=tol,
@@ -3383,125 +2810,20 @@ class SimulationsMain(TimeEventsMain):
 
     def get_opf_options(self) -> Union[None, sim.OptimalPowerFlowOptions]:
         """
-        Get the GUI OPF options
+        Get the GUI OPF options from the SettingsWindow.
+
+        :return: OptimalPowerFlowOptions or None
         """
-        # get the power flow options from the GUI
-        solver = self.ui.lpf_solver_comboBox.currentData()
-        dispatch_mode = self.ui.opfDispatchModeComboBox.currentData()
-        mip_solver = self.ui.mip_solver_comboBox.currentData() or MIPSolvers.HIGHS
-        time_grouping = self.ui.opf_time_grouping_comboBox.currentData()
-        zonal_grouping = self.ui.opfZonalGroupByComboBox.currentData()
-        pf_options = self.get_selected_power_flow_options()
-        consider_contingencies = self.ui.considerContingenciesOpfCheckBox.isChecked()
-        contingency_groups_used = self.get_contingency_groups_matching_the_filter()
-        skip_generation_limits = self.ui.skipOpfGenerationLimitsCheckBox.isChecked()
-        lodf_tolerance = self.ui.opfContingencyToleranceSpinBox.value()
-        consider_ramps = self.ui.opfConsiderRampsCheckBox.isChecked()
-        consider_time_up_down = self.ui.opfConsiderUpDownTimeCheckBox.isChecked()
-        area_spinning_reserve = self.ui.opfSpinningReserveCheckBox.isChecked()
-        generate_report = self.ui.addOptimalPowerFlowReportCheckBox.isChecked()
-        robust = self.ui.fixOpfCheckBox.isChecked()
-        use_glsk_as_cost = self.ui.useGslkAsCostsOpfCheckBox.isChecked()
-        quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
-        add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
-        consider_tap_module: bool = self.ui.considerTapModuleOpfCheckBox.isChecked()
-        consider_branch_angle_limits: bool = self.ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
-        consider_ancillary_services: bool = self.ui.considerAncillaryServicesOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
-
-        report_formulation = self.ui.save_mip_checkBox.isChecked()
-
-        if dispatch_mode == OpfDispatchMode.InterAreaRedispatch:
-
-            # available transfer capacity inter areas
-            inter_aggregation_info: dev.InterAggregationInfo | None = self.get_compatible_from_to_buses_and_inter_branches()
-
-            if len(inter_aggregation_info.lst_from) == 0:
-                self.show_error_toast(self.tr('The area "from" has no buses!'), 5000)
-                return None
-
-            if len(inter_aggregation_info.lst_to) == 0:
-                self.show_error_toast(self.tr('The area "to" has no buses!'), 5000)
-                return None
-        else:
-            inter_aggregation_info = None
-
-        ips_method = self.ui.ips_method_comboBox.currentData()
-        ips_tolerance = 1.0 / (10.0 ** self.ui.ips_tolerance_spinBox.value())
-        ips_iterations = self.ui.ips_iterations_spinBox.value()
-        ips_trust_radius = self.ui.ips_trust_radius_doubleSpinBox.value()
-        ips_init_with_pf = self.ui.ips_initialize_with_pf_checkBox.isChecked()
-        ips_control_q_limits = self.ui.ips_control_Qlimits_checkBox.isChecked()
-
-        if pf_results is not None:
-            acopf_v0 = pf_results.voltage
-            acopf_S0 = pf_results.Sbus
-            acopf_pf_converged = bool(pf_results.converged)
-        else:
-            if ips_init_with_pf and solver == SolverType.NONLINEAR_OPF:
-                self.show_warning_toast("Run a power flow first")
-                ips_init_with_pf = False
-
-            acopf_v0 = None
-            acopf_S0 = None
-            acopf_pf_converged = False
-
-        verbose = self.ui.ips_verbose_spinBox.value()
-
-        mip_framework = self.ui.mip_framework_comboBox.currentData()
-
-        sddp_cuts: Union[List[sim.SddpCut], None] = None
-        sddp_discount_factor: float = 1.0
-        if self.ui.sddp_use_cuts_in_opf_checkBox.isChecked():
-            sddp_discount_factor = float(self.ui.sddp_discount_factor_doubleSpinBox.value())
-            _, sddp_results = self.session.sddp
-            if sddp_results is not None and len(sddp_results.stage_cuts) > 0:
-                sddp_cuts = sddp_results.export_cuts_for_stage(stage_idx=0)
-            else:
-                pass
-        else:
-            pass
-
-        options = sim.OptimalPowerFlowOptions(
-            solver=solver,
-            dispatch_mode=dispatch_mode,
-            time_grouping=time_grouping,
-            zonal_grouping=zonal_grouping,
-            mip_solver=mip_solver,
-            power_flow_options=pf_options,
-            consider_contingencies=consider_contingencies,
-            contingency_groups_used=contingency_groups_used,
-            skip_generation_limits=skip_generation_limits,
-            lodf_tolerance=lodf_tolerance,
-            inter_aggregation_info=inter_aggregation_info,
-            consider_ramps=consider_ramps,
-            consider_time_up_down=consider_time_up_down,
-            area_spinning_reserve=area_spinning_reserve,
-            report_formulation=report_formulation,
-            generate_report=generate_report,
-            use_glsk_as_cost=use_glsk_as_cost,
-            quadratic_costs=quadratic_costs,
-            add_losses_approximation=add_losses_approximation,
-            consider_tap_module=consider_tap_module,
-            consider_branch_angle_limits=consider_branch_angle_limits,
-            consider_ancillary_services=consider_ancillary_services,
-            ips_method=ips_method,
-            ips_tolerance=ips_tolerance,
-            ips_iterations=ips_iterations,
-            ips_trust_radius=ips_trust_radius,
-            ips_init_with_pf=ips_init_with_pf,
-            ips_control_q_limits=ips_control_q_limits,
-            acopf_v0=acopf_v0,
-            acopf_S0=acopf_S0,
-            acopf_pf_converged=acopf_pf_converged,
-            robust=robust,
-            verbose=verbose,
-            mip_framework=mip_framework,
-            sddp_cuts=sddp_cuts,
-            sddp_discount_factor=sddp_discount_factor,
+        _, sddp_results = self.session.sddp
+        return self.settings_window.get_opf_options(
+            contingency_groups_used=self.get_contingency_groups_matching_the_filter(),
+            pf_results=pf_results,
+            sddp_results=sddp_results,
+            get_inter_aggregation_info=self.get_compatible_from_to_buses_and_inter_branches,
+            on_error=self.show_error_toast,
+            on_warning=self.show_warning_toast,
         )
-
-        return options
 
     def run_opf(self) -> None:
         """
@@ -3703,65 +3025,11 @@ class SimulationsMain(TimeEventsMain):
 
     def get_sddp_options(self) -> Union[None, sim.SddpOptions]:
         """
-        Get the SDDP options from the dedicated Sddp settings tab in the GUI.
+        Get the SDDP options from the SettingsWindow.
 
         :return: SddpOptions or None
         """
-        opf_options: sim.OptimalPowerFlowOptions | None = self.get_opf_options()
-        if opf_options is None:
-            return None
-        else:
-            pass
-
-        time_grouping: TimeGrouping = self.ui.sddp_time_grouping_comboBox.currentData()
-        stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
-        if time_grouping == TimeGrouping.NoGrouping and stage_length == 0:
-            time_grouping = TimeGrouping.Daily
-        else:
-            pass
-
-        zonal_grouping: ZonalGrouping = self.ui.sddp_zonal_grouping_comboBox.currentData()
-        # SDDP mutates persistent native HiGHS stage models and therefore has one supported backend.
-        mip_solver: MIPSolvers = MIPSolvers.HIGHS
-        mip_framework: MIPFramework = MIPFramework.PuLP
-        dispatch_mode: OpfDispatchMode = self.ui.sddp_dispatch_mode_comboBox.currentData()
-        max_iterations: int = int(self.ui.sddp_max_iterations_spinBox.value())
-        n_forward_samples: int = int(self.ui.sddp_forward_samples_spinBox.value())
-        convergence_tol: float = 1.0 / (10.0 ** float(self.ui.sddp_tolerance_spinBox.value()))
-        risk_measure_lambda: float = float(self.ui.sddp_risk_lambda_doubleSpinBox.value())
-        cvar_alpha: float = float(self.ui.sddp_cvar_alpha_doubleSpinBox.value())
-        discount_factor: float = float(self.ui.sddp_discount_factor_doubleSpinBox.value())
-        random_seed: int = int(self.ui.sddp_random_seed_spinBox.value())
-        terminal_water_value: float = float(self.ui.sddp_terminal_water_value_doubleSpinBox.value())
-        terminal_battery_value: float = float(self.ui.sddp_terminal_battery_value_doubleSpinBox.value())
-        max_cuts_per_stage: int = int(self.ui.sddp_max_cuts_per_stage_spinBox.value())
-        cyclic_horizon: bool = bool(self.ui.sddp_cyclic_horizon_checkBox.isChecked())
-        prune_cuts: bool = bool(self.ui.sddp_prune_cuts_checkBox.isChecked())
-        verbose: int = int(self.ui.ips_verbose_spinBox.value())
-
-        sddp_options: sim.SddpOptions = sim.SddpOptions(
-            time_grouping=time_grouping,
-            stage_length=stage_length,
-            zonal_grouping=zonal_grouping,
-            mip_solver=mip_solver,
-            mip_framework=mip_framework,
-            dispatch_mode=dispatch_mode,
-            max_iterations=max_iterations,
-            n_forward_samples=n_forward_samples,
-            convergence_tol=convergence_tol,
-            risk_measure_lambda=risk_measure_lambda,
-            cvar_alpha=cvar_alpha,
-            discount_factor=discount_factor,
-            random_seed=random_seed,
-            terminal_water_value=terminal_water_value,
-            terminal_battery_value=terminal_battery_value,
-            max_cuts_per_stage=max_cuts_per_stage,
-            cyclic_horizon=cyclic_horizon,
-            prune_cuts=prune_cuts,
-            opf_options=opf_options,
-            verbose=verbose,
-        )
-        return sddp_options
+        return self.settings_window.get_sddp_options(opf_options=self.get_opf_options())
 
     def run_sddp(self) -> None:
         """
@@ -3856,57 +3124,16 @@ class SimulationsMain(TimeEventsMain):
 
     def get_opf_ntc_options(self) -> Union[None, sim.OptimalNetTransferCapacityOptions]:
         """
-        Get the NTC options from the GUI
+        Get the NTC options from the SettingsWindow.
+
         :return: OptimalNetTransferCapacityOptions
         """
-
-        # available transfer capacity inter areas
         info: dev.InterAggregationInfo = self.get_compatible_from_to_buses_and_inter_branches()
-
-        if not info.valid:
-            error_msg(self.tr('There are no compatible areas'))
-            return None
-
-        idx_from = info.idx_bus_from
-        idx_to = info.idx_bus_to
-        idx_br = info.idx_branches
-
-        # HVDC
-        idx_hvdc_br = info.idx_hvdc
-        sense_hvdc_br = info.sense_hvdc
-
-        if len(idx_from) == 0:
-            error_msg(self.tr('The "from" aggregation has no buses!'))
-            return None
-
-        if len(idx_to) == 0:
-            error_msg(self.tr('The area "to" has no buses!'))
-            return None
-
-        if (len(idx_br) + len(idx_hvdc_br)) == 0:
-            error_msg(self.tr('There are no inter-area Branches!'))
-            return None
-
-        opts = sim.OptimalNetTransferCapacityOptions(
-            sending_bus_idx=idx_from,
-            receiving_bus_idx=idx_to,
-            transfer_method=self.ui.transferMethodComboBox.currentData(),
-            loading_threshold_to_report=self.ui.ntcReportLoadingThresholdSpinBox.value(),
-            skip_generation_limits=self.ui.skipNtcGenerationLimitsCheckBox.isChecked(),
-            transmission_reliability_margin=self.ui.trmSpinBox.value(),  # MW
-            branch_exchange_sensitivity=self.ui.ntcAlphaSpinBox.value() / 100.0,
-            use_branch_exchange_sensitivity=self.ui.ntcSelectBasedOnExchangeSensitivityCheckBox.isChecked(),
-            branch_rating_contribution=self.ui.ntcLoadRuleSpinBox.value() / 100.0,
-            monitor_only_ntc_load_rule_branches=self.ui.ntcSelectBasedOnAcerCriteriaCheckBox.isChecked(),
-            consider_contingencies=self.ui.consider_ntc_contingencies_checkBox.isChecked(),
-            corrective_contingencies=self.ui.corrective_ntc_contingencies_checkBox.isChecked(),
-            consider_slacks=not self.ui.strict_ntc_formulation_checkBox.isChecked(),
-            include_hvdc_exchange_sensitivity=self.ui.include_hvdc_exchange_sensitivity_checkBox.isChecked(),
+        return self.settings_window.get_opf_ntc_options(
+            info=info,
             opf_options=self.get_opf_options(),
-            lin_options=self.get_linear_options()
+            on_error=error_msg,
         )
-
-        return opts
 
     def run_opf_ntc(self):
         """
@@ -4047,8 +3274,7 @@ class SimulationsMain(TimeEventsMain):
             if ptdf_results is not None:
 
                 self.LOCK()
-                sigmas = self.ui.node_distances_sigma_doubleSpinBox.value()
-                min_group_size = self.ui.node_distances_elements_spinBox.value()
+                sigmas, min_group_size = self.settings_window.get_node_grouping_params()
                 drv = sim.NodeGroupsDriver(grid=self.circuit,
                                            sigmas=sigmas,
                                            min_group_size=min_group_size,
@@ -4253,12 +3479,10 @@ class SimulationsMain(TimeEventsMain):
                 if not self.session.is_this_running(SimulationTypes.InvestmentsEvaluation_run):
 
                     # evaluation method
-                    method = self.ui.investment_evaluation_method_ComboBox.currentData()
-                    obj_fn_tpe = self.ui.investment_evaluation_objfunc_ComboBox.currentData()
+                    method, obj_fn_tpe, max_eval_factor, _firm_cap = self.settings_window.get_investments_params()
 
                     # maximum number of function evaluations as a factor of the number of investments
-                    max_eval = self.ui.max_investments_evluation_number_spinBox.value() * len(
-                        self.circuit.investments_groups)
+                    max_eval = max_eval_factor * len(self.circuit.investments_groups)
 
                     # compose the options
                     options = sim.InvestmentsEvaluationOptions(
@@ -4326,7 +3550,7 @@ class SimulationsMain(TimeEventsMain):
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
                                 scn_idx=self.get_time_series_scn_idx(),
-                                n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
+                                n_monte_carlo_sim=self.settings_window.get_reliability_params()[1],
                                 use_monte_carlo=True,
                                 save_file=False,
                                 time_indices=self.get_time_indices(),
@@ -4342,9 +3566,9 @@ class SimulationsMain(TimeEventsMain):
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
                                 scn_idx=self.get_time_series_scn_idx(),
-                                n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
-                                use_firm_capacity_penalty=self.ui.firmCapacityShareSpinBox.value() > 0,
-                                minimum_firm_share=self.ui.firmCapacityShareSpinBox.value() / 100.0,
+                                n_monte_carlo_sim=self.settings_window.get_reliability_params()[1],
+                                use_firm_capacity_penalty=self.settings_window.get_investments_params()[3] > 0,
+                                minimum_firm_share=self.settings_window.get_investments_params()[3] / 100.0,
                                 use_monte_carlo=False,
                                 save_file=False,
                                 time_indices=self.get_time_indices(),
@@ -4463,7 +3687,7 @@ class SimulationsMain(TimeEventsMain):
 
             if not self.session.is_this_running(SimulationTypes.ClusteringAnalysis_run):
 
-                n_points = self.ui.cluster_number_spinBox.value()
+                n_points = self.settings_window.get_cluster_number()
                 nt = self.circuit.get_time_number()
                 if n_points < nt:
 
@@ -4537,7 +3761,7 @@ class SimulationsMain(TimeEventsMain):
             if clustering_results is not None:
                 n = len(clustering_results.time_indices)
 
-                if n != self.ui.cluster_number_spinBox.value():
+                if n != self.settings_window.get_cluster_number():
                     error_msg(
                         self.tr("The number of clusters in the stored results is different from the specified :(\n"
                                 "Run another clustering analysis."))
@@ -4555,23 +3779,18 @@ class SimulationsMain(TimeEventsMain):
 
     def get_nodal_capacity_options(self) -> sim.NodalCapacityOptions:
         """
-        Get the nodal capacity options
+        Get the nodal capacity options from the SettingsWindow.
+
         :return: NodalCapacityOptions
         """
-
         bus_dict = self.circuit.get_bus_index_dict()
         sel_buses = self.get_diagram_selected_buses()
         capacity_nodes_idx = np.array([bus_dict[b] for _, b, _ in sel_buses])
 
-        method = self.ui.nodal_capacity_method_comboBox.currentData()
-        nodal_capacity_sign = self.ui.nodal_capacity_sense_SpinBox.value()
-
-        opt = sim.NodalCapacityOptions(opf_options=self.get_opf_options(),
-                                       capacity_nodes_idx=capacity_nodes_idx,
-                                       nodal_capacity_sign=nodal_capacity_sign,
-                                       method=method)
-
-        return opt
+        return self.settings_window.get_nodal_capacity_options(
+            capacity_nodes_idx=capacity_nodes_idx,
+            opf_options=self.get_opf_options(),
+        )
 
     def run_nodal_capacity(self):
         """
@@ -4747,13 +3966,13 @@ class SimulationsMain(TimeEventsMain):
 
                     pf_options = self.get_selected_power_flow_options()
 
-                    mode = self.ui.reliability_method_comboBox.currentData()
+                    mode, n_sim = self.settings_window.get_reliability_params()
 
                     drv = sim.ReliabilityStudyDriver(grid=self.circuit,
                                                      pf_options=pf_options,
                                                      time_indices=self.get_time_indices(),
                                                      reliability_mode=mode,
-                                                     n_sim=self.ui.max_iterations_reliability_spinBox.value(),
+                                                     n_sim=n_sim,
                                                      scn_idx=self.get_time_series_scn_idx())
 
                     self.session.run(drv,
@@ -5068,7 +4287,7 @@ class SimulationsMain(TimeEventsMain):
         if tol_idx > 12:
             tol_idx = 12
 
-        self.ui.tolerance_spinBox.setValue(tol_idx)
+        self.settings_window.set_tolerance_index(tol_idx)
 
     def run_remote(self, instruction):
         """
@@ -5310,30 +4529,13 @@ class SimulationsMain(TimeEventsMain):
         if not self.session.is_anything_running():
             self.UNLOCK()
 
-    def update_available_mip_solvers(self):
+    def update_available_mip_solvers(self) -> None:
         """
+        Refresh the available MIP solvers in the SettingsWindow.
 
-        :return:
+        :return: None.
         """
-        current_mip_framework = self.ui.mip_framework_comboBox.currentData()
-        mip_solvers = get_available_mip_solvers(tpe=current_mip_framework)
-        mip_solver_enums: List[MIPSolvers] = list()
-        mip_solver_lookup: Dict[str, MIPSolvers] = {solver.value: solver for solver in MIPSolvers}
-        for solver_name in mip_solvers:
-            mip_solver: MIPSolvers | None = mip_solver_lookup.get(solver_name, None)
-            if mip_solver is None:
-                pass
-            else:
-                mip_solver_enums.append(mip_solver)
-
-        if len(mip_solver_enums) == 0:
-            mip_solver_enums.append(MIPSolvers.HIGHS)
-        else:
-            pass
-
-        self.ui.mip_solver_comboBox.setModel(
-            gf.ComboModel(enum_values=mip_solver_enums, translate=self.tr)
-        )
+        self.settings_window.update_available_mip_solvers()
 
     def candidate_investment_generator(self):
         """
@@ -5458,7 +4660,7 @@ class SimulationsMain(TimeEventsMain):
 
         # Maximum number of evaluations: scale the per-decision spinbox by the number of slots.
         # Reuse the investments-evaluation spinbox to avoid adding a new GUI widget.
-        max_eval: int = (self.ui.max_investments_evluation_number_spinBox.value()
+        max_eval: int = (self.settings_window.get_investments_params()[2]
                          * problem.n_vars())
 
         # Compose the options object.

@@ -23,6 +23,14 @@ from VeraGrid.Gui.i18n import (
     get_language_flag_icon_path,
     language_from_name,
 )
+from VeraGrid.Gui.Settings.configuration_io import (
+    config_data_to_struct,
+    config_file_exists,
+    config_file_path,
+    get_combo_box_config_value,
+    gui_struct_to_data,
+    set_combo_box_config_value,
+)
 from VeraGrid.plugins import PluginsInfo, PluginFunction
 from VeraGrid.Gui.gui_functions import ComboModel, ComboStableKey, add_menu_entry
 
@@ -209,33 +217,33 @@ class ConfigurationMain(ResultsMain):
         # plugins
         self.plugins_info = PluginsInfo()
 
-        # The language widgets are declared in MainWindow.ui and only need
-        # runtime population and signal wiring here.
-        self.language_label: QtWidgets.QLabel = self.ui.language_label
-        self.language_combo_box: QtWidgets.QComboBox = self.ui.language_combo_box
+        # The language widgets are owned by SettingsWindow; keep attributes for compatibility.
+        self.language_label: QtWidgets.QLabel = self.settings_window.general_ui.language_label
+        self.language_combo_box: QtWidgets.QComboBox = self.settings_window.general_ui.language_combo_box
         self.create_language_controls()
 
-        # check boxes
         # Use the checkbox state-change signal so the theme refresh path runs for both
         # user clicks and programmatic setChecked() calls during configuration loading.
-        self.ui.dark_mode_checkBox.toggled.connect(self.on_dark_mode_checkBox_toggled)
+        self.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
+            self.on_dark_mode_checkBox_toggled
+        )
 
         self.plugins_investment_evaluation_method_dict = dict()
 
         # DateTime change
-        self.ui.snapshot_dateTimeEdit.dateTimeChanged.connect(self.snapshot_datetime_changed)
+        self.settings_window.general_ui.snapshot_dateTimeEdit.dateTimeChanged.connect(
+            self.snapshot_datetime_changed
+        )
 
         self.plugin_windows_list = list()
         self.translation_controller: ApplicationTranslator | None = None
 
     def create_language_controls(self) -> None:
         """
-        Initialize the language selector embedded in the main settings grid.
+        Wire the language selector hosted in the SettingsWindow.
 
         :returns: None.
         """
-        # Keep the flag icons legible in the selector regardless of the platform style.
-        self.language_combo_box.setIconSize(QtCore.QSize(18, 18))
         self.refresh_language_combo_box_texts()
         self.language_combo_box.currentIndexChanged.connect(self.language_selection_changed)
 
@@ -243,60 +251,9 @@ class ConfigurationMain(ResultsMain):
         """
         Rebuild the language selector labels in the currently active language.
 
-        The combo stores enum values as item data and only the visible text is
-        rewritten, which keeps persistence stable across translations.
-
         :returns: None.
         """
-        current_language: ApplicationLanguage = self.get_selected_language()
-        available_languages: list[ApplicationLanguage] = list(
-            [
-                ApplicationLanguage.SYSTEM,
-                ApplicationLanguage.ENGLISH,
-                ApplicationLanguage.SPANISH,
-                ApplicationLanguage.CATALAN,
-                ApplicationLanguage.BASQUE,
-                ApplicationLanguage.GALICIAN,
-                ApplicationLanguage.ITALIAN,
-                ApplicationLanguage.PORTUGUESE,
-                ApplicationLanguage.FRENCH,
-                ApplicationLanguage.GERMAN,
-                ApplicationLanguage.DUTCH,
-                ApplicationLanguage.GREEK,
-                ApplicationLanguage.CHINESE,
-                ApplicationLanguage.CANTONESE,
-                ApplicationLanguage.JAPANESE,
-                ApplicationLanguage.KOREAN,
-                ApplicationLanguage.HINDI,
-                ApplicationLanguage.POLISH,
-                ApplicationLanguage.ARABIC,
-                ApplicationLanguage.TURKISH,
-            ]
-        )
-
-        self.language_label.setText(self.tr("Language"))
-        self.language_combo_box.blockSignals(True)
-        self.language_combo_box.clear()
-
-        language: ApplicationLanguage
-
-        for language in available_languages:
-            display_text: str = get_language_display_text(language, self.tr)
-
-            # The selector stores the stable enum in item data and only decorates the row with a flag icon.
-            self.language_combo_box.addItem(
-                QtGui.QIcon(get_language_flag_icon_path(language)),
-                display_text,
-                language,
-            )
-
-        selected_index: int = self.language_combo_box.findData(current_language)
-        if selected_index >= 0:
-            self.language_combo_box.setCurrentIndex(selected_index)
-        else:
-            self.language_combo_box.setCurrentIndex(0)
-
-        self.language_combo_box.blockSignals(False)
+        self.settings_window.refresh_language_combo_box_texts()
 
     def set_translation_controller(self, translation_controller: ApplicationTranslator) -> None:
         """
@@ -309,14 +266,7 @@ class ConfigurationMain(ResultsMain):
         self.refresh_language_combo_box_texts()
 
         current_language: ApplicationLanguage = translation_controller.get_current_language()
-        selected_index: int = self.language_combo_box.findData(current_language)
-
-        self.language_combo_box.blockSignals(True)
-        if selected_index >= 0:
-            self.language_combo_box.setCurrentIndex(selected_index)
-        else:
-            self.language_combo_box.setCurrentIndex(0)
-        self.language_combo_box.blockSignals(False)
+        self.set_selected_language(current_language)
 
     def get_selected_language(self) -> ApplicationLanguage:
         """
@@ -324,12 +274,7 @@ class ConfigurationMain(ResultsMain):
 
         :returns: Selected application language.
         """
-        combo_data: ApplicationLanguage | None = self.language_combo_box.currentData()
-
-        if isinstance(combo_data, ApplicationLanguage):
-            return combo_data
-        else:
-            return ApplicationLanguage.SYSTEM
+        return self.settings_window.get_selected_language()
 
     def set_selected_language(self, language: ApplicationLanguage) -> None:
         """
@@ -338,14 +283,7 @@ class ConfigurationMain(ResultsMain):
         :param language: Language to select.
         :returns: None.
         """
-        selected_index: int = self.language_combo_box.findData(language)
-
-        self.language_combo_box.blockSignals(True)
-        if selected_index >= 0:
-            self.language_combo_box.setCurrentIndex(selected_index)
-        else:
-            self.language_combo_box.setCurrentIndex(0)
-        self.language_combo_box.blockSignals(False)
+        self.settings_window.set_selected_language(language)
 
     def language_selection_changed(self, _index: int) -> None:
         """
@@ -395,7 +333,7 @@ class ConfigurationMain(ResultsMain):
                          "primary>list.selectionBackground": "#00aa88be"}
 
         if _checked is None:
-            dark_theme: bool = self.ui.dark_mode_checkBox.isChecked()
+            dark_theme: bool = self.settings_window.is_dark_mode_checked()
         else:
             dark_theme = _checked
 
@@ -454,233 +392,17 @@ class ConfigurationMain(ResultsMain):
 
         :return: Settings sections mapped to their GUI controls.
         """
-        return {
-            "graphics": {
-                "dark_mode": self.ui.dark_mode_checkBox,
-            },
-            "general": {
-                "base_power": self.ui.sbase_doubleSpinBox,
-                "frequency": self.ui.fbase_doubleSpinBox,
-                "engine": self.ui.engineComboBox
-            },
-            "machine_learning": {
-                "clustering": {
-                    "cluster_number": self.ui.cluster_number_spinBox,
-                },
-                "node_grouping": {
-                    "sigma": self.ui.node_distances_sigma_doubleSpinBox,
-                    "n_elements": self.ui.node_distances_elements_spinBox,
-                },
-                "investments_evaluation": {
-                    "investment_evaluation_method": self.ui.investment_evaluation_method_ComboBox,
-                    "max_investments_evluation_number": self.ui.max_investments_evluation_number_spinBox,
-                    "investment_evaluation_obj_func": self.ui.investment_evaluation_objfunc_ComboBox,
-                    "firm_capacity_share": self.ui.firmCapacityShareSpinBox,
-                },
-                "stochastic": {
-                    "method": self.ui.stochastic_pf_method_comboBox,
-                    "voltage_variance": self.ui.tolerance_stochastic_spinBox,
-                    "number_of_samples": self.ui.max_iterations_stochastic_spinBox
-                },
-                "cascading": {
-                    "additional_islands": self.ui.cascading_islands_spinBox
-                },
-                "reliability": {
-                    "method": self.ui.reliability_method_comboBox,
-                    "number_of_samples": self.ui.max_iterations_reliability_spinBox
-                },
-            },
-            "linear": {
-                "ptdf_threshold": self.ui.ptdf_threshold_doubleSpinBox,
-                "lodf_threshold": self.ui.lodf_threshold_doubleSpinBox,
-                "correct_nonsense_values": self.ui.ptdf_correct_nonsense_values_checkBox,
-                "distributed_slack": self.ui.ptdf_distributed_slack_checkBox,
-                "use_jacobian": self.ui.ptdf_use_jacobian_checkBox,
-            },
-            "power_flow": {
-                "solver": self.ui.solver_comboBox,
-                "retry": self.ui.helm_retry_checkBox,
-                "distributed_slack": self.ui.distributed_slack_checkBox,
-                "ignore_single_node_islands": self.ui.ignore_single_node_islands_checkBox,
-                "use_voltage_guess": self.ui.use_voltage_guess_checkBox,
-                "precision": self.ui.tolerance_spinBox,
-                "acceleration": self.ui.muSpinBox,
-                "max_iterations": self.ui.max_iterations_spinBox,
-                "verbosity": self.ui.verbositySpinBox,
-
-                "reactive_power_control_mode": self.ui.control_q_checkBox,
-                "transformer_taps_module_control": self.ui.control_tap_modules_checkBox,
-                "transformer_taps_phase_control": self.ui.control_tap_phase_checkBox,
-                "remote_voltage_controls_switch": self.ui.control_remote_voltage_checkBox,
-                "orthogonalize_controls": self.ui.orthogonalize_pf_controls_checkBox,
-
-                "apply_temperature_correction": self.ui.temperature_correction_checkBox,
-                "apply_impedance_tolerances": self.ui.apply_impedance_tolerances_checkBox,
-                "add_pf_report": self.ui.addPowerFlowReportCheckBox,
-                "initialize_angles": self.ui.initialize_pf_angles_checkBox,
-                "controls_start_tolerance": self.ui.controls_start_tolerance_spinBox
-            },
-            "harmonics": {
-                "use_spectra": self.ui.harmonics_use_spectra_checkBox,
-                "order": self.ui.harmonics_order_doubleSpinBox,
-            },
-            "state_estimation": {
-                "solver": self.ui.se_solver_comboBox,
-                "tolerance": self.ui.se_tolerance_spinBox,
-                "max_iter": self.ui.se_max_iterations_spinBox,
-                "prefer_correct": self.ui.se_prefer_correct_checkBox,
-                "fixed_slack": self.ui.se_fixed_slack_checkBox,
-                "run_observability_analyis": self.ui.se_observability_analysis_checkBox,
-                "add_pseudo_measurements": self.ui.se_add_pseudo_measurements_checkBox,
-                "run_measurement_profiling": self.ui.se_measurements_profiling_checkBox
-            },
-            "optimal_power_flow": {
-                "method": self.ui.lpf_solver_comboBox,
-                "time_grouping": self.ui.opf_time_grouping_comboBox,
-                "zone_grouping": self.ui.opfZonalGroupByComboBox,
-                "mip_framework": self.ui.mip_framework_comboBox,
-                "mip_solver": self.ui.mip_solver_comboBox,
-                "contingency_tolerance": self.ui.opfContingencyToleranceSpinBox,
-                "skip_generation_limits": self.ui.skipOpfGenerationLimitsCheckBox,
-                "consider_contingencies": self.ui.considerContingenciesOpfCheckBox,
-                "dispatch_mode": self.ui.opfDispatchModeComboBox,
-                "consider_ramps": self.ui.opfConsiderRampsCheckBox,
-                "consider_time_up_down": self.ui.opfConsiderUpDownTimeCheckBox,
-                "area_spinning_reserve": self.ui.opfSpinningReserveCheckBox,
-                "add_opf_report": self.ui.addOptimalPowerFlowReportCheckBox,
-                "robust_mip": self.ui.fixOpfCheckBox,
-                "save_mip": self.ui.save_mip_checkBox,
-                "use_glsk_as_cost": self.ui.useGslkAsCostsOpfCheckBox,
-                "quadratic_costs": self.ui.quadraticCostsOpfCheckBox,
-                "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
-                "consider_tap_module": self.ui.considerTapModuleOpfCheckBox,
-                "consider_branch_angle_limits": self.ui.considerBranchAngleLimitsOpfCheckBox,
-                "consider_ancillary_services": self.ui.considerAncillaryServicesOpfCheckBox,
-                "ips_method": self.ui.ips_method_comboBox,
-                "ips_tolerance": self.ui.ips_tolerance_spinBox,
-                "ips_iterations": self.ui.ips_iterations_spinBox,
-                "ips_trust_radius": self.ui.ips_trust_radius_doubleSpinBox,
-                "ips_init_with_pf": self.ui.ips_initialize_with_pf_checkBox,
-                "ips_control_Qlimits": self.ui.ips_control_Qlimits_checkBox,
-                "ips_verbose": self.ui.ips_verbose_spinBox,
-            },
-            "sddp": {
-                "time_grouping": self.ui.sddp_time_grouping_comboBox,
-                "stage_length": self.ui.sddp_stage_length_spinBox,
-                "zone_grouping": self.ui.sddp_zonal_grouping_comboBox,
-                "dispatch_mode": self.ui.sddp_dispatch_mode_comboBox,
-                "max_iterations": self.ui.sddp_max_iterations_spinBox,
-                "forward_samples": self.ui.sddp_forward_samples_spinBox,
-                "convergence_tol": self.ui.sddp_tolerance_spinBox,
-                "discount_factor": self.ui.sddp_discount_factor_doubleSpinBox,
-                "random_seed": self.ui.sddp_random_seed_spinBox,
-                "risk_measure_lambda": self.ui.sddp_risk_lambda_doubleSpinBox,
-                "cvar_alpha": self.ui.sddp_cvar_alpha_doubleSpinBox,
-                "terminal_water_value": self.ui.sddp_terminal_water_value_doubleSpinBox,
-                "terminal_battery_value": self.ui.sddp_terminal_battery_value_doubleSpinBox,
-                "max_cuts_per_stage": self.ui.sddp_max_cuts_per_stage_spinBox,
-                "cyclic_horizon": self.ui.sddp_cyclic_horizon_checkBox,
-                "prune_cuts": self.ui.sddp_prune_cuts_checkBox,
-                "use_cuts_in_opf": self.ui.sddp_use_cuts_in_opf_checkBox,
-            },
-            "continuation_power_flow": {
-                "max_iterations": self.ui.vs_max_iterations_spinBox,
-                "stop_at": self.ui.vc_stop_at_comboBox,
-                "increase_system_loading": self.ui.start_vs_from_default_radioButton,
-                "lambda_factor": self.ui.alpha_doubleSpinBox,
-                "points_from_time_series": self.ui.start_vs_from_selected_radioButton,
-                "now": self.ui.vs_departure_comboBox,
-                "target": self.ui.vs_target_comboBox,
-                "available_transfer_capacity": self.ui.atcRadioButton,
-            },
-            "net_transfer_capacity": {
-                "transfer_sensitivity_threshold": self.ui.atcThresholdSpinBox,
-                "transfer_method": self.ui.transferMethodComboBox,
-                "Loading_threshold_to_report": self.ui.ntcReportLoadingThresholdSpinBox,
-                "ntc_linear_consider_contingencies": self.ui.n1ConsiderationCheckBox,
-
-                "skip_generation_limits": self.ui.skipNtcGenerationLimitsCheckBox,
-                "transmission_reliability_margin": self.ui.trmSpinBox,
-
-                "use_branch_exchange_sensitivity": self.ui.ntcSelectBasedOnExchangeSensitivityCheckBox,
-                "branch_exchange_sensitivity": self.ui.ntcAlphaSpinBox,
-
-                "use_branch_rating_contribution": self.ui.ntcSelectBasedOnAcerCriteriaCheckBox,
-                "branch_rating_contribution": self.ui.ntcLoadRuleSpinBox,
-
-                "ntc_opt_consider_contingencies": self.ui.consider_ntc_contingencies_checkBox,
-                "corrective_contingencies": self.ui.corrective_ntc_contingencies_checkBox,
-                "strict_formulation": self.ui.strict_ntc_formulation_checkBox,
-                "include_hvdc_exchange_sensitivity": self.ui.include_hvdc_exchange_sensitivity_checkBox,
-                "use_pf_values_for_atc": self.ui.usePfValuesForAtcCheckBox,
-            },
-            "nodal_hosting_capacity": {
-                "method": self.ui.nodal_capacity_method_comboBox,
-                "sense": self.ui.nodal_capacity_sense_SpinBox
-            },
-            "contingencies": {
-                "contingencies_engine": self.ui.contingencyEngineComboBox,
-                "base_power_flow": self.ui.contingencyBaseSolverComboBox,
-                "contingency_power_flow": self.ui.contingencySolverComboBox,
-                "distributed_slack": self.ui.contingency_distributed_slack_checkBox,
-                "filter_by": self.ui.contingency_filter_by_comboBox,
-                "use_srap": self.ui.use_srap_checkBox,
-                "srap_max_power": self.ui.srap_limit_doubleSpinBox,
-                "srap_top_n": self.ui.srap_top_n_SpinBox,
-                "srap_deadband": self.ui.srap_deadband_doubleSpinBox,
-                "contingency_deadband": self.ui.contingency_deadband_SpinBox,
-                "srap_revert_to_nominal_rating": self.ui.srap_revert_to_nominal_rating_checkBox,
-                "contingency_massive_report": self.ui.contingency_detailed_massive_report_checkBox
-            },
-            "file": {
-                "store_results_in_file": self.ui.saveResultsCheckBox,
-                # "current_boundary_set": self.current_boundary_set,
-                # "cgmes_selected_version": self.ui.cgmes_version_comboBox,
-                # "cgmes_single_profile_per_file": self.ui.cgmes_single_profile_per_file_checkBox,
-                # "map_regions_like_raw": self.ui.cgmes_map_regions_like_raw_checkBox,
-                # "raw_selected_version": self.ui.raw_export_version_comboBox,
-                # "cgmes_dc_as_hvdclines": self.ui.cgmes_dc_as_hvdclines_checkBox,
-            },
-            "dyn": {
-                "problem": self.ui.rms_problem_comboBox,
-                "small_signal_modes_number": self.ui.rms_small_signal_modes_number_spinBox,
-                "rms_int_method_comboBox": self.ui.rms_integration_method_comboBox,
-                "rms_initialization_method": self.ui.rms_initialization_method_comboBox,
-                "tolerance_rms_spinBox": self.ui.tolerance_rms_spinBox,
-                "sim_time_spinBox": self.ui.rms_sim_time_spinBox,
-                "h_spinBox": self.ui.rms_h_spinBox,
-
-                "ss_assessment_time_spinBox_2": self.ui.rms_ss_assessment_time_spinBox
-            },
-            "emt": {
-                "integration_method": self.ui.emt_integration_method_comboBox,
-                "initialization_method": self.ui.emt_initialization_method_comboBox,
-                "problem": self.ui.emt_problem_comboBox,
-                "solver_type": self.ui.emt_solver_type_comboBox,
-                "tolerance": self.ui.tolerance_emt_spinBox,
-                "simulation_time": self.ui.emt_sim_time_spinBox,
-                "step_size": self.ui.emt_h_spinBox,
-                "ss_assessment_time": self.ui.emt_ss_assessment_time_spinBox,
-                "small_signal_modes_number": self.ui.emt_small_signal_modes_number_spinBox,
-                "sss_target_period": self.ui.emt_sss_target_period_spinBox,
-                "sss_build_type": self.ui.emt_sss_build_type_comboBox,
-            },
-            "topology": {
-                "use_rx_threshold": self.ui.rxThresholdCheckBox,
-                "rx_threshold": self.ui.rxThresholdSpinBox,
-                "branch_rating": self.ui.branch_rating_doubleSpinBox,
-                "rating_override": self.ui.rating_override_checkBox,
-            },
-            "results": {
-                "transpose": self.ui.results_traspose_checkBox,
-                "as_cdf": self.ui.results_as_cdf_checkBox,
-                "as_abs": self.ui.results_as_abs_checkBox,
-                "stacked_plot": self.ui.stacked_plot_checkBox,
-            },
-            "profiles": {
-                "scale_factor": self.ui.profile_factor_doubleSpinBox,
-            },
+        struct: Dict[str, Dict[str, Any]] = self.settings_window.get_config_structure()
+        struct["results"] = {
+            "transpose": self.ui.results_traspose_checkBox,
+            "as_cdf": self.ui.results_as_cdf_checkBox,
+            "as_abs": self.ui.results_as_abs_checkBox,
+            "stacked_plot": self.ui.stacked_plot_checkBox,
         }
+        struct["profiles"] = {
+            "scale_factor": self.ui.profile_factor_doubleSpinBox,
+        }
+        return struct
 
     def get_gui_config_data(self) -> Dict[str, Dict[str, Union[float, int, str, bool]]]:
         """
@@ -758,7 +480,7 @@ class ConfigurationMain(ResultsMain):
         """
         Upon change of the snapshot datetime, change the circuit snapshot datetime
         """
-        date_time_value = self.ui.snapshot_dateTimeEdit.dateTime().toPython()
+        date_time_value = self.settings_window.general_ui.snapshot_dateTimeEdit.dateTime().toPython()
 
         self.circuit.snapshot_time = date_time_value
 

@@ -2719,7 +2719,7 @@ class DataBaseTableMain(DiagramsMain):
                              self.tr("Detect substations"))
 
         if ok:
-            val = 1.0 / (10.0 ** self.ui.rxThresholdSpinBox.value())
+            _rx_enabled, val = self.settings_window.get_rx_threshold_info()
             detect_substations(grid=self.circuit,
                                r_x_threshold=val)
 
@@ -2752,14 +2752,14 @@ class DataBaseTableMain(DiagramsMain):
             exec_dialog_safely(dialog)
             if dialog.is_accepted:
                 n_scenarios: int = int(dialog.value)
-                stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
+                stage_length: int = self.settings_window.get_sddp_stage_length()
                 period: int = stage_length if stage_length > 1 else 24
                 fit_and_generate_par_inflow_scenarios(
                     grid=self.circuit,
                     n_scenarios=n_scenarios,
                     ar_order=1,
                     period=period,
-                    random_seed=int(self.ui.sddp_random_seed_spinBox.value()),
+                    random_seed=self.settings_window.get_sddp_random_seed(),
                 )
                 self.update_time_series_scenario_combo_box()
                 self.view_objects_data()

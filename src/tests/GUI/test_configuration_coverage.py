@@ -13,6 +13,8 @@ from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
 from VeraGrid.Gui.Main.SubClasses.Settings.configuration import (
     ConfigurationMain, config_data_to_struct, gui_struct_to_data,
 )
+from VeraGrid.Gui.Server.server_window import ServerWindow
+from VeraGrid.Gui.Settings.settings_window import SettingsWindow
 
 
 class ConfigurationTestWindow(ConfigurationMain):
@@ -28,6 +30,8 @@ class ConfigurationTestWindow(ConfigurationMain):
         QtWidgets.QMainWindow.__init__(self)
         self.ui: Ui_mainWindow = Ui_mainWindow()
         self.ui.setupUi(self)
+        self.settings_window: SettingsWindow = SettingsWindow(main_gui=self, parent=self)
+        self.server_window: ServerWindow = ServerWindow(main_gui=self, parent=self)
 
 
 def collect_configuration_widgets(structure: Dict[str, Any]) -> Dict[str, QtWidgets.QWidget]:
@@ -87,19 +91,21 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
         toComboBox="Transfer destination depends on current circuit aggregations",
     )
     editable: Dict[str, QtWidgets.QWidget] = dict()
-    for widget in window.findChildren(QtWidgets.QWidget):
-        if isinstance(widget, (QtWidgets.QComboBox, QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox,
-                               QtWidgets.QCheckBox, QtWidgets.QRadioButton, QtWidgets.QLineEdit,
-                               QtWidgets.QDateTimeEdit, QtWidgets.QSlider, QtWidgets.QTextEdit,
-                               QtWidgets.QPlainTextEdit)) or (
-                isinstance(widget, QtWidgets.QGroupBox) and widget.isCheckable()):
-            # Spin boxes and editable combos contain private line-edit children.
-            if widget.objectName() and not widget.objectName().startswith("qt_"):
-                editable[widget.objectName()] = widget
+    root_window: QtWidgets.QWidget
+    for root_window in (window, window.settings_window, window.server_window):
+        for widget in root_window.findChildren(QtWidgets.QWidget):
+            if isinstance(widget, (QtWidgets.QComboBox, QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox,
+                                   QtWidgets.QCheckBox, QtWidgets.QRadioButton, QtWidgets.QLineEdit,
+                                   QtWidgets.QDateTimeEdit, QtWidgets.QSlider, QtWidgets.QTextEdit,
+                                   QtWidgets.QPlainTextEdit)) or (
+                    isinstance(widget, QtWidgets.QGroupBox) and widget.isCheckable()):
+                # Spin boxes and editable combos contain private line-edit children.
+                if widget.objectName() and not widget.objectName().startswith("qt_"):
+                    editable[widget.objectName()] = widget
+                else:
+                    pass
             else:
                 pass
-        else:
-            pass
     assert not set(widgets).intersection(excluded)
     assert set(excluded).issubset(editable), "Remove obsolete exclusions when controls disappear"
     assert set(editable) == set(widgets).union(excluded), sorted(set(editable).difference(widgets, excluded))
@@ -160,8 +166,8 @@ def test_old_configuration_keeps_new_control_defaults(qt_app: QtWidgets.QApplica
     :return: None.
     """
     window: ConfigurationTestWindow = ConfigurationTestWindow()
-    window.ui.emt_sim_time_spinBox.setValue(2.5)
+    window.settings_window.emt_ui.emt_sim_time_spinBox.setValue(2.5)
     config_data_to_struct(dict(power_flow=dict(max_iterations=17)), window.get_config_structure())
-    assert window.ui.max_iterations_spinBox.value() == 17
-    assert window.ui.emt_sim_time_spinBox.value() == 2.5
+    assert window.settings_window.power_flow_ui.max_iterations_spinBox.value() == 17
+    assert window.settings_window.emt_ui.emt_sim_time_spinBox.value() == 2.5
     window.close()

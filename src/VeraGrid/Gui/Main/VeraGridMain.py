@@ -168,7 +168,6 @@ class VeraGridMainGUI(IoMain):
         self.setAcceptDrops(True)
 
         self.ui.mainTabWidget.setCurrentIndex(0)
-        self.ui.settingsTabWidget.setCurrentIndex(0)
         self.ui.resultsTabWidget.setCurrentIndex(0)
 
         ################################################################################################################
@@ -210,6 +209,8 @@ class VeraGridMainGUI(IoMain):
         # global delete function
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
+        self.ui.actionSettings.toggled.connect(self.set_settings_window_visible)
+        self.ui.actionServer.toggled.connect(self.set_server_window_visible)
 
     def show_scripting_window(self) -> None:
         """Open or raise the managed scripting window.
@@ -224,12 +225,48 @@ class VeraGridMainGUI(IoMain):
                 scripting_window.resize(self.ui.mainTabWidget.currentWidget().size())
             else:
                 pass
-            self.ui.dark_mode_checkBox.toggled.connect(scripting_window.recolour_script_editors)
-            scripting_window.recolour_script_editors(self.ui.dark_mode_checkBox.isChecked())
+            self.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
+                scripting_window.recolour_script_editors
+            )
+            scripting_window.recolour_script_editors(self.settings_window.is_dark_mode_checked())
             window = scripting_window
         else:
             pass
         self.window_manager.show(win=window, key="scripting", delete_on_close=False)
+
+    @QtCore.Slot(bool)
+    def set_settings_window_visible(self, is_visible: bool) -> None:
+        """
+        Show or hide the pre-loaded SettingsWindow from its toolbar/menu toggle action.
+
+        :param is_visible: Target visibility state.
+        :return: None.
+        """
+        if is_visible:
+            self.show_dialogue(
+                win=self.settings_window,
+                key='settings',
+                delete_on_close=False,
+            )
+        else:
+            self.settings_window.hide()
+
+    @QtCore.Slot(bool)
+    def set_server_window_visible(self, is_visible: bool) -> None:
+        """
+        Show or hide the pre-loaded ServerWindow from its menu toggle action.
+
+        :param is_visible: Target visibility state.
+        :return: None.
+        """
+        if is_visible:
+            self.show_dialogue(
+                win=self.server_window,
+                key='server',
+                delete_on_close=False,
+            )
+        else:
+            self.server_window.hide()
 
     @QtCore.Slot(bool)
     def set_operator_view_visible(self, is_visible: bool) -> None:

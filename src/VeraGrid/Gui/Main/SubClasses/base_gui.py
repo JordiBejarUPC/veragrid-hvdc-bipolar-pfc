@@ -41,6 +41,8 @@ from VeraGrid.Gui.Analysis.AnalysisDialogue import GridAnalysisGUI
 from VeraGrid.Gui.ContingencyPlanner.contingency_planner_dialogue import ContingencyPlannerGUI
 from VeraGrid.Gui.messages import yes_no_question, warning_msg, info_msg, error_msg
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow, QMainWindow
+from VeraGrid.Gui.Settings.settings_window import SettingsWindow
+from VeraGrid.Gui.Server.server_window import ServerWindow
 from VeraGrid.Session.session import SimulationSession, GcThread
 from VeraGrid.Session.server_driver import RemoteJobDriver, ServerDriver
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -218,6 +220,10 @@ class BaseMainGui(QMainWindow):
         # window pointers ----------------------------------------------------------------------------------------------
         self.window_manager = WindowManager(main_window=self)
 
+        # Pre-load the standalone Settings and Server windows (kept hidden until toggled).
+        self.settings_window: SettingsWindow = SettingsWindow(main_gui=self, parent=self)
+        self.server_window: ServerWindow = ServerWindow(main_gui=self, parent=self)
+
         self.ai_mcp_client: VeraGridMcpClient = VeraGridMcpClient(self.ai_mcp_config_file_path())
         self.ai_ollama_manager: OllamaProcessManager = OllamaProcessManager()
 
@@ -225,28 +231,6 @@ class BaseMainGui(QMainWindow):
 
         self.ai_backend_state: AiBackendState = self.build_default_ai_backend_state()
         self.ai_restore_visible: bool = False
-
-        # available engines --------------------------------------------------------------------------------------------
-        engine_lst = [EngineType.VeraGrid]
-        if GSLV_AVAILABLE:
-            engine_lst.append(EngineType.GSLV)
-
-        if PGM_AVAILABLE:
-            engine_lst.append(EngineType.PGM)
-
-        self.ui.engineComboBox.setModel(gf.ComboModel(enum_values=engine_lst, translate=self.tr))
-        self.ui.engineComboBox.setCurrentIndex(0)
-
-        # available engines --------------------------------------------------------------------------------------------
-        exchange_places = [DeviceType.AreaDevice, DeviceType.CountryDevice]
-        exchange_places_mdl = gf.ComboModel(enum_values=exchange_places, translate=self.tr)
-        self.ui.fromComboBox.setModel(exchange_places_mdl)
-        self.ui.fromComboBox.setCurrentIndex(0)
-        self.ui.toComboBox.setModel(exchange_places_mdl)
-        self.ui.toComboBox.setCurrentIndex(0)
-
-        # dark mode detection ------------------------------------------------------------------------------------------
-        self.ui.dark_mode_checkBox.setChecked(is_dark_mode())
 
         self.calculation_inputs_to_display = None
 
@@ -272,17 +256,40 @@ class BaseMainGui(QMainWindow):
         self.ui.cancelButton.clicked.connect(self.set_cancel_state)
         self.ui.unlockButton.clicked.connect(self.lock_ui_toggle)
 
-        # doubleSpinBox
-        self.ui.fbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
-        self.ui.sbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
+        # Settings window signals
+        self.settings_window.general_ui.fbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
+        self.settings_window.general_ui.sbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
 
-        self.ui.grid_name_line_edit.textChanged.connect(self.change_circuit_name)
-        self.ui.grid_name_line_edit.textChanged.connect(self.refresh_ai_context_if_available)
+        self.settings_window.general_ui.grid_name_line_edit.textChanged.connect(self.change_circuit_name)
+        self.settings_window.general_ui.grid_name_line_edit.textChanged.connect(self.refresh_ai_context_if_available)
 
-        # combo-boxes
-        self.ui.fromComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
-        self.ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
-        self.ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
+        self.settings_window.transfer_ui.fromComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
+        self.settings_window.transfer_ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
+        self.settings_window.general_ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
+
+    def set_settings_action_checked(self, is_checked: bool) -> None:
+        """
+        Synchronize the Settings toolbar/menu action with the SettingsWindow visibility.
+
+        :param is_checked: Whether the SettingsWindow is visible.
+        :return: None.
+        """
+        action = self.ui.actionSettings
+        signals_were_blocked: bool = action.blockSignals(True)
+        action.setChecked(is_checked)
+        action.blockSignals(signals_were_blocked)
+
+    def set_server_window_action_checked(self, is_checked: bool) -> None:
+        """
+        Synchronize the Server menu action with the ServerWindow visibility.
+
+        :param is_checked: Whether the ServerWindow is visible.
+        :return: None.
+        """
+        action = self.ui.actionServer
+        signals_were_blocked: bool = action.blockSignals(True)
+        action.setChecked(is_checked)
+        action.blockSignals(signals_were_blocked)
 
     def show_dialogue(self,
                       win: QMainWindow | QDialog,
@@ -317,6 +324,8 @@ class BaseMainGui(QMainWindow):
 
         if event.type() == QtCore.QEvent.Type.LanguageChange:
             self.ui.retranslateUi(self)
+            self.settings_window.retranslate_ui()
+            self.server_window.retranslate_ui()
             restore_action_shortcut_states(self, self._action_shortcut_states)
             self.refresh_runtime_translations()
             QtCore.QTimer.singleShot(0, self.refresh_translated_layouts)
@@ -480,9 +489,9 @@ class BaseMainGui(QMainWindow):
         """
         self._file_name = val
         if not isinstance(self._file_name, list):
-            self.ui.file_information_label.setText(self._file_name)
+            self.settings_window.set_file_info_text(self._file_name)
         else:
-            self.ui.file_information_label.setText("")
+            self.settings_window.set_file_info_text("")
 
     def register_open_plot_dialog(self, dialog: QtWidgets.QDialog) -> None:
         """
@@ -780,27 +789,27 @@ class BaseMainGui(QMainWindow):
         else:
             mdl = QtGui.QStandardItemModel()
             self.setup_sim_indices(-1, -1)
-        self.ui.vs_departure_comboBox.setModel(mdl)
-        self.ui.vs_target_comboBox.setModel(mdl)
+        self.settings_window.set_vs_departure_target_model(mdl)
         self.setup_time_sliders()
 
     def update_from_to_list_views(self):
         """
         Update the exchange area, countries, etc... dependent combos
         """
-        same_type = self.ui.fromComboBox.currentData() == self.ui.toComboBox.currentData()
+        from_type, to_type = self.settings_window.get_from_to_exchange_types()
+        same_type = from_type == to_type
 
-        devs_from = self.circuit.get_elements_by_type(self.ui.fromComboBox.currentData())
+        devs_from = self.circuit.get_elements_by_type(from_type)
         mdl1 = gf.get_list_model([str(elm) for elm in devs_from], checks=True)
-        self.ui.fromListView.setModel(mdl1)
 
-        devs_to = self.circuit.get_elements_by_type(self.ui.toComboBox.currentData())
+        devs_to = self.circuit.get_elements_by_type(to_type)
         mdl2 = gf.get_list_model([str(elm) for elm in devs_to], checks=True)
-        self.ui.toListView.setModel(mdl2)
 
         if len(devs_from) > 1 and same_type:
-            self.ui.fromListView.model().item(0).setCheckState(QtCore.Qt.CheckState.Checked)
-            self.ui.toListView.model().item(1).setCheckState(QtCore.Qt.CheckState.Checked)
+            mdl1.item(0).setCheckState(QtCore.Qt.CheckState.Checked)
+            mdl2.item(1).setCheckState(QtCore.Qt.CheckState.Checked)
+
+        self.settings_window.set_from_to_list_models(from_model=mdl1, to_model=mdl2)
 
     def fix_generators_active_based_on_the_power(self, ask_before=True):
         """
@@ -840,7 +849,7 @@ class BaseMainGui(QMainWindow):
         Get the currently selected engine
         :return: EngineType
         """
-        return self.ui.engineComboBox.currentData()
+        return self.settings_window.get_selected_engine()
 
     def about_box(self):
         """
@@ -1254,13 +1263,13 @@ class BaseMainGui(QMainWindow):
             _, pf_results = self.session.power_flow
 
             if pf_results is not None:
-                factor = self.ui.branch_rating_doubleSpinBox.value()
+                factor, override_values = self.settings_window.get_branch_rating_info()
 
                 for i, branch in enumerate(branches):
 
                     S = pf_results.Sf[i]
 
-                    if branch.rate < 1e-3 or self.ui.rating_override_checkBox.isChecked():
+                    if branch.rate < 1e-3 or override_values:
                         r = np.round(abs(S) * factor, 1)
                         branch.rate = r if r > 0.0 else 1.0
                     else:
@@ -1350,17 +1359,17 @@ class BaseMainGui(QMainWindow):
         Update the circuit base values from the UI
         """
 
-        Sbase_new = self.ui.sbase_doubleSpinBox.value()
+        Sbase_new = self.settings_window.get_sbase()
         self.circuit.change_base(Sbase_new)
 
-        self.circuit.fBase = self.ui.fbase_doubleSpinBox.value()
+        self.circuit.fBase = self.settings_window.get_fbase()
 
     def change_circuit_name(self):
         """
 
         :return:
         """
-        self.circuit.name = self.ui.grid_name_line_edit.text().strip()
+        self.circuit.name = self.settings_window.get_grid_name().strip()
 
     def get_snapshot_circuit(self):
         """
@@ -1456,7 +1465,7 @@ class BaseMainGui(QMainWindow):
             if clustering_results is not None:
                 n = len(clustering_results.time_indices)
 
-                if n != self.ui.cluster_number_spinBox.value():
+                if n != self.settings_window.get_cluster_number():
                     error_msg("The number of clusters in the stored results is different from the specified :(\n"
                               "Run another clustering analysis.")
 

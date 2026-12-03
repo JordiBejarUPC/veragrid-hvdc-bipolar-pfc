@@ -1582,7 +1582,7 @@ class DiagramsMain(ServerMain):
                 files_types = ("Scalable Vector Graphics (*.svg);;"
                                "Portable Network Graphics (*.png)")
 
-                f_name = str(os.path.join(self.project_directory, self.ui.grid_name_line_edit.text()))
+                f_name = str(os.path.join(self.project_directory, self.settings_window.get_grid_name()))
 
                 # call dialog to select the file
                 filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(
@@ -1642,7 +1642,7 @@ class DiagramsMain(ServerMain):
                     # declare the allowed file types
                     files_types = "MP4 (*.mp4);;AVI (*.avi);;"
 
-                    f_name = str(os.path.join(self.project_directory, self.ui.grid_name_line_edit.text()))
+                    f_name = str(os.path.join(self.project_directory, self.settings_window.get_grid_name()))
 
                     # call dialog to select the file
                     filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(

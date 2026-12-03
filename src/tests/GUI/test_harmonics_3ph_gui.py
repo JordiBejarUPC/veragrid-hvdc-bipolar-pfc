@@ -77,7 +77,7 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
     assert restored.loads[0].harmonic_spectrum is restored.harmonic_spectra[0]
     assert restored.harmonic_spectra[0].entries == '5,0.2,30;7,0.1,-90'
     gui.circuit = restored
-    gui.ui.harmonics_use_spectra_checkBox.setChecked(True)
+    gui.settings_window.harmonics_ui.harmonics_use_spectra_checkBox.setChecked(True)
     gui.harmonics_3ph_action.trigger()
     wait_for_simulation(gui, qt_app, SimulationTypes.Harmonics3phase_run, 60.0)
     _, results = gui.session.get_driver_results(SimulationTypes.Harmonics3phase_run)
@@ -109,18 +109,18 @@ def test_harmonics_action_runs_and_exposes_results(qt_app: QtWidgets.QApplicatio
     assert gui.harmonics_3ph_action in gui.pf_menu_button.menu().actions()
     assert not gui.harmonics_3ph_action.icon().isNull()
     assert not gui.harmonics_3ph_action.icon().pixmap(48, 48).isNull()
-    assert gui.ui.pf_tab.isAncestorOf(gui.ui.harmonics_selection_widget)
-    gui.ui.harmonics_use_spectra_checkBox.setChecked(False)
-    assert gui.ui.harmonics_selection_widget.isEnabled()
-    for index in range(gui.ui.harmonics_orders_listWidget.count()):
-        item: QtWidgets.QListWidgetItem = gui.ui.harmonics_orders_listWidget.item(index)
+    assert gui.settings_window.harmonics_widget.isAncestorOf(gui.settings_window.harmonics_ui.harmonics_selection_widget)
+    gui.settings_window.harmonics_ui.harmonics_use_spectra_checkBox.setChecked(False)
+    assert gui.settings_window.harmonics_ui.harmonics_selection_widget.isEnabled()
+    for index in range(gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count()):
+        item: QtWidgets.QListWidgetItem = gui.settings_window.harmonics_ui.harmonics_orders_listWidget.item(index)
         item.setCheckState(QtCore.Qt.CheckState.Checked if item.data(QtCore.Qt.ItemDataRole.UserRole) == 5.0
                            else QtCore.Qt.CheckState.Unchecked)
-    gui.ui.harmonics_order_doubleSpinBox.setValue(7.5)
-    gui.ui.harmonics_add_order_pushButton.click()
-    count: int = gui.ui.harmonics_orders_listWidget.count()
-    gui.ui.harmonics_add_order_pushButton.click()
-    assert gui.ui.harmonics_orders_listWidget.count() == count
+    gui.settings_window.harmonics_ui.harmonics_order_doubleSpinBox.setValue(7.5)
+    gui.settings_window.harmonics_ui.harmonics_add_order_pushButton.click()
+    count: int = gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count()
+    gui.settings_window.harmonics_ui.harmonics_add_order_pushButton.click()
+    assert gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count() == count
     gui.harmonics_3ph_action.trigger()
     wait_for_simulation(gui, qt_app, SimulationTypes.Harmonics3phase_run, 60.0)
     driver, results = gui.session.get_driver_results(SimulationTypes.Harmonics3phase_run)

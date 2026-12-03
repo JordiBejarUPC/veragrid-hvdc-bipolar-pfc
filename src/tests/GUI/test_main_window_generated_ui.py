@@ -10,6 +10,8 @@ from shiboken6 import isValid
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
+from VeraGrid.Gui.Server.server_window import ServerWindow
+from VeraGrid.Gui.Settings.settings_window import SettingsWindow
 from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
 
 
@@ -89,6 +91,7 @@ def test_scripting_window_lifecycle(qt_app: QtWidgets.QApplication) -> None:
     main.ui = Ui_mainWindow()
     main.ui.setupUi(main)
     main.window_manager = WindowManager(main_window=main)
+    main.settings_window = SettingsWindow(main_gui=main, parent=main)
     main.circuit = object()
     assert main.ui.actionScripting in main.ui.toolBar.actions()
     assert main.ui.actionScripting in main.ui.menuUtils.actions()
@@ -159,5 +162,73 @@ def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_ap
 
     window.close()
     window.deleteLater()
+
+
+def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QApplication) -> None:
+    """Verify SettingsWindow and ServerWindow are pre-loaded hidden and toggle cleanly."""
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    try:
+        # Both windows are pre-loaded on startup, but hidden.
+        assert isinstance(gui.settings_window, SettingsWindow)
+        assert isinstance(gui.server_window, ServerWindow)
+        assert not gui.settings_window.isVisible()
+        assert not gui.server_window.isVisible()
+
+        # actionSettings is checkable and placed at the end of the main toolbar.
+        toolbar_actions = gui.ui.toolBar.actions()
+        assert toolbar_actions[-1] is gui.ui.actionSettings
+        assert gui.ui.actionSettings.isCheckable()
+        assert not gui.ui.actionSettings.isChecked()
+
+        # Toggling the toolbar action shows and hides SettingsWindow.
+        gui.ui.actionSettings.trigger()
+        qt_app.processEvents()
+        assert gui.settings_window.isVisible()
+        assert gui.ui.actionSettings.isChecked()
+        assert gui.settings_window.ui.settingsTreeWidget.width() <= gui.settings_window.width() / 3 + 1
+        gui.settings_window.resize(520, 420)
+        qt_app.processEvents()
+        assert gui.settings_window.width() <= 540
+        assert gui.settings_window.height() <= 440
+
+        # Switching items in the left tree updates the stacked widget, and every item has an icon.
+        tree = gui.settings_window.ui.settingsTreeWidget
+        assert tree.topLevelItemCount() == 20
+        assert gui.settings_window.ui.settingsStackedWidget.count() == 28
+
+        def check_tree_icons(item: QtWidgets.QTreeWidgetItem) -> None:
+            assert not item.icon(0).isNull(), item.text(0)
+            for idx in range(item.childCount()):
+                check_tree_icons(item.child(idx))
+
+        for top_idx in range(tree.topLevelItemCount()):
+            check_tree_icons(tree.topLevelItem(top_idx))
+
+        opf_item = tree.topLevelItem(7)
+        assert opf_item is not None and opf_item.childCount() == 3
+        opf_nonlinear_item = opf_item.child(2)
+        tree.setCurrentItem(opf_nonlinear_item)
+        assert gui.settings_window.ui.settingsStackedWidget.currentWidget() is gui.settings_window.opf_nonlinear_widget
+
+        # Closing SettingsWindow hides it and unchecks the toolbar action without destroying it.
+        gui.settings_window.close()
+        qt_app.processEvents()
+        assert not gui.settings_window.isVisible()
+        assert not gui.ui.actionSettings.isChecked()
+        assert gui.get_selected_power_flow_options() is not None
+
+        # Toggling actionServer shows and hides ServerWindow.
+        gui.ui.actionServer.trigger()
+        qt_app.processEvents()
+        assert gui.server_window.isVisible()
+        assert gui.ui.actionServer.isChecked()
+        gui.server_window.close()
+        qt_app.processEvents()
+        assert not gui.server_window.isVisible()
+        assert not gui.ui.actionServer.isChecked()
+    finally:
+        gui.close()
+        gui.deleteLater()
+
 
 

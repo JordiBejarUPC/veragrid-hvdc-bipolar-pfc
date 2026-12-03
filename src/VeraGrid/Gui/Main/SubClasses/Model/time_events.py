@@ -248,7 +248,7 @@ class TimeEventsMain(DataBaseTableMain):
                 if clustering_results is not None:
                     n = len(clustering_results.time_indices)
 
-                    if n != self.ui.cluster_number_spinBox.value():
+                    if n != self.settings_window.get_cluster_number():
                         error_msg(self.tr("The number of clusters in the stored results is different from the specified :(\n"
                                   "Run another clustering analysis."))
 
@@ -576,7 +576,7 @@ class TimeEventsMain(DataBaseTableMain):
         Set the datetime from the circuit
         """
         val = self.circuit.snapshot_time
-        self.ui.snapshot_dateTimeEdit.setDateTime(val)
+        self.settings_window.set_snapshot_datetime(val)
 
     def set_profile_state_to_snapshot(self):
         """

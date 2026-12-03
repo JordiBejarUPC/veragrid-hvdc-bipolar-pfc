@@ -31,18 +31,18 @@ class ServerMain(BaseMainGui):
         self.server_driver.setParent(self)
         self.server_driver.connected_signal.connect(self.server_connected)
         self.server_driver.finished.connect(self.post_start_stop_server)
-        self.server_driver.status_signal.connect(self.ui.server_status_label.setText,
+        self.server_driver.status_signal.connect(self.server_window.set_status_text,
                                                  QtCore.Qt.ConnectionType.QueuedConnection)
         self.server_driver.jobs_data_signal.connect(self.server_driver.data_model.parse_data,
                                                     QtCore.Qt.ConnectionType.QueuedConnection)
 
-        self.ui.server_tableView.setModel(self.server_driver.data_model)
+        self.server_window.set_table_model(self.server_driver.data_model)
 
         # menu
         self.ui.actionEnable_server_mode.triggered.connect(self.server_start_stop)
 
         # table double click
-        self.ui.server_tableView.doubleClicked.connect(self.get_results)
+        self.server_window.connect_table_double_clicked(self.get_results)
 
     @staticmethod
     def server_config_file_path() -> str:
@@ -64,11 +64,7 @@ class ServerMain(BaseMainGui):
         Get server data from the GUI
         :return:
         """
-        return {"url": self.ui.server_url_lineEdit.text(),
-                "port": self.ui.server_port_spinBox.value(),
-                "user": "",
-                "pwd": self.ui.server_pwd_lineEdit.text(),
-                "secure": self.ui.secureServerConnectionCheckBox.isChecked(),}
+        return self.server_window.get_gui_server_config_data()
 
     def save_server_config(self):
         """
@@ -84,11 +80,7 @@ class ServerMain(BaseMainGui):
         Apply the server config
         :param data: Some local data
         """
-        self.ui.server_url_lineEdit.setText(data.get("url", "localhost"))
-        self.ui.server_port_spinBox.setValue(data.get("port", 8080))
-        # "user": "",
-        self.ui.server_pwd_lineEdit.setText(data.get("pwd", "1234"))
-        self.ui.secureServerConnectionCheckBox.setChecked(data.get("secure", True))
+        self.server_window.apply_server_config(data=data)
 
     def load_server_config(self) -> None:
         """
@@ -112,10 +104,11 @@ class ServerMain(BaseMainGui):
         if self.ui.actionEnable_server_mode.isChecked():
 
             # create a new driver
-            self.server_driver.set_values(url=self.ui.server_url_lineEdit.text().strip(),
-                                          port=self.ui.server_port_spinBox.value(),
-                                          pwd=self.ui.server_pwd_lineEdit.text().strip(),
-                                          secure=self.ui.secureServerConnectionCheckBox.isChecked(),
+            url, port, pwd, secure = self.server_window.get_server_connection_values()
+            self.server_driver.set_values(url=url,
+                                          port=port,
+                                          pwd=pwd,
+                                          secure=secure,
                                           status_func=None)
 
             # save the last server config
@@ -172,11 +165,9 @@ class ServerMain(BaseMainGui):
         :return:
         """
 
-        indices = self.ui.server_tableView.selectedIndexes()
+        row_idx: int | None = self.server_window.get_selected_job_row()
 
-        if len(indices) == 1:
-
-            row_idx = indices[0].row()
+        if row_idx is not None:
 
             job = self.server_driver.data_model.jobs[row_idx]
 

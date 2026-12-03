@@ -467,7 +467,7 @@ class IoMain(ScenariosMain):
         # clear the comments
         self.ui.comments_textEdit.setText("")
 
-        self.ui.grid_name_line_edit.setText("")
+        self.settings_window.set_grid_name("")
 
         analysis_dialogue: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("analysis_dialogue")
         if is_dialog_available(dialog=analysis_dialogue):
@@ -1073,8 +1073,8 @@ class IoMain(ScenariosMain):
                         self.add_complete_bus_branch_diagram()
 
                 # set base magnitudes
-                self.ui.sbase_doubleSpinBox.setValue(self.circuit.Sbase)
-                self.ui.fbase_doubleSpinBox.setValue(self.circuit.fBase)
+                self.settings_window.set_sbase(self.circuit.Sbase)
+                self.settings_window.set_fbase(self.circuit.fBase)
 
                 # set circuit comments
                 try:
@@ -1105,7 +1105,7 @@ class IoMain(ScenariosMain):
                 self.dynamic_results_handlers = dict()
                 self.clear_dynamic_results_view()
 
-                self.ui.grid_name_line_edit.setText(self.circuit.name)
+                self.settings_window.set_grid_name(self.circuit.name)
 
                 # if this was a CGMES file, launch the Rosetta GUI
                 if self.open_file_thread_object.options.file_type == FileType.CGMES:
@@ -1376,7 +1376,7 @@ class IoMain(ScenariosMain):
 
             if self.file_name == '' or not self.is_direct_veragrid_save_path(file_name=self.file_name):
                 # if the global file_name is empty, ask where to save
-                fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+                fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
                 filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
                                                                                 self.tr('Save file'),
@@ -1412,7 +1412,7 @@ class IoMain(ScenariosMain):
         """
 
         # get save data
-        sessions_data = self.session.get_save_data() if self.ui.saveResultsCheckBox.isChecked() else list()
+        sessions_data = self.session.get_save_data() if self.settings_window.get_save_results_in_file() else list()
 
         # get json files to store
         json_files = {"gui_config": self.get_gui_config_data()}
@@ -1499,10 +1499,10 @@ class IoMain(ScenariosMain):
 
         self.stuff_running_now.remove(SimulationTypes.FileSave)
 
-        self.ui.model_version_label.setText(self.tr('Model v. {model_version}').format(
+        self.settings_window.set_model_version_text(self.tr('Model v. {model_version}').format(
             model_version=self.circuit.model_version
         ))
-        self.ui.grid_idtag_label.setText(self.tr('idtag. {idtag}').format(idtag=self.circuit.idtag))
+        self.settings_window.set_grid_idtag_text(self.tr('idtag. {idtag}').format(idtag=self.circuit.idtag))
 
         # get the session tree structure
         session_data_dict = self.save_file_thread_object.get_session_tree()
@@ -1554,12 +1554,12 @@ class IoMain(ScenariosMain):
                     )
 
             # set base magnitudes
-            self.ui.sbase_doubleSpinBox.setValue(self.circuit.Sbase)
-            self.ui.fbase_doubleSpinBox.setValue(self.circuit.fBase)
-            self.ui.model_version_label.setText(self.tr("Model v. {model_version}").format(
+            self.settings_window.set_sbase(self.circuit.Sbase)
+            self.settings_window.set_fbase(self.circuit.fBase)
+            self.settings_window.set_model_version_text(self.tr("Model v. {model_version}").format(
                 model_version=self.circuit.model_version
             ))
-            self.ui.grid_idtag_label.setText(self.tr('idtag. {idtag}').format(idtag=self.circuit.idtag))
+            self.settings_window.set_grid_idtag_text(self.tr('idtag. {idtag}').format(idtag=self.circuit.idtag))
 
             # set circuit comments
             self.ui.comments_textEdit.setText(self.tr("Grid generated randomly using the RPGM algorithm."))
@@ -1603,7 +1603,7 @@ class IoMain(ScenariosMain):
             if self.project_directory is None:
                 self.project_directory = ''
 
-            fname = os.path.join(self.project_directory, self.tr('profiles of ') + self.ui.grid_name_line_edit.text())
+            fname = os.path.join(self.project_directory, self.tr('profiles of ') + self.settings_window.get_grid_name())
 
             filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self, self.tr('Save file'), fname,
                                                                             files_types)
@@ -1635,7 +1635,7 @@ class IoMain(ScenariosMain):
         if len(available_results) > 0:
 
             files_types = self.tr("Zip file (*.zip)")
-            fname = os.path.join(self.project_directory, self.tr('Results of ') + self.ui.grid_name_line_edit.text())
+            fname = os.path.join(self.project_directory, self.tr('Results of ') + self.settings_window.get_grid_name())
 
             filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self, self.tr('Save file'), fname,
                                                                             files_types)
@@ -1965,7 +1965,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("CIM (*.xml)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2021,7 +2021,7 @@ class IoMain(ScenariosMain):
 
         if PGM_AVAILABLE:
             # if the global file_name is empty, ask where to save
-            fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+            fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
             files_types = self.tr("Power Grid Models (*.pgm)")
             filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2059,7 +2059,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("Electrical Json V3 (*.ejson3)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2093,7 +2093,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("VeraGrid HDF5 (*.gch5)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2127,7 +2127,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("Excel (*.xlsx)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2161,7 +2161,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("Sqlite (*.sqlite)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
@@ -2193,7 +2193,7 @@ class IoMain(ScenariosMain):
         Export the current veragrid Scenario to a non-multiverse file
         """
         # if the global file_name is empty, ask where to save
-        fname = os.path.join(self.project_directory, self.ui.grid_name_line_edit.text())
+        fname = os.path.join(self.project_directory, self.settings_window.get_grid_name())
 
         files_types = self.tr("VeraGrid (*.veragrid)")
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,
