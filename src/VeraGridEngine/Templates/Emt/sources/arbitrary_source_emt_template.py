@@ -9,13 +9,13 @@ from typing import Dict, List, Sequence, Type
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import _get_phase_count_name
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import get_phase_count_name
 from VeraGridEngine.Utils.Symbolic.block import Expr, Var
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
 from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType, WaveformSequenceType
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.basic_structures import Vec
 
 
@@ -84,7 +84,7 @@ def _build_template_name(base_name: str,
                          phC: bool,
                          requested_name: str | None) -> str:
     phase_count: int = int(phN) + int(phA) + int(phB) + int(phC)
-    return _get_phase_count_name(base_name=base_name, phase_count=phase_count, requested_name=requested_name)
+    return get_phase_count_name(base_name=base_name, phase_count=phase_count, requested_name=requested_name)
 
 
 def _build_lookup_comparison(lhs: Expr, op: CmpOp, rhs: Expr) -> Expr:

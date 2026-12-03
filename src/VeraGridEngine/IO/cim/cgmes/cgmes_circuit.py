@@ -18,6 +18,7 @@ from VeraGridEngine.IO.cim.cgmes.dynamics.schema import DY_CLASS_DICT
 from VeraGridEngine.IO.cim.cgmes.cgmes_data_parser import CgmesDataParser
 from VeraGridEngine.IO.cim.cgmes.dynamics.assets import CgmesDynamicsAssets
 from VeraGridEngine.enumerations import CGMESVersions
+import pandas as pd
 
 
 class ReferenceIndex:
@@ -1564,7 +1565,6 @@ class CgmesCircuit(BaseCircuit):
         Get dictionary of DataFrames
         :return: dictionary of DataFrames
         """
-        import pandas as pd
 
         dfs = dict()
         for class_name, elements in self.elements_by_type.items():
@@ -1579,7 +1579,6 @@ class CgmesCircuit(BaseCircuit):
         :param fname:
         :return:
         """
-        import pandas as pd
 
         if self.text_func is not None:
             self.text_func('Saving to excel')

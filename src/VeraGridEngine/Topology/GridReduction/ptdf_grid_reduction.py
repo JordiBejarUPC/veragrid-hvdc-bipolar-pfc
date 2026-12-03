@@ -540,7 +540,7 @@ def ptdf_reduction(grid: MultiCircuit,
     Flows0 = lin.PTDF @ Pbus0
 
     if grid.has_time_series:
-        lin_ts = LinearAnalysisTs(grid=grid, compute_multi_contingencies=False)
+        lin_ts = LinearAnalysisTs(grid=grid, scn_idx=0, compute_multi_contingencies=False)
         Pbus0_ts = grid.get_Pbus_prof(apply_active=True)
         Flows0_ts = lin_ts.get_flows_ts(P=Pbus0_ts)
     else:
@@ -567,7 +567,7 @@ def ptdf_reduction(grid: MultiCircuit,
     dPbus = Pbus2 - Pbus3
 
     if grid.has_time_series:
-        lin_ts2 = LinearAnalysisTs(grid=grid, compute_multi_contingencies=False)
+        lin_ts2 = LinearAnalysisTs(grid=grid, scn_idx=0, compute_multi_contingencies=False)
         Flows0_ts_reduced_order: Mat = get_reduced_branch_flows_ts(original_nc=nc,
                                                                    reduced_nc=nc2,
                                                                    original_flows_ts=Flows0_ts)

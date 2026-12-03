@@ -12,7 +12,7 @@ from typing import Dict, List, Tuple
 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
+from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic import max, sqrt
 from VeraGridEngine.enumerations import (BlockType, DeviceType, ParamPowerFlowReferenceType, RlcTopology,
@@ -45,7 +45,7 @@ def _get_power_conversion_voltage_squared(vf: VarFactory, pf_vm_var: Var) -> Exp
     return effective_voltage * effective_voltage
 
 
-def _get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
+def get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
     """Return the enabled phase labels in strict A-B-C order.
 
     :param phA: True when phase A is active.
@@ -81,7 +81,7 @@ def _get_active_phases(phA: bool, phB: bool, phC: bool) -> List[str]:
         return active_phases
 
 
-def _get_phase_count_name(base_name: str, phase_count: int, requested_name: str | None) -> str:
+def get_phase_count_name(base_name: str, phase_count: int, requested_name: str | None) -> str:
     """Resolve a template name whose suffix matches the active phase count.
 
     :param base_name: Base prefix without the phase-count suffix.
@@ -209,7 +209,7 @@ def _get_ql0_reference(phase_label: str) -> ParamPowerFlowReferenceType:
     return reference
 
 
-def _build_external_mapping(
+def build_external_mapping(
     voltage_vars: Dict[str, Var],
     current_vars: Dict[str, Var],
     neutral_voltage_var: Var | None = None,
@@ -455,14 +455,14 @@ def get_grounding_link_emt_template(
     if nested:
         templ.block.external_mapping = dict()
     else:
-        templ.block.external_mapping = _build_external_mapping(
+        templ.block.external_mapping = build_external_mapping(
             voltage_vars=dict(),
             current_vars=dict(),
             neutral_voltage_var=node_voltage_var,
             neutral_current_var=current_var,
         )
 
-    _attach_combo_editor_diagram(
+    attach_combo_editor_diagram(
         root_block=templ.block,
         input_vars=[node_voltage_var],
         output_vars=[current_var],
@@ -490,7 +490,7 @@ def _create_editor_connection_child(var: Var, is_input: bool, name: str) -> Bloc
     return child_block
 
 
-def _attach_combo_editor_diagram(root_block: Block,
+def attach_combo_editor_diagram(root_block: Block,
                                  input_vars: List[Var],
                                  output_vars: List[Var],
                                  ground_block: Block | None = None,
@@ -781,7 +781,7 @@ def wrap_ground_referenced_load_emt_template(
     wrapped_template.block.out_vars = out_vars
     wrapped_template.block.algebraic_vars = algebraic_vars
     wrapped_template.block.algebraic_eqs = algebraic_eqs
-    wrapped_template.block.external_mapping = _build_external_mapping(
+    wrapped_template.block.external_mapping = build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
         neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
@@ -815,7 +815,7 @@ def wrap_ground_referenced_load_emt_template(
         else:
             wrapped_template.block.external_mapping[mapping_key] = mapping_var
 
-    _attach_combo_editor_diagram(
+    attach_combo_editor_diagram(
         root_block=wrapped_template.block,
         input_vars=in_vars,
         output_vars=out_vars,
@@ -842,7 +842,7 @@ def wrap_delta_referenced_load_emt_template(
     :param name: Symbolic wrapper name.
     :return: Wrapped delta EMT template.
     """
-    branch_specs: List[tuple[str, str, str]] = _get_delta_branch_specs(active_phases)
+    branch_specs: List[tuple[str, str, str]] = get_delta_branch_specs(active_phases)
     if len(branch_specs) == 0:
         raise ValueError("Delta EMT loads require at least one active delta branch")
     else:
@@ -923,7 +923,7 @@ def wrap_delta_referenced_load_emt_template(
     wrapped_template.block.out_vars = out_vars
     wrapped_template.block.algebraic_vars = algebraic_vars
     wrapped_template.block.algebraic_eqs = algebraic_eqs
-    wrapped_template.block.external_mapping = _build_external_mapping(
+    wrapped_template.block.external_mapping = build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
         voltage_derivative_vars=phase_voltage_derivative_vars,
@@ -950,7 +950,7 @@ def wrap_delta_referenced_load_emt_template(
         else:
             wrapped_template.block.external_mapping[mapping_key] = mapping_var
 
-    _attach_combo_editor_diagram(
+    attach_combo_editor_diagram(
         root_block=wrapped_template.block,
         input_vars=in_vars,
         output_vars=out_vars,
@@ -958,7 +958,7 @@ def wrap_delta_referenced_load_emt_template(
     return wrapped_template
 
 
-def _get_delta_branch_specs(active_phases: List[str]) -> List[tuple[str, str, str]]:
+def get_delta_branch_specs(active_phases: List[str]) -> List[tuple[str, str, str]]:
     """Return the active delta branches for one phase subset.
 
     The mapping keeps the existing load API convention:
@@ -1019,8 +1019,8 @@ def _get_delta_shunt_rlc_combo_emt_template(
     :param name: Symbolic block name.
     :return: Delta EMT shunt template.
     """
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
-    branch_specs: List[tuple[str, str, str]] = _get_delta_branch_specs(active_phases)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
+    branch_specs: List[tuple[str, str, str]] = get_delta_branch_specs(active_phases)
     phase_voltage_vars: Dict[str, Var] = dict()
     total_current_vars: Dict[str, Var] = dict()
     phase_current_exprs: Dict[str, Expr] = dict()
@@ -1139,11 +1139,11 @@ def _get_delta_shunt_rlc_combo_emt_template(
     block.state_vars = state_vars
     block.state_eqs = state_eqs
     block.diff_vars = diff_vars
-    block.external_mapping = _build_external_mapping(
+    block.external_mapping = build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
     )
-    _attach_combo_editor_diagram(
+    attach_combo_editor_diagram(
         root_block=block,
         input_vars=in_vars,
         output_vars=out_vars,
@@ -1213,11 +1213,11 @@ def get_shunt_r_emt_template(
     """
     # The template must derive every symbolic structure from the active phase set
     # so EmtProblem can remain unchanged and consume a coherent block directly.
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_count: int = len(active_phases)
-    resolved_name: str = _get_phase_count_name("Shunt_R", phase_count, name)
+    resolved_name: str = get_phase_count_name("Shunt_R", phase_count, name)
     if name == "R_shunt":
-        event_name: str = _get_phase_count_name("Shunt_R", phase_count, None)
+        event_name: str = get_phase_count_name("Shunt_R", phase_count, None)
     else:
         event_name = resolved_name
 
@@ -1290,7 +1290,7 @@ def get_shunt_r_emt_template(
     block.algebraic_vars = algebraic_vars
     block.algebraic_eqs = algebraic_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
-    block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
+    block.external_mapping = build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     for phase_label, component_var in resistance_vars.items():
         block.external_mapping[RESISTANCE_REFERENCES[phase_label]] = component_var
@@ -1323,9 +1323,9 @@ def get_shunt_l_emt_template(
     """
     # The inductor state dimension must follow the filtered phase list so the
     # derivative vectors assembled by the solver stay compact and ordered.
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_count: int = len(active_phases)
-    resolved_name: str = _get_phase_count_name("Shunt_L", phase_count, name)
+    resolved_name: str = get_phase_count_name("Shunt_L", phase_count, name)
 
     templ: EmtModelTemplate = EmtModelTemplate()
     templ.tpe = DeviceType.LoadDevice
@@ -1393,7 +1393,7 @@ def get_shunt_l_emt_template(
     block.diff_vars = diff_vars
     block.state_eqs = state_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
-    block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
+    block.external_mapping = build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     for phase_label, component_var in inductance_vars.items():
         block.external_mapping[INDUCTANCE_REFERENCES[phase_label]] = component_var
@@ -1425,9 +1425,9 @@ def get_shunt_c_emt_template(
     :return: Configured capacitor EMT template.
     """
     # Each capacitor voltage is a state constrained to its terminal voltage.
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_count: int = len(active_phases)
-    resolved_name: str = _get_phase_count_name("Shunt_C", phase_count, name)
+    resolved_name: str = get_phase_count_name("Shunt_C", phase_count, name)
 
     templ: EmtModelTemplate = EmtModelTemplate()
     templ.tpe = DeviceType.LoadDevice
@@ -1513,7 +1513,7 @@ def get_shunt_c_emt_template(
     block.algebraic_vars = algebraic_vars
     block.algebraic_eqs = algebraic_eqs
     block.out_vars = list(current_vars[phase_label] for phase_label in active_phases)
-    block.external_mapping = _build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
+    block.external_mapping = build_external_mapping(voltage_vars=voltage_vars, current_vars=current_vars)
     block.external_mapping[VarPowerFlowReferenceType.VmSizing] = pf_vm_var
     for phase_label, component_var in capacitance_vars.items():
         block.external_mapping[CAPACITANCE_REFERENCES[phase_label]] = component_var
@@ -1721,7 +1721,7 @@ def get_shunt_rlc_combo_emt_template(
         # The parallel arrangement keeps the original declaration unchanged.
         pass
 
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_voltage_vars: Dict[str, Var] = dict()
     phase_derivative_vars: Dict[str, Var] = dict()
     phase_vm_vars: Dict[str, Var] = dict()
@@ -2029,7 +2029,7 @@ def get_shunt_rlc_combo_emt_template(
     templ.block.state_vars = state_vars
     templ.block.state_eqs = state_eqs
     templ.block.diff_vars = diff_vars
-    templ.block.external_mapping = _build_external_mapping(
+    templ.block.external_mapping = build_external_mapping(
         voltage_vars=phase_voltage_vars,
         current_vars=total_current_vars,
         neutral_voltage_var=neutral_voltage_var if connection_type == ShuntConnectionType.NeutralStar else None,
@@ -2042,7 +2042,7 @@ def get_shunt_rlc_combo_emt_template(
         templ.block.external_mapping[VarPowerFlowReferenceType[f"d_v_{phase_label}"]] = derivative_var
     for phase_label, phase_vm_var in phase_vm_vars.items():
         templ.block.external_mapping[VarPowerFlowReferenceType[f"Vm_{phase_label}"]] = phase_vm_var
-    _attach_combo_editor_diagram(
+    attach_combo_editor_diagram(
         root_block=templ.block,
         input_vars=in_vars,
         output_vars=out_vars,
@@ -2401,7 +2401,7 @@ def get_load_constant_impedance_emt_template(
         parallel resistance without a direct series R-L-C, or a delta load
         with fewer than two phases.
     """
-    active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
+    active_phases: List[str] = get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_order: Tuple[str, str, str] = ("A", "B", "C")
     include_l: bool = inductive_phases[0] or inductive_phases[1] or inductive_phases[2]
     include_c: bool = capacitive_phases[0] or capacitive_phases[1] or capacitive_phases[2]
@@ -2451,7 +2451,7 @@ def get_load_constant_impedance_emt_template(
     branch_name: str
     phase_label: str
     if connection_type == ShuntConnectionType.Delta:
-        branch_specs: List[tuple[str, str, str]] = _get_delta_branch_specs(active_phases)
+        branch_specs: List[tuple[str, str, str]] = get_delta_branch_specs(active_phases)
         if len(branch_specs) == 0:
             raise ValueError("Delta EMT impedance equivalents require at least two active phases")
         else:
@@ -2635,7 +2635,7 @@ def get_load_constant_impedance_emt_template(
 
     block.in_vars = list(voltage_vars[label] for label in branch_labels)
     block.out_vars = list(current_vars[label] for label in branch_labels)
-    block.external_mapping = _build_external_mapping(
+    block.external_mapping = build_external_mapping(
         voltage_vars=voltage_vars,
         current_vars=current_vars,
         voltage_derivative_vars=derivative_vars,

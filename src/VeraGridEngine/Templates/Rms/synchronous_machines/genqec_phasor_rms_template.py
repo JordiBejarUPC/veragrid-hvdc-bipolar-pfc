@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 import VeraGridEngine.Utils.Symbolic.symbolic_ml as sym_ml
 from VeraGridEngine.Utils.Symbolic.block_helpers import to_implicit
+from VeraGridEngine.Templates.Rms.wind_generation.generation_tensygrid_ml import GovernorBuild, StabilizerBuild, ExciterBuild
 
 
 def get_genqec_phasor(vfactory: VarFactory, name: str = "GENQEC phasor RMS template") -> RmsModelTemplate:
@@ -391,7 +392,6 @@ def get_complete_generator_template_phasor(vfactory: VarFactory,
     Returns:
         RmsModelTemplate: Complete generator model template for phasor simulation
     """
-    from VeraGridEngine.Templates.Rms.wind_generation.generation_tensygrid_ml import GovernorBuild, StabilizerBuild, ExciterBuild
     
     templ = RmsModelTemplate(name=name)
     templ.tpe = DeviceType.GeneratorDevice

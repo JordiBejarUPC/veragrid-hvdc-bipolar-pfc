@@ -23,7 +23,7 @@ TDgsObject = TypeVar("TDgsObject")
 PhaseMap = Dict[Tuple[str, int], int]
 
 _PHASE_NAME_PATTERN = re.compile(r"SP1|SP2|DP1|DP2|SP|[ABCN]")
-_LOCAL_PHASE_INDEX: Dict[str, int] = {
+LOCAL_PHASE_INDEX: Dict[str, int] = {
     "A": 0,
     "B": 1,
     "C": 2,
@@ -36,7 +36,7 @@ _LOCAL_PHASE_INDEX: Dict[str, int] = {
 }
 
 
-_GLOBAL_PHASE_INDEX: Dict[str, int] = {
+GLOBAL_PHASE_INDEX: Dict[str, int] = {
     "N": 0,
     "A": 1,
     "B": 2,
@@ -174,7 +174,7 @@ def _get_cubic_active_phase_indices(cubic: StaCubic) -> Set[int]:
     :param cubic: PowerFactory cubicle.
     :return: Connected local conductor indices.
     """
-    return {_LOCAL_PHASE_INDEX[name] for name in get_cubic_phase_names(cubic)}
+    return {LOCAL_PHASE_INDEX[name] for name in get_cubic_phase_names(cubic)}
 
 def get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
     """

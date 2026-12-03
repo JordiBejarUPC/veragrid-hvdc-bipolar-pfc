@@ -364,7 +364,7 @@ def _replay_rms_event_value(base_value: float,
     return current_value
 
 
-def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
+def evaluate_rms_runtime_parameter_value_from_events(base_value: float,
                                                       event_list: List[RmsEvent],
                                                       t_curr: float) -> float:
     """
@@ -391,7 +391,7 @@ def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
     return _replay_rms_event_value(base_value=base_value, event_list=event_list,
                                    ramp_start_values=ramp_start_values, t_curr=float(t_curr), right_limit=False)
 
-def _build_runtime_expression_from_single_rms_event(time_var: Var,
+def build_runtime_expression_from_single_rms_event(time_var: Var,
                                                     base_expression: Expr | Const,
                                                     event_item: RmsEvent) -> Expr | Const:
     """
@@ -473,6 +473,14 @@ class RmsProblemTemplate(ABC):
         "_deenergised_buses",
         "_mode_event_cursor",
     )
+
+    def is_dae_problem(self) -> bool:
+        """
+        Return True if this problem is an ``RmsProblemDae`` instance.
+
+        :return: False for non-DAE problem templates.
+        """
+        return False
 
     def __init__(self,
                  progress_signal: DummySignal | None = None,
@@ -851,7 +859,7 @@ class RmsProblemTemplate(ABC):
 
                     if parameter_index is not None:
                         active_expr: Expr | Const = active_runtime_eqs[parameter_index]
-                        active_runtime_eqs[parameter_index] = _build_runtime_expression_from_single_rms_event(
+                        active_runtime_eqs[parameter_index] = build_runtime_expression_from_single_rms_event(
                             time_var=self._glob_time,
                             base_expression=active_expr,
                             event_item=sorted_events[0],
@@ -902,7 +910,7 @@ class RmsProblemTemplate(ABC):
             runtime_idx: Optional[int] = self._uid2idx_event_params.get(parameter_uid, None)
             if runtime_idx is not None:
                 base_value: float = float(updated[runtime_idx])
-                updated[runtime_idx] = _evaluate_rms_runtime_parameter_value_from_events(
+                updated[runtime_idx] = evaluate_rms_runtime_parameter_value_from_events(
                     base_value=base_value,
                     event_list=event_list,
                     t_curr=float(t),
@@ -1570,7 +1578,10 @@ class RmsProblemTemplate(ABC):
             visited.add(root)
             parent: Dict[int, Tuple[int, int]] = dict()
             order: List[int] = [root]
-            for bus_index in order:
+            order_idx: int = 0
+            while order_idx < len(order):
+                bus_index = order[order_idx]
+                order_idx += 1
                 for neighbor, edge_index in adjacency[bus_index]:
                     if neighbor in visited:
                         continue
@@ -1675,13 +1686,3 @@ class RmsProblemTemplate(ABC):
             self.progress_text.emit(text)
         else:
             pass
-
-    def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
-        """
-        Optional hook for manufacturer-native boundary resolution at accepted steps.
-
-        :param t: Accepted simulation time.
-        :param x: Accepted state vector.
-        :return: None.
-        """
-        pass

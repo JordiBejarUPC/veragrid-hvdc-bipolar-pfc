@@ -10,15 +10,15 @@ from __future__ import annotations
 from VeraGridEngine.IO.fmu.Elements.device_configuration import (
     FmuCsDeviceConfigRecord,
     FmuMeDeviceConfigRecord,
-    _build_output_parameter_name,
-    _dump_fmi_three_configuration_values,
-    _dump_fmi_three_worker_limits,
-    _load_fmi_three_configuration_values,
-    _load_fmi_three_worker_limits,
-    _reference_from_text,
-    _reference_to_text,
-    _resolve_parameter_values_from_block,
-    _validate_parameter_binding_identities,
+    build_output_parameter_name,
+    dump_fmi_three_configuration_values,
+    dump_fmi_three_worker_limits,
+    load_fmi_three_configuration_values,
+    load_fmi_three_worker_limits,
+    reference_from_text,
+    reference_to_text,
+    resolve_parameter_values_from_block,
+    validate_parameter_binding_identities,
     build_import_config_from_record,
     build_me_record_from_device_arguments,
     build_record_from_device_arguments,
@@ -69,7 +69,7 @@ from VeraGridEngine.IO.fmu.Elements.bindings import (
     FmuImportConfig,
     FmuRefBinding,
     FmuVariableBinding,
-    _validate_fmi_three_configuration_values,
+    validate_fmi_three_configuration_values,
     validate_fmu_float64_parameter_values,
 )
 from VeraGridEngine.IO.fmu.model_description import (
@@ -1447,7 +1447,7 @@ class FmuDeviceAttachmentRequest:
 
         # Validate the shared provider declarations before the attachment can
         # inspect an archive or modify its destination device.
-        _validate_fmi_three_configuration_values(
+        validate_fmi_three_configuration_values(
             configuration_float64_values=configuration_float64_values,
             configuration_uint64_values=configuration_uint64_values,
         )

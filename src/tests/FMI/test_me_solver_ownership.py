@@ -28,7 +28,7 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     _build_fmu_me_solver_policy,
     advance_rms_fmu_me_devices,
     build_fmu_me_device_spec,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
 )
 from VeraGridEngine.IO.fmu.model_description import FmuInterfaceMode
 from VeraGridEngine.IO.fmu.coordinator import (
@@ -2101,7 +2101,7 @@ def test_fmi_me_budget_survives_localized_retry_rms() -> None:
         _fmu_me_evaluation_budget=shared_budget,
     )
 
-    retry_time: float | None = _prepare_rms_fmu_me_state_event_retry(
+    retry_time: float | None = prepare_rms_fmu_me_state_event_retry(
         problem=problem,
         state_event_time_tolerance=1.0e-9,
         state_event_max_iterations=40,

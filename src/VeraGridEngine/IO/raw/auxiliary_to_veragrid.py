@@ -37,6 +37,7 @@ from VeraGridEngine.IO.raw.versioned.base.rop_records import (
 from VeraGridEngine.IO.raw.versioned.base.loc import CoordinateSystem, LocationKind, BranchLocationLayout, LocationPoint
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import ContingencyOperationTypes, WindingType
+from VeraGridEngine.IO.raw.dyr_to_veragrid import convert_dynamics
 
 
 class PsseAuxiliaryConverter:
@@ -906,7 +907,6 @@ class PsseAuxiliaryConverter:
         self.convert_opf()
         self.convert_locations()
         if self.source.dyr_files:
-            from VeraGridEngine.IO.raw.dyr_to_veragrid import convert_dynamics
             convert_dynamics(self)
         else:
             pass

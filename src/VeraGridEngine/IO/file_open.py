@@ -37,7 +37,7 @@ from VeraGridEngine.IO.cim.cim16.cim_parser import CIMImport
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit
 from VeraGridEngine.IO.cim.cgmes.cgmes_to_veragrid import cgmes_to_veragrid
 from VeraGridEngine.IO.veragrid.zip_interface import (
-    _validate_manufacturer_native_member_name,
+    validate_manufacturer_native_member_name,
     get_frames_from_zip,
 )
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeBinarySource
@@ -893,7 +893,7 @@ class FileOpen:
                     ):
                         variant = provider.get_platform_variant(platform)
                         if variant is not None:
-                            _validate_manufacturer_native_member_name(variant)
+                            validate_manufacturer_native_member_name(variant)
                             if variant.zip_member not in member_names:
                                 raise ValueError(
                                     f"Manufacturer native archive member is missing: {variant.zip_member}"

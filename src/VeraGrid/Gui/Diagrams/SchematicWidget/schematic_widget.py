@@ -4285,9 +4285,8 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
-        return graphic_object
-
         self.circuit.add_fluid_path(obj=obj)
+        return graphic_object
 
     def _create_pending_branch_between_buses(self, pending_type: DeviceType) -> None:
         """
@@ -8591,87 +8590,6 @@ class SchematicWidget(BaseDiagramWidget):
                 else:
                     graphic_object.set_tile_color(QColor(115, 115, 115, 255))
                     graphic_object.clear_label()
-
-    def _colour_grouped_bus_results(self,
-                                    Sbus: CxVec,
-                                    bus_active: IntVec,
-                                    vabs: Vec,
-                                    vnorm: Vec,
-                                    voltage_cmap: Callable,
-                                    cmap: palettes.Colormaps | None,
-                                    apply_result_coloring: bool = True) -> None:
-        """
-        Color visible collapsed group circles using the worst voltage magnitude of their active buses.
-
-        :param Sbus: Complex nodal power vector in MVA.
-        :param bus_active: Bus active flags.
-        :param vabs: Bus voltage magnitudes in p.u.
-        :param vnorm: Normalized voltage magnitudes for color mapping.
-        :param voltage_cmap: Default voltage colormap function.
-        :param cmap: Optional user colormap enum.
-        :param apply_result_coloring: Whether to apply voltage result fill colors.
-        :return: None.
-        """
-        if not self._group_graphics:
-            return
-        else:
-            pass
-
-        bus_idx_by_idtag: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.circuit.buses)}
-        for group_graphic in self._group_graphics.values():
-            if not group_graphic.isVisible():
-                continue
-            else:
-                pass
-            group_bus_ids: list[str] = self.diagram.get_group_bus_ids(group_graphic.group)
-            active_indices: list[int] = [
-                bus_idx_by_idtag[bus_id]
-                for bus_id in group_bus_ids
-                if bus_id in bus_idx_by_idtag and bus_active[bus_idx_by_idtag[bus_id]]
-            ]
-            if active_indices:
-                worst_idx: int = max(active_indices, key=lambda idx: abs(float(vabs[idx]) - 1.0))
-                min_vm: float = min(float(vabs[idx]) for idx in active_indices)
-                max_vm: float = max(float(vabs[idx]) for idx in active_indices)
-                tooltip: str = (f"{group_graphic.group.name}\n"
-                                f"Active buses: {len(active_indices)}/{len(group_bus_ids)}\n"
-                                f"Vm: {min_vm:.4f} .. {max_vm:.4f} [p.u.]")
-                if Sbus is not None:
-                    total_s: complex = sum(complex(Sbus[idx]) for idx in active_indices)
-                    tooltip += f"\nP total: {total_s.real:.4f} [MW]\nQ total: {total_s.imag:.4f} [MVAr]"
-                else:
-                    pass
-                if apply_result_coloring:
-                    fill: QColor = self._get_voltage_result_color(vnorm[worst_idx], cmap, voltage_cmap)
-                    group_graphic.set_result_colour(fill=fill, tooltip=tooltip)
-                else:
-                    group_graphic.recolour_mode()
-                    group_graphic.setToolTip(tooltip)
-            else:
-                group_graphic.set_result_colour(
-                    fill=QColor(115, 115, 115, 255),
-                    tooltip=f"{group_graphic.group.name}\nInactive",
-                )
-
-    def _colour_overview_connection_lines(self, branch_id: str, pen: QPen, tooltip: str) -> None:
-        """
-        Apply a result pen and tooltip to any grouped-overview boundary lines for ``branch_id``.
-
-        :param branch_id: Branch idtag.
-        :param pen: Result pen to apply.
-        :param tooltip: Result tooltip text.
-        :return: None.
-        """
-        overview_lines: list[QGraphicsLineItem] | None = self._overview_connection_branches.get(branch_id, None)
-        if overview_lines is not None:
-            for line in overview_lines:
-                if shiboken6.isValid(line):
-                    line.setPen(pen)
-                    line.setToolTip(tooltip)
-                else:
-                    pass
-        else:
-            pass
 
     def _colour_vsc_results_3ph(self,
                                 vsc_Pf: Vec | None,

@@ -706,7 +706,6 @@ class SmallSignalStabilityRmsDriver(SimulationDriverTemplate):
         'k',
         'rms_options',
         'integration_methods_dict',
-        'results',
     ]
 
     name = 'Small Signal Stability Simulation'

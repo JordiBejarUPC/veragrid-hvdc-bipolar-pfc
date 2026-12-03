@@ -29,6 +29,11 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem,
 from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
+
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 from VeraGrid.Gui.messages import yes_no_question, warning_msg
 from VeraGrid.Gui.gui_functions import add_menu_entry, add_sub_menu, translate_context_menu_text
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
@@ -3229,14 +3234,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :return:
         """
         if self._from_port:
-            if 'Transformer3WGraphicItem' not in sys.modules:
-                # keep this here, we need an actual instance
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import \
-                    Transformer3WGraphicItem
-            if 'TransformerNWGraphicItem' not in sys.modules:
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import \
-                    TransformerNWGraphicItem
-            return isinstance(self.get_terminal_from_parent(), (Transformer3WGraphicItem, TransformerNWGraphicItem))
+            return type(self.get_terminal_from_parent()).__name__ in ("Transformer3WGraphicItem", "TransformerNWGraphicItem")
         else:
             return False
 
@@ -3246,14 +3244,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :return:
         """
         if self._to_port:
-            if 'Transformer3WGraphicItem' not in sys.modules:
-                # keep this here, we need an actual instance
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import \
-                    Transformer3WGraphicItem
-            if 'TransformerNWGraphicItem' not in sys.modules:
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import \
-                    TransformerNWGraphicItem
-            return isinstance(self.get_terminal_to_parent(), (Transformer3WGraphicItem, TransformerNWGraphicItem))
+            return type(self.get_terminal_to_parent()).__name__ in ("Transformer3WGraphicItem", "TransformerNWGraphicItem")
         else:
             return False
 
@@ -3283,10 +3274,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :return:
         """
         if self._from_port:
-            if 'VscGraphicItem3Term' not in sys.modules:
-                # keep this here, we need an actual instance
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
-            return isinstance(self.get_terminal_from_parent(), VscGraphicItem3Term)
+            return type(self.get_terminal_from_parent()).__name__ == "VscGraphicItem3Term"
         else:
             return False
 
@@ -3296,10 +3284,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :return:
         """
         if self._to_port:
-            if 'VscGraphicItem3Term' not in sys.modules:
-                # keep this here, we need an actual instance
-                from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
-            return isinstance(self.get_terminal_to_parent(), VscGraphicItem3Term)
+            return type(self.get_terminal_to_parent()).__name__ == "VscGraphicItem3Term"
         else:
             return False
 

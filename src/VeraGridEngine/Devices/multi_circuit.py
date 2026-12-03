@@ -14,6 +14,10 @@ from typing import List, Dict, Tuple, Union, Set, Sequence, TYPE_CHECKING
 from uuid import getnode as get_mac, uuid4
 import networkx as nx
 from scipy.sparse import csc_matrix, lil_matrix
+try:
+    import pyproj
+except ImportError:
+    pyproj = None
 
 from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
@@ -1735,11 +1739,11 @@ class MultiCircuit(Assets):
 
         # perform the coordinate transformation
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         transformer = pyproj.Transformer.from_crs(4326, 25830, always_xy=True)
 
@@ -1780,11 +1784,11 @@ class MultiCircuit(Assets):
             y[i] = bus.y * factor + offset_y
 
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         proj_latlon = pyproj.Proj(proj='latlong', datum='WGS84')
         proj_xy = pyproj.Proj(proj="utm", zone=33, datum='WGS84')

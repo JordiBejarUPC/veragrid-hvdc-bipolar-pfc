@@ -17,7 +17,7 @@ from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalG
                                          TapModuleControl, TapPhaseControl, HvdcControlType, ConverterControlType,
                                          ShuntConnectionType, ShuntControlMode, GeneratorControlMode, WindingType,
                                          StaticGeneratorControlMode, LoadModelType)
-from VeraGridEngine.basic_structures import BoolVec, IntVec
+from VeraGridEngine.basic_structures import BoolVec, IntVec, Vec
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.DataStructures.battery_data import BatteryData
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
@@ -488,7 +488,7 @@ def _solve_boundary_terminal_power(
         return v_i * np.conj(i_ik) * s_base
 
 
-def _compute_dangling_line_zip(
+def compute_dangling_line_zip(
     elm: dev.ExternalGrid,
     s_base: float,
     t_idx: int | None,
@@ -981,7 +981,7 @@ def get_load_data(data: LoadData,
             if data.active[ii] and elm.bus.Vnom > 0.0:
                 if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
                     # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
-                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                    s_eq, i_eq, y_eq = compute_dangling_line_zip(
                         elm=elm,
                         s_base=circuit.Sbase,
                         t_idx=t_idx,
@@ -3515,13 +3515,14 @@ def get_fluid_path_data(data: FluidPathData,
     return data
 
 
-def _initialize_bus_angles_from_branch_shifts(
+def initialize_bus_angles_from_branch_shifts(
         bus_data: BusData,
         branch_data: PassiveBranchData,
         tap_data: ActiveBranchData,
         converter_data: ConverterData,
 ) -> None:
-    """Seed positive-sequence AC angles from an active branch spanning forest.
+    """
+    Seed positive-sequence AC angles from an active branch spanning forest.
 
     Slack buses and angle-controlled VSC buses retain their reference angles.
     Other buses inherit the accumulated mechanical and clock displacement along
@@ -3534,46 +3535,140 @@ def _initialize_bus_angles_from_branch_shifts(
     :param converter_data: Compiled converter controls for the selected time/scenario.
     :return: None.
     """
-    shifts = tap_data.tap_angle + np.pi / 6.0 * branch_data.vector_group_number
-    active_ac = branch_data.active.astype(bool) & ~branch_data.dc.astype(bool)
-    if not np.any(shifts[active_ac] != 0.0):
-        return
+    # Compute total phase shift (mechanical tap + transformer vector group clock) per branch.
+    shifts: Vec = tap_data.tap_angle + (np.pi / 6.0) * branch_data.vector_group_number
+    active_ac: BoolVec = branch_data.active.astype(bool) & (~branch_data.dc.astype(bool))
 
-    adjacency: list[list[tuple[int, float]]] = [[] for _ in range(bus_data.nbus)]
-    for k in np.flatnonzero(active_ac):
-        source, target = int(branch_data.F[k]), int(branch_data.T[k])
-        shift = float(shifts[k])
-        adjacency[source].append((target, -shift))
-        adjacency[target].append((source, shift))
+    if np.any(shifts[active_ac] != 0.0):
+        n_bus: int = bus_data.nbus
+        active_indices: IntVec = np.flatnonzero(active_ac)
+        n_edges: int = len(active_indices)
 
-    roots = list(np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value))
-    references = {index: float(np.angle(bus_data.Vbus[index])) for index in roots}
-    for k in np.flatnonzero(converter_data.active):
-        controls = (
-            (converter_data.control1_int[k], converter_data.control1_bus_idx[k], converter_data.control1_val[k]),
-            (converter_data.control2_int[k], converter_data.control2_bus_idx[k], converter_data.control2_val[k]),
-        )
-        for control, controlled_bus, angle in controls:
-            if control == ConverterControlType.Va_ac.idx():
-                index = int(controlled_bus) if controlled_bus >= 0 else int(converter_data.T[k])
-                if index not in references:
-                    references[index] = float(angle)
-                    bus_data.Vbus[index] = abs(bus_data.Vbus[index]) * np.exp(1j * angle)
-                    roots.append(index)
+        # Build a CSR-style undirected adjacency array with signed branch shifts.
+        from_buses: IntVec = branch_data.F[active_indices].astype(int)
+        to_buses: IntVec = branch_data.T[active_indices].astype(int)
+        degree: IntVec = np.zeros(n_bus, dtype=int)
+        np.add.at(degree, from_buses, 1)
+        np.add.at(degree, to_buses, 1)
 
-    roots.extend(index for index in range(bus_data.nbus) if index not in references)
-    visited: set[int] = set()
-    for root in roots:
-        if root in visited or bus_data.is_dc[root]:
-            continue
-        visited.add(root)
-        pending = [(root, float(np.angle(bus_data.Vbus[root])))]
-        for node, angle in pending:
-            bus_data.Vbus[node] = abs(bus_data.Vbus[node]) * np.exp(1j * angle)
-            for neighbor, shift in adjacency[node]:
-                if neighbor not in visited and neighbor not in references:
-                    visited.add(neighbor)
-                    pending.append((neighbor, angle + shift))
+        offsets: IntVec = np.zeros(n_bus + 1, dtype=int)
+        np.cumsum(degree, out=offsets[1:])
+        cursor: IntVec = offsets[:-1].copy()
+
+        neighbors: IntVec = np.empty(2 * n_edges, dtype=int)
+        edge_shifts: Vec = np.empty(2 * n_edges, dtype=float)
+
+        edge_pos: int
+        for edge_pos in range(n_edges):
+            branch_idx: int = int(active_indices[edge_pos])
+            source: int = int(from_buses[edge_pos])
+            target: int = int(to_buses[edge_pos])
+            shift: float = float(shifts[branch_idx])
+
+            src_slot: int = int(cursor[source])
+            neighbors[src_slot] = target
+            edge_shifts[src_slot] = -shift
+            cursor[source] = src_slot + 1
+
+            tgt_slot: int = int(cursor[target])
+            neighbors[tgt_slot] = source
+            edge_shifts[tgt_slot] = shift
+            cursor[target] = tgt_slot + 1
+
+        # Identify reference buses (slack buses first, then angle-controlled VSC AC buses)
+        # and initialize the angle vector from the current voltage guess.
+        angles: Vec = np.angle(bus_data.Vbus)
+        is_reference: BoolVec = np.zeros(n_bus, dtype=bool)
+        roots: IntVec = np.empty(n_bus, dtype=int)
+        n_roots: int = 0
+
+        slack_indices: IntVec = np.flatnonzero(bus_data.bus_types == BusMode.Slack_tpe.value)
+        slack_idx: int
+        for slack_idx in slack_indices:
+            idx: int = int(slack_idx)
+            is_reference[idx] = True
+            roots[n_roots] = idx
+            n_roots += 1
+
+        va_ac_code: int = ConverterControlType.Va_ac.idx()
+        conv_idx: int
+        for conv_idx in np.flatnonzero(converter_data.active):
+            c_idx: int = int(conv_idx)
+            controls: tuple[tuple[int, int, float], tuple[int, int, float]] = (
+                (
+                    int(converter_data.control1_int[c_idx]),
+                    int(converter_data.control1_bus_idx[c_idx]),
+                    float(converter_data.control1_val[c_idx]),
+                ),
+                (
+                    int(converter_data.control2_int[c_idx]),
+                    int(converter_data.control2_bus_idx[c_idx]),
+                    float(converter_data.control2_val[c_idx]),
+                ),
+            )
+            control: int
+            controlled_bus: int
+            conv_angle: float
+            for control, controlled_bus, conv_angle in controls:
+                if control == va_ac_code:
+                    bus_idx: int = controlled_bus if controlled_bus >= 0 else int(converter_data.T[c_idx])
+                    if not is_reference[bus_idx]:
+                        is_reference[bus_idx] = True
+                        angles[bus_idx] = conv_angle
+                        roots[n_roots] = bus_idx
+                        n_roots += 1
+                    else:
+                        pass
+                else:
+                    pass
+
+        # Append any remaining non-reference buses as fallback roots for disconnected AC islands.
+        bus_idx_rem: int
+        for bus_idx_rem in range(n_bus):
+            if not is_reference[bus_idx_rem]:
+                roots[n_roots] = bus_idx_rem
+                n_roots += 1
+            else:
+                pass
+
+        # Propagate angles across each AC component via breadth-first traversal.
+        visited: BoolVec = np.zeros(n_bus, dtype=bool)
+        bfs_queue: IntVec = np.empty(n_bus, dtype=int)
+
+        root_pos: int
+        for root_pos in range(n_roots):
+            root: int = int(roots[root_pos])
+            if not visited[root] and not bus_data.is_dc[root]:
+                visited[root] = True
+                bfs_queue[0] = root
+                head: int = 0
+                tail: int = 1
+
+                while head < tail:
+                    node: int = int(bfs_queue[head])
+                    head += 1
+                    node_angle: float = float(angles[node])
+
+                    start_edge: int = int(offsets[node])
+                    end_edge: int = int(offsets[node + 1])
+                    edge_idx: int
+                    for edge_idx in range(start_edge, end_edge):
+                        neighbor: int = int(neighbors[edge_idx])
+                        if not visited[neighbor] and not is_reference[neighbor]:
+                            visited[neighbor] = True
+                            angles[neighbor] = node_angle + float(edge_shifts[edge_idx])
+                            bfs_queue[tail] = neighbor
+                            tail += 1
+                        else:
+                            pass
+            else:
+                pass
+
+        # Apply updated angles to all visited AC buses and angle-controlled references.
+        updated: BoolVec = visited | is_reference
+        bus_data.Vbus[updated] = np.abs(bus_data.Vbus[updated]) * np.exp(1j * angles[updated])
+    else:
+        pass
 
 
 def compile_numerical_circuit_at(circuit: MultiCircuit,
@@ -3771,7 +3866,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
@@ -4057,7 +4152,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     if not fill_three_phase and not use_stored_guess:
-        _initialize_bus_angles_from_branch_shifts(
+        initialize_bus_angles_from_branch_shifts(
             nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
