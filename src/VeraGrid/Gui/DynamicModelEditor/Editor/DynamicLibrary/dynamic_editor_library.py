@@ -2435,7 +2435,15 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))
-        elif payload in (BlockType.INPUT_CONN, BlockType.INTERCONNECTION) or payload.name.startswith("MEASUREMENTS_"):
+        elif payload in (
+                BlockType.INPUT_CONN,
+                BlockType.INTERCONNECTION,
+                BlockType.INTERCONNECTION_IN,
+                BlockType.BLOCK_INPUT,
+                BlockType.BLOCK_OUTPUT,
+        ) or payload.name.startswith("MEASUREMENTS_"):
+            # Every connection-like entry shares the measurement artwork, so
+            # the library separates signal connections from equation blocks.
             item.setIcon(QtGui.QIcon(":/Icons/icons/measurement.png"))
         elif payload == BlockType.SUM:
             item.setIcon(QtGui.QIcon(":/Icons/icons/plus.png"))
