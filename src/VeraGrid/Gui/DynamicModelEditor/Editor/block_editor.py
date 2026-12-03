@@ -73,7 +73,7 @@ class Ui_BlockEditorWindow(object):
         self.actionExport_selected_user_symbolic_models = QAction(BlockEditorWindow)
         self.actionExport_selected_user_symbolic_models.setObjectName(u"actionExport_selected_user_symbolic_models")
         icon7 = QIcon()
-        icon7.addFile(u":/Icons/icons/export_pickle.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon7.addFile(u":/Icons/icons/export_symbolic.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.actionExport_selected_user_symbolic_models.setIcon(icon7)
         self.actionExport_selected_user_symbolic_models.setMenuRole(QAction.MenuRole.NoRole)
         self.centralwidget = QWidget(BlockEditorWindow)
