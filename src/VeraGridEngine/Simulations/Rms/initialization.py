@@ -1332,6 +1332,108 @@ class PseudoTransientInitProblem:
         return self._uid2idx_vars
 
 
+def _apply_device_mapped_parameters(mdl: Block,
+                                    uid2idx_params: Dict[int, int],
+                                    params_array: List[Const] | None) -> None:
+    """
+    Take every block parameter from the problem's resolved global parameter values.
+
+    Templates declare device-mapped parameters (api_obj_mapping) with placeholder
+    values; the problem resolves the device value into params_array. That resolved
+    value is what explicit initialization and the simulation use, so it overrides
+    the template's own value here too.
+
+    :param mdl: Working model whose parameters are replaced in place.
+    :param uid2idx_params: Physical parameter UID-to-index mapping.
+    :param params_array: Global parameter values aligned with uid2idx_params, or None.
+    :return: None
+    """
+    if params_array is None:
+        return
+    else:
+        pass
+
+    for blk in mdl.get_all_blocks():
+        for var in list(blk.parameters.keys()):
+            if isinstance(var, Var):
+                param_idx: int | None = uid2idx_params.get(var.uid, None)
+                if param_idx is not None and 0 <= param_idx < len(params_array):
+                    mapped: Const | None = params_array[param_idx]
+                    if isinstance(mapped, Const) and mapped.value is not None:
+                        blk.parameters[var] = Const(mapped.value)
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+
+
+def _init_equation_seeds(mdl: Block,
+                         known_values: Dict[int, float]) -> Dict[int, float]:
+    """
+    Evaluate the model's explicit initialization equations as pseudo-transient seeds.
+
+    Equations are evaluated in the explicit initializer's dependency order on a
+    private copy. Self-implicit equations and any equation that cannot be
+    evaluated (missing input, domain error) are skipped. Set points (event and
+    mode parameters, e.g. Vref or Pref) are evaluated only so dependent
+    equations can use them, and are never returned: pseudo-transient must find
+    them as equilibrium references.
+
+    :param mdl: Working model with resolved parameters.
+    :param known_values: Finite values by UID (power-flow anchors, connected inputs).
+    :return: Finite seeds by UID for local variables, excluding set points and known values.
+    """
+    work: Block = deepcopy(mdl)
+    set_point_uids: set[int] = set()
+    bindings: Dict[int, float] = dict(known_values)
+    blk: Block
+    for blk in work.get_all_blocks():
+        for collection in (blk.event_dict, blk.mode_dict):
+            for var, value in collection.items():
+                if isinstance(var, Var):
+                    set_point_uids.add(var.uid)
+                    if isinstance(value, Const) and value.value is not None:
+                        bindings.setdefault(var.uid, float(np.real(value.value)))
+                    else:
+                        pass
+                else:
+                    pass
+        for var, value in blk.parameters.items():
+            if isinstance(var, Var) and isinstance(value, Const) and value.value is not None:
+                bindings.setdefault(var.uid, float(np.real(value.value)))
+            else:
+                pass
+
+    try:
+        init_vars, dependencies, topo_order, _ = build_explicit_init_graph(mdl=work)
+    except Exception:
+        return dict()
+
+    seeds: Dict[int, float] = dict()
+    for var in topo_order:
+        if var.uid in known_values or var in dependencies.get(var, list()):
+            continue
+        else:
+            pass
+        try:
+            with np.errstate(all="ignore"):
+                value: float = float(np.real(init_vars[var].eval_uid(bindings)))
+        except Exception:
+            continue
+        if np.isfinite(value):
+            bindings[var.uid] = value
+            if var.uid in set_point_uids:
+                pass
+            else:
+                seeds[var.uid] = value
+        else:
+            pass
+
+    return seeds
+
+
 def init_pseudo_transient(mdl: Block,
                           sys_vars: Dict[int, Var],
                           variable_parameters: List[Var],
@@ -1352,7 +1454,8 @@ def init_pseudo_transient(mdl: Block,
                           max_iter: int = 100,
                           tol: float = 1e-6,
                           verbose: bool = False,
-                          pseudo_transient_options: object | None = None, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> Dict[int, float | int | complex | None]:
+                          pseudo_transient_options: object | None = None, sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+                          params_array: List[Const] | None = None) -> Dict[int, float | int | complex | None]:
     """
     Initialize a private model copy from supplied seeds before random retries.
 
@@ -1383,6 +1486,8 @@ def init_pseudo_transient(mdl: Block,
     :param verbose: Enable existing solver diagnostics and optional plots.
     :param pseudo_transient_options: Existing local solver and equilibrium policies.
     :param sparse_solver_backend_provider: Resolved parent selection for private local phases.
+    :param params_array: Global constant-parameter values indexed by uid2idx_params, holding the
+        resolved device-mapped values (e.g. Sbase, generator Snom) that replace template placeholders.
     :return: Global UID lookup with solved local values and other supplied entries retained.
     :raises RuntimeError: If attempts fail the residual guard and best effort is disabled.
     """
@@ -1404,6 +1509,11 @@ def init_pseudo_transient(mdl: Block,
     # Work on a copy so initialization rewrites do not alter the original model.
     mdl_work = deepcopy(mdl)
     mdl_work.unify_blocks()
+
+    # Device-mapped parameters (api_obj_mapping) keep template placeholders in the
+    # block and are resolved only in the problem's global parameter array. Copy the
+    # resolved values into the working model, exactly as explicit initialization reads them.
+    _apply_device_mapped_parameters(mdl=mdl_work, uid2idx_params=uid2idx_params, params_array=params_array)
 
     # Initialization-only stabilization: relax hard limiter bounds to avoid
     # branch-locking/flat Jacobian regions during pseudo-transient startup.
@@ -1449,6 +1559,14 @@ def init_pseudo_transient(mdl: Block,
                 pass
         else:
             pass
+
+    # Seed local unknowns from the model's own explicit initialization equations,
+    # so the first attempt starts near equilibrium instead of at structural zero.
+    # Set points are left to the pseudo-transient (see _init_equation_seeds).
+    init_equation_seeds: Dict[int, float] = _init_equation_seeds(
+        mdl=mdl_work,
+        known_values={uid: float(x_global[uid2idx_vars[uid]]) for uid in seeded_init_uids},
+    )
 
     # Some models, notably ZIP loads, keep a nominal voltage event anchor
     # initialized from an input voltage. If init equations are deliberately
@@ -1688,6 +1806,10 @@ def init_pseudo_transient(mdl: Block,
     seed_variable: Var
     for seed_index, seed_variable in enumerate(local_vars):
         seed_value: float | None = init_guess.get(seed_variable.uid, None)
+        if seed_value is None or not np.isfinite(seed_value):
+            seed_value = init_equation_seeds.get(seed_variable.uid, None)
+        else:
+            pass
         if seed_value is not None and np.isfinite(seed_value):
             initial_seed[seed_index] = float(seed_value)
         else:
