@@ -3372,9 +3372,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         block: Block = add_interconnection_block(self.main_block, self.var_factory, device,
                                                 list() if variables is None else variables, x_pos, y_pos)
+        # The source device name is shown inside the block, like the bus of a measurement.
+        center_label: str | None = None if device is None else device.name
         item: graph.InterconnectionItem = graph.InterconnectionItem(
             var_factory=self.var_factory, name=block.name, editor=self, mode=self.mode,
-            api_object=self.api_object,
+            api_object=self.api_object, center_label=center_label,
             position_changed_callback=self.build_position_changed_callback(block.uid))
         item.set_subsystem(block)
         item.build_item()
@@ -6430,7 +6432,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                                            name=item_name,
                                                                            mode=self.mode,
                                                                            api_object=self.api_object,
-                                                                           bus_name=bus.name)
+                                                                           center_label=bus.name)
         block_model: Block | None = self.create_measurements_block(bus, block_type, ref_inputs, ref_outputs)
 
         if block_model is not None:
@@ -12650,8 +12652,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         BlockType.INTERCONNECTION,
                         BlockType.INTERCONNECTION_OUT,
                     )
-                    measurement_bus_name: str | None = None
-                    if not is_interconnection_output and node.api_object_name != "":
+                    center_label: str | None = None
+                    if is_interconnection_output and node.api_object_name != "":
+                        # Interconnections persist the source device idtag.
+                        # Show its current name inside the block.
+                        source_device: DynamicDevice | None = self._find_dynamic_device_by_idtag(
+                            node.api_object_name)
+                        if source_device is not None:
+                            center_label = source_device.name
+                        else:
+                            pass
+                    elif not is_interconnection_output and node.api_object_name != "":
                         # Library measurements persist the selected bus idtag;
                         # root interface blocks leave this field empty. Resolve
                         # the current display name without changing the saved
@@ -12661,21 +12672,21 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             bus_label=node.api_object_name,
                         )
                         if measurement_bus is not None:
-                            measurement_bus_name = measurement_bus.name
+                            center_label = measurement_bus.name
                         else:
                             pass
                     else:
                         pass
                     measurements_item: graph.MeasurementsItem = (graph.InterconnectionItem(
                         editor=self, var_factory=self.var_factory, name=block_model.name,
-                        mode=self.mode, api_object=self.api_object)
+                        mode=self.mode, api_object=self.api_object, center_label=center_label)
                         if is_interconnection_output else graph.MeasurementsItem(
                         editor=self,
                         var_factory=self.var_factory,
                         name=block_model.name,
                         mode=self.mode,
                         api_object=self.api_object,
-                        bus_name=measurement_bus_name,
+                        center_label=center_label,
                     ))
                     measurements_item.set_subsystem(block_model)
                     measurements_item.position_changed_callback = self.build_position_changed_callback(uid)

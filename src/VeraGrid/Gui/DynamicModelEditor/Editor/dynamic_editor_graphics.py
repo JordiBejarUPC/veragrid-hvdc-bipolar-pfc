@@ -3179,7 +3179,7 @@ class MeasurementsItem(QGraphicsRectItem):
                  editor: DynamicBlockEditorGUI,
                  mode: DynamicSimulationMode,
                  api_object: ALL_DEV_TYPES,
-                 bus_name: str | None = None,
+                 center_label: str | None = None,
                  position_changed_callback: BlockPositionChangedCallback | None = None
                  ) -> None:
         """Initialize the graphics object and its interaction state.
@@ -3189,7 +3189,8 @@ class MeasurementsItem(QGraphicsRectItem):
         :param editor: Owning dynamic editor.
         :param mode: Dynamic simulation mode.
         :param api_object: Static network device associated with the model.
-        :param bus_name: Optional bus name displayed inside library measurement blocks.
+        :param center_label: Optional text displayed inside the block body, such as the
+            measured bus or the source device of an interconnection.
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
@@ -3200,13 +3201,13 @@ class MeasurementsItem(QGraphicsRectItem):
         self.mode = mode
         self.name: str = name
         self.name_item = QGraphicsTextItem(self.name, self)
-        self.bus_name: str | None = bus_name
-        self.bus_name_item: QGraphicsTextItem | None = None
-        if self.bus_name is not None and self.bus_name != "":
-            # The bus is presentation context rather than part of the symbolic
-            # block name, so it receives its own non-interactive text item.
-            self.bus_name_item = QGraphicsTextItem(self.bus_name, self)
-            self.bus_name_item.setZValue(4)
+        self.center_label: str | None = center_label
+        self.center_label_item: QGraphicsTextItem | None = None
+        if self.center_label is not None and self.center_label != "":
+            # The centre text is presentation context rather than part of the
+            # symbolic block name, so it receives its own non-interactive text item.
+            self.center_label_item = QGraphicsTextItem(self.center_label, self)
+            self.center_label_item.setZValue(4)
         else:
             pass
         self.position_changed_callback = position_changed_callback
@@ -3234,8 +3235,8 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: None.
         """
         self.name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
-        if self.bus_name_item is not None:
-            self.bus_name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        if self.center_label_item is not None:
+            self.center_label_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
         else:
             pass
         self.setBrush(QBrush(self.editor.colors_palet.BLOCK_FILL))
@@ -3370,9 +3371,9 @@ class MeasurementsItem(QGraphicsRectItem):
             float(name_width + 10),
             port_width + 20.0,
         )
-        if self.bus_name_item is not None:
-            # Reserve independent horizontal bands for the left ports, bus
-            # name, and right ports. This keeps the central label readable for
+        if self.center_label_item is not None:
+            # Reserve independent horizontal bands for the left ports, centre
+            # label, and right ports. This keeps the central label readable for
             # one-row measurements where all three labels share the same y.
             input_label_width: float = 0.0
             output_label_width: float = 0.0
@@ -3381,13 +3382,13 @@ class MeasurementsItem(QGraphicsRectItem):
                 input_label_width = max(input_label_width, label_item.boundingRect().width())
             for label_item in self.output_labels:
                 output_label_width = max(output_label_width, label_item.boundingRect().width())
-            bus_name_width: float = self.bus_name_item.boundingRect().width()
-            bus_content_width: float = (
+            center_label_width: float = self.center_label_item.boundingRect().width()
+            center_content_width: float = (
                 40.0
-                + bus_name_width
+                + center_label_width
                 + 2.0 * max(input_label_width, output_label_width)
             )
-            min_width = max(min_width, bus_content_width)
+            min_width = max(min_width, center_content_width)
         else:
             pass
         return min_width, min_height
@@ -3404,20 +3405,20 @@ class MeasurementsItem(QGraphicsRectItem):
         QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
         self.update_ports()
         # self.update_handle_position()
-        self._center_bus_name()
+        self._center_center_label()
         self._center_name()
 
-    def _center_bus_name(self) -> None:
-        """Centre the optional bus name inside the measurement body.
+    def _center_center_label(self) -> None:
+        """Centre the optional centre label inside the block body.
 
         :return: None.
         """
-        if self.bus_name_item is not None:
+        if self.center_label_item is not None:
             # Centre against the final content-derived rectangle so the label
             # remains stable for measurement types with different port counts.
             rect: QtCore.QRectF = self.rect()
-            text_rect: QtCore.QRectF = self.bus_name_item.boundingRect()
-            self.bus_name_item.setPos(
+            text_rect: QtCore.QRectF = self.center_label_item.boundingRect()
+            self.center_label_item.setPos(
                 (rect.width() - text_rect.width()) / 2.0,
                 (rect.height() - text_rect.height()) / 2.0,
             )
@@ -3666,9 +3667,10 @@ class MeasurementsItem(QGraphicsRectItem):
 class InterconnectionItem(MeasurementsItem):
     """Display device-to-device references with the measurement port mechanics.
 
-    Each output variable already carries the published signal name (the
-    paired input name plus ``_out``), so the ports show the variable names
-    directly, exactly as every other block does.
+    Like a library measurement, the source device name is shown inside the
+    block and the block name below it. Each output variable already carries
+    the published signal name (the paired input name plus ``_out``), so the
+    ports show the variable names directly, exactly as every other block does.
     """
 
     __slots__ = ()
