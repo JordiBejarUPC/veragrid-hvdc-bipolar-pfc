@@ -23,7 +23,6 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
 from VeraGridEngine.basic_structures import Vec
 import scipy.optimize as spo
-from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
@@ -2067,13 +2066,14 @@ class RelaxedInitializationReport:
     """
     Outcome of the relaxed initialization.
     """
-    __slots__ = ("converged", "message", "projected_residual", "continuation_fraction", "settle_time",
+    __slots__ = ("written", "converged", "message", "projected_residual", "continuation_fraction", "settle_time",
                  "max_state_rate", "accepted_steps", "rejected_steps")
 
     def __init__(self) -> None:
         """
         Create the report of an initialization that has not run yet.
         """
+        self.written: bool = False
         self.converged: bool = False
         self.message: str = ""
         self.projected_residual: float = float("nan")
@@ -2596,10 +2596,84 @@ def settle_relaxed_initial_point(problem: RmsProblemTemplate,
     return x_prev
 
 
+def explicit_initial_point_is_consistent(problem: RmsProblemTemplate,
+                                         tolerance: float,
+                                         max_iter: int,
+                                         time_step: float,
+                                         max_relative_change: float = 1.0) -> bool:
+    """
+    Tell whether the integrator can start from the explicit initial point.
+
+    The algebraic variables are projected on their equations with the states
+    fixed, as the integrator does before its first step, and the state
+    derivatives are evaluated at the projected point. A model may start away
+    from rest on purpose, so the point is rejected only when some state would
+    change in one step by more than ``max_relative_change`` times
+    ``max(|x|, 1)``: that is an initialization error, not a transient. Timer
+    states, whose derivative is a non-zero constant, are left out. Nothing in
+    the problem is changed: the projected point is discarded.
+
+    :param problem: Compiled RMS problem with an events group selected.
+    :param tolerance: Infinity norm required of the algebraic residual.
+    :param max_iter: Maximum Newton iterations of the projection.
+    :param time_step: Integration step (s).
+    :param max_relative_change: Largest change of a state in one step, relative to ``max(|x|, 1)``.
+    :return: True when the projection converges and no watched state jumps in the first step.
+    """
+    x0: Vec = problem.get_x0()
+    dx: Vec = np.zeros(problem.get_diff_var_number(), dtype=float)
+    projected: Vec
+    converged: bool
+    residual: float
+    projected, converged, residual = project_initial_algebraic_state(
+        problem, initial_values=x0, differential_values=dx, tolerance=tolerance, max_iter=max_iter)
+    consistent: bool = False
+    if converged:
+        watched: np.ndarray = np.setdiff1d(np.arange(problem.get_states_number()),
+                                           get_timer_state_columns(problem, problem.grid))
+        if watched.size > 0:
+            changes: Vec = (time_step * np.abs(problem.rhs_state(projected, dx)[watched])
+                            / np.maximum(np.abs(projected[watched]), 1.0))
+            consistent = bool(np.max(changes) < max_relative_change)
+        else:
+            consistent = True
+    else:
+        consistent = False
+    return consistent
+
+
+def get_settled_start_values(problem: RmsProblemTemplate) -> Dict[int, float]:
+    """
+    Return the start value of every runtime parameter that holds a constant, by parameter uid.
+
+    The procedural memories (held samples, limiter outputs) take the value they
+    hold now; the other constant entries take their stored start value.
+
+    :param problem: RMS problem after the settling integration.
+    :return: Start value per runtime parameter uid.
+    """
+    values: Dict[int, float] = dict()
+    position: int
+    for position in range(len(problem._runtime_all_parameters_source)):
+        expression: Expr | Const = problem._runtime_all_eqs_source0[position]
+        if isinstance(expression, Const) and expression.value is not None:
+            values[problem._runtime_all_parameters_source[position].uid] = float(expression.value)
+        else:
+            pass
+    if problem._block_boundary_updater is None:
+        pass
+    else:
+        logic: ProceduralLogicBase
+        index: int
+        for logic in problem._block_boundary_updater.logic_entries:
+            for index in logic.get_output_parameter_indices():
+                values[problem._variable_parameters[index].uid] = float(problem._variable_parameters_values[index])
+    return values
+
+
 def init_relaxed_settling(problem: RmsProblemTemplate,
-                          grid: MultiCircuit,
+                          settling_problem: RmsProblemTemplate,
                           lags: List[Tuple[Var, Var]],
-                          logger: Logger,
                           max_step: float,
                           tolerance: float,
                           max_iter: int = 80,
@@ -2608,19 +2682,22 @@ def init_relaxed_settling(problem: RmsProblemTemplate,
     """
     Initialize an RMS problem by reconciliation and settling, as a last resort.
 
-    The problem must have been built with the explicit initialization after
-    ``apply_relaxed_initialization_rules``. The explicit point is reconciled
-    with the algebraic equations and integrated without events, with an
-    adaptive step, until the states stop moving. The settled point is written
-    to ``problem.init_guess``; timer states go back to their initial value.
+    ``settling_problem`` is a second problem of the same circuit, built with the
+    explicit initialization after ``apply_relaxed_initialization_rules``. Its
+    explicit point is reconciled with the algebraic equations and integrated
+    without events, with an adaptive step, until the states stop moving.
+
+    When the states settle, the settled point is written into ``problem``: the variables in
+    ``init_guess`` (timer states keep their initial value) and the constant
+    runtime start values, including the procedural memories. The declared
+    parameters of the models are not changed. ``problem`` must select its
+    events group again to compile the new start values.
 
     The power-flow point is not preserved: the network settles with the models.
-    The caller selects the events group to simulate afterwards.
 
-    :param problem: RMS problem built with the explicit initialization.
-    :param grid: Circuit that owns the RMS models.
+    :param problem: RMS problem whose explicit point is not consistent.
+    :param settling_problem: Problem built with the relaxed rules; it is integrated without events.
     :param lags: Lag state and input variables found by the relaxed rules.
-    :param logger: Logger for the outcome.
     :param max_step: Largest settling step (s).
     :param tolerance: Infinity norm required of the residuals.
     :param max_iter: Maximum Newton iterations of each projection and step.
@@ -2630,52 +2707,45 @@ def init_relaxed_settling(problem: RmsProblemTemplate,
     """
     report: RelaxedInitializationReport = RelaxedInitializationReport()
     # Settle without events; an empty group keeps the scheduled ones out.
-    problem.set_events_group(RmsEventsGroup(name="Relaxed initialization"))
-    start: Vec | None = reconcile_relaxed_initial_point(problem=problem, lags=lags, tolerance=tolerance,
+    settling_problem.set_events_group(RmsEventsGroup(name="Relaxed initialization"))
+    start: Vec | None = reconcile_relaxed_initial_point(problem=settling_problem, lags=lags, tolerance=tolerance,
                                                          max_iter=max_iter, report=report)
+    settled: Vec | None = None
+    timer_columns: np.ndarray = get_timer_state_columns(settling_problem, settling_problem.grid)
     if start is None:
-        logger.add_error(msg="Relaxed RMS initialization failed: " + report.message,
-                         value=report.projected_residual, expected_value=tolerance)
+        pass
     else:
-        timer_columns: np.ndarray = get_timer_state_columns(problem, grid)
-        timer_values: Vec = start[timer_columns].copy()
-        settled: Vec = settle_relaxed_initial_point(
-            problem=problem, x_start=start, timer_columns=timer_columns, max_step=max_step,
+        settled = settle_relaxed_initial_point(
+            problem=settling_problem, x_start=start, timer_columns=timer_columns, max_step=max_step,
             settle_time=settle_time, settle_tolerance=settle_tolerance, tolerance=tolerance,
             max_iter=max_iter, report=report)
+
+    # A point that did not settle is not better than the explicit one: keep the explicit one.
+    if start is None or settled is None or not report.converged:
+        pass
+    else:
         # Timers restart from their initial value at the new time zero.
-        settled[timer_columns] = timer_values
+        settled[timer_columns] = start[timer_columns]
+
+        # Both problems hold the same model variables: copy the settled point by uid.
         uid: int
         index: int
-        for uid, index in problem.uid2idx_vars.items():
-            problem.init_guess[uid] = float(settled[index])
-        # The memories of the procedural logic (held samples, limiter outputs) start
-        # from their settled value too; the declared parameters are not touched.
-        if problem._block_boundary_updater is None:
-            pass
-        else:
-            # The start values are stored in declaration order, the runtime values in partition order.
-            source_position: Dict[int, int] = dict()
-            position: int
-            for position in range(len(problem._runtime_all_parameters_source)):
-                source_position[problem._runtime_all_parameters_source[position].uid] = position
-            logic: ProceduralLogicBase
-            for logic in problem._block_boundary_updater.logic_entries:
-                for index in logic.get_output_parameter_indices():
-                    uid = problem._variable_parameters[index].uid
-                    declared: int | None = source_position.get(uid, None)
-                    if declared is not None and isinstance(problem._runtime_all_eqs_source0[declared], Const):
-                        memory: float = float(problem._variable_parameters_values[index])
-                        problem._runtime_all_eqs_source0[declared] = Const(memory)
-                        problem.event_params_init_dict[uid] = memory
-                    else:
-                        pass
-        if report.converged:
-            logger.add_info(msg="Relaxed RMS initialization settled",
-                            value=report.max_state_rate, expected_value=settle_tolerance,
-                            comment=f"{report.settle_time:g} s simulated, {report.accepted_steps} steps accepted, "
-                                    f"{report.rejected_steps} rejected")
-        else:
-            logger.add_warning(msg="Relaxed RMS initialization did not reach steady state: " + report.message,
-                               value=report.max_state_rate, expected_value=settle_tolerance)
+        for uid, index in settling_problem.uid2idx_vars.items():
+            if uid in problem.uid2idx_vars:
+                problem.init_guess[uid] = float(settled[index])
+            else:
+                pass
+
+        # Constant runtime start values, procedural memories included, by parameter uid.
+        start_values: Dict[int, float] = get_settled_start_values(settling_problem)
+        position: int
+        for position in range(len(problem._runtime_all_parameters_source)):
+            uid = problem._runtime_all_parameters_source[position].uid
+            value: float | None = start_values.get(uid, None)
+            if value is not None and isinstance(problem._runtime_all_eqs_source0[position], Const):
+                problem._runtime_all_eqs_source0[position] = Const(value)
+                problem.event_params_init_dict[uid] = value
+            else:
+                pass
+        report.written = True
     return report
