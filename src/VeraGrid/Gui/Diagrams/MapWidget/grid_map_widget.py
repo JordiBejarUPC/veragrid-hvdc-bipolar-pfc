@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QGraphicsLineItem, QMessageBox, QD
                                QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect)
+                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect, QTimer)
 from PySide6.QtGui import (QAction, QDragMoveEvent, QFont, QIcon, QPen, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
                            QWheelEvent, QPainterPath, QKeySequence, QShortcut)
 
@@ -497,6 +497,12 @@ class GridMapWidget(BaseDiagramWidget):
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
+        # A trackpad emits many fractional zoom events. Keep the map transform
+        # immediate, but resize the complete network only after the gesture settles.
+        self._device_size_timer: QTimer = QTimer(self)
+        self._device_size_timer.setSingleShot(True)
+        self._device_size_timer.setInterval(100)
+        self._device_size_timer.timeout.connect(self.update_device_sizes)
         self._started_map_branch: QGraphicsLineItem | None = None
         self._started_map_substation: SubstationGraphicItem | None = None
         self._pending_map_branch_type: DeviceType | None = None
@@ -1330,12 +1336,12 @@ class GridMapWidget(BaseDiagramWidget):
         self.update_device_sizes()
 
     def update_automatic_device_sizes(self) -> None:
-        """Recalculate automatic sizes after the map's zoom transform changes.
+        """Coalesce automatic size updates while the map zoom is changing.
 
         :return: None.
         """
         if self._device_sizes_ready and self.diagram.automatic_device_scaling:
-            self.update_device_sizes()
+            self._device_size_timer.start()
         else:
             pass
 
@@ -1627,6 +1633,7 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Clear the map diagram scene and graphics registry.
         """
+        self._device_size_timer.stop()
         super().clear()
         self.diagram_scene.clear()
 
@@ -1634,6 +1641,7 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Stop map-specific background work before widget destruction.
         """
+        self._device_size_timer.stop()
         if self.map.tile_src.shutdown():
             pass
         else:
@@ -2714,6 +2722,9 @@ class GridMapWidget(BaseDiagramWidget):
         #     # do it now
         #     asyncio.run(self.__update_device_sizes())
 
+        # Explicit settings changes must take effect immediately and supersede
+        # any automatic update queued by an earlier zoom gesture.
+        self._device_size_timer.stop()
         self.__update_device_sizes()
 
     def __update_device_sizes(self) -> None:
