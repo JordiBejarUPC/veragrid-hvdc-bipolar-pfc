@@ -20,7 +20,8 @@ CLAUDE.md
 /dist
 *.egg-info
 
-/src/tests/data/output/*.png
+/src/tests/data/output/*
+!/src/tests/data/output/.gitkeep
 /src/VeraGrid/Gui/Main/icons/.DS_Store
 
 Results.xlsx
