@@ -64,13 +64,30 @@ def get_interconnection_variables(device: DynamicDevice) -> list[Var]:
     return variables
 
 
+def get_published_output_names(input_variables: list[Var]) -> list[str]:
+    """Name every published output after its paired input.
+
+    The ``_out`` suffix keeps the signal recognizable wherever the output is
+    shown or reused, while the two variables of one pair never share a name.
+
+    :param input_variables: Inputs of one interconnection input block, in port order.
+    :return: Output name for each input, in the same order.
+    """
+    names: list[str] = list()
+    input_variable: Var
+    for input_variable in input_variables:
+        names.append(f"{input_variable.name}_out")
+    return names
+
+
 def build_interconnection_input_block(var_factory: VarFactory, input_count: int) -> Block:
     """Build an ordinary algebraic block that publishes local input signals.
 
     Every input owns one algebraic output and one residual equation
     ``0 = input - output``. The outputs remain part of the symbolic block so
     another device can reference them, while the graphics layer hides their
-    local ports.
+    local ports. Outputs are named by :func:`get_published_output_names`; the
+    editor keeps those names in step when an input is wired or renamed.
 
     :param var_factory: Factory receiving the generated variables.
     :param input_count: Requested number of published signal pairs.
@@ -82,11 +99,14 @@ def build_interconnection_input_block(var_factory: VarFactory, input_count: int)
     equations: list[Expr] = list()
     port_index: int
     for port_index in range(resolved_input_count):
-        input_variable: Var = var_factory.add_var(f"inter_in_{port_index + 1}")
-        output_variable: Var = var_factory.add_var(f"inter_out_{port_index + 1}")
-        inputs.append(input_variable)
+        inputs.append(var_factory.add_var(f"inter_in_{port_index + 1}"))
+
+    # Each output is created after its input so it can take the input's name.
+    output_name: str
+    for port_index, output_name in enumerate(get_published_output_names(inputs)):
+        output_variable: Var = var_factory.add_var(output_name)
         outputs.append(output_variable)
-        equations.append(input_variable - output_variable)
+        equations.append(inputs[port_index] - output_variable)
 
     return Block(
         algebraic_vars=outputs,

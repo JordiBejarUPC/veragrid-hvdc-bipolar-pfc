@@ -93,6 +93,8 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dia
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     add_interconnection_block,
     get_interconnection_input_blocks,
+    get_interconnection_variables,
+    get_published_output_names,
 )
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
@@ -1954,6 +1956,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.scene: graph.DiagramScene = graph.DiagramScene(self)
         self.changes_applied: bool = False
         self.has_unapplied_changes: bool = False
+        # Guards the interconnection name synchronization, whose renames mark
+        # the editor as modified and would otherwise re-enter it. It stays set
+        # while the editor is being built, so edits made during construction
+        # never synchronize against a partially built scene.
+        self._synchronizing_interconnection_names: bool = True
         self.dynamic_editor_entry: DynamicEditorEntry | None = None
         self._prepared_to_delete: bool = False
         self._qt_routing_session: QtRoutingSession = QtRoutingSession()
@@ -2294,6 +2301,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
         self.rebuild_scene_from_diagram()
         self._repair_stale_emt_measurements()
+
+        # Published outputs follow their inputs, and received interconnection
+        # variables follow the current publisher names (this also renames the
+        # ``inter_out_N`` outputs of files saved by older versions). The scene
+        # is complete from here on, so synchronization is enabled.
+        self._synchronizing_interconnection_names = False
+        self.synchronize_interconnection_names(include_received=True)
 
         self._initial_scene_fit_pending = True
 
@@ -3228,58 +3242,132 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def get_interconnection_output_display_names(self, block: Block) -> List[str]:
-        """Resolve user-facing names for one interconnection output block.
+    def _find_dynamic_device_by_idtag(self, idtag: str) -> DynamicDevice | None:
+        """Find one dynamic device of the circuit by its identifier tag.
 
-        The receiving block retains the published output UID, while the paired
-        input on the source interconnection carries the recognizable signal
-        name after wiring. Matching both sides by UID keeps this presentation
-        independent from mutable variable names.
-
-        :param block: Receiving interconnection output block.
-        :return: Display name for each output port in declared order.
+        :param idtag: Identifier tag stored in an interconnection diagram node.
+        :return: Matching dynamic device, or ``None`` when it is not in the circuit.
         """
-        display_names: List[str] = list()
-        output_variable: Var
-        for output_variable in block.out_vars:
-            display_names.append(output_variable.name)
+        candidate_device: ALL_DEV_TYPES
+        for candidate_device in self.circuit.get_all_elements_dict()[0].values():
+            if isinstance(candidate_device, DynamicDevice) and candidate_device.idtag == idtag:
+                return candidate_device
+            else:
+                pass
+        return None
 
-        source_node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(block.uid)
-        source_device: DynamicDevice | None = None
-        if source_node is not None and source_node.api_object_name != "":
-            candidate_device: ALL_DEV_TYPES
-            for candidate_device in self.circuit.get_all_elements_dict()[0].values():
-                if isinstance(candidate_device, DynamicDevice) \
-                        and candidate_device.idtag == source_node.api_object_name:
-                    source_device = candidate_device
-                    break
-                else:
-                    pass
-        else:
-            pass
+    def _get_free_variable_name(self, var: Var, base_name: str) -> str:
+        """Return ``base_name``, or ``base_name_N``, not used by any other variable.
 
-        if source_device is not None:
-            published_names: Dict[int, str] = dict()
-            publisher: Block
-            for publisher in get_interconnection_input_blocks(root=source_device.rms_model):
-                output_index: int
-                published_output: Var
-                for output_index, published_output in enumerate(publisher.out_vars):
-                    if output_index < len(publisher.in_vars):
-                        published_names[published_output.uid] = publisher.in_vars[output_index].name
+        The variable itself is not a conflict, so the result is stable: calling
+        this again with the same base name keeps the name already assigned.
+
+        :param var: Variable that will receive the name.
+        :param base_name: Preferred name.
+        :return: First free candidate name.
+        """
+        candidate_name: str = base_name
+        suffix_index: int = 0
+        while self._namespace_has_conflicting_variable_name(var, candidate_name):
+            suffix_index += 1
+            candidate_name = f"{base_name}_{suffix_index}"
+        return candidate_name
+
+    def _synchronize_published_output_names(self) -> None:
+        """Name every published interconnection output after its paired input.
+
+        Wiring an input renames it after the incoming signal, so the paired
+        output becomes ``<input>_out`` and stays recognizable in every device
+        that receives it. Renames go through the ordinary alias-aware rename.
+
+        :return: None.
+        """
+        publisher: Block
+        for publisher in get_interconnection_input_blocks(root=self.root_block):
+            base_names: List[str] = get_published_output_names(publisher.in_vars)
+            port_index: int
+            output_variable: Var
+            for port_index, output_variable in enumerate(publisher.out_vars):
+                if port_index < len(base_names):
+                    target_name: str = self._get_free_variable_name(output_variable, base_names[port_index])
+                    if output_variable.name != target_name:
+                        self._apply_variable_rename(var=output_variable, new_name=target_name, renamed_item=None)
                     else:
-                        published_names[published_output.uid] = published_output.name
-
-            for output_index, output_variable in enumerate(block.out_vars):
-                published_name: str | None = published_names.get(output_variable.uid, None)
-                if published_name is not None:
-                    display_names[output_index] = published_name
+                        pass
                 else:
                     pass
-        else:
-            pass
 
-        return display_names
+    def _synchronize_received_interconnection_names(self) -> None:
+        """Give received interconnection variables the current publisher names.
+
+        A received variable is a copy, in this device, of an output published by
+        another device, linked by UID. Renaming the publisher afterwards leaves
+        the copy with the old name, so it is refreshed when this editor opens.
+
+        :return: None.
+        """
+        owner: Block
+        for owner in self.root_block.get_all_blocks():
+            node: BlockDiagramNode
+            for node in owner.diagram.node_data.values():
+                if node.tpe == BlockType.INTERCONNECTION.name and node.api_object_name != "":
+                    source_device: DynamicDevice | None = self._find_dynamic_device_by_idtag(node.api_object_name)
+                    receiver: Block | None = None
+                    child: Block
+                    for child in owner.children:
+                        if child.uid == node.device_uid:
+                            receiver = child
+                        else:
+                            pass
+
+                    if source_device is not None and receiver is not None:
+                        # Published outputs indexed by UID, the identity the
+                        # received variables share with them.
+                        published_names: Dict[int, str] = dict()
+                        published_variable: Var
+                        for published_variable in get_interconnection_variables(source_device):
+                            published_names[published_variable.uid] = published_variable.name
+
+                        received_variable: Var
+                        for received_variable in receiver.out_vars:
+                            published_name: str | None = published_names.get(received_variable.uid, None)
+                            if published_name is not None:
+                                target_name: str = self._get_free_variable_name(received_variable, published_name)
+                                if received_variable.name != target_name:
+                                    self._apply_variable_rename(var=received_variable,
+                                                                new_name=target_name,
+                                                                renamed_item=None)
+                                else:
+                                    pass
+                            else:
+                                pass
+                    else:
+                        pass
+                else:
+                    pass
+
+    def synchronize_interconnection_names(self, include_received: bool) -> None:
+        """Keep interconnection variable names derived from their sources.
+
+        Published outputs are named after their inputs. Received variables are
+        refreshed only when requested, because their publisher lives in another
+        device and cannot change while this editor is being edited.
+
+        :param include_received: Whether received interconnection variables are also refreshed.
+        :return: None.
+        """
+        if self._synchronizing_interconnection_names:
+            return
+        else:
+            self._synchronizing_interconnection_names = True
+            try:
+                self._synchronize_published_output_names()
+                if include_received:
+                    self._synchronize_received_interconnection_names()
+                else:
+                    pass
+            finally:
+                self._synchronizing_interconnection_names = False
 
     def create_interconnection_item(self, x_pos: float, y_pos: float,
                                    device: DynamicDevice | None = None,
@@ -8283,7 +8371,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         scene_item: QGraphicsItem
         block_item: graph.BlockItem | graph.GenericBlockItem | graph.PairedItem | \
-                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem
+                    graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.MeasurementsItem
         block_model: Block | None
         var_groups: tuple[List[Var], List[Var]]
         var_group: List[Var]
@@ -8292,13 +8380,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         interface_var: Var | None
 
         for scene_item in self.scene.items():
+            # Measurement-like blocks (including interconnections) also show
+            # variable names on their ports, so they are refreshed as well.
             if isinstance(
                     scene_item,
                     (graph.BlockItem,
                      graph.GenericBlockItem,
                      graph.PairedItem,
                      graph.RoundBaseArithmeticOpItem,
-                     graph.RectBaseArithmeticOpItem),
+                     graph.RectBaseArithmeticOpItem,
+                     graph.MeasurementsItem),
             ):
                 block_item = scene_item
                 block_model = block_item.subsys
@@ -12824,6 +12915,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.has_unapplied_changes = True
         self.changes_applied = False
         self.dirtyStateChanged.emit(True)
+
+        # Every edit (wiring, unwiring, renaming) passes through here, so the
+        # published output names are kept in step with their inputs in one place.
+        self.synchronize_interconnection_names(include_received=False)
 
     def get_dynamic_editor_display_title(self) -> str:
         """

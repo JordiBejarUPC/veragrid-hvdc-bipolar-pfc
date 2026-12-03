@@ -3664,34 +3664,14 @@ class MeasurementsItem(QGraphicsRectItem):
 
 
 class InterconnectionItem(MeasurementsItem):
-    """Display device-to-device references with the measurement port mechanics."""
+    """Display device-to-device references with the measurement port mechanics.
+
+    Each output variable already carries the published signal name (the
+    paired input name plus ``_out``), so the ports show the variable names
+    directly, exactly as every other block does.
+    """
 
     __slots__ = ()
-
-    def refresh_port_metadata(self) -> None:
-        """Display source input names without changing published identities.
-
-        :return: None.
-        """
-        MeasurementsItem.refresh_port_metadata(self)
-        if self.subsys is not None:
-            display_names: List[str] = self.editor.get_interconnection_output_display_names(self.subsys)
-            output_index: int
-            label_item: QGraphicsTextItem
-            for output_index, label_item in enumerate(self.output_labels):
-                if output_index < len(display_names):
-                    display_name: str = display_names[output_index]
-                    label_item.setPlainText(
-                        truncate_port_label(display_name, EditorGraphicsCommonFeatures.PORT_LABEL_MAX_CHARS)
-                    )
-                    self.outputs[output_index].setToolTip(
-                        _build_port_tooltip("Output", output_index, display_name)
-                    )
-                else:
-                    pass
-            self.update_ports()
-        else:
-            pass
 
 
 class ProtectedConnectionBlockItem(BlockItem):
