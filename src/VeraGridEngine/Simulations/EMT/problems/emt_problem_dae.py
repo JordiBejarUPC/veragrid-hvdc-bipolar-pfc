@@ -67,7 +67,12 @@ from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template imp
 )
 from VeraGridEngine.Templates.Emt.line.series_impedance_emt_template import get_series_impedance_emt_template
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_emt
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import (
+    connect_bus_variables_emt,
+    connect_line_emt_from,
+    connect_line_emt_to,
+    initialize_bus_emt_from_local_device_context,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
@@ -1467,7 +1472,7 @@ class EmtProblemDae(EmtProblemTemplate):
         self._jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
             dict() if jmarti_models is None else dict(jmarti_models)
         )
-        self._emt_equivalent_models: Dict[str, Block] = dict()
+        self._emt_equivalent_models: Dict[str | int, Block] = dict()
         # Validate study bindings before mutating any problem-local topology.
         self._ulm_models: dict[str, UlmModelData] = dict() if ulm_models is None else dict(ulm_models)
         self._ulm_history_models: list[UlmEmtBinding] = list()
@@ -2332,10 +2337,12 @@ class EmtProblemDae(EmtProblemTemplate):
                                                                       bus_model=injection_obj.bus.emt_model)
 
         for branch_obj in self.grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
-            self._register_connected_input_aliases_from_branch_bus_models(mdl=branch_obj.emt_model,
+            branch_model: Block = (self.get_device_emt_model(branch_obj)
+                                   if isinstance(branch_obj, SeriesReactance) else branch_obj.emt_model)
+            self._register_connected_input_aliases_from_branch_bus_models(mdl=branch_model,
                                                                           bus_from_model=branch_obj.bus_from.emt_model,
                                                                           bus_to_model=branch_obj.bus_to.emt_model)
-            self._seed_emt_input_initialization_from_branch_bus_models(mdl=branch_obj.emt_model,
+            self._seed_emt_input_initialization_from_branch_bus_models(mdl=branch_model,
                                                                        bus_from_model=branch_obj.bus_from.emt_model,
                                                                        bus_to_model=branch_obj.bus_to.emt_model)
 
@@ -3247,9 +3254,8 @@ class EmtProblemDae(EmtProblemTemplate):
         Terminals with different nominal voltages have no common EMT phase
         base, a layout that is not materialized has no totals shared with the
         power flow, and a reactance without any element has no network to
-        build: all keep the template model with a warning. The derived block lives
-        on a problem-local variable factory and is stored as the transient
-        equivalent model, so nothing derived is persisted.
+        build: all keep the template model with a warning. The problem owns the
+        derived block and its variables without replacing the device model.
 
         :return: None.
         """
@@ -3260,7 +3266,6 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
             elif reactance.bus_from.Vnom != reactance.bus_to.Vnom:
                 # No common phase base for both terminals: keep the template path.
-                reactance.set_emt_equivalent_model(None)
                 self.logger.add_warning(
                     "Series reactance terminals have different nominal voltages; EMT keeps its template model",
                     device=reactance.name,
@@ -3271,7 +3276,6 @@ class EmtProblemDae(EmtProblemTemplate):
                 )
             elif reactance.layout != SeriesLayout.NoLayout and not reactance.is_layout_applied():
                 # The PF used the stored R/X, not this layout: no shared totals to build.
-                reactance.set_emt_equivalent_model(None)
                 self.logger.add_warning(
                     "Series reactance layout is not materialized; EMT keeps its template model",
                     device=reactance.name,
@@ -3281,7 +3285,6 @@ class EmtProblemDae(EmtProblemTemplate):
                 )
             elif not reactance.is_sequence_balanced():
                 # PF3 stamps Z0/Z2 through Fortescue; a per-phase network would drop them.
-                reactance.set_emt_equivalent_model(None)
                 self.logger.add_warning(
                     "Series reactance Z0 or Z2 differs from Z1; the per-phase EMT series network cannot "
                     "represent it and EMT keeps its template model",
@@ -3327,7 +3330,6 @@ class EmtProblemDae(EmtProblemTemplate):
                         pass
                 if resistance_pu is None and inductance_pu is None and capacitance_pu is None:
                     # No element at all: keep the template path.
-                    reactance.set_emt_equivalent_model(None)
                     self.logger.add_warning(
                         "Series reactance has no series element; EMT keeps its template model",
                         device=reactance.name,
@@ -3352,10 +3354,22 @@ class EmtProblemDae(EmtProblemTemplate):
                         capacitance_pu=capacitance_pu,
                         name=f"{reactance.name}_series_z_emt",
                     )
-                    reactance.set_emt_equivalent_model(template.block)
-                    connect_bus_variables_emt(device=reactance, model=template.block,
-                                              var_factory=equivalent_factory,
-                                              allow_deferred_connection=True)
+                    self._emt_equivalent_models[id(reactance)] = template.block
+                    # Preserve the local fallback before the constructor validates bus shells.
+                    if reactance.bus_from.emt_model.empty():
+                        initialize_bus_emt_from_local_device_context(bus=reactance.bus_from,
+                                                                     var_factory=equivalent_factory)
+                    else:
+                        pass
+                    if reactance.bus_to.emt_model.empty():
+                        initialize_bus_emt_from_local_device_context(bus=reactance.bus_to,
+                                                                     var_factory=equivalent_factory)
+                    else:
+                        pass
+
+                    # Wire only the derived block; the saved branch model needs no normalization here.
+                    connect_line_emt_from(reactance.bus_from.emt_model, template.block, equivalent_factory)
+                    connect_line_emt_to(reactance.bus_to.emt_model, template.block, equivalent_factory)
 
     def _validate_bus_emt_models_ready(self) -> None:
         """
@@ -3653,7 +3667,9 @@ class EmtProblemDae(EmtProblemTemplate):
         :param branch: Branch device to validate.
         :return: List of validation errors for this branch.
         """
-        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(branch.emt_model)
+        present_refs: Set[VarPowerFlowReferenceType] = self._get_present_external_refs(
+            self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        )
         errors: List[str] = list()
 
         errors.extend(self._validate_branch_side_emt_interface(
@@ -3924,7 +3940,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :param reference: Shared DC reference to validate.
         :return: ``True`` when the shared reference is a safe legacy alias.
         """
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(branch.emt_model)
+        mdl: Block = self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
         shared_var: Var | None
         from_var: Var | None
         to_var: Var | None
@@ -3999,7 +4016,8 @@ class EmtProblemDae(EmtProblemTemplate):
         :return: List of validation errors.
         """
         errors: List[str] = list()
-        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(branch.emt_model)
+        mdl: Block = self.get_device_emt_model(branch) if isinstance(branch, SeriesReactance) else branch.emt_model
+        external_mapping: Optional[Dict[Any, Var]] = _get_external_mapping(mdl)
         if_dc_var: Var | None
         it_dc_var: Var | None
         v_f_dc_var: Var | None
@@ -5062,7 +5080,8 @@ class EmtProblemDae(EmtProblemTemplate):
 
         f: int = bus_dict[branch.bus_from]
         t: int = bus_dict[branch.bus_to]
-        br_working_mdl: Block = branch.emt_model
+        br_working_mdl: Block = (self.get_device_emt_model(branch)
+                                 if isinstance(branch, SeriesReactance) else branch.emt_model)
         assign_static_api_object_mapping_for_device(
             grid=grid,
             device=branch,

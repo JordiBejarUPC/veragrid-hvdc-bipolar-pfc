@@ -729,13 +729,13 @@ def test_delta_branches_are_sized_at_unbalanced_pf3_line_voltages() -> None:
     assert problem.initialization_report is not None
     assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
     powers: np.ndarray = phase_powers_pu(phase_p, phase_q)
+    model: Block = problem.get_device_emt_model(load)
     index: int
     for index in range(3):
         resistance: float
         inductance: float | None
         capacitance: float | None
-        resistance, inductance, capacitance = model_component_values(problem, load.emt_model,
-                                                                     ("AB", "BC", "CA")[index])
+        resistance, inductance, capacitance = model_component_values(problem, model, ("AB", "BC", "CA")[index])
         modeled: complex = branch_admittance(resistance, inductance, capacitance, RlcTopology.Series, OMEGA)
         expected: complex = analytic_admittance(float(branch_squared[index]), complex(powers[index]),
                                                 RlcTopology.Series, 1.0)
@@ -898,7 +898,8 @@ def test_pf3_masked_load_initializes_from_the_complete_y_stamp(connection: Shunt
         expected = 3.0 * np.array((ya * (voltages[0] - vn), yb * (voltages[1] - vn)))
     else:
         expected = 3.0 * np.array((ya * voltages[0], yb * voltages[1]))
-    indices: list[int] = list(problem.get_var_idx(load.emt_model.external_mapping[key]) for key in CURRENT_KEYS[:2])
+    model: Block = problem.get_device_emt_model(load)
+    indices: list[int] = list(problem.get_var_idx(model.external_mapping[key]) for key in CURRENT_KEYS[:2])
     np.testing.assert_allclose(np.asarray(problem.get_x0())[indices], -np.sqrt(2.0) * expected.imag,
                                atol=SOLVER_TOLERANCE, rtol=0.0)
 
@@ -936,22 +937,27 @@ def test_floating_star_unmatched_pf3_neutral_uses_active_terminal_mean(susceptan
     voltages: np.ndarray = np.array((driver.results.voltage_A[0], driver.results.voltage_B[0]))
     admittance: complex = complex(20.0, susceptance_mvar) / grid.Sbase
     expected: np.ndarray = 3.0 * admittance * (voltages - np.mean(voltages))
-    indices: list[int] = list(problem.get_var_idx(load.emt_model.external_mapping[key]) for key in CURRENT_KEYS[:2])
+    model: Block = problem.get_device_emt_model(load)
+    indices: list[int] = list(problem.get_var_idx(model.external_mapping[key]) for key in CURRENT_KEYS[:2])
     np.testing.assert_allclose(np.asarray(problem.get_x0())[indices], -np.sqrt(2.0) * expected.imag,
                                atol=SOLVER_TOLERANCE, rtol=0.0)
 
 
 def test_no_pf_result_preserves_native_parameter_diagnostic() -> None:
-    """Derive the load before reporting the same unresolved source parameter as the base.
+    """Report the same unresolved source parameter without replacing the circuit Load model.
 
     :return: None.
     """
     grid: gce.MultiCircuit = balanced_load_case(0.0, ShuntConnectionType.GroundedStar,
                                                EmtImpedanceEquivalent.ConstantZParallel, active_mw=45.0)
+    load: gce.Load = grid.loads[0]
+    original_model: Block = load.emt_model
+    assert original_model.empty()
     options: EmtOptions = EmtOptions(initialization_method=EmtInitializationMethod.Explicit)
     with pytest.raises(ValueError, match=r"^Unresolved EMT dynamic parameter 'phi_v'.*Generator 'Source'"):
         EmtProblemDae(grid, options, logger=Logger())
-    assert not grid.loads[0].emt_model.empty()
+    assert load.emt_model is original_model
+    assert original_model.empty()
 
 
 def test_balanced_pf_sizes_explicit_power_when_total_is_zero() -> None:

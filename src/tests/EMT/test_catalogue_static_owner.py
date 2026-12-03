@@ -26,6 +26,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDa
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.template_catalogue import TemplateCatalogueEntry, get_template_catalogue_entries
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DeviceType,
     DynamicIntegrationMethod,
@@ -220,10 +221,14 @@ def test_unbalanced_load_governs_emt_over_assigned_entry(connection: ShuntConnec
     load: gce.Load = grid.loads[0]
     template: EmtModelTemplate = add_catalogue_template(grid, label)
     load.emt_template = template
+    original_block: Block = load.emt_model
     run: LoadRun = run_load_case(grid, three_phase=True)
-    # The static owner replaced the entry block for the run and kept the selection.
-    assert load.emt_model.name != label
+    # The derived block belongs to the run, not to the circuit's assigned model.
     assert load.emt_template is template
+    assert load.emt_model is original_block
+    effective_block: Block = run.problem.get_device_emt_model(load)
+    assert effective_block is not original_block
+    assert effective_block.name != label
     powers: np.ndarray = phase_powers_pu(UNBALANCED_P_MW, UNBALANCED_Q_MVAR)
     branch_voltages: np.ndarray = run.phase_voltages
     if connection == ShuntConnectionType.FloatingStar:
@@ -253,8 +258,13 @@ def test_unbalanced_shunt_governs_emt_over_assigned_entry(connection: ShuntConne
     shunt: gce.Shunt = grid.shunts[0]
     template: EmtModelTemplate = add_catalogue_template(grid, label)
     shunt.emt_template = template
+    original_block: Block = shunt.emt_model
     run: ShuntRun = run_shunt_case(grid, shunt, three_phase=True)
-    assert shunt.emt_model.name != label
+    # The derived block belongs to the run, not to the circuit's assigned model.
     assert shunt.emt_template is template
+    assert shunt.emt_model is original_block
+    effective_block: Block = run.problem.get_device_emt_model(shunt)
+    assert effective_block is not original_block
+    assert effective_block.name != label
     admittances: np.ndarray = phase_admittances_pu(UNBALANCED_G_MW, UNBALANCED_B_MVAR)
     assert_shunt_steady_currents(run, expected_consumption(run.phase_voltages, admittances, connection))

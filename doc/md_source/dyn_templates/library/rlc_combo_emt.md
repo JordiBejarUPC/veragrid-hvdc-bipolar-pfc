@@ -69,10 +69,10 @@ at EMT initialization from the power-flow operating point. Changing P or Q
 during the run, for example through a sign change of Q, does not switch the
 elements; rebuild the EMT problem instead.
 
-Only the selection is saved with the grid. The derived model is never saved,
-nor are its R, L and C values, and it does not replace the Load's assigned
-template or user EMT model. Returning to `Template` uses that model again
-unchanged.
+Only the selection is saved with the grid. Each EMT problem owns its
+Load equivalent; neither the derived model nor its R, L and C values are
+saved. The derived model does not replace the Load's assigned template or
+user EMT model. Returning to `Template` uses that model again unchanged.
 
 For an unbalanced Load, run a three-phase power flow: a balanced power flow
 cannot supply the unbalanced operating point, so the EMT start would not be
@@ -117,8 +117,6 @@ Known limits:
 
 * NeutralStar is not verified on a four-wire network.
 * With a balanced power flow, sizing is exact only for a balanced Load.
-* The derived model is held by the Load while a problem is built; build one
-  EMT problem at a time for the same circuit.
 
 ## Shunt-governed constant-impedance equivalent
 
@@ -163,9 +161,11 @@ which is the shunt neutral published by the three-phase power flow
 (`shunt_Vn`). A delta shunt with fewer than two active phases is rejected with
 a topology error. The EMT log reports the choice for each shunt and phase.
 
-Only the selection is saved. Because the three-phase power flow computes bus
-power through the admittance matrix, which already contains the shunt, the
-sources are not asked to supply it a second time.
+Only the selection is saved. Each EMT problem owns its shunt equivalent
+without replacing the assigned template or user EMT model. Because the
+three-phase power flow computes bus power through the admittance matrix,
+which already contains the shunt, the sources are not asked to supply it a
+second time.
 
 Known limits:
 
@@ -174,8 +174,7 @@ Known limits:
   start is not periodic there.
 * The three-phase power flow does not apply `use_kw` to a fixed Shunt; the EMT
   equivalent converts it, so that case does not start periodically.
-* NeutralStar is not verified on a four-wire network, and the derived model is
-  held by the shunt while a problem is built, as for the Load.
+* NeutralStar is not verified on a four-wire network.
 
 ## Shunt filter layouts (ElmShnt-like)
 
@@ -302,9 +301,12 @@ starts on its PF phasor. Without a layout it derives R-L for X > 0 and R-C
 for X < 0 from R/X. The branch uses the series law above with `v = vf - vt`,
 `if = i` and `it = -i`, and starts on the PF or PF3 phasor: the initialized
 `if` and `it` equal the analytic branch current `(Vf - Vt)/(R + jX)` and its
-negative. Terminals with different Vnom, a layout that is not
-materialized, or a reactance without any element keep the template model and
-log a warning.
+negative. Each EMT problem owns its derived series block without replacing
+or saving the `SeriesReactance` device's assigned model. To inspect the
+block used by a problem, call `problem.get_device_emt_model(reactance)`.
+With `Template`, the accessor returns the assigned model. Terminals with
+different Vnom, a layout that is not materialized, or a reactance without
+any element also use the assigned model and log a warning.
 
 Unbalanced sequence data: PF3 stamps the phase admittance of the reactance
 from Z0, Z1 and Z2 through Fortescue, with Z0 or Z2 at or below 1e-10

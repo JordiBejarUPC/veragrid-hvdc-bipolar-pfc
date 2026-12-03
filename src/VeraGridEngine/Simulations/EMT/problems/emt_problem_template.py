@@ -8,6 +8,7 @@ from types import MappingProxyType
 import numpy as np
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Tuple
 
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -628,7 +629,7 @@ class EmtProblemTemplate(ABC):
                  diff_init_eqs_flat: Dict[Var, Any] | None = None,
                  vars_glob_name2uid: Dict[str, int] | None = None,
                  grid: MultiCircuit | None = None,
-                 emt_equivalent_models: Dict[str, Block] | None = None,
+                 emt_equivalent_models: Dict[str | int, Block] | None = None,
                  temp_post_init_guess: Dict[int, float] | None = None,
                  temp_post_diff_init_guess: Dict[int, float] | None = None,
                  progress_signal: DummySignal | None = None,
@@ -669,7 +670,7 @@ class EmtProblemTemplate(ABC):
         self.sys_block: Block = sys_block
         self.grid: MultiCircuit | None = grid
         if emt_equivalent_models is None:
-            self._emt_equivalent_models: Dict[str, Block] = dict()
+            self._emt_equivalent_models: Dict[str | int, Block] = dict()
         else:
             self._emt_equivalent_models = emt_equivalent_models
         self._glob_time: Var = glob_time
@@ -829,7 +830,9 @@ class EmtProblemTemplate(ABC):
         :param device: Grid device instance.
         :return: EMT symbolic block.
         """
-        override: Block | None = self._emt_equivalent_models.get(device.idtag, None)
+        # Only series equivalents are keyed by object identity; injection IDs retain their existing contract.
+        key: str | int = id(device) if isinstance(device, SeriesReactance) else device.idtag
+        override: Block | None = self._emt_equivalent_models.get(key, None)
         if override is not None:
             return override
         else:

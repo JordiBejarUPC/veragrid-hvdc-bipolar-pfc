@@ -33,6 +33,8 @@ from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph
+from VeraGridEngine.Templates.Emt.line.series_impedance_emt_template import get_series_impedance_emt_template
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_emt_model
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import (
     DynamicIntegrationMethod,
@@ -235,6 +237,84 @@ def build_problem(grid: gce.MultiCircuit, three_phase: bool) -> tuple[EmtProblem
     else:
         problem = EmtProblemDae(grid=grid, options=emt_options(), pf_results=results, logger=Logger())
     return problem, from_voltages, to_voltages
+
+
+@pytest.mark.parametrize(
+    ("with_parallel_line", "duplicate_line_id"),
+    ((False, False), (True, False), (True, True)),
+    ids=("series-only", "parallel-line-unique-id", "parallel-line-shared-id"),
+)
+def test_series_equivalent_is_owned_by_each_emt_problem(
+        with_parallel_line: bool, duplicate_line_id: bool) -> None:
+    """Keep each study's series block distinct and preserve the circuit's assigned blocks.
+
+    :param with_parallel_line: Add a line in parallel with the series reactance.
+    :param duplicate_line_id: Share the parallel line idtag with the series reactance after PF.
+    :return: None.
+    """
+    grid: gce.MultiCircuit
+    reactance: gce.SeriesReactance
+    grid, reactance = build_series_case(three_phase=False)
+    set_physical(reactance, SeriesLayout.RL)
+    reactance.emt_equivalent = EmtImpedanceEquivalent.ConstantZSeries
+    assert not grid.apply_all_branch_types().has_errors()
+    # Assign a complete series block whose terminal mapping has no neutral.
+    circuit_model: Block = get_series_impedance_emt_template(
+        vf=grid.var_factory, resistance_pu=STORED_R, inductance_pu=None, capacitance_pu=None,
+        name="Assigned series resistor").block
+    reactance.emt_model = circuit_model
+
+    line: gce.Line | None = None
+    line_model: Block | None = None
+    if with_parallel_line:
+        line = grid.add_line(gce.Line(bus_from=reactance.bus_from, bus_to=reactance.bus_to,
+                                     name="Parallel line", r=0.02, x=0.1, b=0.0))
+        # With no shunt admittance, a two-terminal R-L block reproduces the line's PF stamp.
+        line_model = get_series_impedance_emt_template(
+            vf=grid.var_factory, resistance_pu=line.R, inductance_pu=line.X / (2.0 * np.pi * grid.fBase),
+            capacitance_pu=None, name="Assigned parallel line R-L").block
+        set_emt_model(device=line, model=line_model, var_factory=grid.var_factory)
+        assert line.idtag != reactance.idtag
+    else:
+        pass
+
+    # Both problems use the same circuit and PF operating point, but own their symbolic blocks.
+    pf_results: object
+    pf_results, _, _ = solve(grid, three_phase=False)
+    if line is not None and duplicate_line_id:
+        # Leave PF branch slots and results intact; only EMT sees the shared idtag.
+        line.idtag = reactance.idtag
+        assert line.idtag == reactance.idtag
+    else:
+        pass
+    assert reactance.emt_model is circuit_model
+    assert not circuit_model.empty()
+    assert VarPowerFlowReferenceType.vf_N not in circuit_model.external_mapping
+    circuit_data: dict[str, object] = circuit_model.to_dict()
+    first: EmtProblemDae = EmtProblemDae(grid, emt_options(), pf_results=pf_results, logger=Logger())
+    assert reactance.emt_model is circuit_model
+    assert circuit_model.to_dict() == circuit_data
+    first_model: Block = first.get_device_emt_model(reactance)
+    first_start: np.ndarray = np.asarray(first.get_x0()).copy()
+    second: EmtProblemDae = EmtProblemDae(grid, emt_options(), pf_results=pf_results, logger=Logger())
+    second_model: Block = second.get_device_emt_model(reactance)
+
+    assert first.get_device_emt_model(reactance) is first_model
+    assert first_model is not second_model
+    assert first_model is not circuit_model and second_model is not circuit_model
+    if line is not None:
+        # The line still uses its assigned block; only the reactance has a study-owned override.
+        assert line.emt_model is line_model
+        assert first.get_device_emt_model(line) is line_model
+        assert second.get_device_emt_model(line) is line_model
+        assert first_model is not line_model and second_model is not line_model
+    else:
+        pass
+    assert reactance.emt_model is circuit_model
+    assert circuit_model.to_dict() == circuit_data
+    np.testing.assert_array_equal(first.get_x0(), first_start)
+    assert evaluate_algebraic_residual_inf(first) < SOLVER_TOLERANCE
+    assert evaluate_algebraic_residual_inf(second) < SOLVER_TOLERANCE
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -630,7 +710,9 @@ def test_emt_builds_the_exact_series_network(layout: SeriesLayout, three_phase: 
     from_voltages: np.ndarray
     to_voltages: np.ndarray
     problem, from_voltages, to_voltages = build_problem(grid, three_phase)
-    assert reactance.emt_model is not template_model
+    runtime_model: Block = problem.get_device_emt_model(reactance)
+    assert runtime_model is not template_model
+    assert reactance.emt_model is template_model
     assert any(entry.msg == EMT_MESSAGE and entry.device == reactance.name for entry in problem.logger.entries)
     assert problem.initialization_report is not None
     assert problem.initialization_report.status == EmtInitializationStatus.RESOLVED
@@ -650,7 +732,7 @@ def test_emt_builds_the_exact_series_network(layout: SeriesLayout, three_phase: 
         pass
     label: str
     for label in ("A", "B", "C"):
-        values: dict[str, float] = model_values(problem, reactance.emt_model, label)
+        values: dict[str, float] = model_values(problem, runtime_model, label)
         assert set(values) == set(expected)
         key: str
         for key in expected:
@@ -658,8 +740,8 @@ def test_emt_builds_the_exact_series_network(layout: SeriesLayout, three_phase: 
     # The start current is the PF phasor I = (Vf - Vt)/Z of each phase.
     impedance: complex = complex(reactance.R, reactance.X)
     phase_currents: np.ndarray = (from_voltages - to_voltages) / impedance
-    indices: list[int] = list(problem.get_var_idx(reactance.emt_model.external_mapping[key]) for key in FIF_KEYS)
-    to_indices: list[int] = list(problem.get_var_idx(reactance.emt_model.external_mapping[key]) for key in TIT_KEYS)
+    indices: list[int] = list(problem.get_var_idx(runtime_model.external_mapping[key]) for key in FIF_KEYS)
+    to_indices: list[int] = list(problem.get_var_idx(runtime_model.external_mapping[key]) for key in TIT_KEYS)
     start: np.ndarray = problem.get_x0()[indices]
     peak: float = float(np.sqrt(2.0) * np.max(np.abs(phase_currents)))
     np.testing.assert_allclose(start, np.sqrt(2.0) * np.imag(phase_currents), rtol=0.0, atol=1.0e-6 * peak)
@@ -701,7 +783,7 @@ def test_emt_without_layout_derives_rl_or_rc_from_rx(reactance_pu: float) -> Non
         expected["L"] = reactance_pu / omega
     else:
         expected["C"] = 1.0 / (omega * -reactance_pu)
-    values: dict[str, float] = model_values(problem, reactance.emt_model, "A")
+    values: dict[str, float] = model_values(problem, problem.get_device_emt_model(reactance), "A")
     assert set(values) == set(expected)
     key: str
     for key in expected:
@@ -736,13 +818,14 @@ def test_emt_uses_the_materialized_values_of_a_stale_grid(three_phase: bool) -> 
     assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
     expected: dict[str, float] = dict({"R": elements[0] / ZBASE_OHM, "L": elements[1] / ZBASE_OHM / omega,
                                        "C": ZBASE_OHM / (omega * elements[2])})
-    values: dict[str, float] = model_values(problem, reactance.emt_model, "A")
+    runtime_model: Block = problem.get_device_emt_model(reactance)
+    values: dict[str, float] = model_values(problem, runtime_model, "A")
     assert set(values) == set(expected)
     key: str
     for key in expected:
         assert values[key] == pytest.approx(expected[key], rel=1.0e-12)
     phase_currents: np.ndarray = (from_voltages - to_voltages) / complex(reactance.R, reactance.X)
-    indices: list[int] = list(problem.get_var_idx(reactance.emt_model.external_mapping[key]) for key in FIF_KEYS)
+    indices: list[int] = list(problem.get_var_idx(runtime_model.external_mapping[key]) for key in FIF_KEYS)
     peak: float = float(np.sqrt(2.0) * np.max(np.abs(phase_currents)))
     np.testing.assert_allclose(problem.get_x0()[indices], np.sqrt(2.0) * np.imag(phase_currents),
                                rtol=0.0, atol=1.0e-6 * peak)
@@ -750,6 +833,7 @@ def test_emt_uses_the_materialized_values_of_a_stale_grid(three_phase: bool) -> 
     template_model: Block = reactance.get_snapshot_value(prop_of(reactance, "emt_model"))
     reactance.layout_L_mH = 2.0 * L_MH
     problem, _, _ = build_problem(grid, three_phase)
+    assert problem.get_device_emt_model(reactance) is template_model
     assert reactance.emt_model is template_model
     assert any(entry.msg == NOT_APPLIED_MESSAGE and entry.device == reactance.name
                for entry in problem.logger.entries)
@@ -806,17 +890,19 @@ def test_emt_matches_pf3_sequence_impedances_under_unbalance(zero_factor: float,
     pf3_currents: np.ndarray = phase_admittance @ (from_voltages - to_voltages)
     diagonal_currents: np.ndarray = (from_voltages - to_voltages) / positive
     peak: float = float(np.sqrt(2.0) * np.max(np.abs(pf3_currents)))
+    runtime_model: Block = problem.get_device_emt_model(reactance)
+    assert reactance.emt_model is template_model
     if zero_factor == 1.0 and negative_factor == 1.0:
-        assert reactance.emt_model is not template_model
+        assert runtime_model is not template_model
         assert evaluate_algebraic_residual_inf(problem) < SOLVER_TOLERANCE
-        indices: list[int] = list(problem.get_var_idx(reactance.emt_model.external_mapping[key]) for key in FIF_KEYS)
+        indices: list[int] = list(problem.get_var_idx(runtime_model.external_mapping[key]) for key in FIF_KEYS)
         np.testing.assert_allclose(problem.get_x0()[indices], np.sqrt(2.0) * np.imag(pf3_currents),
                                    rtol=0.0, atol=1.0e-6 * peak)
         assert reactance.is_sequence_balanced()
     else:
         # The coupled PF3 currents differ from a per-phase Z1 network: Z0 or Z2 must not be dropped.
         assert float(np.max(np.abs(pf3_currents - diagonal_currents))) > 1.0e-3 * float(np.max(np.abs(pf3_currents)))
-        assert reactance.emt_model is template_model
+        assert runtime_model is template_model
         assert any(entry.msg == SEQUENCE_MESSAGE and entry.device == reactance.name
                    for entry in problem.logger.entries)
         assert not any(entry.msg == EMT_MESSAGE for entry in problem.logger.entries)
@@ -837,9 +923,11 @@ def test_template_selection_and_unequal_vnom_keep_the_template_model() -> None:
     logger: Logger = Logger()
     problem: EmtProblemDae = EmtProblemDae(grid=grid, options=emt_options(), pf_results=solve(grid, False)[0],
                                            logger=logger)
+    assert problem.get_device_emt_model(reactance) is model
     assert reactance.emt_model is model
     assert not any(entry.msg in (EMT_MESSAGE, VNOM_MESSAGE) for entry in problem.logger.entries)
     reactance.emt_equivalent = EmtImpedanceEquivalent.ConstantZSeries
     problem = EmtProblemDae(grid=grid, options=emt_options(), pf_results=solve(grid, False)[0], logger=Logger())
+    assert problem.get_device_emt_model(reactance) is model
     assert reactance.emt_model is model
     assert any(entry.msg == VNOM_MESSAGE and entry.device == reactance.name for entry in problem.logger.entries)
