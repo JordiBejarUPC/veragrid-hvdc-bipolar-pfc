@@ -854,6 +854,82 @@ def get_load_current_phase_values_pu_abc(
     return ir_pu_abc, ii_pu_abc
 
 
+def _resolve_pf3_load_phase_triplet(
+        phase_values: np.ndarray,
+        total_value: complex,
+        connection: ShuntConnectionType,
+) -> np.ndarray:
+    """
+    Resolve one complex ZIP component of a Load as the three-phase PF stamps it.
+
+    This mirrors the connection predicate of ``get_load_data`` in
+    ``circuit_to_data``: a GroundedStar uses its explicit phases when any of
+    them is nonzero and otherwise splits the total equally; a FloatingStar
+    stamps its explicit phases only when all three are nonzero; NeutralStar
+    and Delta stamp their explicit phases (or delta branches) as they are.
+
+    :param phase_values: Explicit complex values of phases (or branches) A, B and C.
+    :param total_value: Complex balanced total of the component.
+    :param connection: Load connection.
+    :return: Complex values of phases (or branches) A, B and C.
+    """
+    if connection == ShuntConnectionType.GroundedStar:
+        if np.any(phase_values != 0.0):
+            return phase_values
+        else:
+            return np.full(3, total_value / 3.0, dtype=np.complex128)
+    elif connection == ShuntConnectionType.FloatingStar:
+        if np.all(phase_values != 0.0):
+            return phase_values
+        else:
+            return np.zeros(3, dtype=np.complex128)
+    else:
+        return phase_values
+
+
+def get_load_pf3_phase_components_pu_abc(
+        load: Load, Sbase: float,
+        t_idx: int | None = None,
+        scn_idx: int = 0,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Return the per-phase ZIP components of a Load exactly as the three-phase PF consumes them.
+
+    Each component is resolved with the connection predicate of the PF3 load
+    compiler (see :func:`_resolve_pf3_load_phase_triplet`). The PF3 compiler
+    does not apply ``use_kw`` to Load data, so neither does this function.
+    The consumed power of a phase (or delta branch) at the branch voltage
+    magnitude ``m`` is ``S + m conj(I) + m^2 conj(Y)`` for a star and
+    ``S + m conj(I)/sqrt(3) + m^2 conj(Y)/3`` for a delta branch.
+
+    :param load: Static Load.
+    :param Sbase: System power base in MVA.
+    :param t_idx: Profile row, or None for snapshot values.
+    :param scn_idx: Scenario column matching the power-flow result.
+    :return: Complex ``(S, I, Y)`` of phases (or branches) A, B and C in p.u. on ``Sbase``.
+    """
+    # Gather the explicit phase values of each component in the PF3 order.
+    explicit_power: np.ndarray = np.array((load.get_Sa_at(t_idx, scn_idx=scn_idx),
+                                           load.get_Sb_at(t_idx, scn_idx=scn_idx),
+                                           load.get_Sc_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+    explicit_current: np.ndarray = np.array((load.get_I1_at(t_idx, scn_idx=scn_idx),
+                                             load.get_I2_at(t_idx, scn_idx=scn_idx),
+                                             load.get_I3_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+    explicit_admittance: np.ndarray = np.array((load.get_Y1_at(t_idx, scn_idx=scn_idx),
+                                                load.get_Y2_at(t_idx, scn_idx=scn_idx),
+                                                load.get_Y3_at(t_idx, scn_idx=scn_idx)), dtype=np.complex128)
+
+    # Each component is resolved independently, as the PF3 compiler does.
+    power: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_power, total_value=load.get_S_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+    current: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_current, total_value=load.get_I_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+    admittance: np.ndarray = _resolve_pf3_load_phase_triplet(
+        phase_values=explicit_admittance, total_value=load.get_Y_at(t_idx, scn_idx=scn_idx), connection=load.conn)
+
+    return power / Sbase, current / Sbase, admittance / Sbase
+
+
 def get_shunt_phase_values_pu_abc(
         shunt: dev.Shunt, Sbase: float,
         t_idx: int | None = None,

@@ -1773,16 +1773,20 @@ class CompositeEmtBoundaryUpdater:
         time_value: float,
         x_snapshot: np.ndarray,
         full_params: np.ndarray,
+        nominal_time: float | None = None,
     ) -> float | None:
         """Execute the native EMT boundary update and then advance imported FMUs.
 
-        :param time_value: Current simulation time.
+        :param time_value: Simulation time used to evaluate native events and FMUs.
         :param x_snapshot: Current accepted state snapshot.
         :param full_params: Runtime-parameter vector.
+        :param nominal_time: Fixed-step native history endpoint if different from evaluation time.
         :return: Localized ME retry time before CS advances, or ``None``.
         """
-
-        self.problem.emt_boundary_update(time_value, x_snapshot, full_params)
+        if nominal_time is None:
+            self.problem.emt_boundary_update(time_value, x_snapshot, full_params)
+        else:
+            self.problem.emt_boundary_update(time_value, x_snapshot, full_params, nominal_time=nominal_time)
         if self.initialized:
             evaluation_budget: FmuMeEvaluationBudget = FmuMeEvaluationBudget(
                 self.problem.options.fmi_me_max_runtime_evaluations_per_step

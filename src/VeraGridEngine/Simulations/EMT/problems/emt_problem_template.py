@@ -8,6 +8,7 @@ from types import MappingProxyType
 import numpy as np
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Tuple
 
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -318,9 +319,15 @@ def resolve_solver_boundary_updater(
     """
     Resolve the boundary updater consumed by an EMT solver.
 
-    The problem-owned updater remains the default, but demos and legacy callers
-    may still provide external wrappers that only implement ``update()``.
+    The problem-owned updater remains the default. Demos and legacy callers
+    may substitute an external wrapper only if it cannot bypass required history.
     """
+    if (boundary_updater is not None and isinstance(problem, EmtProblemTemplate)
+            and problem.requires_owned_boundary_updater and not problem.preserves_owned_boundary_updater(boundary_updater)):
+        raise ValueError('EMT problem requires its own boundary updater')
+    else:
+        pass
+
     problem.reset_boundary_update_state(float(t0))
 
     if boundary_updater is None:
@@ -622,7 +629,7 @@ class EmtProblemTemplate(ABC):
                  diff_init_eqs_flat: Dict[Var, Any] | None = None,
                  vars_glob_name2uid: Dict[str, int] | None = None,
                  grid: MultiCircuit | None = None,
-                 emt_equivalent_models: Dict[str, Block] | None = None,
+                 emt_equivalent_models: Dict[str | int, Block] | None = None,
                  temp_post_init_guess: Dict[int, float] | None = None,
                  temp_post_diff_init_guess: Dict[int, float] | None = None,
                  progress_signal: DummySignal | None = None,
@@ -663,7 +670,7 @@ class EmtProblemTemplate(ABC):
         self.sys_block: Block = sys_block
         self.grid: MultiCircuit | None = grid
         if emt_equivalent_models is None:
-            self._emt_equivalent_models: Dict[str, Block] = dict()
+            self._emt_equivalent_models: Dict[str | int, Block] = dict()
         else:
             self._emt_equivalent_models = emt_equivalent_models
         self._glob_time: Var = glob_time
@@ -823,7 +830,9 @@ class EmtProblemTemplate(ABC):
         :param device: Grid device instance.
         :return: EMT symbolic block.
         """
-        override: Block | None = self._emt_equivalent_models.get(device.idtag, None)
+        # Only series equivalents are keyed by object identity; injection IDs retain their existing contract.
+        key: str | int = id(device) if isinstance(device, SeriesReactance) else device.idtag
+        override: Block | None = self._emt_equivalent_models.get(key, None)
         if override is not None:
             return override
         else:
@@ -857,6 +866,40 @@ class EmtProblemTemplate(ABC):
             constant_values=self._parameters_values,
             global_time_uid=self._glob_time.uid,
         )
+
+    def update_trial_boundary(self, updater: EmtBoundaryUpdateProtocol, nominal_time: float,
+                              evaluation_time: float, x: Vec, params: Vec, one_sided: bool,
+                              capabilities: BoundaryUpdaterCapabilities) -> float | None:
+        """Prepare a solver trial which may evaluate the left limit of an event.
+
+        :param updater: Active boundary updater selected for this run.
+        :param nominal_time: Exact time of the trial endpoint in seconds.
+        :param evaluation_time: Time used to select the applicable event modes.
+        :param x: Previous accepted solver state.
+        :param params: Full runtime parameter vector to update.
+        :param one_sided: Preserve the incoming interval modes for Backward Euler.
+        :param capabilities: Boundary updater capabilities resolved once per simulation.
+        :return: Requested earlier retry time, or None.
+        """
+        return prepare_solver_boundary_interval(updater, evaluation_time, x, params, one_sided, capabilities)
+
+    @property
+    def requires_accepted_steps_only(self) -> bool:
+        """Return whether the problem's numerical history requires every step to converge."""
+        return False
+
+    def preserves_owned_boundary_updater(self, updater: EmtBoundaryUpdateProtocol) -> bool:
+        """Check that an updater preserves the problem-owned boundary lifecycle.
+
+        :param updater: Candidate updater for this simulation.
+        :return: Whether the updater is the native provider or a supported composition.
+        """
+        return updater is self.boundary_update
+
+    @property
+    def requires_owned_boundary_updater(self) -> bool:
+        """Return whether substituting an updater would bypass required state updates."""
+        return False
 
     @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:

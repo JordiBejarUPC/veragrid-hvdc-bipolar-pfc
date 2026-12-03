@@ -3132,6 +3132,50 @@ class ShuntFilterLayout(str, Enum):
         return str(self.value)
 
 
+class SeriesLayout(str, Enum):
+    """
+    Passive network of a two-terminal series element, like PowerFactory ElmSind and ElmScap.
+
+    ``NoLayout`` keeps the directly entered R/X. ``RL`` is a series reactor,
+    ``C`` a series capacitor and ``RLC`` both in series. With a layout, R/X
+    are materialized from the layout at the grid fBase and Sbase. The value
+    strings are persisted, so they must not change.
+    """
+    NoLayout = "None"
+    RL = "R-L"
+    C = "C"
+    RLC = "R-L-C"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
+class SeriesLayoutInput(str, Enum):
+    """
+    Input data that sizes a series layout.
+
+    ``Physical`` uses R in ohm, L in mH and C in uF. ``Rated`` uses the
+    reactor rating Sn, uk and Pcu (ElmSind) and the capacitor reactive power
+    Q (ElmScap), both at the rated voltage Ur. The value strings are
+    persisted, so they must not change.
+    """
+    Physical = "Physical"
+    Rated = "Rated"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
 class ShuntFilterInput(str, Enum):
     """
     Input data that sizes a shunt filter layout, like the input modes of PowerFactory ElmShnt.
@@ -6531,6 +6575,7 @@ class EmtLineTypes(Enum):
     Bergeron = "Bergeron"
     J_Marti = "J_Marti"
     PI = "Pi"
+    ULM = "ULM"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
