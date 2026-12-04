@@ -399,7 +399,7 @@ class SimulationsMain(TimeEventsMain):
                 idtag=self.circuit.idtag,
             )
         )
-        self.settings_window.file_ui.user_name_label.setText(
+        self.settings_window.general_ui.user_name_label.setText(
             QtCore.QCoreApplication.translate("SimulationsMain", "User: {user_name}").format(
                 user_name=self.circuit.user_name,
             )

@@ -25,6 +25,7 @@ class Ui_HarmonicsSettingsWidget(object):
     def setupUi(self, HarmonicsSettingsWidget):
         if not HarmonicsSettingsWidget.objectName():
             HarmonicsSettingsWidget.setObjectName(u"HarmonicsSettingsWidget")
+        HarmonicsSettingsWidget.resize(337, 388)
         self.gridLayout_HarmonicsSettingsWidget = QGridLayout(HarmonicsSettingsWidget)
         self.gridLayout_HarmonicsSettingsWidget.setObjectName(u"gridLayout_HarmonicsSettingsWidget")
         self.gridLayout_HarmonicsSettingsWidget.setContentsMargins(9, 9, 9, 9)
@@ -96,6 +97,10 @@ class Ui_HarmonicsSettingsWidget(object):
 
         self.harmonics_order_buttons_layout = QHBoxLayout()
         self.harmonics_order_buttons_layout.setObjectName(u"harmonics_order_buttons_layout")
+        self.horizontalSpacer_19 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.harmonics_order_buttons_layout.addItem(self.horizontalSpacer_19)
+
         self.harmonics_order_doubleSpinBox = QDoubleSpinBox(self.harmonics_selection_widget)
         self.harmonics_order_doubleSpinBox.setObjectName(u"harmonics_order_doubleSpinBox")
         self.harmonics_order_doubleSpinBox.setDecimals(6)
@@ -121,10 +126,6 @@ class Ui_HarmonicsSettingsWidget(object):
 
         self.harmonics_order_buttons_layout.addWidget(self.harmonics_remove_order_pushButton)
 
-        self.horizontalSpacer_19 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.harmonics_order_buttons_layout.addItem(self.horizontalSpacer_19)
-
 
         self.harmonics_selection_layout.addLayout(self.harmonics_order_buttons_layout)
 
@@ -148,6 +149,9 @@ class Ui_HarmonicsSettingsWidget(object):
     def retranslateUi(self, HarmonicsSettingsWidget):
         self.label_76.setText("")
         self.label_83.setText(QCoreApplication.translate("HarmonicsSettingsWidget", u"Harmonics", None))
+#if QT_CONFIG(tooltip)
+        self.harmonics_use_spectra_checkBox.setToolTip(QCoreApplication.translate("HarmonicsSettingsWidget", u"If selected the harmonic orders will be taken from the harmonic spectra objects assigned to the devices", None))
+#endif // QT_CONFIG(tooltip)
         self.harmonics_use_spectra_checkBox.setText(QCoreApplication.translate("HarmonicsSettingsWidget", u"Use orders from device spectra", None))
         self.harmonics_orders_label.setText(QCoreApplication.translate("HarmonicsSettingsWidget", u"Harmonic orders to simulate", None))
 #if QT_CONFIG(tooltip)

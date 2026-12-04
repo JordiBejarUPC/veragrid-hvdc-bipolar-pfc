@@ -22,7 +22,6 @@ from VeraGrid.Gui.Settings.contingencies_settings_ui import Ui_ContingenciesSett
 from VeraGrid.Gui.Settings.cpf_settings_ui import Ui_CpfSettingsWidget
 from VeraGrid.Gui.Settings.emt_settings_ui import Ui_EmtSettingsWidget
 from VeraGrid.Gui.Settings.emt_small_signal_settings_ui import Ui_EmtSmallSignalSettingsWidget
-from VeraGrid.Gui.Settings.file_settings_ui import Ui_FileSettingsWidget
 from VeraGrid.Gui.Settings.general_settings_ui import Ui_GeneralSettingsWidget
 from VeraGrid.Gui.Settings.grid_reduction_settings_ui import Ui_GridReductionSettingsWidget
 from VeraGrid.Gui.Settings.harmonics_settings_ui import Ui_HarmonicsSettingsWidget
@@ -239,10 +238,6 @@ class SettingsWindow(QMainWindow):
         self.branch_rating_ui: Ui_BranchRatingSettingsWidget = Ui_BranchRatingSettingsWidget()
         self.branch_rating_ui.setupUi(self.branch_rating_widget)
 
-        self.file_widget: QtWidgets.QWidget = QtWidgets.QWidget(self)
-        self.file_ui: Ui_FileSettingsWidget = Ui_FileSettingsWidget()
-        self.file_ui.setupUi(self.file_widget)
-
         self._page_entries: List[Tuple[QtWidgets.QWidget, Any, str]] = [
             (self.general_widget, self.general_ui, "General"),
             (self.power_flow_widget, self.power_flow_ui, "Power Flow"),
@@ -271,7 +266,6 @@ class SettingsWindow(QMainWindow):
             (self.reliability_widget, self.reliability_ui, "Reliability"),
             (self.grid_reduction_widget, self.grid_reduction_ui, "Grid Reduction"),
             (self.branch_rating_widget, self.branch_rating_ui, "Branch Rating"),
-            (self.file_widget, self.file_ui, "File"),
         ]
 
         self._widget_to_index: Dict[QtWidgets.QWidget, int] = dict()
@@ -326,8 +320,6 @@ class SettingsWindow(QMainWindow):
         topo_node = self._add_tree_item(None, "Topology", ":/Icons/icons/grid_icon.png", self.grid_reduction_widget)
         self._add_tree_item(topo_node, "Grid Reduction", ":/Icons/icons/grid_reduction.png", self.grid_reduction_widget)
         self._add_tree_item(topo_node, "Branch Rating", ":/Icons/icons/rate_br.png", self.branch_rating_widget)
-
-        self._add_tree_item(None, "File", ":/Icons/icons/savec.png", self.file_widget)
 
         self.ui.settingsTreeWidget.expandAll()
         self.ui.settingsTreeWidget.currentItemChanged.connect(self._on_tree_item_changed)
@@ -1735,19 +1727,19 @@ class SettingsWindow(QMainWindow):
 
     def get_save_results_in_file(self) -> bool:
         """Return whether simulation results should be saved in ``.veragrid`` files."""
-        return self.file_ui.saveResultsCheckBox.isChecked()
+        return self.general_ui.saveResultsCheckBox.isChecked()
 
     def set_file_info_text(self, text: str) -> None:
         """Set the file information label text on the File settings page."""
-        self.file_ui.file_information_label.setText(text)
+        self.general_ui.file_information_label.setText(text)
 
     def set_model_version_text(self, text: str) -> None:
         """Set the model version label text on the File settings page."""
-        self.file_ui.model_version_label.setText(text)
+        self.general_ui.model_version_label.setText(text)
 
     def set_grid_idtag_text(self, text: str) -> None:
         """Set the grid idtag label text on the File settings page."""
-        self.file_ui.grid_idtag_label.setText(text)
+        self.general_ui.grid_idtag_label.setText(text)
 
     def get_apply_impedance_tolerances(self) -> bool:
         """Return whether impedance tolerances should be applied."""
@@ -2131,7 +2123,7 @@ class SettingsWindow(QMainWindow):
                 "contingency_massive_report": self.contingencies_ui.contingency_detailed_massive_report_checkBox,
             },
             "file": {
-                "store_results_in_file": self.file_ui.saveResultsCheckBox,
+                "store_results_in_file": self.general_ui.saveResultsCheckBox,
             },
             "dyn": {
                 "problem": self.rms_ui.rms_problem_comboBox,

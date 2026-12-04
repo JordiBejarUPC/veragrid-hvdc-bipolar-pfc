@@ -24,6 +24,7 @@ class Ui_OpfLinearSettingsWidget(object):
     def setupUi(self, OpfLinearSettingsWidget):
         if not OpfLinearSettingsWidget.objectName():
             OpfLinearSettingsWidget.setObjectName(u"OpfLinearSettingsWidget")
+        OpfLinearSettingsWidget.resize(490, 678)
         self.outerGrid_OpfLinearSettingsWidget = QGridLayout(OpfLinearSettingsWidget)
         self.outerGrid_OpfLinearSettingsWidget.setObjectName(u"outerGrid_OpfLinearSettingsWidget")
         self.outerGrid_OpfLinearSettingsWidget.setContentsMargins(9, 9, 9, 9)
@@ -96,38 +97,14 @@ class Ui_OpfLinearSettingsWidget(object):
         self.gridLayout_18 = QGridLayout(self.groupBox)
         self.gridLayout_18.setObjectName(u"gridLayout_18")
         self.gridLayout_18.setContentsMargins(0, 0, 0, 0)
-        self.label_103 = QLabel(self.groupBox)
-        self.label_103.setObjectName(u"label_103")
+        self.opfZonalGroupByComboBox = QComboBox(self.groupBox)
+        self.opfZonalGroupByComboBox.setObjectName(u"opfZonalGroupByComboBox")
         font2 = QFont()
         font2.setPointSize(10)
         font2.setBold(False)
-        self.label_103.setFont(font2)
+        self.opfZonalGroupByComboBox.setFont(font2)
 
-        self.gridLayout_18.addWidget(self.label_103, 4, 0, 1, 1)
-
-        self.opfDispatchModeComboBox = QComboBox(self.groupBox)
-        self.opfDispatchModeComboBox.setObjectName(u"opfDispatchModeComboBox")
-        self.opfDispatchModeComboBox.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.opfDispatchModeComboBox, 0, 1, 1, 2)
-
-        self.label_9 = QLabel(self.groupBox)
-        self.label_9.setObjectName(u"label_9")
-        self.label_9.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.label_9, 0, 0, 1, 1)
-
-        self.label_15 = QLabel(self.groupBox)
-        self.label_15.setObjectName(u"label_15")
-        self.label_15.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.label_15, 5, 0, 1, 1)
-
-        self.mip_solver_comboBox = QComboBox(self.groupBox)
-        self.mip_solver_comboBox.setObjectName(u"mip_solver_comboBox")
-        self.mip_solver_comboBox.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.mip_solver_comboBox, 5, 2, 1, 1)
+        self.gridLayout_18.addWidget(self.opfZonalGroupByComboBox, 4, 1, 1, 2)
 
         self.label_4 = QLabel(self.groupBox)
         self.label_4.setObjectName(u"label_4")
@@ -135,32 +112,9 @@ class Ui_OpfLinearSettingsWidget(object):
 
         self.gridLayout_18.addWidget(self.label_4, 3, 0, 1, 1)
 
-        self.label_132 = QLabel(self.groupBox)
-        self.label_132.setObjectName(u"label_132")
-
-        self.gridLayout_18.addWidget(self.label_132, 7, 0, 1, 2)
-
-        self.opfZonalGroupByComboBox = QComboBox(self.groupBox)
-        self.opfZonalGroupByComboBox.setObjectName(u"opfZonalGroupByComboBox")
-        self.opfZonalGroupByComboBox.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.opfZonalGroupByComboBox, 4, 1, 1, 2)
-
-        self.mip_framework_comboBox = QComboBox(self.groupBox)
-        self.mip_framework_comboBox.setObjectName(u"mip_framework_comboBox")
-        self.mip_framework_comboBox.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.mip_framework_comboBox, 5, 1, 1, 1)
-
         self.verticalSpacer_18 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.gridLayout_18.addItem(self.verticalSpacer_18, 20, 0, 1, 1)
-
-        self.opf_time_grouping_comboBox = QComboBox(self.groupBox)
-        self.opf_time_grouping_comboBox.setObjectName(u"opf_time_grouping_comboBox")
-        self.opf_time_grouping_comboBox.setFont(font2)
-
-        self.gridLayout_18.addWidget(self.opf_time_grouping_comboBox, 3, 1, 1, 2)
+        self.gridLayout_18.addItem(self.verticalSpacer_18, 27, 0, 1, 1)
 
         self.frame_60 = QFrame(self.groupBox)
         self.frame_60.setObjectName(u"frame_60")
@@ -208,57 +162,99 @@ class Ui_OpfLinearSettingsWidget(object):
 
         self.gridLayout_3.addWidget(self.label_104, 4, 0, 1, 1)
 
-        self.quadraticCostsOpfCheckBox = QCheckBox(self.frame_60)
-        self.quadraticCostsOpfCheckBox.setObjectName(u"quadraticCostsOpfCheckBox")
-        self.quadraticCostsOpfCheckBox.setFont(font2)
 
-        self.gridLayout_3.addWidget(self.quadraticCostsOpfCheckBox, 0, 2, 1, 1)
+        self.gridLayout_18.addWidget(self.frame_60, 7, 0, 1, 3)
 
-        self.useGslkAsCostsOpfCheckBox = QCheckBox(self.frame_60)
-        self.useGslkAsCostsOpfCheckBox.setObjectName(u"useGslkAsCostsOpfCheckBox")
-        self.useGslkAsCostsOpfCheckBox.setFont(font2)
+        self.label_15 = QLabel(self.groupBox)
+        self.label_15.setObjectName(u"label_15")
+        self.label_15.setFont(font2)
 
-        self.gridLayout_3.addWidget(self.useGslkAsCostsOpfCheckBox, 1, 2, 1, 1)
+        self.gridLayout_18.addWidget(self.label_15, 5, 0, 1, 1)
 
-        self.approximateLossesOpfCheckBox = QCheckBox(self.frame_60)
-        self.approximateLossesOpfCheckBox.setObjectName(u"approximateLossesOpfCheckBox")
-        self.approximateLossesOpfCheckBox.setFont(font2)
-
-        self.gridLayout_3.addWidget(self.approximateLossesOpfCheckBox, 2, 2, 1, 1)
-
-        self.fixOpfCheckBox = QCheckBox(self.frame_60)
-        self.fixOpfCheckBox.setObjectName(u"fixOpfCheckBox")
-        self.fixOpfCheckBox.setFont(font2)
-
-        self.gridLayout_3.addWidget(self.fixOpfCheckBox, 3, 2, 1, 1)
-
-        self.save_mip_checkBox = QCheckBox(self.frame_60)
-        self.save_mip_checkBox.setObjectName(u"save_mip_checkBox")
-        self.save_mip_checkBox.setFont(font2)
-
-        self.gridLayout_3.addWidget(self.save_mip_checkBox, 4, 2, 1, 1)
-
-        self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.frame_60)
-        self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
-        self.considerBranchAngleLimitsOpfCheckBox.setFont(font2)
-
-        self.gridLayout_3.addWidget(self.considerBranchAngleLimitsOpfCheckBox, 5, 2, 1, 1)
-
-        self.considerAncillaryServicesOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerAncillaryServicesOpfCheckBox = QCheckBox(self.groupBox)
         self.considerAncillaryServicesOpfCheckBox.setObjectName(u"considerAncillaryServicesOpfCheckBox")
         self.considerAncillaryServicesOpfCheckBox.setFont(font2)
 
-        self.gridLayout_3.addWidget(self.considerAncillaryServicesOpfCheckBox, 6, 2, 1, 1)
+        self.gridLayout_18.addWidget(self.considerAncillaryServicesOpfCheckBox, 19, 0, 1, 3)
 
-        self.considerTapModuleOpfCheckBox = QCheckBox(self.frame_60)
+        self.label_103 = QLabel(self.groupBox)
+        self.label_103.setObjectName(u"label_103")
+        self.label_103.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.label_103, 4, 0, 1, 1)
+
+        self.fixOpfCheckBox = QCheckBox(self.groupBox)
+        self.fixOpfCheckBox.setObjectName(u"fixOpfCheckBox")
+        self.fixOpfCheckBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.fixOpfCheckBox, 20, 0, 1, 3)
+
+        self.mip_framework_comboBox = QComboBox(self.groupBox)
+        self.mip_framework_comboBox.setObjectName(u"mip_framework_comboBox")
+        self.mip_framework_comboBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.mip_framework_comboBox, 5, 1, 1, 1)
+
+        self.label_9 = QLabel(self.groupBox)
+        self.label_9.setObjectName(u"label_9")
+        self.label_9.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.label_9, 0, 0, 1, 1)
+
+        self.useGslkAsCostsOpfCheckBox = QCheckBox(self.groupBox)
+        self.useGslkAsCostsOpfCheckBox.setObjectName(u"useGslkAsCostsOpfCheckBox")
+        self.useGslkAsCostsOpfCheckBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.useGslkAsCostsOpfCheckBox, 21, 0, 1, 3)
+
+        self.opf_time_grouping_comboBox = QComboBox(self.groupBox)
+        self.opf_time_grouping_comboBox.setObjectName(u"opf_time_grouping_comboBox")
+        self.opf_time_grouping_comboBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.opf_time_grouping_comboBox, 3, 1, 1, 2)
+
+        self.approximateLossesOpfCheckBox = QCheckBox(self.groupBox)
+        self.approximateLossesOpfCheckBox.setObjectName(u"approximateLossesOpfCheckBox")
+        self.approximateLossesOpfCheckBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.approximateLossesOpfCheckBox, 22, 0, 1, 3)
+
+        self.mip_solver_comboBox = QComboBox(self.groupBox)
+        self.mip_solver_comboBox.setObjectName(u"mip_solver_comboBox")
+        self.mip_solver_comboBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.mip_solver_comboBox, 5, 2, 1, 1)
+
+        self.opfDispatchModeComboBox = QComboBox(self.groupBox)
+        self.opfDispatchModeComboBox.setObjectName(u"opfDispatchModeComboBox")
+        self.opfDispatchModeComboBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.opfDispatchModeComboBox, 0, 1, 1, 2)
+
+        self.save_mip_checkBox = QCheckBox(self.groupBox)
+        self.save_mip_checkBox.setObjectName(u"save_mip_checkBox")
+        self.save_mip_checkBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.save_mip_checkBox, 23, 0, 1, 3)
+
+        self.quadraticCostsOpfCheckBox = QCheckBox(self.groupBox)
+        self.quadraticCostsOpfCheckBox.setObjectName(u"quadraticCostsOpfCheckBox")
+        self.quadraticCostsOpfCheckBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.quadraticCostsOpfCheckBox, 24, 0, 1, 3)
+
+        self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.groupBox)
+        self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
+        self.considerBranchAngleLimitsOpfCheckBox.setFont(font2)
+
+        self.gridLayout_18.addWidget(self.considerBranchAngleLimitsOpfCheckBox, 25, 0, 1, 3)
+
+        self.considerTapModuleOpfCheckBox = QCheckBox(self.groupBox)
         self.considerTapModuleOpfCheckBox.setObjectName(u"considerTapModuleOpfCheckBox")
         self.considerTapModuleOpfCheckBox.setFont(font2)
         self.considerTapModuleOpfCheckBox.setChecked(True)
 
-        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 7, 2, 1, 1)
-
-
-        self.gridLayout_18.addWidget(self.frame_60, 8, 0, 1, 3)
+        self.gridLayout_18.addWidget(self.considerTapModuleOpfCheckBox, 26, 0, 1, 3)
 
 
         self.vlayout_OpfLinearSettingsWidget.addWidget(self.groupBox, 0, 0, 1, 1)
@@ -283,26 +279,10 @@ class Ui_OpfLinearSettingsWidget(object):
     def retranslateUi(self, OpfLinearSettingsWidget):
         self.headerIcon_OpfLinearSettingsWidget.setText("")
         self.headerTitle_OpfLinearSettingsWidget.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"OPF Linear", None))
-        self.label_103.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Zone grouping", None))
-#if QT_CONFIG(tooltip)
-        self.opfDispatchModeComboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>Select how the generation dispatch should behave</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_9.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Dispatch mode", None))
-        self.label_15.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"MIP framework", None))
-#if QT_CONFIG(tooltip)
-        self.mip_solver_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Choose the external mixed integer programming solver", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_4.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Time grouping", None))
-        self.label_132.setText("")
 #if QT_CONFIG(tooltip)
         self.opfZonalGroupByComboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>Choose the zonal grouping.<br/>When All (Copper plate) is selected, the branch restrictions are ignored</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.mip_framework_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Choose the external mixed integer framework", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.opf_time_grouping_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>Choose the time grouping to possibly shorten the solution time.</p><p>This splits the time series by week, month, etc. and the subproblems are solved sequentially.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
+        self.label_4.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Time grouping", None))
 #if QT_CONFIG(tooltip)
         self.opfSpinningReserveCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider per-area generation spinning reserve", None))
 #endif // QT_CONFIG(tooltip)
@@ -323,34 +303,49 @@ class Ui_OpfLinearSettingsWidget(object):
 #endif // QT_CONFIG(tooltip)
         self.opfConsiderRampsCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider ramps", None))
         self.label_104.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Contingency tolerance", None))
+        self.label_15.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"MIP framework", None))
 #if QT_CONFIG(tooltip)
-        self.quadraticCostsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.</p></body></html>", None))
+        self.considerAncillaryServicesOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, co-optimize AncillaryService reserve products in Linear OPF", None))
 #endif // QT_CONFIG(tooltip)
-        self.quadraticCostsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Use quadratic costs", None))
-#if QT_CONFIG(tooltip)
-        self.useGslkAsCostsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)", None))
-#endif // QT_CONFIG(tooltip)
-        self.useGslkAsCostsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Use GSLK as costs", None))
-#if QT_CONFIG(tooltip)
-        self.approximateLossesOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, the branch losses will be aproximated by a factor r * rate / (V^2)", None))
-#endif // QT_CONFIG(tooltip)
-        self.approximateLossesOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Approximate losses", None))
+        self.considerAncillaryServicesOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider ancillary services", None))
+        self.label_103.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Zone grouping", None))
 #if QT_CONFIG(tooltip)
         self.fixOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC", None))
 #endif // QT_CONFIG(tooltip)
         self.fixOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Fix infeasibilities and retry", None))
 #if QT_CONFIG(tooltip)
+        self.mip_framework_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Choose the external mixed integer framework", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_9.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Dispatch mode", None))
+#if QT_CONFIG(tooltip)
+        self.useGslkAsCostsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)", None))
+#endif // QT_CONFIG(tooltip)
+        self.useGslkAsCostsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Use GSLK as costs", None))
+#if QT_CONFIG(tooltip)
+        self.opf_time_grouping_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>Choose the time grouping to possibly shorten the solution time.</p><p>This splits the time series by week, month, etc. and the subproblems are solved sequentially.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.approximateLossesOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, the branch losses will be aproximated by a factor r * rate / (V^2)", None))
+#endif // QT_CONFIG(tooltip)
+        self.approximateLossesOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Approximate losses", None))
+#if QT_CONFIG(tooltip)
+        self.mip_solver_comboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Choose the external mixed integer programming solver", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.opfDispatchModeComboBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>Select how the generation dispatch should behave</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
         self.save_mip_checkBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>The program will save the MIP formulation and be displayed in the text tab of the results</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.save_mip_checkBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Report MIP formulation", None))
 #if QT_CONFIG(tooltip)
+        self.quadraticCostsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"<html><head/><body><p>When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.quadraticCostsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Use quadratic costs", None))
+#if QT_CONFIG(tooltip)
         self.considerBranchAngleLimitsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, enforce branch phase angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)", None))
 #endif // QT_CONFIG(tooltip)
         self.considerBranchAngleLimitsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider branch angle limits", None))
-#if QT_CONFIG(tooltip)
-        self.considerAncillaryServicesOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, co-optimize AncillaryService reserve products in Linear OPF", None))
-#endif // QT_CONFIG(tooltip)
-        self.considerAncillaryServicesOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider ancillary services", None))
 #if QT_CONFIG(tooltip)
         self.considerTapModuleOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.", None))
 #endif // QT_CONFIG(tooltip)

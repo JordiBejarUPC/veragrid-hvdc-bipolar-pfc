@@ -24,25 +24,53 @@ class Ui_NodeGroupingSettingsWidget(object):
     def setupUi(self, NodeGroupingSettingsWidget):
         if not NodeGroupingSettingsWidget.objectName():
             NodeGroupingSettingsWidget.setObjectName(u"NodeGroupingSettingsWidget")
+        NodeGroupingSettingsWidget.resize(295, 218)
         self.gridLayout_NodeGroupingSettingsWidget = QGridLayout(NodeGroupingSettingsWidget)
         self.gridLayout_NodeGroupingSettingsWidget.setObjectName(u"gridLayout_NodeGroupingSettingsWidget")
         self.gridLayout_NodeGroupingSettingsWidget.setContentsMargins(9, 9, 9, 9)
-        self.line_24 = QFrame(NodeGroupingSettingsWidget)
-        self.line_24.setObjectName(u"line_24")
+        self.node_distances_elements_spinBox = QSpinBox(NodeGroupingSettingsWidget)
+        self.node_distances_elements_spinBox.setObjectName(u"node_distances_elements_spinBox")
+        self.node_distances_elements_spinBox.setMinimum(1)
+        self.node_distances_elements_spinBox.setMaximum(99999)
+        self.node_distances_elements_spinBox.setValue(2)
+
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.node_distances_elements_spinBox, 4, 2, 1, 1)
+
+        self.node_distances_sigma_doubleSpinBox = QDoubleSpinBox(NodeGroupingSettingsWidget)
+        self.node_distances_sigma_doubleSpinBox.setObjectName(u"node_distances_sigma_doubleSpinBox")
+        self.node_distances_sigma_doubleSpinBox.setDecimals(6)
+        self.node_distances_sigma_doubleSpinBox.setSingleStep(0.010000000000000)
+        self.node_distances_sigma_doubleSpinBox.setValue(0.750000000000000)
+
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.node_distances_sigma_doubleSpinBox, 3, 2, 1, 1)
+
+        self.label_38 = QLabel(NodeGroupingSettingsWidget)
+        self.label_38.setObjectName(u"label_38")
+
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_38, 3, 0, 1, 2)
+
+        self.label_44 = QLabel(NodeGroupingSettingsWidget)
+        self.label_44.setObjectName(u"label_44")
+
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_44, 5, 0, 1, 2)
+
+        self.label_89 = QLabel(NodeGroupingSettingsWidget)
+        self.label_89.setObjectName(u"label_89")
         palette = QPalette()
-        brush = QBrush(QColor(186, 189, 182, 255))
+        brush = QBrush(QColor(85, 87, 83, 255))
         brush.setStyle(Qt.BrushStyle.SolidPattern)
         palette.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
         palette.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         brush1 = QBrush(QColor(190, 190, 190, 255))
         brush1.setStyle(Qt.BrushStyle.SolidPattern)
         palette.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_24.setPalette(palette)
-        self.line_24.setFrameShadow(QFrame.Shadow.Plain)
-        self.line_24.setLineWidth(4)
-        self.line_24.setFrameShape(QFrame.Shape.HLine)
+        self.label_89.setPalette(palette)
+        font = QFont()
+        font.setPointSize(16)
+        self.label_89.setFont(font)
+        self.label_89.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.line_24, 2, 0, 1, 3)
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_89, 0, 1, 1, 2)
 
         self.label_88 = QLabel(NodeGroupingSettingsWidget)
         self.label_88.setObjectName(u"label_88")
@@ -51,67 +79,35 @@ class Ui_NodeGroupingSettingsWidget(object):
         self.label_88.setPixmap(QPixmap(u":/Icons/icons/color_grid.png"))
         self.label_88.setScaledContents(False)
 
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_88, 1, 0, 1, 1)
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_88, 0, 0, 1, 1)
 
-        self.label_89 = QLabel(NodeGroupingSettingsWidget)
-        self.label_89.setObjectName(u"label_89")
+        self.hspacer_NodeGroupingSettingsWidget = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_NodeGroupingSettingsWidget.addItem(self.hspacer_NodeGroupingSettingsWidget, 1, 3, 1, 1)
+
+        self.line_24 = QFrame(NodeGroupingSettingsWidget)
+        self.line_24.setObjectName(u"line_24")
         palette1 = QPalette()
-        brush2 = QBrush(QColor(85, 87, 83, 255))
+        brush2 = QBrush(QColor(186, 189, 182, 255))
         brush2.setStyle(Qt.BrushStyle.SolidPattern)
         palette1.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
         palette1.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
         palette1.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_89.setPalette(palette1)
-        font = QFont()
-        font.setPointSize(16)
-        self.label_89.setFont(font)
-        self.label_89.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
+        self.line_24.setPalette(palette1)
+        self.line_24.setFrameShadow(QFrame.Shadow.Plain)
+        self.line_24.setLineWidth(4)
+        self.line_24.setFrameShape(QFrame.Shape.HLine)
 
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_89, 1, 1, 1, 2)
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.line_24, 1, 0, 1, 3)
 
-        self.label_38 = QLabel(NodeGroupingSettingsWidget)
-        self.label_38.setObjectName(u"label_38")
+        self.vspacer_NodeGroupingSettingsWidget = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_38, 4, 0, 1, 2)
-
-        self.label_44 = QLabel(NodeGroupingSettingsWidget)
-        self.label_44.setObjectName(u"label_44")
-
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_44, 6, 0, 1, 2)
-
-        self.label_7 = QLabel(NodeGroupingSettingsWidget)
-        self.label_7.setObjectName(u"label_7")
-
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_7, 0, 0, 1, 2)
-
-        self.node_distances_sigma_doubleSpinBox = QDoubleSpinBox(NodeGroupingSettingsWidget)
-        self.node_distances_sigma_doubleSpinBox.setObjectName(u"node_distances_sigma_doubleSpinBox")
-        self.node_distances_sigma_doubleSpinBox.setDecimals(6)
-        self.node_distances_sigma_doubleSpinBox.setSingleStep(0.010000000000000)
-        self.node_distances_sigma_doubleSpinBox.setValue(0.750000000000000)
-
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.node_distances_sigma_doubleSpinBox, 4, 2, 1, 1)
+        self.gridLayout_NodeGroupingSettingsWidget.addItem(self.vspacer_NodeGroupingSettingsWidget, 6, 0, 1, 1)
 
         self.label_61 = QLabel(NodeGroupingSettingsWidget)
         self.label_61.setObjectName(u"label_61")
 
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_61, 5, 0, 1, 2)
-
-        self.node_distances_elements_spinBox = QSpinBox(NodeGroupingSettingsWidget)
-        self.node_distances_elements_spinBox.setObjectName(u"node_distances_elements_spinBox")
-        self.node_distances_elements_spinBox.setMinimum(1)
-        self.node_distances_elements_spinBox.setMaximum(99999)
-        self.node_distances_elements_spinBox.setValue(2)
-
-        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.node_distances_elements_spinBox, 5, 2, 1, 1)
-
-        self.vspacer_NodeGroupingSettingsWidget = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_NodeGroupingSettingsWidget.addItem(self.vspacer_NodeGroupingSettingsWidget, 7, 0, 1, 1)
-
-        self.hspacer_NodeGroupingSettingsWidget = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_NodeGroupingSettingsWidget.addItem(self.hspacer_NodeGroupingSettingsWidget, 0, 3, 1, 1)
+        self.gridLayout_NodeGroupingSettingsWidget.addWidget(self.label_61, 4, 0, 1, 2)
 
 
         self.retranslateUi(NodeGroupingSettingsWidget)
@@ -120,16 +116,6 @@ class Ui_NodeGroupingSettingsWidget(object):
     # setupUi
 
     def retranslateUi(self, NodeGroupingSettingsWidget):
-        self.label_88.setText("")
-        self.label_89.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Node grouping", None))
-        self.label_38.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Nodal distances", None))
-        self.label_44.setText("")
-        self.label_7.setText("")
-#if QT_CONFIG(tooltip)
-        self.node_distances_sigma_doubleSpinBox.setToolTip(QCoreApplication.translate("NodeGroupingSettingsWidget", u"M\u00e1ximum standard deviation to determine the groups", None))
-#endif // QT_CONFIG(tooltip)
-        self.node_distances_sigma_doubleSpinBox.setSuffix(QCoreApplication.translate("NodeGroupingSettingsWidget", u" \u03c3", None))
-        self.label_61.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Min. group size", None))
 #if QT_CONFIG(tooltip)
         self.node_distances_elements_spinBox.setToolTip(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Minimum size of the group", None))
 #endif // QT_CONFIG(tooltip)
@@ -137,6 +123,15 @@ class Ui_NodeGroupingSettingsWidget(object):
         self.node_distances_elements_spinBox.setStatusTip("")
 #endif // QT_CONFIG(statustip)
         self.node_distances_elements_spinBox.setSuffix(QCoreApplication.translate("NodeGroupingSettingsWidget", u" elements", None))
+#if QT_CONFIG(tooltip)
+        self.node_distances_sigma_doubleSpinBox.setToolTip(QCoreApplication.translate("NodeGroupingSettingsWidget", u"M\u00e1ximum standard deviation to determine the groups", None))
+#endif // QT_CONFIG(tooltip)
+        self.node_distances_sigma_doubleSpinBox.setSuffix(QCoreApplication.translate("NodeGroupingSettingsWidget", u" \u03c3", None))
+        self.label_38.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Nodal distances", None))
+        self.label_44.setText("")
+        self.label_89.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Node grouping", None))
+        self.label_88.setText("")
+        self.label_61.setText(QCoreApplication.translate("NodeGroupingSettingsWidget", u"Min. group size", None))
         pass
     # retranslateUi
 

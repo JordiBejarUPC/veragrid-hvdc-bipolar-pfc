@@ -193,8 +193,8 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
 
         # Switching items in the left tree updates the stacked widget, and every item has an icon.
         tree = gui.settings_window.ui.settingsTreeWidget
-        assert tree.topLevelItemCount() == 20
-        assert gui.settings_window.ui.settingsStackedWidget.count() == 28
+        assert tree.topLevelItemCount() == 19
+        assert gui.settings_window.ui.settingsStackedWidget.count() == 27
 
         def check_tree_icons(item: QtWidgets.QTreeWidgetItem) -> None:
             assert not item.icon(0).isNull(), item.text(0)

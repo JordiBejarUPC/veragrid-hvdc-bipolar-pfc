@@ -2,6 +2,14 @@
 <ui version="4.0">
  <class>GeneralSettingsWidget</class>
  <widget class="QWidget" name="GeneralSettingsWidget">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>424</width>
+    <height>356</height>
+   </rect>
+  </property>
   <property name="minimumSize">
    <size>
     <width>0</width>
@@ -213,46 +221,10 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="0" colspan="2">
-       <widget class="QLabel" name="label_82">
-        <property name="text">
-         <string>Grid name</string>
-        </property>
-       </widget>
-      </item>
-      <item row="7" column="1">
-       <widget class="QDateTimeEdit" name="snapshot_dateTimeEdit">
-        <property name="calendarPopup">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
       <item row="3" column="0">
        <widget class="QLabel" name="label_57">
         <property name="text">
          <string>Base power</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="1">
-       <widget class="QDoubleSpinBox" name="sbase_doubleSpinBox">
-        <property name="toolTip">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don't touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-        </property>
-        <property name="suffix">
-         <string> MVA</string>
-        </property>
-        <property name="decimals">
-         <number>0</number>
-        </property>
-        <property name="minimum">
-         <double>1.000000000000000</double>
-        </property>
-        <property name="maximum">
-         <double>10000000000000000000.000000000000000</double>
-        </property>
-        <property name="value">
-         <double>100.000000000000000</double>
         </property>
        </widget>
       </item>
@@ -285,13 +257,6 @@
         </property>
        </widget>
       </item>
-      <item row="13" column="0" colspan="2">
-       <widget class="QCheckBox" name="dark_mode_checkBox">
-        <property name="text">
-         <string>Dark mode</string>
-        </property>
-       </widget>
-      </item>
       <item row="2" column="0" colspan="3">
        <widget class="QLineEdit" name="grid_name_line_edit">
         <property name="toolTip">
@@ -306,13 +271,6 @@
        <widget class="QLabel" name="language_label">
         <property name="text">
          <string>Language</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="2">
-       <widget class="QLabel" name="label_58">
-        <property name="text">
-         <string>Frequency</string>
         </property>
        </widget>
       </item>
@@ -340,13 +298,114 @@
         </layout>
        </widget>
       </item>
-      <item row="11" column="1">
-       <widget class="QComboBox" name="language_combo_box" />
+      <item row="4" column="0">
+       <widget class="QLabel" name="label_58">
+        <property name="text">
+         <string>Frequency</string>
+        </property>
+       </widget>
       </item>
-      <item row="9" column="1">
+      <item row="3" column="1" colspan="2">
+       <widget class="QDoubleSpinBox" name="sbase_doubleSpinBox">
+        <property name="toolTip">
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don't touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        </property>
+        <property name="suffix">
+         <string> MVA</string>
+        </property>
+        <property name="decimals">
+         <number>0</number>
+        </property>
+        <property name="minimum">
+         <double>1.000000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>10000000000000000000.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>100.000000000000000</double>
+        </property>
+       </widget>
+      </item>
+      <item row="7" column="1" colspan="2">
+       <widget class="QDateTimeEdit" name="snapshot_dateTimeEdit">
+        <property name="calendarPopup">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="9" column="1" colspan="2">
        <widget class="QComboBox" name="engineComboBox">
         <property name="toolTip">
          <string>Engine to be used when available</string>
+        </property>
+       </widget>
+      </item>
+      <item row="11" column="1" colspan="2">
+       <widget class="QComboBox" name="language_combo_box" />
+      </item>
+      <item row="0" column="0" colspan="3">
+       <widget class="QLabel" name="label_82">
+        <property name="text">
+         <string>Grid name</string>
+        </property>
+       </widget>
+      </item>
+      <item row="12" column="0" colspan="3">
+       <widget class="QCheckBox" name="dark_mode_checkBox">
+        <property name="text">
+         <string>Dark mode</string>
+        </property>
+       </widget>
+      </item>
+      <item row="17" column="0" colspan="3">
+       <widget class="QCheckBox" name="saveResultsCheckBox">
+        <property name="toolTip">
+         <string>If checked, the results are stored inside the VeraGrid file in a compressed format.</string>
+        </property>
+        <property name="text">
+         <string>Save results in .veragrid files</string>
+        </property>
+       </widget>
+      </item>
+      <item row="18" column="0">
+       <widget class="QLabel" name="label_39">
+        <property name="text">
+         <string>File path</string>
+        </property>
+       </widget>
+      </item>
+      <item row="18" column="1" colspan="2">
+       <widget class="QLabel" name="file_information_label">
+        <property name="text">
+         <string>...</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="textInteractionFlags">
+         <set>Qt::TextInteractionFlag::LinksAccessibleByMouse|Qt::TextInteractionFlag::TextSelectableByKeyboard|Qt::TextInteractionFlag::TextSelectableByMouse</set>
+        </property>
+       </widget>
+      </item>
+      <item row="19" column="0" colspan="3">
+       <widget class="QLabel" name="model_version_label">
+        <property name="text">
+         <string>...</string>
+        </property>
+       </widget>
+      </item>
+      <item row="20" column="0" colspan="3">
+       <widget class="QLabel" name="user_name_label">
+        <property name="text">
+         <string>...</string>
+        </property>
+       </widget>
+      </item>
+      <item row="21" column="0" colspan="3">
+       <widget class="QLabel" name="grid_idtag_label">
+        <property name="text">
+         <string>...</string>
         </property>
        </widget>
       </item>

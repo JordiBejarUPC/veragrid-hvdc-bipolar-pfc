@@ -25,6 +25,7 @@ class Ui_GeneralSettingsWidget(object):
     def setupUi(self, GeneralSettingsWidget):
         if not GeneralSettingsWidget.objectName():
             GeneralSettingsWidget.setObjectName(u"GeneralSettingsWidget")
+        GeneralSettingsWidget.resize(424, 356)
         GeneralSettingsWidget.setMinimumSize(QSize(0, 0))
         self.verticalLayout_12 = QGridLayout(GeneralSettingsWidget)
         self.verticalLayout_12.setObjectName(u"verticalLayout_12")
@@ -100,30 +101,10 @@ class Ui_GeneralSettingsWidget(object):
 
         self.gridLayout.addWidget(self.label_48, 13, 2, 1, 1)
 
-        self.label_82 = QLabel(self.frame_25)
-        self.label_82.setObjectName(u"label_82")
-
-        self.gridLayout.addWidget(self.label_82, 0, 0, 1, 2)
-
-        self.snapshot_dateTimeEdit = QDateTimeEdit(self.frame_25)
-        self.snapshot_dateTimeEdit.setObjectName(u"snapshot_dateTimeEdit")
-        self.snapshot_dateTimeEdit.setCalendarPopup(True)
-
-        self.gridLayout.addWidget(self.snapshot_dateTimeEdit, 7, 1, 1, 1)
-
         self.label_57 = QLabel(self.frame_25)
         self.label_57.setObjectName(u"label_57")
 
         self.gridLayout.addWidget(self.label_57, 3, 0, 1, 1)
-
-        self.sbase_doubleSpinBox = QDoubleSpinBox(self.frame_25)
-        self.sbase_doubleSpinBox.setObjectName(u"sbase_doubleSpinBox")
-        self.sbase_doubleSpinBox.setDecimals(0)
-        self.sbase_doubleSpinBox.setMinimum(1.000000000000000)
-        self.sbase_doubleSpinBox.setMaximum(10000000000000000000.000000000000000)
-        self.sbase_doubleSpinBox.setValue(100.000000000000000)
-
-        self.gridLayout.addWidget(self.sbase_doubleSpinBox, 3, 1, 1, 1)
 
         self.fbase_doubleSpinBox = QDoubleSpinBox(self.frame_25)
         self.fbase_doubleSpinBox.setObjectName(u"fbase_doubleSpinBox")
@@ -139,11 +120,6 @@ class Ui_GeneralSettingsWidget(object):
 
         self.gridLayout.addWidget(self.label_24, 9, 0, 1, 1)
 
-        self.dark_mode_checkBox = QCheckBox(self.frame_25)
-        self.dark_mode_checkBox.setObjectName(u"dark_mode_checkBox")
-
-        self.gridLayout.addWidget(self.dark_mode_checkBox, 13, 0, 1, 2)
-
         self.grid_name_line_edit = QLineEdit(self.frame_25)
         self.grid_name_line_edit.setObjectName(u"grid_name_line_edit")
 
@@ -153,11 +129,6 @@ class Ui_GeneralSettingsWidget(object):
         self.language_label.setObjectName(u"language_label")
 
         self.gridLayout.addWidget(self.language_label, 11, 0, 1, 1)
-
-        self.label_58 = QLabel(self.frame_25)
-        self.label_58.setObjectName(u"label_58")
-
-        self.gridLayout.addWidget(self.label_58, 3, 2, 1, 1)
 
         self.frame_37 = QFrame(self.frame_25)
         self.frame_37.setObjectName(u"frame_37")
@@ -169,15 +140,77 @@ class Ui_GeneralSettingsWidget(object):
 
         self.gridLayout.addWidget(self.frame_37, 16, 1, 1, 1)
 
-        self.language_combo_box = QComboBox(self.frame_25)
-        self.language_combo_box.setObjectName(u"language_combo_box")
+        self.label_58 = QLabel(self.frame_25)
+        self.label_58.setObjectName(u"label_58")
 
-        self.gridLayout.addWidget(self.language_combo_box, 11, 1, 1, 1)
+        self.gridLayout.addWidget(self.label_58, 4, 0, 1, 1)
+
+        self.sbase_doubleSpinBox = QDoubleSpinBox(self.frame_25)
+        self.sbase_doubleSpinBox.setObjectName(u"sbase_doubleSpinBox")
+        self.sbase_doubleSpinBox.setDecimals(0)
+        self.sbase_doubleSpinBox.setMinimum(1.000000000000000)
+        self.sbase_doubleSpinBox.setMaximum(10000000000000000000.000000000000000)
+        self.sbase_doubleSpinBox.setValue(100.000000000000000)
+
+        self.gridLayout.addWidget(self.sbase_doubleSpinBox, 3, 1, 1, 2)
+
+        self.snapshot_dateTimeEdit = QDateTimeEdit(self.frame_25)
+        self.snapshot_dateTimeEdit.setObjectName(u"snapshot_dateTimeEdit")
+        self.snapshot_dateTimeEdit.setCalendarPopup(True)
+
+        self.gridLayout.addWidget(self.snapshot_dateTimeEdit, 7, 1, 1, 2)
 
         self.engineComboBox = QComboBox(self.frame_25)
         self.engineComboBox.setObjectName(u"engineComboBox")
 
-        self.gridLayout.addWidget(self.engineComboBox, 9, 1, 1, 1)
+        self.gridLayout.addWidget(self.engineComboBox, 9, 1, 1, 2)
+
+        self.language_combo_box = QComboBox(self.frame_25)
+        self.language_combo_box.setObjectName(u"language_combo_box")
+
+        self.gridLayout.addWidget(self.language_combo_box, 11, 1, 1, 2)
+
+        self.label_82 = QLabel(self.frame_25)
+        self.label_82.setObjectName(u"label_82")
+
+        self.gridLayout.addWidget(self.label_82, 0, 0, 1, 3)
+
+        self.dark_mode_checkBox = QCheckBox(self.frame_25)
+        self.dark_mode_checkBox.setObjectName(u"dark_mode_checkBox")
+
+        self.gridLayout.addWidget(self.dark_mode_checkBox, 12, 0, 1, 3)
+
+        self.saveResultsCheckBox = QCheckBox(self.frame_25)
+        self.saveResultsCheckBox.setObjectName(u"saveResultsCheckBox")
+
+        self.gridLayout.addWidget(self.saveResultsCheckBox, 17, 0, 1, 3)
+
+        self.label_39 = QLabel(self.frame_25)
+        self.label_39.setObjectName(u"label_39")
+
+        self.gridLayout.addWidget(self.label_39, 18, 0, 1, 1)
+
+        self.file_information_label = QLabel(self.frame_25)
+        self.file_information_label.setObjectName(u"file_information_label")
+        self.file_information_label.setWordWrap(True)
+        self.file_information_label.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse|Qt.TextInteractionFlag.TextSelectableByKeyboard|Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.gridLayout.addWidget(self.file_information_label, 18, 1, 1, 2)
+
+        self.model_version_label = QLabel(self.frame_25)
+        self.model_version_label.setObjectName(u"model_version_label")
+
+        self.gridLayout.addWidget(self.model_version_label, 19, 0, 1, 3)
+
+        self.user_name_label = QLabel(self.frame_25)
+        self.user_name_label.setObjectName(u"user_name_label")
+
+        self.gridLayout.addWidget(self.user_name_label, 20, 0, 1, 3)
+
+        self.grid_idtag_label = QLabel(self.frame_25)
+        self.grid_idtag_label.setObjectName(u"grid_idtag_label")
+
+        self.gridLayout.addWidget(self.grid_idtag_label, 21, 0, 1, 3)
 
 
         self.verticalLayout_12.addWidget(self.frame_25, 2, 0, 1, 1)
@@ -201,18 +234,12 @@ class Ui_GeneralSettingsWidget(object):
         self.label_69.setText(QCoreApplication.translate("GeneralSettingsWidget", u"General settings", None))
         self.label_101.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Snapshot time", None))
         self.label_48.setText("")
-        self.label_82.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Grid name", None))
         self.label_57.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Base power", None))
-#if QT_CONFIG(tooltip)
-        self.sbase_doubleSpinBox.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"<html><head/><body><p><span style=\" font-weight:700;\">Base power</span></p><p>Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.</p><p>So, don't touch it. To have power in kW, use the option at the loads, geneerators, etc.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.sbase_doubleSpinBox.setSuffix(QCoreApplication.translate("GeneralSettingsWidget", u" MVA", None))
 #if QT_CONFIG(tooltip)
         self.fbase_doubleSpinBox.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"<html><head/><body><p><span style=\" font-weight:700;\">System frequency</span></p><p>This only has an effect in the program when computing lines' per-unit impedance from ohm values.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.fbase_doubleSpinBox.setSuffix(QCoreApplication.translate("GeneralSettingsWidget", u" Hz", None))
         self.label_24.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Engine", None))
-        self.dark_mode_checkBox.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Dark mode", None))
 #if QT_CONFIG(tooltip)
         self.grid_name_line_edit.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"Name of the grid model", None))
 #endif // QT_CONFIG(tooltip)
@@ -220,8 +247,23 @@ class Ui_GeneralSettingsWidget(object):
         self.language_label.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Language", None))
         self.label_58.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Frequency", None))
 #if QT_CONFIG(tooltip)
+        self.sbase_doubleSpinBox.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"<html><head/><body><p><span style=\" font-weight:700;\">Base power</span></p><p>Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.</p><p>So, don't touch it. To have power in kW, use the option at the loads, geneerators, etc.</p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.sbase_doubleSpinBox.setSuffix(QCoreApplication.translate("GeneralSettingsWidget", u" MVA", None))
+#if QT_CONFIG(tooltip)
         self.engineComboBox.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"Engine to be used when available", None))
 #endif // QT_CONFIG(tooltip)
+        self.label_82.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Grid name", None))
+        self.dark_mode_checkBox.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Dark mode", None))
+#if QT_CONFIG(tooltip)
+        self.saveResultsCheckBox.setToolTip(QCoreApplication.translate("GeneralSettingsWidget", u"If checked, the results are stored inside the VeraGrid file in a compressed format.", None))
+#endif // QT_CONFIG(tooltip)
+        self.saveResultsCheckBox.setText(QCoreApplication.translate("GeneralSettingsWidget", u"Save results in .veragrid files", None))
+        self.label_39.setText(QCoreApplication.translate("GeneralSettingsWidget", u"File path", None))
+        self.file_information_label.setText(QCoreApplication.translate("GeneralSettingsWidget", u"...", None))
+        self.model_version_label.setText(QCoreApplication.translate("GeneralSettingsWidget", u"...", None))
+        self.user_name_label.setText(QCoreApplication.translate("GeneralSettingsWidget", u"...", None))
+        self.grid_idtag_label.setText(QCoreApplication.translate("GeneralSettingsWidget", u"...", None))
         pass
     # retranslateUi
 
