@@ -56,7 +56,7 @@ from VeraGridEngine.Simulations.results_template import ResultsTemplate
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import MapLibraryModel
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicLibraryModel
-    from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
+    from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
@@ -245,7 +245,7 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
     PROPERTIES_TRANSLATION_CONTEXT: str = "TemplateDeviceEditorDialog"
 
     def __init__(self,
-                 gui: VeraGridMainGUI | DiagramsMain,
+                 gui: VeraGridMainGUI | DiagramsTabWidget,
                  diagram: Union[SchematicDiagram, MapDiagram],
                  library_model: Union[MapLibraryModel, SchematicLibraryModel],
                  time_index: Union[None, int] = None,
@@ -353,10 +353,7 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         compact_height: int = 22
         compact_combo_qss: str = "QComboBox { padding: 0px 2px; min-height: 0px; }"
         self.colour_button.setFixedHeight(compact_height)
-        if isinstance(self.gui, QWidget):
-            results_font: QFont = self.gui.font()
-        else:
-            results_font = self.ui.results_combo.font()
+        results_font: QFont = self.time_frame.font()
         results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
 
         self.results_combo: QComboBox = self.ui.results_combo
@@ -787,7 +784,7 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
                 self._remove_from_scene(extra_grph)
 
         if propagate:
-            self.gui.call_delete_db_element(caller=self, api_obj=device)
+            self.gui.diagrams_tab.call_delete_db_element(caller=self, api_obj=device)
 
     def delete_with_dialogue(self, selected: List[GenericDiagramWidget], delete_from_db: bool) -> Tuple[bool, bool]:
         """
@@ -1062,7 +1059,7 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
             objects=[api_object],
             property_list=list(api_object.property_list),
             time_index=self.get_time_index(),
-            scn_idx=self.gui.get_time_series_scn_idx(),
+            scn_idx=self.gui.database_tab.get_time_series_scn_idx(),
             parent=self.object_editor_table,
             editable=True,
             transposed=True,

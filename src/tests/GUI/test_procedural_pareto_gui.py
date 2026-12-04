@@ -95,7 +95,7 @@ def get_map_widget(gui: VeraGridMainGUI) -> GridMapWidget:
     :param gui: main GUI
     :return: the first map diagram widget
     """
-    found: List[GridMapWidget] = [w for w in gui.diagram_widgets_list if isinstance(w, GridMapWidget)]
+    found: List[GridMapWidget] = [w for w in gui.diagrams_tab.diagram_widgets_list if isinstance(w, GridMapWidget)]
     assert len(found) > 0
     return found[0]
 
@@ -193,7 +193,7 @@ def procedural_diagrams(gui: VeraGridMainGUI) -> List[SchematicWidget | GridMapW
     :param gui: main GUI
     :return: the schematic widgets created by the Pareto method
     """
-    return [w for w in gui.diagram_widgets_list
+    return [w for w in gui.diagrams_tab.diagram_widgets_list
             if isinstance(w, SchematicWidget) and w.diagram.name.startswith("Procedural Pareto alternative")]
 
 
@@ -214,13 +214,13 @@ def test_pareto_click_shows_alternative_and_cancel_restores(qt_app: QtWidgets.QA
     wait_for_file_open(gui=gui, app=qt_app, timeout_s=120.0)
 
     map_widget: GridMapWidget = get_map_widget(gui=gui)
-    gui.set_diagram_widget(widget=map_widget)
+    gui.diagrams_tab.set_diagram_widget(widget=map_widget)
     add_humber_substations(gui=gui, map_widget=map_widget)
     qt_app.processEvents()
 
     n_buses: int = len(gui.circuit.buses)
     n_lines: int = len(gui.circuit.lines)
-    n_diagrams: int = len(gui.diagram_widgets_list)
+    n_diagrams: int = len(gui.diagrams_tab.diagram_widgets_list)
 
     # --- generate, click two points, cancel ---------------------------------------------------
     dialog: ProceduralGridWindow = open_dialog_and_generate(gui=gui, app=qt_app)
@@ -244,9 +244,9 @@ def test_pareto_click_shows_alternative_and_cancel_restores(qt_app: QtWidgets.QA
             # one schematic in the Diagrams panel, while the map stays displayed
             schematics: List[SchematicWidget] = procedural_diagrams(gui=gui)
             assert len(schematics) == 1
-            assert gui.ui.schematic_layout.indexOf(map_widget) >= 0
-            assert gui.ui.schematic_layout.indexOf(schematics[0]) < 0
-            assert gui.get_selected_diagram_widget() is map_widget
+            assert gui.diagrams_tab.ui.schematic_layout.indexOf(map_widget) >= 0
+            assert gui.diagrams_tab.ui.schematic_layout.indexOf(schematics[0]) < 0
+            assert gui.diagrams_tab.get_selected_diagram_widget() is map_widget
 
     dialog.close()
     # the dialog is WA_DeleteOnClose: run its deferred deletion like the GUI event loop would,
@@ -256,8 +256,8 @@ def test_pareto_click_shows_alternative_and_cancel_restores(qt_app: QtWidgets.QA
     assert len(gui.circuit.lines) == n_lines
     assert len(gui.circuit.buses) == n_buses
     assert len(procedural_diagrams(gui=gui)) == 0
-    assert len(gui.diagram_widgets_list) == n_diagrams
-    assert gui.ui.schematic_layout.indexOf(map_widget) >= 0
+    assert len(gui.diagrams_tab.diagram_widgets_list) == n_diagrams
+    assert gui.diagrams_tab.ui.schematic_layout.indexOf(map_widget) >= 0
 
     # --- generate, click, accept --------------------------------------------------------------
     dialog = open_dialog_and_generate(gui=gui, app=qt_app)

@@ -111,8 +111,8 @@ def test_crop_rejects_protected_bus_without_partial_deletion(qt_app: QtWidgets.Q
     gui: VeraGridMainGUI = VeraGridMainGUI()
     try:
         gui.circuit = grid
-        gui.setup_objects_tree()
-        tree = gui.ui.dataStructuresTreeView
+        gui.database_tab.setup_objects_tree()
+        tree = gui.database_tab.ui.dataStructuresTreeView
         model = tree.model()
         bus_index: QtCore.QModelIndex = QtCore.QModelIndex()
         for group_row in range(model.rowCount()):
@@ -125,9 +125,9 @@ def test_crop_rejects_protected_bus_without_partial_deletion(qt_app: QtWidgets.Q
                     pass
         assert bus_index.isValid()
         tree.selectionModel().select(bus_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        gui.view_objects_data()
-        table = gui.ui.dataStructureTableView
-        objects = gui.get_current_objects_model_view().get_objects_in_display_order()
+        gui.database_tab.view_objects_data()
+        table = gui.database_tab.ui.dataStructureTableView
+        objects = gui.diagrams_tab.get_current_objects_model_view().get_objects_in_display_order()
         source_row: int = objects.index(source)
         table.selectionModel().select(table.model().index(source_row, 0),
                                       QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
@@ -136,8 +136,8 @@ def test_crop_rejects_protected_bus_without_partial_deletion(qt_app: QtWidgets.Q
         table.selectionModel().select(table.model().index(target_row, 0),
                                       QtCore.QItemSelectionModel.SelectionFlag.Select
                                       | QtCore.QItemSelectionModel.SelectionFlag.Rows)
-        assert gui.get_selected_table_buses()[0] == {source, target}
-        gui.crop_model_to_buses_selection()
+        assert gui.database_tab.get_selected_table_buses()[0] == {source, target}
+        gui.database_tab.crop_model_to_buses_selection()
         assert all(bus in grid.buses for bus in (source, target, supervision, spare))
         assert recloser.voltage_reclose_bus is supervision and line in grid.lines
     finally:
@@ -670,7 +670,7 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
         assert 'fuse phase A open' in report.index_c[0]
         final_switches = sequence.results.mdl(ResultTypes.ProtectionSequenceSwitchStates)
         assert final_switches.data.tolist() == [[0.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
-        schematic: SchematicWidget = gui.add_complete_bus_branch_diagram_now('Protection sequence')
+        schematic: SchematicWidget = gui.diagrams_tab.add_complete_bus_branch_diagram_now('Protection sequence')
         schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         fuse_graphic = schematic.graphics_manager.query(switch)
         backup_graphic = schematic.graphics_manager.query(backup_switch)
@@ -785,8 +785,8 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
     try:
         gui.circuit = grid
         gui.session.register(short_circuit)
-        gui.setup_objects_tree()
-        tree = gui.ui.dataStructuresTreeView
+        gui.database_tab.setup_objects_tree()
+        tree = gui.database_tab.ui.dataStructuresTreeView
         tree_model = tree.model()
         pair_index: QtCore.QModelIndex = QtCore.QModelIndex()
         for group_row in range(tree_model.rowCount()):
@@ -799,8 +799,8 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
                     pass
         assert pair_index.isValid()
         tree.selectionModel().select(pair_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        gui.view_objects_data()
-        assert gui.ui.dataStructureTableView.model().rowCount() == 0
+        gui.database_tab.view_objects_data()
+        assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 0
         assert gui.protection_coordination_action in gui.ui.menuSimulations.actions()
         short_circuit_menu = gui.short_circuit_menu_button.menu()
         assert short_circuit_menu is not None
@@ -810,7 +810,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert not gui.protection_coordination_action.icon().isNull()
         relays = grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
         grid.add_element(ProtectionCoordinationPair(name='primary → backup', primary=relays[0], backup=relays[1]))
-        gui.view_objects_data()
+        gui.database_tab.view_objects_data()
         gui.protection_coordination_action.trigger()
         for attempt in range(2000):
             QtTest.QTest.qWait(25)
@@ -825,7 +825,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert isinstance(driver, ProtectionCoordinationDriver)
         assert not driver.logger.has_errors(), str(driver.logger)
         assert driver.results.mdl(ResultTypes.ProtectionCoordinationReport).data.shape == (1, 10)
-        assert gui.ui.dataStructureTableView.model().rowCount() == 1
+        assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 1
         assert len(grid.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)) == 1
         output: Path = tmp_path / 'coordination.veragrid'
         assert not FileSave(grid, str(output)).save().has_errors()
@@ -1185,8 +1185,8 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
     unexpected: _UnexpectedMessageCloser = _UnexpectedMessageCloser()
     try:
         gui.circuit = grid
-        gui.setup_objects_tree()
-        tree = gui.ui.dataStructuresTreeView
+        gui.database_tab.setup_objects_tree()
+        tree = gui.database_tab.ui.dataStructuresTreeView
         tree_model = tree.model()
         case_index: QtCore.QModelIndex = QtCore.QModelIndex()
         member_index: QtCore.QModelIndex = QtCore.QModelIndex()
@@ -1202,9 +1202,9 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
                     pass
         assert case_index.isValid() and member_index.isValid()
         tree.selectionModel().select(case_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        gui.view_objects_data()
-        assert gui.ui.dataStructureTableView.model().rowCount() == 3
-        objects_model, objects, selected_type = gui.get_selected_objects_model()
+        gui.database_tab.view_objects_data()
+        assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 3
+        objects_model, objects, selected_type = gui.database_tab.get_selected_objects_model()
         assert objects_model is not None
         empty, choices = objects_model._get_delegate_objects_dict(objects_model.attributes.index('fault'))
         assert not empty and grid.short_circuit_event[0] in choices[DeviceType.ShortCircuitEvent]
@@ -1215,7 +1215,7 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
         assert grid.get_elements_by_type(DeviceType.ProtectionSequenceCaseDevice)[0].group is group
         assert objects_model.setData(objects_model.index(0, group_column), None, QtCore.Qt.ItemDataRole.EditRole)
         tree.selectionModel().select(member_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        objects_model, objects, selected_type = gui.get_selected_objects_model()
+        objects_model, objects, selected_type = gui.database_tab.get_selected_objects_model()
         assert objects_model is not None
         empty, choices = objects_model._get_delegate_objects_dict(objects_model.attributes.index('device'))
         recloser = grid.get_elements_by_type(DeviceType.RecloserDevice)[0]
@@ -1236,45 +1236,45 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
         assert isinstance(sequence, ProtectionSequenceDriver)
         assert sequence.results.case_status.tolist() == ['success', 'success', 'success']
         assert gui.session.short_circuit[0] is sequence.short_circuit
-        active_diagram: SchematicWidget = gui.get_selected_diagram_widget()
+        active_diagram: SchematicWidget = gui.diagrams_tab.get_selected_diagram_widget()
         study_index: int = active_diagram.results_combo.findData(SimulationTypes.ProtectionSequence_run)
         assert study_index >= 0
         active_diagram.results_combo.setCurrentIndex(study_index)
         gui.fill_combinations_tree(sequence)
-        model = gui.ui.combinationsTreeView.model()
+        model = gui.diagrams_tab.ui.combinationsTreeView.model()
         assert model.rowCount() == 4
         assert model.index(3, 0).data(QtCore.Qt.ItemDataRole.UserRole) == sequence.results.case_idtags[2]
-        schematic: SchematicWidget = gui.add_complete_bus_branch_diagram_now('Batch cases')
+        schematic: SchematicWidget = gui.diagrams_tab.add_complete_bus_branch_diagram_now('Batch cases')
         fuse_switch = next(switch for switch in grid.switch_devices if switch.name == 'Fuse switch')
         fuse_graphic = schematic.graphics_manager.query(fuse_switch)
         assert isinstance(fuse_graphic, LineGraphicTemplateItem)
-        selection = gui.ui.combinationsTreeView.selectionModel()
+        selection = gui.diagrams_tab.ui.combinationsTreeView.selectionModel()
         selection.select(model.index(1, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
         schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         assert fuse_graphic._route_item.pen().color().name() == '#d07700'
         selection.select(model.index(3, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
         schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         assert fuse_graphic._route_item.pen().color().name() == '#16833d'
-        results_tree = gui.ui.results_treeView.model()
+        results_tree = gui.results_tab.ui.results_treeView.model()
         study_item = next(results_tree.item(row) for row in range(results_tree.rowCount())
                           if results_tree.item(row).data(QtCore.Qt.ItemDataRole.UserRole) == SimulationTypes.ProtectionSequence_run)
         assert study_item.rowCount() == 0
         study_index = results_tree.indexFromItem(study_item)
-        gui.ui.results_treeView.setCurrentIndex(study_index)
-        gui.results_tree_view_click(study_index)
-        browser = gui.protection_results_handler
+        gui.results_tab.ui.results_treeView.setCurrentIndex(study_index)
+        gui.results_tab.results_tree_view_click(study_index)
+        browser = gui.results_tab.protection_results_handler
         assert browser is not None and browser.plot is not None
         temporary_case = browser.model.item(0).child(2)
         browser.select(temporary_case.child(0).index())
-        assert gui.ui.protectionResultsTableView.model().rowCount() == int(np.count_nonzero(sequence.results.event_case_indices == 2))
+        assert gui.results_tab.ui.protectionResultsTableView.model().rowCount() == int(np.count_nonzero(sequence.results.event_case_indices == 2))
         assert 'sequence' in browser.plot.view.chart().title().lower()
         gui.show()
         qt_app.processEvents()
         time_axis = browser.plot.view.chart().axes(QtCore.Qt.Orientation.Horizontal)[0]
         original_span: float = time_axis.max() - time_axis.min()
-        gui.ui.protectionPlotZoomInButton.click()
+        gui.results_tab.ui.protectionPlotZoomInButton.click()
         assert time_axis.max() - time_axis.min() < original_span
-        gui.ui.protectionPlotResetButton.click()
+        gui.results_tab.ui.protectionPlotResetButton.click()
         assert np.isclose(time_axis.max() - time_axis.min(), original_span)
         gui.protection_coordination_action.trigger()
         for attempt in range(2000):

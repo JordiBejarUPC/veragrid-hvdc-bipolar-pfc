@@ -21,7 +21,7 @@ from VeraGridEngine.enumerations import DeviceType
 
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
-from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
+from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionTemplateGraphicItem
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.LineBuilderDialogue import TowerBuilderGUI
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
@@ -221,7 +221,7 @@ def test_bug_10_type_annotations_runtime_eval() -> None:
     th_fluid: dict[str, object] = typing.get_type_hints(FluidNodeGraphicItem.auto_assign_branch_slots)
     assert "return" in th_fluid
 
-    th_diagrams: dict[str, object] = typing.get_type_hints(DiagramsMain._on_diagram_tree_item_dropped)
+    th_diagrams: dict[str, object] = typing.get_type_hints(DiagramsTabWidget._on_diagram_tree_item_dropped)
     assert th_diagrams.get("item") is typing.Any
 
     th_injections: dict[str, object] = typing.get_type_hints(InjectionTemplateGraphicItem.get_associated_widgets)

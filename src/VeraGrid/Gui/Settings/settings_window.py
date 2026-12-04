@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Tuple, Union
+from typing import Any, Callable, Dict, List, TYPE_CHECKING, Tuple, Union
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -80,6 +80,9 @@ from VeraGridEngine.enumerations import (
     ZonalGrouping,
 )
 
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
 
 def get_valid_controls_start_tolerance_index(
     tolerance_idx: int,
@@ -115,7 +118,7 @@ class SettingsWindow(QMainWindow):
     """
 
     def __init__(self,
-                 main_gui: Any = None,
+                 main_gui: VeraGridMainGUI | None = None,
                  parent: QtWidgets.QWidget | None = None) -> None:
         """
         Initialize the settings window, load all setting page widgets, and keep it hidden.
@@ -128,7 +131,7 @@ class SettingsWindow(QMainWindow):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.ui: Ui_SettingsWindow = Ui_SettingsWindow()
         self.ui.setupUi(self)
-        self._main_gui: Any = main_gui
+        self._main_gui: VeraGridMainGUI | None = main_gui
 
         # Instantiate each settings page widget and its generated UI wrapper.
         self.general_widget: QtWidgets.QWidget = QtWidgets.QWidget(self)

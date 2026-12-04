@@ -2,20 +2,21 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
+
 from pathlib import Path
+from typing import Dict, TYPE_CHECKING, Union
 
 import numpy as np
 from PySide6 import QtCore, QtWidgets, QtGui
-from typing import Union, Dict
 
-from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
-    DynamicsResultsHandler)
+from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import DynamicsResultsHandler
+from VeraGrid.Gui.Results.results_tab_ui import Ui_ResultsTabWidget
 from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
-from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
 from VeraGrid.Gui.results_model import ResultsModel
-from VeraGrid.Gui.Main.SubClasses.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
+from VeraGrid.Gui.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import ProtectionCoordinationResults
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
 from VeraGrid.Gui.general_dialogues import fill_tree_from_logs
@@ -34,19 +35,35 @@ from VeraGridEngine.Devices.Events.dynamic_plot_entry import DynamicPlotEntry
 from VeraGridEngine.Simulations.results_table import ResultsTable
 
 
-class ResultsMain(SimulationsMain):
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
+
+
+
+class ResultsTabWidget(QtWidgets.QWidget):
     """
-    Diagrams Main
+    Independent widget hosting the Results workspace and results controllers.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self,
+                 main_gui: VeraGridMainGUI,
+                 parent: QtWidgets.QWidget | None = None) -> None:
         """
+        Initialize the Results tab widget.
 
-        @param parent:
+        :param main_gui: Main VeraGrid window instance.
+        :param parent: Optional Qt parent widget.
+        :return: None.
         """
+        QtWidgets.QWidget.__init__(self, parent)
+        self.main_gui: VeraGridMainGUI = main_gui
+        self.ui: Ui_ResultsTabWidget = Ui_ResultsTabWidget()
+        self.ui.setupUi(self)
+        self.ui.resultsTabWidget.setCurrentIndex(0)
+        self.ui.results_splitter.setStretchFactor(0, 2)
+        self.ui.results_splitter.setStretchFactor(1, 4)
 
-        # create main window
-        SimulationsMain.__init__(self, parent)
 
         self.results_mdl: Union[None, ResultsModel] = None
 
@@ -57,7 +74,7 @@ class ResultsMain(SimulationsMain):
         self.dynamic_results_handlers: Dict[SimulationTypes, DynamicsResultsHandler] = dict()
 
         # --------------------------------------------------------------------------------------------------------------
-        self.ui.actionSet_OPF_generation_to_profiles.triggered.connect(self.copy_opf_to_profiles)
+        self.main_gui.ui.actionSet_OPF_generation_to_profiles.triggered.connect(self.copy_opf_to_profiles)
 
         # Buttons
         self.ui.saveResultsButton.clicked.connect(self.save_results_df)
@@ -73,7 +90,7 @@ class ResultsMain(SimulationsMain):
 
         # tree-click
         self.ui.results_treeView.clicked.connect(self.results_tree_view_click)
-        self.ui.combinationsTreeView.clicked.connect(self.protection_case_clicked)
+        self.main_gui.diagrams_tab.ui.combinationsTreeView.clicked.connect(self.protection_case_clicked)
         self.ui.protectionResultsTreeView.clicked.connect(self.protection_results_tree_click)
         self.ui.protectionPlotSaveButton.clicked.connect(self.save_protection_plot)
         self.ui.protectionPlotZoomInButton.clicked.connect(self.zoom_in_protection_plot)
@@ -117,9 +134,17 @@ class ResultsMain(SimulationsMain):
         self.ui.dynamicsPlotsTreeView.setDragDropMode(QtWidgets.QAbstractItemView.DragDropMode.DropOnly)
         self.ui.dynamicsPlotsTreeView.setDefaultDropAction(QtCore.Qt.DropAction.CopyAction)
 
-        self.dynamic_editor_workspace_session.dynamicPlotsChanged.connect(
+        self.main_gui.dynamic_editor_workspace_session.dynamicPlotsChanged.connect(
             self._on_external_dynamic_plot_assets_changed
         )
+
+    def retranslate_ui(self) -> None:
+        """
+        Reapply Qt translations to the Results tab UI.
+
+        :return: None.
+        """
+        self.ui.retranslateUi(self)
 
     def protection_results_tree_click(self, index: QtCore.QModelIndex) -> None:
         """Show the protection result selected in the case tree.
@@ -141,7 +166,7 @@ class ResultsMain(SimulationsMain):
             file_name: str
             selected_filter: str
             file_name, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
-                self, self.tr('Save protection plot'), '', self.tr('PNG image (*.png);;SVG image (*.svg)'))
+                self.main_gui, self.tr('Save protection plot'), '', self.tr('PNG image (*.png);;SVG image (*.svg)'))
             if file_name:
                 path: Path = Path(file_name)
                 if not path.suffix:
@@ -149,7 +174,7 @@ class ResultsMain(SimulationsMain):
                 else:
                     pass
                 if not self.protection_results_handler.plot.save_image(str(path)):
-                    self.show_error_toast(self.tr('Could not save the protection plot.'))
+                    self.main_gui.show_error_toast(self.tr('Could not save the protection plot.'))
                 else:
                     pass
             else:
@@ -196,7 +221,7 @@ class ResultsMain(SimulationsMain):
         current: QtCore.QModelIndex = self.ui.results_treeView.currentIndex()
         model = self.ui.results_treeView.model()
         if (index.isValid() and current.isValid() and model is not None
-                and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run
+                and self.main_gui.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run
                 and self.get_results_tree_study_type(model.itemFromIndex(current)) == SimulationTypes.ProtectionSequence_run):
             self.results_tree_view_click(current)
         else:
@@ -212,7 +237,7 @@ class ResultsMain(SimulationsMain):
         study_type: SimulationTypes | None = self.get_results_tree_study_type(item=item)
 
         if study_type is not None:
-            driver = self.session.get_driver(driver_type=study_type)
+            driver = self.main_gui.session.get_driver(driver_type=study_type)
 
             if driver is None:
                 # set the logs
@@ -243,7 +268,7 @@ class ResultsMain(SimulationsMain):
                 if self.protection_results_handler is None or self.protection_results_handler.results is not driver.results:
                     self.protection_results_handler = ProtectionResultsHandler(
                         results=driver.results, tree=self.ui.protectionResultsTreeView,
-                        table=self.ui.protectionResultsTableView, circuit=self.circuit,
+                        table=self.ui.protectionResultsTableView, circuit=self.main_gui.circuit,
                         plot_layout=self.ui.protectionChartLayout)
                 else:
                     pass
@@ -297,7 +322,7 @@ class ResultsMain(SimulationsMain):
 
             result_type: ResultTypes | None = self.get_results_tree_result_type(item=item)
             if result_type is not None:
-                study_results = self.available_results_dict.get(study_type, None)
+                study_results = self.main_gui.available_results_dict.get(study_type, None)
 
                 if study_results is not None:
 
@@ -305,15 +330,15 @@ class ResultsMain(SimulationsMain):
 
                     if study_result_type is not None:
 
-                        self.results_mdl = self.session.get_results_model(driver_type=study_type,
+                        self.results_mdl = self.main_gui.session.get_results_model(driver_type=study_type,
                                                                           result_type=study_result_type)
 
                         if self.results_mdl is not None:
                             if (study_type == SimulationTypes.ProtectionSequence_run
-                                    and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run):
-                                selected = self.ui.combinationsTreeView.selectedIndexes()
+                                    and self.main_gui.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run):
+                                selected = self.main_gui.diagrams_tab.ui.combinationsTreeView.selectedIndexes()
                                 case_id: str = selected[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected else ''
-                                sequence = self.session.get_results(SimulationTypes.ProtectionSequence_run)
+                                sequence = self.main_gui.session.get_results(SimulationTypes.ProtectionSequence_run)
                                 if isinstance(sequence, ProtectionSequenceResults) and case_id:
                                     matches: np.ndarray = np.flatnonzero(sequence.case_idtags == case_id)
                                     if len(matches) > 0:
@@ -336,10 +361,10 @@ class ResultsMain(SimulationsMain):
 
                             # pass the matching list of devices to the ResultsModel and ResultsTable for filtering
                             self.results_mdl.table.set_col_devices(
-                                devices_list=self.circuit.get_elements_by_type(self.results_mdl.table.cols_device_type)
+                                devices_list=self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.cols_device_type)
                             )
                             self.results_mdl.table.set_idx_devices(
-                                devices_list=self.circuit.get_elements_by_type(self.results_mdl.table.idx_device_type)
+                                devices_list=self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.idx_device_type)
                             )
 
                             if self.ui.results_traspose_checkBox.isChecked():
@@ -638,7 +663,7 @@ class ResultsMain(SimulationsMain):
                 new_name: str
                 accepted: bool
                 new_name, accepted = QtWidgets.QInputDialog.getText(
-                    self,
+                    self.main_gui,
                     self.tr("Rename dynamic plot"),
                     self.tr("Plot name"),
                     text=old_name
@@ -650,13 +675,13 @@ class ResultsMain(SimulationsMain):
                         self.ui.dynamicsPlotsTreeView.update()
                         self._notify_current_dynamic_plot_assets_changed()
                     else:
-                        self.show_warning_toast(self.tr("The plot group name is empty or already exists."))
+                        self.main_gui.show_warning_toast(self.tr("The plot group name is empty or already exists."))
                 else:
                     pass
             else:
-                self.show_warning_toast(self.tr("Select a plot group first."))
+                self.main_gui.show_warning_toast(self.tr("Select a plot group first."))
         else:
-            self.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
+            self.main_gui.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
 
     def rename_dynamic_plot_variable(self, index: QtCore.QModelIndex) -> None:
         """
@@ -686,7 +711,7 @@ class ResultsMain(SimulationsMain):
                 new_name: str
                 accepted: bool
                 new_name, accepted = QtWidgets.QInputDialog.getText(
-                    self,
+                    self.main_gui,
                     self.tr("Rename dynamic variable"),
                     self.tr("Variable name"),
                     text=current_name
@@ -700,13 +725,13 @@ class ResultsMain(SimulationsMain):
                         self.ui.dynamicsPlotsTreeView.update()
                         self._notify_current_dynamic_plot_assets_changed()
                     else:
-                        self.show_warning_toast(self.tr("The variable name is empty or could not be changed."))
+                        self.main_gui.show_warning_toast(self.tr("The variable name is empty or could not be changed."))
                 else:
                     pass
             else:
-                self.show_warning_toast(self.tr("Select a variable first."))
+                self.main_gui.show_warning_toast(self.tr("Select a variable first."))
         else:
-            self.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
+            self.main_gui.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
 
     def expand_dynamic_plots_tree(self,
                                   parent: QtCore.QModelIndex,
@@ -774,13 +799,13 @@ class ResultsMain(SimulationsMain):
                         self.ui.dynamicsPlotsTreeView.expandAll()
                         self._notify_current_dynamic_plot_assets_changed()
                     else:
-                        self.show_warning_toast(self.tr("The plot group name is empty or already exists."))
+                        self.main_gui.show_warning_toast(self.tr("The plot group name is empty or already exists."))
                 else:
                     pass
             finally:
                 delete_dialog_safely(dialog=dialog)
         else:
-            self.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
+            self.main_gui.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
 
     def delete_dynamic_plot_entry(self) -> None:
         """
@@ -796,11 +821,11 @@ class ResultsMain(SimulationsMain):
                     self.ui.dynamicsPlotsTreeView.update()
                     self._notify_current_dynamic_plot_assets_changed()
                 else:
-                    self.show_warning_toast(self.tr("The selected dynamic plot entry could not be deleted."))
+                    self.main_gui.show_warning_toast(self.tr("The selected dynamic plot entry could not be deleted."))
             else:
-                self.show_warning_toast(self.tr("Select a plot group or variable first."))
+                self.main_gui.show_warning_toast(self.tr("Select a plot group or variable first."))
         else:
-            self.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
+            self.main_gui.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
 
     def plot_dynamic_plot_entry(self) -> None:
         """
@@ -817,13 +842,13 @@ class ResultsMain(SimulationsMain):
                 if plotted:
                     return None
                 else:
-                    self.show_warning_toast(self.tr("The selected dynamic plot entry could not be plotted."))
+                    self.main_gui.show_warning_toast(self.tr("The selected dynamic plot entry could not be plotted."))
                     return None
             else:
-                self.show_warning_toast(self.tr("Select a plot group or variable first."))
+                self.main_gui.show_warning_toast(self.tr("Select a plot group or variable first."))
                 return None
         else:
-            self.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
+            self.main_gui.show_warning_toast(self.tr("There are no RMS dynamics results loaded."))
             return None
 
     def search_dynamic_objects(self) -> None:
@@ -861,7 +886,7 @@ class ResultsMain(SimulationsMain):
         handler: DynamicsResultsHandler | None = self.dynamic_results_handlers.get(study_type, None)
 
         if handler is None:
-            handler = DynamicsResultsHandler(results=results, circuit=self.circuit)
+            handler = DynamicsResultsHandler(results=results, circuit=self.main_gui.circuit)
             handler.dialog_parent = self
             self.dynamic_results_handlers[study_type] = handler
             handler.get_plots_model().rowsInserted.connect(self.expand_dynamic_plots_tree)
@@ -873,7 +898,7 @@ class ResultsMain(SimulationsMain):
         elif type(handler.results) == type(results):
             # Reusing the handler preserves the user's dynamic plot groups across
             # repeated runs of the same study while replacing only the result-backed Vars.
-            handler.circuit = self.circuit
+            handler.circuit = self.main_gui.circuit
             handler.dialog_parent = self
             handler.update_results(results=results)
             return handler
@@ -881,7 +906,7 @@ class ResultsMain(SimulationsMain):
         else:
             # RMS and EMT handlers cannot be mixed because their result containers use
             # different event-group fields and value-array layouts.
-            handler = DynamicsResultsHandler(results=results, circuit=self.circuit)
+            handler = DynamicsResultsHandler(results=results, circuit=self.main_gui.circuit)
             handler.dialog_parent = self
             self.dynamic_results_handlers[study_type] = handler
             handler.get_plots_model().rowsInserted.connect(self.expand_dynamic_plots_tree)
@@ -901,7 +926,7 @@ class ResultsMain(SimulationsMain):
                 mode: DynamicSimulationMode = DynamicSimulationMode.RMS
             else:
                 mode = DynamicSimulationMode.EMT
-            self.dynamic_editor_workspace_session.notify_dynamic_plots_changed(
+            self.main_gui.dynamic_editor_workspace_session.notify_dynamic_plots_changed(
                 mode=mode,
                 source=self,
             )
@@ -1112,7 +1137,7 @@ class ResultsMain(SimulationsMain):
             series_names: list[str]
             series_values: list[np.ndarray]
             x_values, series_names, series_values = plot_data
-            plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Results plot"), parent=self)
+            plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Results plot"), parent=self.main_gui)
             accepted: bool = plot_dialogue.set_scatter_series(
                 x_values=x_values,
                 series_names=series_names,
@@ -1122,7 +1147,7 @@ class ResultsMain(SimulationsMain):
                 y_axis_title=mdl.table.y_label,
             )
             if accepted:
-                self.register_open_plot_dialog(plot_dialogue)
+                self.main_gui.register_open_plot_dialog(plot_dialogue)
                 plot_dialogue.show()
             else:
                 plot_dialogue.reject()
@@ -1186,7 +1211,7 @@ class ResultsMain(SimulationsMain):
                 angle_values.append(np.asarray(table.data_c[row_indices, angle_column], dtype=float).copy())
                 radius_values.append(np.asarray(table.data_c[row_indices, magnitude_column], dtype=float).copy())
 
-            plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Results plot"), parent=self)
+            plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Results plot"), parent=self.main_gui)
             accepted: bool = plot_dialogue.set_polar_series(
                 series_names=series_names,
                 angle_values=angle_values,
@@ -1197,7 +1222,7 @@ class ResultsMain(SimulationsMain):
                 connect_points=False,
             )
             if accepted:
-                self.register_open_plot_dialog(plot_dialogue)
+                self.main_gui.register_open_plot_dialog(plot_dialogue)
                 plot_dialogue.show()
             else:
                 plot_dialogue.reject()
@@ -1233,7 +1258,7 @@ class ResultsMain(SimulationsMain):
             dialog_title: str = self.tr("Results plot")
             plot_dialogue: PlotDialogue = PlotDialogue(
                 title=dialog_title,
-                parent=self,
+                parent=self.main_gui,
             )
             accepted: bool
             if stacked and len(series_names) > 1:
@@ -1260,7 +1285,7 @@ class ResultsMain(SimulationsMain):
                                            if selected_rows is None else np.unique(selected_rows))
                 row_labels: list[str] = [str(table.index_c[int(index)]) for index in row_indices]
                 plot_dialogue.get_current_chart().set_row_labels(x_values, row_labels)
-                self.register_open_plot_dialog(plot_dialogue)
+                self.main_gui.register_open_plot_dialog(plot_dialogue)
                 plot_dialogue.show()
             else:
                 plot_dialogue.reject()
@@ -1343,7 +1368,7 @@ class ResultsMain(SimulationsMain):
                                 f"Im={finite_imaginary_values[point_index]:.6g}"
                             )
                         dialog_title: str = self.tr("Results plot")
-                        plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self)
+                        plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self.main_gui)
                         chart: GraphsWidget = plot_dialogue.chart
                         # Derive the viewport from the modes and the origin so
                         # reference geometry cannot pull the useful data away.
@@ -1464,7 +1489,7 @@ class ResultsMain(SimulationsMain):
                         displayed_title: str = table.title if table.plot_title is None else table.plot_title
                         chart.setTitle(displayed_title)
                         chart.set_axis_titles(x_column_name, selected_y_name)
-                        self.register_open_plot_dialog(plot_dialogue)
+                        self.main_gui.register_open_plot_dialog(plot_dialogue)
                         plot_dialogue.show()
                     else:
                         error_msg(text=self.tr("The selected modes have no finite complex coordinates."),
@@ -1510,7 +1535,7 @@ class ResultsMain(SimulationsMain):
         )
         if mode_indices_valid and state_indices_valid:
             dialog_title: str = self.tr("Results plot")
-            plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self)
+            plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self.main_gui)
             circle_angles: np.ndarray = np.linspace(0.0, 2.0 * np.pi, 361)
             circle_x: np.ndarray = np.cos(circle_angles)
             circle_y: np.ndarray = np.sin(circle_angles)
@@ -1600,7 +1625,7 @@ class ResultsMain(SimulationsMain):
                 chart.axis_y.reset_viewport()
                 chart.setTitle(mode_title)
                 chart.set_axis_titles(self.tr("Real"), self.tr("Imaginary"))
-            self.register_open_plot_dialog(plot_dialogue)
+            self.main_gui.register_open_plot_dialog(plot_dialogue)
             plot_dialogue.show()
         else:
             error_msg(text=self.tr("Select at least one valid mode column and state row."),
@@ -1613,7 +1638,7 @@ class ResultsMain(SimulationsMain):
         mdl: ResultsModel = self.ui.resultsTableView.model()
 
         if mdl is not None:
-            file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self, self.tr("Export results"), '',
+            file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self.main_gui, self.tr("Export results"), '',
                                                                   filter=self.tr("CSV (*.csv);;Excel files (*.xlsx)"))
 
             if file != '':
@@ -1642,7 +1667,7 @@ class ResultsMain(SimulationsMain):
         mdl = self.ui.resultsTableView.model()
         if mdl is not None:
             mdl.copy_to_clipboard()
-            self.show_info_toast(self.tr("Copied!"))
+            self.main_gui.show_info_toast(self.tr("Copied!"))
         else:
             warning_msg(self.tr("There is no profile displayed, please display one"),
                         self.tr("Copy profile to clipboard"))
@@ -1654,7 +1679,7 @@ class ResultsMain(SimulationsMain):
         mdl = self.ui.resultsTableView.model()
         if mdl is not None:
             mdl.copy_numpy_to_clipboard()
-            self.show_info_toast(self.tr("Copied!"))
+            self.main_gui.show_info_toast(self.tr("Copied!"))
         else:
             warning_msg(self.tr("There is no profile displayed, please display one"),
                         self.tr("Copy profile to clipboard"))
@@ -1704,7 +1729,7 @@ class ResultsMain(SimulationsMain):
                 quit_msg = self.tr("Do you want to delete the results driver {study_name}?").format(
                     study_name=study_type.value
                 )
-                reply: bool = yes_no_question(text=quit_msg, title=self.tr("Message"), parent=self)
+                reply: bool = yes_no_question(text=quit_msg, title=self.tr("Message"), parent=self.main_gui)
 
                 if reply:
                     if study_type == SimulationTypes.RmsDynamic_run or study_type == SimulationTypes.EmtDynamic_run:
@@ -1722,8 +1747,8 @@ class ResultsMain(SimulationsMain):
                         self.ui.protectionResultsTableView.setModel(None)
                     else:
                         pass
-                    self.session.delete_driver(study_type)
-                    self.update_available_results()
+                    self.main_gui.session.delete_driver(study_type)
+                    self.main_gui.update_available_results()
             else:
                 pass
         else:
@@ -1756,7 +1781,7 @@ class ResultsMain(SimulationsMain):
         """
 
         # copy the snapshot if that exits
-        _, results = self.session.optimal_power_flow
+        _, results = self.main_gui.session.optimal_power_flow
         if results is not None:
 
             ok = yes_no_question(self.tr('Are you sure that you want to overwrite '
@@ -1765,14 +1790,14 @@ class ResultsMain(SimulationsMain):
                                  title=self.tr("Overwrite profiles with OPF results"))
 
             if ok:
-                self.circuit.set_opf_snapshot_results(results)
-                self.show_info_toast(self.tr("P snapshot set from the OPF results"))
+                self.main_gui.circuit.set_opf_snapshot_results(results)
+                self.main_gui.show_info_toast(self.tr("P snapshot set from the OPF results"))
 
         else:
-            self.show_warning_toast(self.tr('The OPF time series has no results :('))
+            self.main_gui.show_warning_toast(self.tr('The OPF time series has no results :('))
 
         # copy the time series if that exists --------------------------------------------------------------------------
-        _, results = self.session.optimal_power_flow_ts
+        _, results = self.main_gui.session.optimal_power_flow_ts
         if results is not None:
 
             ok = yes_no_question(self.tr('Are you sure that you want to overwrite '
@@ -1781,17 +1806,17 @@ class ResultsMain(SimulationsMain):
                                  title=self.tr("Overwrite profiles with OPF results"))
 
             if ok:
-                self.circuit.set_opf_ts_results(results)
-                self.show_info_toast(self.tr("P profiles set from the OPF results"))
+                self.main_gui.circuit.set_opf_ts_results(results)
+                self.main_gui.show_info_toast(self.tr("P profiles set from the OPF results"))
 
         else:
-            self.show_warning_toast(self.tr('The OPF time series has no results :('))
+            self.main_gui.show_warning_toast(self.tr('The OPF time series has no results :('))
 
     def save_results_logs(self):
         """
         Save the results' logs
         """
-        file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self, self.tr("Export logs"), '',
+        file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self.main_gui, self.tr("Export logs"), '',
                                                               filter=self.tr("CSV (*.csv);;Excel files (*.xlsx)"), )
 
         if file != '':

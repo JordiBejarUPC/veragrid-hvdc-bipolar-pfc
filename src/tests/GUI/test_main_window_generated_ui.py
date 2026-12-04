@@ -12,7 +12,7 @@ from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
 from VeraGrid.Gui.Server.server_window import ServerWindow
 from VeraGrid.Gui.Settings.settings_window import SettingsWindow
-from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
+from VeraGrid.Gui.Main.window_manager import WindowManager
 
 
 def get_splitter_section_hint(splitter: QtWidgets.QSplitter, section_index: int) -> int:
@@ -232,6 +232,33 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         gui.ui.actionServer.trigger()
         qt_app.processEvents()
         assert gui.close()
+    finally:
+        gui.close()
+        gui.deleteLater()
+
+
+def test_main_tabs_independent_and_detach_reattach(qt_app: QtWidgets.QApplication) -> None:
+    """Verify Grid, Data, and Results are independent widgets that detach and reattach cleanly."""
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    try:
+        assert gui.diagrams_tab.main_gui is gui
+        assert gui.database_tab.main_gui is gui
+        assert gui.results_tab.main_gui is gui
+        assert gui.ui.mainTabWidget.count() == 3
+
+        floating = gui.window_manager.detach_tab(gui.database_tab)
+        qt_app.processEvents()
+        assert floating is not None
+        assert floating.isVisible()
+        assert gui.window_manager.is_tab_detached(gui.database_tab)
+        assert gui.ui.mainTabWidget.count() == 2
+
+        # Closing the floating window reattaches DataBaseTabWidget back into mainTabWidget.
+        floating.close()
+        qt_app.processEvents()
+        assert not gui.window_manager.is_tab_detached(gui.database_tab)
+        assert gui.ui.mainTabWidget.count() == 3
+        assert gui.ui.mainTabWidget.indexOf(gui.database_tab) == 1
     finally:
         gui.close()
         gui.deleteLater()

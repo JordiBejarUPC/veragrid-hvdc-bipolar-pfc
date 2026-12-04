@@ -25,7 +25,7 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.messages import warning_msg
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class CandidateInvestmentsWindow(QtWidgets.QDialog):
@@ -39,9 +39,9 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
     as investments, mirroring the ``ProceduralGridWindow`` accept flow.
     """
 
-    def __init__(self, app: SimulationsMain, parent=None):
+    def __init__(self, app: VeraGridMainGUI, parent=None):
         """
-        :param app: The main application (SimulationsMain).
+        :param app: The main application (VeraGridMainGUI).
         :param parent: Optional Qt parent.
         """
         QtWidgets.QDialog.__init__(self, parent)
@@ -144,7 +144,7 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
         driver = CandidateGenerationDriver(grid=self.app.circuit,
                                            options=options,
                                            pf_options=pf_options,
-                                           scn_idx=self.app.get_time_series_scn_idx())
+                                           scn_idx=self.app.database_tab.get_time_series_scn_idx())
 
         QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(QtCore.Qt.CursorShape.WaitCursor))
         try:
@@ -230,7 +230,7 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
         else:
             pass
 
-        diagram = self.app.get_selected_diagram_widget()
+        diagram = self.app.diagrams_tab.get_selected_diagram_widget()
         if diagram is None:
             return
         else:

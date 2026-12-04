@@ -19,7 +19,7 @@ from VeraGridEngine.IO.file_system import plugins_path
 from VeraGrid.__version__ import __VeraGrid_VERSION__
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.Settings.configuration import ConfigurationMain
+    from VeraGrid.Gui.Settings.configuration import ConfigurationMain
 
 
 class PluginFunction:

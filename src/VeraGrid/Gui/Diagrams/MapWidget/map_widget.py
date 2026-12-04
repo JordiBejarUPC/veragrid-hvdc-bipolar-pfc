@@ -651,7 +651,7 @@ class MapWidget(QWidget):
             if old_tile_src.shutdown():
                 pass
             else:
-                self.editor.gui.retain_stopping_tile_source(old_tile_src)
+                self.editor.gui.diagrams_tab.retain_stopping_tile_source(old_tile_src)
             self._tile_src: Tiles = tile_src.copy()
             self._tile_src.setCallback(self.on_tile_available)
             self.view.set_notice(val=self._tile_src.attribution_string)

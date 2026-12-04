@@ -1031,7 +1031,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         :return:
         """
         if self.api_object is not None:
-            self.editor.gui.new_bus_branch_diagram_from_bus(root_bus=self.api_object)
+            self.editor.gui.diagrams_tab.new_bus_branch_diagram_from_bus(root_bus=self.api_object)
         else:
             warning_msg(self.tr("The api object is none :("))
 

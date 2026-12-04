@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_filter_history import _UlmFilterHistory
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_filter_history import UlmFilterHistory
 from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmModelData
 
 
@@ -23,10 +23,10 @@ class _UlmReciprocalMode:
         direct: np.ndarray = model.characteristic_direct_s
         zero: np.ndarray = np.zeros_like(direct)
         self._identity: np.ndarray = np.eye(direct.shape[0])
-        self._yc: _UlmFilterHistory = _UlmFilterHistory(model.characteristic_groups, direct, time_step_s, transpose=False)
-        self._h: _UlmFilterHistory = _UlmFilterHistory(model.propagation_groups, zero, time_step_s, transpose=False)
-        self._yc_t: _UlmFilterHistory = _UlmFilterHistory(model.characteristic_groups, direct, time_step_s, transpose=True)
-        self._h_t: _UlmFilterHistory = _UlmFilterHistory(model.propagation_groups, zero, time_step_s, transpose=True)
+        self._yc: UlmFilterHistory = UlmFilterHistory(model.characteristic_groups, direct, time_step_s, transpose=False)
+        self._h: UlmFilterHistory = UlmFilterHistory(model.propagation_groups, zero, time_step_s, transpose=False)
+        self._yc_t: UlmFilterHistory = UlmFilterHistory(model.characteristic_groups, direct, time_step_s, transpose=True)
+        self._h_t: UlmFilterHistory = UlmFilterHistory(model.propagation_groups, zero, time_step_s, transpose=True)
         # Short delays can contribute at tap zero. Solve the fixed phase-size
         # system at preparation, then use its map during accepted steps.
         self._solve: np.ndarray = np.linalg.solve(self._identity + sign * self._h.instantaneous, self._identity)

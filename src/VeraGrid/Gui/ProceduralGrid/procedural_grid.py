@@ -24,11 +24,11 @@ from VeraGridEngine.Topology.Procedural.procedural_grid_engine import (Procedura
 from VeraGridEngine.basic_structures import Logger
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import make_diagram_from_buses, SchematicWidget
 from VeraGrid.Gui.ProceduralGrid.voltage_warning import VoltageWarningDialog
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.general_dialogues import LogsDialogue, CheckListDialogue
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
     from VeraGridEngine.Devices.types import ALL_DEV_TYPES
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
@@ -38,7 +38,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
     SystemScaler GUI
     """
 
-    def __init__(self, app: SimulationsMain, parent=None):
+    def __init__(self, app: VeraGridMainGUI, parent=None):
         """
 
         :param parent:
@@ -66,7 +66,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         self.connection_substations_graphics_list: List[SubstationGraphicItem] = list()
         self.candidate_list: List[SubstationGraphicItem] = list()
         self.all_substations_graphics_in_diagram_list: List[SubstationGraphicItem] = list()
-        for se_idx, se_api_object, se_graphic in app.get_current_diagram_substations():
+        for se_idx, se_api_object, se_graphic in app.diagrams_tab.get_current_diagram_substations():
 
             self.all_substations_graphics_in_diagram_list.append(se_graphic)
 
@@ -311,7 +311,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
                 # Reuse the same widgets the standalone catalogue feature uses so users get a
                 # single, consistent place to control pf options and the evaluation budget.
                 pf_options = self.app.get_selected_power_flow_options()
-                max_eval_per_var: int = self.app.ui.max_investments_evluation_number_spinBox.value()
+                _, _, max_eval_per_var, _ = self.app.settings_window.get_investments_params()
                 expanded_grid = engine.run_steiner_tree_and_optimization(
                     pf_options=pf_options,
                     max_eval_per_var=max_eval_per_var,
@@ -497,7 +497,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
                 pass
 
         # Draw new elements on all open map widgets
-        for map_widget in self.app.diagram_widgets_list:
+        for map_widget in self.app.diagrams_tab.diagram_widgets_list:
             if isinstance(map_widget, GridMapWidget):
                 for bus in engine.get_new_buses():
                     if map_widget.graphics_manager.query(elm=bus.substation) is None:
@@ -530,13 +530,13 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         diagram_widget = SchematicWidget(
             gui=self.app,
             diagram=expanded_grid_schematic,
-            default_bus_voltage=self.app.get_default_voltage(),
+            default_bus_voltage=self.app.diagrams_tab.get_default_voltage(),
             time_index=self.app.get_diagram_slider_index()
         )
 
-        self.app.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
+        self.app.diagrams_tab.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
                                                 diagram=expanded_grid_schematic)
-        self.app.set_diagrams_list_view()
+        self.app.diagrams_tab.set_diagrams_list_view()
 
         # Show logger if there are any entries
         if logger.has_logs():
@@ -757,7 +757,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
 
         :param alternative: alternative being displayed.
         """
-        for map_widget in self.app.diagram_widgets_list:
+        for map_widget in self.app.diagrams_tab.diagram_widgets_list:
             if isinstance(map_widget, GridMapWidget):
                 for substation in alternative.get_substations():
                     if map_widget.graphics_manager.query(elm=substation) is None:
@@ -781,7 +781,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
 
         :param alternative: alternative being hidden.
         """
-        for map_widget in self.app.diagram_widgets_list:
+        for map_widget in self.app.diagrams_tab.diagram_widgets_list:
             if isinstance(map_widget, GridMapWidget):
                 # lines first, since they are attached to the substations graphics
                 for line in alternative.get_new_lines():
@@ -828,18 +828,18 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         diagram_widget = SchematicWidget(
             gui=self.app,
             diagram=diagram,
-            default_bus_voltage=self.app.get_default_voltage(),
+            default_bus_voltage=self.app.diagrams_tab.get_default_voltage(),
             time_index=self.app.get_diagram_slider_index()
         )
         # only register it in the Diagrams panel: the current view (usually the map) stays on screen,
         # so the user can keep clicking Pareto points and compare them on the map. Rebuilding the
         # Diagrams list clears its selection, so the displayed diagram is selected again afterwards
         # (the rest of the GUI reads the active diagram from that selection).
-        displayed_widget = self.app.get_selected_diagram_widget()
-        self.app.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
-        self.app.set_diagrams_list_view()
+        displayed_widget = self.app.diagrams_tab.get_selected_diagram_widget()
+        self.app.diagrams_tab.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
+        self.app.diagrams_tab.set_diagrams_list_view()
         if displayed_widget is not None:
-            self.app.set_diagram_widget(widget=displayed_widget)
+            self.app.diagrams_tab.set_diagram_widget(widget=displayed_widget)
         else:
             pass
         self._shown_diagram_widget = diagram_widget
@@ -856,27 +856,27 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         else:
             pass
 
-        if self._shown_diagram_widget is not None:
+        if is_dialog_available(self._shown_diagram_widget) and is_dialog_available(self.app.diagrams_tab):
             # Keep the diagram on screen displayed (and selected in the rebuilt Diagrams list). If it
             # was the schematic being removed, fall back to the first map (where the user started).
-            displayed_widget = self.app.get_selected_diagram_widget()
+            displayed_widget = self.app.diagrams_tab.get_selected_diagram_widget()
             if displayed_widget is self._shown_diagram_widget:
                 displayed_widget = None
-                for widget in self.app.diagram_widgets_list:
+                for widget in self.app.diagrams_tab.diagram_widgets_list:
                     if displayed_widget is None and isinstance(widget, GridMapWidget):
                         displayed_widget = widget
                     else:
                         pass
             else:
                 pass
-            self.app.remove_diagram_widget_and_diagram(diagram_widget=self._shown_diagram_widget)
+            self.app.diagrams_tab.remove_diagram_widget_and_diagram(diagram_widget=self._shown_diagram_widget)
             self._shown_diagram_widget = None
-            if displayed_widget is not None:
-                self.app.set_diagram_widget(widget=displayed_widget)
+            if is_dialog_available(displayed_widget):
+                self.app.diagrams_tab.set_diagram_widget(widget=displayed_widget)
             else:
                 pass
         else:
-            pass
+            self._shown_diagram_widget = None
 
         self.ui.acceptButton.setEnabled(False)
 

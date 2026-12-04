@@ -8,12 +8,11 @@ import json
 import os
 from enum import Enum
 from functools import partial
-from typing import Dict, Union, Any
+from typing import Dict, TYPE_CHECKING, Union, Any
 from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.ThirdParty.qdarktheme as qdarktheme
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
-from VeraGrid.Gui.Main.SubClasses.Results.results import ResultsMain
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
 from VeraGrid.Gui.Diagrams.generic_graphics import set_dark_mode, set_light_mode
 from VeraGrid.Gui.i18n import (
@@ -33,6 +32,9 @@ from VeraGrid.Gui.Settings.configuration_io import (
 )
 from VeraGrid.plugins import PluginsInfo, PluginFunction
 from VeraGrid.Gui.gui_functions import ComboModel, ComboStableKey, add_menu_entry
+
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 def get_combo_box_config_value(combo_box: QtWidgets.QComboBox) -> Any:
@@ -200,38 +202,39 @@ def config_data_to_struct(data_: Dict[str, Union[Dict[str, Any], str, Any]],
             print(f"{key} has no entry in config")
 
 
-class ConfigurationMain(ResultsMain):
+class ConfigurationMain(QtCore.QObject):
     """
-    Diagrams Main
+    Configuration, theme, language, and plugin controller.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, main: VeraGridMainGUI) -> None:
         """
+        Initialize the configuration controller with a reference to the main window.
 
-        @param parent:
+        :param main: Main GUI window instance.
+        :return: None.
         """
-
-        # create main window
-        ResultsMain.__init__(self, parent)
+        QtCore.QObject.__init__(self, parent=main)
+        self.main: VeraGridMainGUI = main
 
         # plugins
         self.plugins_info = PluginsInfo()
 
         # The language widgets are owned by SettingsWindow; keep attributes for compatibility.
-        self.language_label: QtWidgets.QLabel = self.settings_window.general_ui.language_label
-        self.language_combo_box: QtWidgets.QComboBox = self.settings_window.general_ui.language_combo_box
+        self.language_label: QtWidgets.QLabel = self.main.settings_window.general_ui.language_label
+        self.language_combo_box: QtWidgets.QComboBox = self.main.settings_window.general_ui.language_combo_box
         self.create_language_controls()
 
         # Use the checkbox state-change signal so the theme refresh path runs for both
         # user clicks and programmatic setChecked() calls during configuration loading.
-        self.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
+        self.main.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
             self.on_dark_mode_checkBox_toggled
         )
 
         self.plugins_investment_evaluation_method_dict = dict()
 
         # DateTime change
-        self.settings_window.general_ui.snapshot_dateTimeEdit.dateTimeChanged.connect(
+        self.main.settings_window.general_ui.snapshot_dateTimeEdit.dateTimeChanged.connect(
             self.snapshot_datetime_changed
         )
 
@@ -253,7 +256,7 @@ class ConfigurationMain(ResultsMain):
 
         :returns: None.
         """
-        self.settings_window.refresh_language_combo_box_texts()
+        self.main.settings_window.refresh_language_combo_box_texts()
 
     def set_translation_controller(self, translation_controller: ApplicationTranslator) -> None:
         """
@@ -274,7 +277,7 @@ class ConfigurationMain(ResultsMain):
 
         :returns: Selected application language.
         """
-        return self.settings_window.get_selected_language()
+        return self.main.settings_window.get_selected_language()
 
     def set_selected_language(self, language: ApplicationLanguage) -> None:
         """
@@ -283,7 +286,7 @@ class ConfigurationMain(ResultsMain):
         :param language: Language to select.
         :returns: None.
         """
-        self.settings_window.set_selected_language(language)
+        self.main.settings_window.set_selected_language(language)
 
     def language_selection_changed(self, _index: int) -> None:
         """
@@ -301,11 +304,10 @@ class ConfigurationMain(ResultsMain):
 
     def refresh_runtime_translations(self) -> None:
         """
-        Refresh runtime-owned main-window strings after a language change.
+        Refresh runtime-owned configuration strings after a language change.
 
         :returns: None.
         """
-        super().refresh_runtime_translations()
         self.refresh_language_combo_box_texts()
 
     @QtCore.Slot(bool)
@@ -316,7 +318,7 @@ class ConfigurationMain(ResultsMain):
         :param checked: Current checkbox state.
         :return: None.
         """
-        diagram_widgets_list: object = self.__dict__.get("diagram_widgets_list", None)
+        diagram_widgets_list: object = self.main.diagrams_tab.diagram_widgets_list if hasattr(self.main, "diagrams_main") else None
         if isinstance(diagram_widgets_list, list):
             self.change_theme_mode(checked)
         else:
@@ -333,7 +335,7 @@ class ConfigurationMain(ResultsMain):
                          "primary>list.selectionBackground": "#00aa88be"}
 
         if _checked is None:
-            dark_theme: bool = self.settings_window.is_dark_mode_checked()
+            dark_theme: bool = self.main.settings_window.is_dark_mode_checked()
         else:
             dark_theme = _checked
 
@@ -344,13 +346,13 @@ class ConfigurationMain(ResultsMain):
             set_dark_mode()
 
             # note: The 0px border on the tooltips allow it to render properly
-            for diagram in self.diagram_widgets_list:
+            for diagram in self.main.diagrams_tab.diagram_widgets_list:
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_dark_mode()
 
-            self.dynamic_editor_workspace_session.set_dark_mode()
+            self.main.dynamic_editor_workspace_session.set_dark_mode()
 
-            self.colour_diagrams()
+            self.main.diagrams_tab.colour_diagrams()
 
         else:
             qdarktheme.setup_theme(theme='light',
@@ -359,13 +361,13 @@ class ConfigurationMain(ResultsMain):
             set_light_mode()
 
             # note: The 0px border on the tooltips allow it to render properly
-            for diagram in self.diagram_widgets_list:
+            for diagram in self.main.diagrams_tab.diagram_widgets_list:
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_light_mode()
 
-            self.dynamic_editor_workspace_session.set_light_mode()
+            self.main.dynamic_editor_workspace_session.set_light_mode()
 
-            self.colour_diagrams()
+            self.main.diagrams_tab.colour_diagrams()
 
     @staticmethod
     def config_file_path() -> str:
@@ -392,15 +394,15 @@ class ConfigurationMain(ResultsMain):
 
         :return: Settings sections mapped to their GUI controls.
         """
-        struct: Dict[str, Dict[str, Any]] = self.settings_window.get_config_structure()
+        struct: Dict[str, Dict[str, Any]] = self.main.settings_window.get_config_structure()
         struct["results"] = {
-            "transpose": self.ui.results_traspose_checkBox,
-            "as_cdf": self.ui.results_as_cdf_checkBox,
-            "as_abs": self.ui.results_as_abs_checkBox,
-            "stacked_plot": self.ui.stacked_plot_checkBox,
+            "transpose": self.main.results_tab.ui.results_traspose_checkBox,
+            "as_cdf": self.main.results_tab.ui.results_as_cdf_checkBox,
+            "as_abs": self.main.results_tab.ui.results_as_abs_checkBox,
+            "stacked_plot": self.main.results_tab.ui.stacked_plot_checkBox,
         }
         struct["profiles"] = {
-            "scale_factor": self.ui.profile_factor_doubleSpinBox,
+            "scale_factor": self.main.database_tab.ui.profile_factor_doubleSpinBox,
         }
         return struct
 
@@ -480,17 +482,17 @@ class ConfigurationMain(ResultsMain):
         """
         Upon change of the snapshot datetime, change the circuit snapshot datetime
         """
-        date_time_value = self.settings_window.general_ui.snapshot_dateTimeEdit.dateTime().toPython()
+        date_time_value = self.main.settings_window.general_ui.snapshot_dateTimeEdit.dateTime().toPython()
 
-        self.circuit.snapshot_time = date_time_value
+        self.main.circuit.snapshot_time = date_time_value
 
     def add_plugins(self):
         """
         Add the plugins information and create the menu entries
         """
-        self.ui.menuplugins.clear()
+        self.main.ui.menuplugins.clear()
 
-        add_menu_entry(menu=self.ui.menuplugins,
+        add_menu_entry(menu=self.main.ui.menuplugins,
                        text=QtCore.QCoreApplication.translate("ContextMenu", "Reload"),
                        icon_path=":/Icons/icons/undo.png",
                        function_ptr=self.add_plugins)
@@ -506,7 +508,7 @@ class ConfigurationMain(ResultsMain):
             if plugin_info.main_fcn.function_ptr is not None:
                 # Bind this action to its plugin before the loop advances.
                 add_menu_entry(
-                    menu=self.ui.menuplugins,
+                    menu=self.main.ui.menuplugins,
                     text=plugin_info.name,
                     icon_path=":/Icons/icons/plugin.png",
                     icon_pixmap=plugin_info.icon,
@@ -526,7 +528,7 @@ class ConfigurationMain(ResultsMain):
         """
 
         # call the main function of the plugin
-        ret = fcn.get_pointer_lambda(gui_instance=self)()
+        ret = fcn.get_pointer_lambda(gui_instance=self.main)()
 
         if fcn.call_gui and ret is not None:
             if isinstance(ret, QtWidgets.QWidget):

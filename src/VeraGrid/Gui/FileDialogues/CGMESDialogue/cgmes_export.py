@@ -18,7 +18,7 @@ from VeraGridEngine.IO.cim.cgmes.cgmes_export import get_available_cgmes_profile
 from VeraGridEngine.enumerations import CGMESVersions, CgmesExportMode, FileType
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.io import IoMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class CgmesExportDialogue(QtWidgets.QDialog):
@@ -26,7 +26,7 @@ class CgmesExportDialogue(QtWidgets.QDialog):
     Dialogue to export the active circuit to CGMES.
     """
 
-    def __init__(self, app: IoMain) -> None:
+    def __init__(self, app: VeraGridMainGUI) -> None:
         """
         Build the CGMES export dialogue.
 
@@ -43,7 +43,7 @@ class CgmesExportDialogue(QtWidgets.QDialog):
         self.grid = app.circuit
         self.sessions_data = app.session
         self.project_directory = app.project_directory
-        self.app: IoMain = app
+        self.app: VeraGridMainGUI = app
         self.current_boundary_set: str = ""
 
         self.cgmes_export_modes: list[CgmesExportMode] = [
@@ -303,11 +303,11 @@ class CgmesExportDialogue(QtWidgets.QDialog):
                                             cgmes_export_mode=export_mode,
                                             t_idx=selected_t_idx,
                                             file_type=FileType.CGMES,
-                                            scn_idx=self.app.get_time_series_scn_idx())
+                                            scn_idx=self.app.database_tab.get_time_series_scn_idx())
 
         # Keep the default save path aligned with the active grid name so the
         # user gets deterministic archive or file names without extra typing.
-        default_name: str = os.path.join(self.project_directory, self.app.ui.grid_name_line_edit.text())
+        default_name: str = os.path.join(self.project_directory, self.app.settings_window.get_grid_name())
 
         files_types: str = "CGMES (*.zip);;"
         filename, type_selected = QtWidgets.QFileDialog.getSaveFileName(self,

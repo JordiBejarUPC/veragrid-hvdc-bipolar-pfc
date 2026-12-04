@@ -4,11 +4,14 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Tuple, Union
+from typing import Any, Callable, Dict, TYPE_CHECKING, Tuple, Union
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtWidgets import QMainWindow
 
 from VeraGrid.Gui.Server.server_window_ui import Ui_ServerWindow
+
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class ServerWindow(QMainWindow):
@@ -17,7 +20,7 @@ class ServerWindow(QMainWindow):
     """
 
     def __init__(self,
-                 main_gui: Any = None,
+                 main_gui: VeraGridMainGUI | None = None,
                  parent: QtWidgets.QWidget | None = None) -> None:
         """
         Initialize the server window UI and keep it hidden until requested.
@@ -30,7 +33,7 @@ class ServerWindow(QMainWindow):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.ui: Ui_ServerWindow = Ui_ServerWindow()
         self.ui.setupUi(self)
-        self._main_gui: Any = main_gui
+        self._main_gui: VeraGridMainGUI | None = main_gui
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
         """

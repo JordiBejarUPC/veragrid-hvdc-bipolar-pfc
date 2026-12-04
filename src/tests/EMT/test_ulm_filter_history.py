@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_filter_history import _UlmFilterHistory
+from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_filter_history import UlmFilterHistory
 from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmPoleResidueGroup
 
 
@@ -17,7 +17,7 @@ def test_ulm_filter_changes_history_only_after_accept(delay_s: float) -> None:
     step_s: float = 0.25
     matrix: np.ndarray = np.array([[0.5, 0.1], [0.2, 0.3]])
     group: UlmPoleResidueGroup = UlmPoleResidueGroup(np.array([-2.0]), matrix[None, :, :], delay_s)
-    history: _UlmFilterHistory = _UlmFilterHistory((group,), np.zeros_like(matrix), step_s, transpose=False)
+    history: UlmFilterHistory = UlmFilterHistory((group,), np.zeros_like(matrix), step_s, transpose=False)
     drive: np.ndarray = np.array([3.0, -1.0])
     decay: float = float(np.exp(-2.0 * step_s))
     area: float = (1.0 - decay) / 2.0
@@ -52,7 +52,7 @@ def test_ulm_filter_starts_on_discrete_periodic_orbit() -> None:
     residues: np.ndarray = np.array([matrix, matrix.conj()])
     direct: np.ndarray = np.array([[1.0, 0.2], [0.3, 0.8]])
     group: UlmPoleResidueGroup = UlmPoleResidueGroup(poles, residues, delay_s)
-    history: _UlmFilterHistory = _UlmFilterHistory((group,), direct, step_s, transpose=True)
+    history: UlmFilterHistory = UlmFilterHistory((group,), direct, step_s, transpose=True)
     phasor: np.ndarray = np.array([1.0 + 0.3j, 0.3 - 0.7j])
     history.initialize_periodic(phasor, omega)
     nodes: np.ndarray

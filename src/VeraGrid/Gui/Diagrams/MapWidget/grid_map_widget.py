@@ -102,7 +102,7 @@ from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
+    from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 MAP_BRANCH_GRAPHIC_TYPES = Union[
@@ -447,7 +447,7 @@ class GridMapWidget(BaseDiagramWidget):
     """
 
     def __init__(self,
-                 gui: VeraGridMainGUI | DiagramsMain,
+                 gui: VeraGridMainGUI | DiagramsTabWidget,
                  tile_src: Tiles,
                  start_level: int,
                  longitude: float,
@@ -548,8 +548,8 @@ class GridMapWidget(BaseDiagramWidget):
         provider_font.setPointSizeF(max(1.0, provider_font.pointSizeF() - 2.0))
         self.tile_provider_combo.setFont(provider_font)
         self.tile_provider_combo.setToolTip(self.tr('Map tile provider'))
-        self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.tile_sources]))
-        self.tile_provider_combo.setCurrentIndex(self.gui.tile_index_dict[self.map.tile_src.tile_set_name])
+        self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.diagrams_tab.tile_sources]))
+        self.tile_provider_combo.setCurrentIndex(self.gui.diagrams_tab.tile_index_dict[self.map.tile_src.tile_set_name])
         self.tile_provider_combo.currentIndexChanged.connect(self.set_tile_provider)
         self.map_toolbar.insertWidget(self.ui.action_provider, self.tile_provider_combo)
         self.map_toolbar.removeAction(self.ui.action_provider)
@@ -1249,14 +1249,14 @@ class GridMapWidget(BaseDiagramWidget):
 
         :return: None.
         """
-        self.gui.consolidate_diagram_coordinates(diagram_widget=self)
+        self.gui.diagrams_tab.consolidate_diagram_coordinates(diagram_widget=self)
 
     def reset_map_coordinates(self) -> None:
         """Reset this map's coordinates from the model after confirmation.
 
         :return: None.
         """
-        self.gui.reset_diagram_coordinates(diagram_widget=self)
+        self.gui.diagrams_tab.reset_diagram_coordinates(diagram_widget=self)
 
     def set_substation_names_visible(self, visible: bool) -> None:
         """Show or hide all substation names in this map.
@@ -1389,7 +1389,7 @@ class GridMapWidget(BaseDiagramWidget):
         substation_graphic: SubstationGraphicItem
         for substation_graphic in self.get_selected_substations():
             substations.append(substation_graphic.api_object)
-        self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+        self.gui.diagrams_tab.new_bus_branch_diagram_from_substation(substations=substations)
 
     def select_all_diagram_items(self) -> None:
         """Select all selectable items in the map scene.
@@ -1450,7 +1450,7 @@ class GridMapWidget(BaseDiagramWidget):
             self._remove_from_scene(graphic_object)
 
         if propagate:
-            self.gui.call_delete_db_element(caller=self, api_obj=device)
+            self.gui.diagrams_tab.call_delete_db_element(caller=self, api_obj=device)
 
     @property
     def name(self):
@@ -1645,7 +1645,7 @@ class GridMapWidget(BaseDiagramWidget):
         if self.map.tile_src.shutdown():
             pass
         else:
-            self.gui.retain_stopping_tile_source(self.map.tile_src)
+            self.gui.diagrams_tab.retain_stopping_tile_source(self.map.tile_src)
         super().prepare_to_delete()
 
     def remove_element(self,
@@ -2627,7 +2627,7 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
-        kv = self.gui.get_default_voltage()
+        kv = self.gui.diagrams_tab.get_default_voltage()
         dlg = SubstationDesigner(grid=self.circuit, default_voltage=kv, lat=lat, lon=lon)
         exec_dialog_safely(dialog=dlg)
         if dlg.was_ok():
@@ -3159,7 +3159,7 @@ class GridMapWidget(BaseDiagramWidget):
         :param substation:
         :return:
         """
-        self.gui.new_bus_branch_diagram_from_substation([substation])
+        self.gui.diagrams_tab.new_bus_branch_diagram_from_substation([substation])
 
     def copy(self) -> "GridMapWidget":
         """

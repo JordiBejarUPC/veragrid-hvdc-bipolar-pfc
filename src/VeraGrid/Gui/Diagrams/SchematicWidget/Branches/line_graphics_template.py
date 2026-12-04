@@ -2579,10 +2579,10 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :return: None.
         """
         self.redraw()
-        self.editor.gui.refresh_schematic_protection()
-        selected_type: DeviceType | None = self.editor.gui.get_db_object_selected_type()
+        self.editor.gui.database_tab.refresh_schematic_protection()
+        selected_type: DeviceType | None = self.editor.gui.database_tab.get_db_object_selected_type()
         if selected_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
-            self.editor.gui.view_objects_data()
+            self.editor.gui.database_tab.view_objects_data()
         else:
             pass
 

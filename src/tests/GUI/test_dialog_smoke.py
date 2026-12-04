@@ -82,8 +82,8 @@ from VeraGrid.Gui.GridGenerator.grid_generator_dialogue import GridGeneratorGUI
 from VeraGrid.Gui.GridMerge.grid_diff import GridDiffDialogue
 from VeraGrid.Gui.GridMerge.grid_merge import GridMergeDialogue
 from VeraGrid.Gui.GridReduce.grid_reduce import GridReduceDialogue
-from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.Main.object_select_window import ObjectSelectWindow
 from VeraGrid.Gui.ProceduralGrid.map_warning import MapWarningDialog
@@ -406,6 +406,7 @@ class FakeIoApp:
         "server_driver",
         "session",
         "ui",
+        "diagrams_tab",
         "operator_view_visible",
     )
 
@@ -428,6 +429,7 @@ class FakeIoApp:
         self.server_driver: FakeServerDriver = FakeServerDriver()
         self.session: SimulationSession = SimulationSession()
         self.ui: FakeMainUi = FakeMainUi()
+        self.diagrams_tab: FakeIoApp = self
         self.operator_view_visible: bool = False
 
     def set_operator_view_action_checked(self, is_checked: bool) -> None:
@@ -640,7 +642,7 @@ class FakeReductionMain:
     Minimal main-window facade exposing the active circuit.
     """
 
-    __slots__ = ("circuit",)
+    __slots__ = ("circuit", "main_gui")
 
     def __init__(self, circuit: vge.MultiCircuit) -> None:
         """
@@ -650,6 +652,7 @@ class FakeReductionMain:
         :return: None.
         """
         self.circuit: vge.MultiCircuit = circuit
+        self.main_gui: FakeReductionMain = self
 
 
 class FakeDiagramListView:
@@ -2018,7 +2021,7 @@ def test_grid_reduction_cleanup_removes_indirect_dead_graphics(qt_app: QtWidgets
     fake_diagram.graphics_manager.add_device(elm=line, graphic=graphic)
     circuit.delete_line(obj=line)
 
-    DiagramsMain.remove_dead_graphics_from_diagram(fake_main, diagram_widget=fake_diagram)
+    DiagramsTabWidget.remove_dead_graphics_from_diagram(fake_main, diagram_widget=fake_diagram)
     app.processEvents()
 
     assert fake_diagram.graphics_manager.query(elm=line) is None
@@ -2060,7 +2063,7 @@ def test_selected_diagram_uses_current_index_when_selection_is_empty() -> None:
     model.appendRow(QtGui.QStandardItem("Diagram"))
     current_index: QtCore.QModelIndex = model.index(0, 0)
     fake_main: FakeDiagramMain = FakeDiagramMain(current_index=current_index)
-    selected_diagram: object | None = DiagramsMain.get_selected_diagram_widget(fake_main)
+    selected_diagram: object | None = DiagramsTabWidget.get_selected_diagram_widget(fake_main)
 
     assert selected_diagram is fake_main.diagram_widgets_list[0]
 
@@ -2077,43 +2080,43 @@ def test_modeless_export_dialogues_reuse_live_windows(qt_app: QtWidgets.QApplica
     gui: FakeIoApp = FakeIoApp(circuit=vge.MultiCircuit())
 
     try:
-        IoMain.export_psse(gui)
+        VeraGridMainGUI.export_psse(gui)
         app.processEvents()
         psse_dialog: PsseExportDialogue | None = gui.psse_export_dialogue
         assert is_dialog_available(dialog=psse_dialog)
-        IoMain.export_psse(gui)
+        VeraGridMainGUI.export_psse(gui)
         app.processEvents()
         assert gui.psse_export_dialogue is psse_dialog
 
-        IoMain.export_power_factory(gui)
+        VeraGridMainGUI.export_power_factory(gui)
         app.processEvents()
         dgs_dialog: DgsExportDialogue | None = gui.dgs_export_dialogue
         assert is_dialog_available(dialog=dgs_dialog)
-        IoMain.export_power_factory(gui)
+        VeraGridMainGUI.export_power_factory(gui)
         app.processEvents()
         assert gui.dgs_export_dialogue is dgs_dialog
 
-        IoMain.export_matpower(gui)
+        VeraGridMainGUI.export_matpower(gui)
         app.processEvents()
         matpower_dialog: MatpowerExportDialogue | None = gui.matpower_export_dialogue
         assert is_dialog_available(dialog=matpower_dialog)
-        IoMain.export_matpower(gui)
+        VeraGridMainGUI.export_matpower(gui)
         app.processEvents()
         assert gui.matpower_export_dialogue is matpower_dialog
 
-        IoMain.export_ucte(gui)
+        VeraGridMainGUI.export_ucte(gui)
         app.processEvents()
         ucte_dialog: UcteExportDialogue | None = gui.ucte_export_dialogue
         assert is_dialog_available(dialog=ucte_dialog)
-        IoMain.export_ucte(gui)
+        VeraGridMainGUI.export_ucte(gui)
         app.processEvents()
         assert gui.ucte_export_dialogue is ucte_dialog
 
-        IoMain.export_cgmes(gui)
+        VeraGridMainGUI.export_cgmes(gui)
         app.processEvents()
         cgmes_dialog: CgmesExportDialogue | None = gui.cgmes_dialogue
         assert is_dialog_available(dialog=cgmes_dialog)
-        IoMain.export_cgmes(gui)
+        VeraGridMainGUI.export_cgmes(gui)
         app.processEvents()
         assert gui.cgmes_dialogue is cgmes_dialog
     finally:

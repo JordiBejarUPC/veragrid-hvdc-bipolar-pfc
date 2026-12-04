@@ -7,7 +7,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.results_model import ResultsModel
-from VeraGrid.Gui.Main.SubClasses.Results.protection_result_plots import ProtectionResultsPlot
+from VeraGrid.Gui.Results.protection_result_plots import ProtectionResultsPlot
 from VeraGridEngine.enumerations import ResultTypes
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair

@@ -57,7 +57,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_results import PowerFlow
 from VeraGridEngine.enumerations import SimulationTypes
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class SnapshotPayloadTool:
@@ -587,7 +587,7 @@ def build_grid_error_log_entries(error_log: GridErrorLog) -> list[dict[str, obje
 
 
 def build_grid_analysis_payload_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     analyze_time_series: bool,
     max_issue_count: int,
 ) -> dict[str, object]:
@@ -890,7 +890,7 @@ def is_results_analysis_request(message_text: str) -> bool:
 
 
 def get_preferred_study_name_for_result_analysis(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     message_text: Optional[str] = None,
 ) -> Optional[str]:
     """
@@ -1172,7 +1172,7 @@ def build_study_results_analysis_text(
 
 
 def analyze_current_results_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     message_text: Optional[str] = None,
 ) -> ToolExecutionResult:
     """
@@ -1239,14 +1239,14 @@ class MainThreadGridDiagnosticsRunner(QtCore.QObject):
         "_pending_result",
     )
 
-    def __init__(self, app: "SimulationsMain") -> None:
+    def __init__(self, app: "VeraGridMainGUI") -> None:
         """
         Build the main-thread diagnostics bridge.
 
         :param app: VeraGrid main window.
         """
         QtCore.QObject.__init__(self)
-        self._app: SimulationsMain = app
+        self._app: VeraGridMainGUI = app
         self._pending_result: ToolExecutionResult = ToolExecutionResult(
             success=False,
             error_code=ToolErrorCode.EXECUTION_ERROR,
@@ -1310,7 +1310,7 @@ class LiveGridDiagnosticsTool:
 
     __slots__ = ("_runner",)
 
-    def __init__(self, app: "SimulationsMain") -> None:
+    def __init__(self, app: "VeraGridMainGUI") -> None:
         """
         Build the live grid-diagnostics tool.
 
@@ -2466,7 +2466,7 @@ def build_simulation_completion_tool_result(
 
 
 def build_simulation_status_payload_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     definition: SimulationCommandDefinition,
 ) -> dict[str, object]:
     """
@@ -2524,7 +2524,7 @@ def build_simulation_status_payload_from_app(
     return payload
 
 
-def execute_ai_simulation_command(app: "SimulationsMain", command: AiSimulationCommand) -> None:
+def execute_ai_simulation_command(app: "VeraGridMainGUI", command: AiSimulationCommand) -> None:
     """
     Execute one explicit VeraGrid simulation command on the GUI thread.
 
@@ -2623,7 +2623,7 @@ def execute_ai_simulation_command(app: "SimulationsMain", command: AiSimulationC
 
 
 def execute_live_simulation_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     command: AiSimulationCommand,
 ) -> ToolExecutionResult:
     """
@@ -2743,14 +2743,14 @@ class MainThreadSimulationRunner(QtCore.QObject):
         "_pending_status_payload",
     )
 
-    def __init__(self, app: "SimulationsMain") -> None:
+    def __init__(self, app: "VeraGridMainGUI") -> None:
         """
         Build the main-thread simulation bridge.
 
         :param app: VeraGrid main window.
         """
         QtCore.QObject.__init__(self)
-        self._app: SimulationsMain = app
+        self._app: VeraGridMainGUI = app
         self._pending_result: ToolExecutionResult = ToolExecutionResult(
             success=False,
             error_code=ToolErrorCode.EXECUTION_ERROR,
@@ -2897,7 +2897,7 @@ class LiveRunSimulationTool:
         "_runner",
     )
 
-    def __init__(self, app: "SimulationsMain") -> None:
+    def __init__(self, app: "VeraGridMainGUI") -> None:
         """
         Build the live simulation tool.
 
@@ -3922,15 +3922,15 @@ def build_object_save_record(device: Any) -> dict[str, object]:
     return record
 
 
-def build_selected_element_labels_from_app(app: "SimulationsMain") -> list[str]:
+def build_selected_element_labels_from_app(app: "VeraGridMainGUI") -> list[str]:
     """
     Build selected-element labels from the concrete VeraGrid app.
 
     :param app: VeraGrid main window.
     :returns: Selected-element labels.
     """
-    selected_devices: list[Any] = app.get_selected_devices()
-    selected_buses: list[tuple[int, Any, object | None]] = app.get_diagram_selected_buses()
+    selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
+    selected_buses: list[tuple[int, Any, object | None]] = app.diagrams_tab.get_diagram_selected_buses()
     labels: list[str] = list()
     index: int = 0
 
@@ -3947,7 +3947,7 @@ def build_selected_element_labels_from_app(app: "SimulationsMain") -> list[str]:
     return labels
 
 
-def get_current_project_name_from_app(app: "SimulationsMain") -> Optional[str]:
+def get_current_project_name_from_app(app: "VeraGridMainGUI") -> Optional[str]:
     """
     Read the current project name from the concrete VeraGrid app.
 
@@ -3957,7 +3957,7 @@ def get_current_project_name_from_app(app: "SimulationsMain") -> Optional[str]:
     project_name_text: str = app.circuit.name.strip()
 
     if len(project_name_text) == 0:
-        project_name_text = app.ui.grid_name_line_edit.text().strip()
+        project_name_text = app.settings_window.get_grid_name().strip()
     else:
         pass
 
@@ -3967,7 +3967,7 @@ def get_current_project_name_from_app(app: "SimulationsMain") -> Optional[str]:
         return None
 
 
-def get_current_study_name_from_app(app: "SimulationsMain") -> Optional[str]:
+def get_current_study_name_from_app(app: "VeraGridMainGUI") -> Optional[str]:
     """
     Read the current study name from the concrete VeraGrid app.
 
@@ -4004,7 +4004,7 @@ def get_simulation_type_from_study_name(study_name: str) -> SimulationTypes | No
     return None
 
 
-def get_driver_from_study_name(app: "SimulationsMain", study_name: str) -> Any:
+def get_driver_from_study_name(app: "VeraGridMainGUI", study_name: str) -> Any:
     """
     Resolve a study driver using enum lookup when the study name maps to an enum.
 
@@ -4020,14 +4020,14 @@ def get_driver_from_study_name(app: "SimulationsMain", study_name: str) -> Any:
         return app.session.get_driver_by_name(study_name=study_name)
 
 
-def get_current_solver_name_from_app(app: "SimulationsMain") -> Optional[str]:
+def get_current_solver_name_from_app(app: "VeraGridMainGUI") -> Optional[str]:
     """
     Read the current solver name from the concrete VeraGrid app.
 
     :param app: VeraGrid main window.
     :returns: Solver name or None.
     """
-    solver_data: EngineType | None = app.ui.engineComboBox.currentData()
+    solver_data: EngineType | None = app.settings_window.general_ui.engineComboBox.currentData()
     solver_name_text: str = solver_data.value if isinstance(solver_data, EngineType) else ""
 
     if len(solver_name_text) > 0:
@@ -4082,7 +4082,7 @@ def sort_loading_entry_descending(item: dict[str, object]) -> float:
 
 
 def build_branch_rate_values_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     expected_count: int,
 ) -> np.ndarray:
     """
@@ -4209,7 +4209,7 @@ def limit_sorted_entries(
 
 
 def summarize_power_flow_results(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     results: PowerFlowResults,
 ) -> dict[str, object]:
     """
@@ -4319,7 +4319,7 @@ def summarize_power_flow_results(
 
 
 def summarize_power_flow_time_series_results(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     results: PowerFlowTimeSeriesResults,
 ) -> dict[str, object]:
     """
@@ -4457,7 +4457,7 @@ def build_results_payload(results_obj: object | None) -> dict[str, object]:
     return payload
 
 
-def build_driver_payload(app: "SimulationsMain", driver: Any) -> dict[str, object]:
+def build_driver_payload(app: "VeraGridMainGUI", driver: Any) -> dict[str, object]:
     """
     Build a compact payload for one session driver.
 
@@ -4480,7 +4480,7 @@ def build_driver_payload(app: "SimulationsMain", driver: Any) -> dict[str, objec
 
 
 def build_study_summary_payload_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     requested_study_name: Optional[str],
 ) -> tuple[bool, dict[str, object], str]:
     """
@@ -4562,7 +4562,7 @@ def build_name_sample_from_devices(devices: list[Any], limit: int) -> list[str]:
 
 
 def build_study_status_payloads_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     available_studies: list[str],
 ) -> list[dict[str, object]]:
     """
@@ -4592,7 +4592,7 @@ def build_study_status_payloads_from_app(
 
 
 def build_model_summary_payload_from_app(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     selected_devices: list[Any],
     selected_bus_tuples: list[tuple[int, Any, object | None]],
     runtime_snapshot: RuntimeKnowledgeSnapshot,
@@ -4613,8 +4613,8 @@ def build_model_summary_payload_from_app(
     model_summary_payload["solver_name"] = get_current_solver_name_from_app(app)
     model_summary_payload["selected_diagram"] = (
         None
-        if app.get_selected_diagram_widget() is None
-        else str(app.get_selected_diagram_widget().__class__.__name__)
+        if app.diagrams_tab.get_selected_diagram_widget() is None
+        else str(app.diagrams_tab.get_selected_diagram_widget().__class__.__name__)
     )
     model_summary_payload["bus_count"] = int(app.circuit.get_bus_number())
     model_summary_payload["branch_count"] = int(
@@ -4641,7 +4641,7 @@ def build_model_summary_payload_from_app(
     return model_summary_payload
 
 
-def build_live_tool_registry_from_app(app: "SimulationsMain") -> ToolRegistry:
+def build_live_tool_registry_from_app(app: "VeraGridMainGUI") -> ToolRegistry:
     """
     Build a snapshot-backed tool registry from the concrete VeraGrid app.
 
@@ -4653,8 +4653,8 @@ def build_live_tool_registry_from_app(app: "SimulationsMain") -> ToolRegistry:
         require_destructive=False,
     )
     registry: ToolRegistry = ToolRegistry(approval_policy=approval_policy)
-    selected_devices: list[Any] = app.get_selected_devices()
-    selected_bus_tuples: list[tuple[int, Any, object | None]] = app.get_diagram_selected_buses()
+    selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
+    selected_bus_tuples: list[tuple[int, Any, object | None]] = app.diagrams_tab.get_diagram_selected_buses()
     selected_device_records: list[dict[str, object]] = list()
     selected_bus_records: list[dict[str, object]] = list()
     selected_bus_idtags: set[str] = set()
@@ -4910,7 +4910,7 @@ def build_live_tool_registry_from_app(app: "SimulationsMain") -> ToolRegistry:
     return registry
 
 
-def build_live_context_from_app(app: "SimulationsMain") -> VeraGridContext:
+def build_live_context_from_app(app: "VeraGridMainGUI") -> VeraGridContext:
     """
     Build a live VeraGrid context directly from the concrete app.
 
@@ -4918,7 +4918,7 @@ def build_live_context_from_app(app: "SimulationsMain") -> VeraGridContext:
     :returns: Current context.
     """
     notes: list[str] = list()
-    selected_diagram_widget: object | None = app.get_selected_diagram_widget()
+    selected_diagram_widget: object | None = app.diagrams_tab.get_selected_diagram_widget()
     available_studies: list[str] = list()
     driver_index: int = 0
     drivers: list[Any] = app.session.get_available_drivers()
@@ -5029,7 +5029,7 @@ class AiChatDialogue(QtWidgets.QDialog):
     def __init__(
         self,
         parent: Optional[QtWidgets.QWidget] = None,
-        app: Optional["SimulationsMain"] = None,
+        app: Optional["VeraGridMainGUI"] = None,
         mcp_client: Optional[VeraGridMcpClient] = None,
     ) -> None:
         """
@@ -5068,7 +5068,7 @@ class AiChatDialogue(QtWidgets.QDialog):
         )
         self._history: list[ChatMessage] = list()
         self._prompt_factory: PromptFactory = PromptFactory()
-        self._app: Optional[SimulationsMain] = app
+        self._app: Optional[VeraGridMainGUI] = app
         if self._app is None:
             self._tool_registry = build_default_tool_registry()
         else:

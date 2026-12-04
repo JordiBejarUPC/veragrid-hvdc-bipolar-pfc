@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import numpy as np
-from typing import Union, List, Set, Tuple, Dict
+from typing import Dict, List, Set, TYPE_CHECKING, Tuple, Union
 from PySide6 import QtGui, QtCore, QtWidgets
 
 from VeraGrid.Gui.associations_model import AssociationsModel
@@ -29,7 +29,7 @@ from VeraGridEngine.Topology.detect_substations import detect_substations, detec
 from VeraGridEngine.Simulations.Sddp.sddp_inflow_generator import fit_and_generate_par_inflow_scenarios
 from VeraGrid.Gui.Analysis.object_plot_analysis import object_histogram_analysis
 from VeraGrid.Gui.messages import yes_no_question, warning_msg, info_msg
-from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DIAGRAM_WIDGETS, DiagramsMain
+from VeraGrid.Gui.Diagrams.diagrams_tab import DIAGRAM_WIDGETS
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.LineBuilderDialogue import TowerBuilderGUI
 from VeraGrid.Gui.DeviceEditors.UndergroundCableBuilder.underground_cable_builder import UndergroundCableBuilderGUI
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
@@ -50,21 +50,43 @@ from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue
                                             NewConnectedDeviceDialogue, DeviceSelectorDialogue, InputNumberDialogue)
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
+from VeraGrid.Gui.DataBase.database_tab_ui import Ui_DataBaseTabWidget
+from VeraGrid.Gui.general_dialogues import NewProfilesStructureDialogue, TimeReIndexDialogue, StartEndSelectionDialogue
+from VeraGrid.Gui.messages import error_msg
+from VeraGrid.Gui.FileDialogues.ProfilesInput.models_dialogue import ModelsInputGUI
+from VeraGrid.Gui.FileDialogues.ProfilesInput.profile_dialogue import ProfileInputGUI, GeneratorsProfileOptionsDialogue
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.enumerations import SimulationTypes
 
 
-class DataBaseTableMain(DiagramsMain):
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
+
+
+
+class DataBaseTabWidget(QtWidgets.QWidget):
     """
-    Diagrams Main
+    Independent widget hosting the Data / Database workspace and time-events controllers.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self,
+                 main_gui: VeraGridMainGUI,
+                 parent: QtWidgets.QWidget | None = None) -> None:
         """
+        Initialize the DataBase tab widget.
 
-        @param parent:
+        :param main_gui: Main VeraGrid window instance.
+        :param parent: Optional Qt parent widget.
+        :return: None.
         """
+        QtWidgets.QWidget.__init__(self, parent)
+        self.main_gui: VeraGridMainGUI = main_gui
+        self.ui: Ui_DataBaseTabWidget = Ui_DataBaseTabWidget()
+        self.ui.setupUi(self)
+        self.ui.dataStructuresSplitter.setStretchFactor(0, 3)
+        self.ui.dataStructuresSplitter.setStretchFactor(1, 4)
 
-        # create main window
-        DiagramsMain.__init__(self, parent)
 
         # list of all the objects of the selected type under the Objects tab
         self.type_objects_list = list()
@@ -121,16 +143,16 @@ class DataBaseTableMain(DiagramsMain):
         self.ui.goToTsPointButton.clicked.connect(self.search_ts_point)
 
         # menu trigger
-        self.ui.actionDelete_inconsistencies.triggered.connect(self.delete_inconsistencies)
-        self.ui.actionClean_database.triggered.connect(self.clean_database)
-        self.ui.actionScale.triggered.connect(self.scale)
-        self.ui.actionDetect_substations.triggered.connect(self.detect_substations)
-        self.ui.actionDetect_facilities.triggered.connect(self.detect_facilities)
-        self.ui.actionGrid_reduction.triggered.connect(self.grid_reduction_from_schematic_selection)
-        self.ui.actionConnect_islands.triggered.connect(self.connect_power_islands)
-        self.ui.actionSubstation_wizard.triggered.connect(self.add_substation_with_wizard)
-        self.ui.actionSet_model_x_y_based_on_lat_lon.triggered.connect(self.set_model_x_y_based_on_lat_lon)
-        self.ui.actionRestore_investments.triggered.connect(self.restore_investments)
+        self.main_gui.ui.actionDelete_inconsistencies.triggered.connect(self.delete_inconsistencies)
+        self.main_gui.ui.actionClean_database.triggered.connect(self.clean_database)
+        self.main_gui.ui.actionScale.triggered.connect(self.scale)
+        self.main_gui.ui.actionDetect_substations.triggered.connect(self.detect_substations)
+        self.main_gui.ui.actionDetect_facilities.triggered.connect(self.detect_facilities)
+        self.main_gui.ui.actionGrid_reduction.triggered.connect(self.grid_reduction_from_schematic_selection)
+        self.main_gui.ui.actionConnect_islands.triggered.connect(self.connect_power_islands)
+        self.main_gui.ui.actionSubstation_wizard.triggered.connect(self.add_substation_with_wizard)
+        self.main_gui.ui.actionSet_model_x_y_based_on_lat_lon.triggered.connect(self.set_model_x_y_based_on_lat_lon)
+        self.main_gui.ui.actionRestore_investments.triggered.connect(self.restore_investments)
 
         # tree click
         self.ui.dataStructuresTreeView.clicked.connect(self.view_objects_data)
@@ -173,6 +195,51 @@ class DataBaseTableMain(DiagramsMain):
         self.ui.time_series_scenario_comboBox.currentIndexChanged.connect(self.time_series_scenario_changed)
         self.update_time_series_scenario_combo_box()
 
+
+        # --------------------------------------------------------------------------------------------------------------
+        self.main_gui.ui.actionre_index_time.triggered.connect(self.re_index_time)
+
+        # Buttons
+        self.ui.new_profiles_structure_pushButton.clicked.connect(self.new_profiles_structure)
+        self.ui.delete_profiles_structure_pushButton.clicked.connect(self.delete_profiles_structure)
+        self.ui.edit_profiles_pushButton.clicked.connect(self.import_profiles)
+        self.ui.crop_profiles_pushButton.clicked.connect(self.crop_profiles)
+        self.ui.crop_cluster_profiles_pushButton.clicked.connect(self.crop_profiles_cluster)
+
+        self.ui.edit_profiles_from_models_pushButton.clicked.connect(self.import_profiles_from_models)
+        self.ui.set_profile_state_button.clicked.connect(self.set_profile_state_to_snapshot)
+        self.ui.profile_add_pushButton.clicked.connect(lambda: self.modify_profiles('+'))
+        self.ui.profile_subtract_pushButton.clicked.connect(lambda: self.modify_profiles('-'))
+        self.ui.profile_multiply_pushButton.clicked.connect(lambda: self.modify_profiles('*'))
+        self.ui.profile_divide_pushButton.clicked.connect(lambda: self.modify_profiles('/'))
+        self.ui.set_profile_value_pushButton.clicked.connect(lambda: self.modify_profiles('set'))
+        self.ui.set_linear_combination_profile_pushButton.clicked.connect(self.set_profile_as_linear_combination)
+        self.ui.plot_time_series_pushButton.clicked.connect(self.plot_profiles)
+        self.ui.copy_profile_pushButton.clicked.connect(self.copy_profiles)
+        self.ui.paste_profiles_pushButton.clicked.connect(self.paste_profiles)
+
+        # combobox change
+        self.ui.device_type_magnitude_comboBox.currentTextChanged.connect(self.profile_device_type_changed)
+
+    def retranslate_ui(self) -> None:
+        """
+        Reapply Qt translations to the DataBase tab UI.
+
+        :return: None.
+        """
+        self.ui.retranslateUi(self)
+
+    def expand_object_tree_nodes(self) -> None:
+        """
+        Expand objects' tree nodes.
+
+        :return: None.
+        """
+        proxy = self.ui.dataStructuresTreeView.model()
+        for row in range(proxy.rowCount()):
+            index = proxy.index(row, 0)
+            self.ui.dataStructuresTreeView.expand(index)
+
     def setup_objects_tree(self):
         """
         Setup the database left tree object
@@ -182,7 +249,7 @@ class DataBaseTableMain(DiagramsMain):
         db_tree_model.setHorizontalHeaderLabels([translate_tree_label('Objects')])
 
         root_item: QtGui.QStandardItem = db_tree_model.invisibleRootItem()
-        grouped_device_types: Dict[str, List[DeviceType]] = self.circuit.get_template_objects_type_dict()
+        grouped_device_types: Dict[str, List[DeviceType]] = self.main_gui.circuit.get_template_objects_type_dict()
         device_labels: Dict[DeviceType, str] = {
             DeviceType.UndergroundCableTypeDevice: 'Cable',
             DeviceType.UnderGroundLineDevice: 'Cable System',
@@ -245,7 +312,6 @@ class DataBaseTableMain(DiagramsMain):
 
         :return: None.
         """
-        super().refresh_runtime_translations()
         self.setup_objects_tree()
 
     def create_objects_model(self, elements, elm_type: DeviceType) -> ObjectsModel:
@@ -255,7 +321,7 @@ class DataBaseTableMain(DiagramsMain):
         :param elm_type: name of DeviceType.BusDevice
         :return: QtCore.QAbstractTableModel
         """
-        template_elm, dictionary_of_lists = self.circuit.get_dictionary_of_lists(elm_type=elm_type)
+        template_elm, dictionary_of_lists = self.main_gui.circuit.get_dictionary_of_lists(elm_type=elm_type)
 
         filter_prop = self.ui.dbFilterComboBox.currentData()
 
@@ -265,13 +331,13 @@ class DataBaseTableMain(DiagramsMain):
         mdl = ObjectsModel(
             objects=elements,
             property_list=property_list,
-            time_index=self.get_db_slider_index(),
+            time_index=self.main_gui.get_db_slider_index(),
             scn_idx=self.get_time_series_scn_idx(),
             parent=self.ui.dataStructureTableView,
             editable=True,
             dictionary_of_lists=dictionary_of_lists,
             properties_filter=filter_prop,
-            error_msg_ptr=self.show_error_toast
+            error_msg_ptr=self.main_gui.show_error_toast
         )
 
         return mdl
@@ -281,22 +347,22 @@ class DataBaseTableMain(DiagramsMain):
         Display profile
         :param proxy_mdl: ObjectModelFilterProxy used for the object's table
         """
-        if self.circuit.time_profile is not None:
+        if self.main_gui.circuit.time_profile is not None:
 
             dev_type: DeviceType | None = self.get_db_object_selected_type()
 
             if dev_type is not None:
 
-                magnitudes, mag_types = self.circuit.profile_magnitudes.get(dev_type, (list(), list()))
+                magnitudes, mag_types = self.main_gui.circuit.profile_magnitudes.get(dev_type, (list(), list()))
 
                 if len(magnitudes) > 0:
-                    _, dictionary_of_lists = self.circuit.get_dictionary_of_lists(elm_type=dev_type)
+                    _, dictionary_of_lists = self.main_gui.circuit.get_dictionary_of_lists(elm_type=dev_type)
 
                     idx = self.ui.device_type_magnitude_comboBox.currentIndex()
                     magnitude = magnitudes[idx]
                     mtype = mag_types[idx]
 
-                    mdl = ProfilesModel(time_array=self.circuit.get_time_array(),
+                    mdl = ProfilesModel(time_array=self.main_gui.circuit.get_time_array(),
                                         elements=proxy_mdl.get_objects_in_display_order(),
                                         device_type=dev_type,
                                         magnitude=magnitude,
@@ -328,7 +394,7 @@ class DataBaseTableMain(DiagramsMain):
         """
         combo_box: QtWidgets.QComboBox = self.ui.time_series_scenario_comboBox
         selected_idtag: str | None = combo_box.currentData()
-        scenarios: List[dev.StochasticScenario] = self.circuit.get_scenarios()
+        scenarios: List[dev.StochasticScenario] = self.main_gui.circuit.get_scenarios()
         signal_blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(combo_box)
         combo_box.clear()
 
@@ -358,7 +424,7 @@ class DataBaseTableMain(DiagramsMain):
         :return: None.
         """
         if scn_idx > -1:
-            proxy_mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            proxy_mdl: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
             if proxy_mdl is not None:
                 self.display_profiles(proxy_mdl=proxy_mdl)
             else:
@@ -391,13 +457,13 @@ class DataBaseTableMain(DiagramsMain):
         elif selected_type == DeviceType.SeriesReactanceDevice:
             logger: bs.Logger = bs.Logger()
             reactance: dev.SeriesReactance
-            for reactance in self.circuit.series_reactances:
+            for reactance in self.main_gui.circuit.series_reactances:
                 if not reactance.is_layout_applied():
-                    reactance.apply_layout(self.circuit.Sbase, self.circuit.fBase, logger)
+                    reactance.apply_layout(self.main_gui.circuit.Sbase, self.main_gui.circuit.fBase, logger)
                 else:
                     pass
             if len(logger):
-                dlg = LogsDialogue(name=self.tr("Series reactance layout"), logger=logger, parent=self)
+                dlg = LogsDialogue(name=self.tr("Series reactance layout"), logger=logger, parent=self.main_gui)
                 dlg.setModal(True)
                 exec_dialog_safely(dialog=dlg)
             else:
@@ -410,9 +476,9 @@ class DataBaseTableMain(DiagramsMain):
 
         :return: None.
         """
-        for diagram in self.diagram_widgets_list:
+        for diagram in self.main_gui.diagrams_tab.diagram_widgets_list:
             if isinstance(diagram, SchematicWidget):
-                for branch in self.circuit.get_branches(add_vsc=False, add_hvdc=False, add_switch=True):
+                for branch in self.main_gui.circuit.get_branches(add_vsc=False, add_hvdc=False, add_switch=True):
                     graphic = diagram.graphics_manager.query(branch)
                     if isinstance(graphic, LineGraphicTemplateItem):
                         graphic.refresh_protection_markers()
@@ -438,7 +504,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 gc_prop = elements[0].get_property_by_name(prop_name=association_property_name)
                 associations: dev.Associations = elements[0].get_snapshot_value_by_name(name=association_property_name)
-                associated_objects = self.circuit.get_elements_by_type(device_type=associations.device_type)
+                associated_objects = self.main_gui.circuit.get_elements_by_type(device_type=associations.device_type)
                 self.ui.association_units_label.setText(gc_prop.units)
 
                 if len(associated_objects) > 0:
@@ -446,7 +512,7 @@ class DataBaseTableMain(DiagramsMain):
                                             associated_objects=associated_objects,
                                             gc_prop=gc_prop,
                                             table_view=self.ui.associationsTableView,
-                                            t_idx=self.get_db_slider_index(),
+                                            t_idx=self.main_gui.get_db_slider_index(),
                                             scn_idx=self.get_time_series_scn_idx(),
                                             decimals=8 if dev_type == DeviceType.ScenarioDevice else 2)
 
@@ -462,18 +528,18 @@ class DataBaseTableMain(DiagramsMain):
 
     def on_associations_combo_box_change(self):
         """
-        Triggered on self.ui.associationsComboBox.currentTextChanged
+        Triggered on self.database_tab.ui.associationsComboBox.currentTextChanged
         """
-        self.display_associations(proxy_mdl=self.get_current_objects_model_view())
+        self.display_associations(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
 
     def copy_objects_data(self):
         """
         Copy the current displayed objects table to the clipboard
         """
-        mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        mdl: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
         if mdl is not None:
             mdl.copy_to_clipboard()
-            self.show_info_toast('Copied!')
+            self.main_gui.show_info_toast('Copied!')
         else:
             warning_msg(self.tr('There is no data displayed, please display one'), self.tr('Copy profile to clipboard'))
 
@@ -483,7 +549,7 @@ class DataBaseTableMain(DiagramsMain):
 
         :return: None.
         """
-        mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        mdl: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
         if mdl is not None:
             selected_indexes: List[QtCore.QModelIndex] = self.ui.dataStructureTableView.selectedIndexes()
@@ -507,9 +573,9 @@ class DataBaseTableMain(DiagramsMain):
             )
 
             if pasted_cells > 0:
-                self.show_info_toast(self.tr('Pasted!'))
+                self.main_gui.show_info_toast(self.tr('Pasted!'))
             else:
-                self.show_warning_toast(self.tr('Nothing to paste'))
+                self.main_gui.show_warning_toast(self.tr('Nothing to paste'))
         else:
             warning_msg(self.tr('There is no data displayed, please display one'), self.tr('Paste data'))
 
@@ -544,7 +610,7 @@ class DataBaseTableMain(DiagramsMain):
 
             if elm_type is not None:
 
-                elements = self.circuit.get_elements_by_type(device_type=elm_type)
+                elements = self.main_gui.circuit.get_elements_by_type(device_type=elm_type)
 
                 objects_mdl = self.create_objects_model(elements=elements, elm_type=elm_type)
 
@@ -575,14 +641,14 @@ class DataBaseTableMain(DiagramsMain):
                 pass
 
             # update time series view
-            ts_mdl = gf.get_list_model(self.circuit.profile_magnitudes[elm_type][0])
+            ts_mdl = gf.get_list_model(self.main_gui.circuit.profile_magnitudes[elm_type][0])
             self.ui.device_type_magnitude_comboBox.setModel(ts_mdl)
             self.ui.device_type_magnitude_comboBox_2.setModel(ts_mdl)
             self.display_profiles(proxy_mdl=proxy)
             # the TS display will be triggered by the on-change event of the combobox
 
             # update the associations view
-            assoc_mdl = gf.get_list_model(self.circuit.device_associations[elm_type])
+            assoc_mdl = gf.get_list_model(self.main_gui.circuit.device_associations[elm_type])
             self.ui.associationsComboBox.setModel(assoc_mdl)
             self.display_associations(proxy_mdl=proxy)
 
@@ -599,7 +665,7 @@ class DataBaseTableMain(DiagramsMain):
         :param position: Header-local click position.
         :return: None.
         """
-        model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
         header: QtWidgets.QHeaderView = self.ui.dataStructureTableView.horizontalHeader()
         source_column: int = header.logicalIndexAt(position)
 
@@ -612,7 +678,7 @@ class DataBaseTableMain(DiagramsMain):
                     table_view=self.ui.dataStructureTableView,
                     refresh_object_table_dependants_ptr=self.refresh_object_table_dependants,
                     global_position=header.mapToGlobal(position),
-                    parent=self,
+                    parent=self.main_gui,
                 )
             )
         else:
@@ -624,7 +690,7 @@ class DataBaseTableMain(DiagramsMain):
 
         :return: None.
         """
-        proxy_model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        proxy_model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
         if proxy_model is not None:
             self.ui.dataStructureTableView.horizontalHeader().viewport().update()
             self.display_profiles(proxy_mdl=proxy_model)
@@ -638,7 +704,7 @@ class DataBaseTableMain(DiagramsMain):
         If the object has buses, this one takes them
         :return:
         """
-        proxy_model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        proxy_model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
         buses = set()
         selected_objects: List[ALL_DEV_TYPES] = list()
 
@@ -653,7 +719,7 @@ class DataBaseTableMain(DiagramsMain):
                     unique = {idx.row() for idx in sel_idx}
                     selected_objects = proxy_model.get_objects_at_proxy_rows(proxy_rows=sorted(unique))
 
-                    buses = self.circuit.get_buses_from_objects(elements=selected_objects,
+                    buses = self.main_gui.circuit.get_buses_from_objects(elements=selected_objects,
                                                                 dtype=objects[0].device_type)
 
         return buses, selected_objects
@@ -663,8 +729,8 @@ class DataBaseTableMain(DiagramsMain):
         Get the substations matching the table selection
         :return:  set of substations, list of selected objects originating the substation set
         """
-        selected_objects: List[ALL_DEV_TYPES] = self.get_selected_db_table_objects()
-        substations: Set[dev.Substation] = self.circuit.get_substations_set_from_grouping(
+        selected_objects: List[ALL_DEV_TYPES] = self.main_gui.diagrams_tab.get_selected_db_table_objects()
+        substations: Set[dev.Substation] = self.main_gui.circuit.get_substations_set_from_grouping(
             selected_objects=selected_objects
         )
         return substations, selected_objects
@@ -677,7 +743,7 @@ class DataBaseTableMain(DiagramsMain):
 
         :return: None.
         """
-        selected_objects: List[ALL_DEV_TYPES] = self.get_selected_db_table_objects()
+        selected_objects: List[ALL_DEV_TYPES] = self.main_gui.diagrams_tab.get_selected_db_table_objects()
         if len(selected_objects) == 0:
             return
         else:
@@ -695,21 +761,21 @@ class DataBaseTableMain(DiagramsMain):
         deleted_count: int = 0
         obj: ALL_DEV_TYPES
         for obj in selected_objects:
-            if obj.device_type == DeviceType.ScenarioDevice and self.circuit.get_scenarios_number() <= 1:
+            if obj.device_type == DeviceType.ScenarioDevice and self.main_gui.circuit.get_scenarios_number() <= 1:
                 warning_msg(
                     self.tr("A circuit must retain at least one deterministic scenario."),
                     self.tr("Element in use"),
                 )
             else:
-                blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(obj)
+                blockers: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_element_deletion_blockers(obj)
                 if len(blockers) == 0:
                     # Assets owns the deletion and reference policy.
-                    self.circuit.delete_element(obj=obj)
+                    self.main_gui.circuit.delete_element(obj=obj)
                     deleted_count += 1
 
                     # Diagrams follow only a deletion accepted by Assets.
                     diagram: DIAGRAM_WIDGETS
-                    for diagram in self.diagram_widgets_list:
+                    for diagram in self.main_gui.diagrams_tab.diagram_widgets_list:
                         diagram.delete_element_utility_function(device=obj, propagate=False)
                 else:
                     blocker_names: str = ", ".join(blocker.name for blocker in blockers)
@@ -723,16 +789,16 @@ class DataBaseTableMain(DiagramsMain):
         self.view_objects_data()
         self.refresh_schematic_protection()
         self.update_time_series_scenario_combo_box()
-        self.update_from_to_list_views()
-        self.update_date_dependent_combos()
-        self.show_info_toast(f"{deleted_count} objects deleted")
+        self.main_gui.update_from_to_list_views()
+        self.main_gui.update_date_dependent_combos()
+        self.main_gui.show_info_toast(f"{deleted_count} objects deleted")
 
     def duplicate_selected_db_table_objects(self):
         """
         Delete selection
         """
 
-        selected_objects = self.get_selected_db_table_objects()
+        selected_objects = self.main_gui.diagrams_tab.get_selected_db_table_objects()
 
         if len(selected_objects):
 
@@ -742,20 +808,20 @@ class DataBaseTableMain(DiagramsMain):
                 for obj in selected_objects:
                     cpy = obj.copy(forced_new_idtag=True)
                     cpy.name += ' copy'
-                    self.circuit.add_element(obj=cpy)
+                    self.main_gui.circuit.add_element(obj=cpy)
 
                 # update the view
                 self.view_objects_data()
                 self.update_time_series_scenario_combo_box()
-                self.update_from_to_list_views()
-                self.update_date_dependent_combos()
+                self.main_gui.update_from_to_list_views()
+                self.main_gui.update_date_dependent_combos()
 
     def fuse_selected_db_table_objects(self):
         """
         Fuse selection
         """
 
-        selected_objects = self.get_selected_db_table_objects()
+        selected_objects = self.main_gui.diagrams_tab.get_selected_db_table_objects()
 
         if len(selected_objects):
 
@@ -765,16 +831,16 @@ class DataBaseTableMain(DiagramsMain):
                                      self.tr('Merge'))
                 if ok:
                     # merge substations into the first
-                    self.circuit.merge_substations(selected_objects=selected_objects)
+                    self.main_gui.circuit.merge_substations(selected_objects=selected_objects)
 
                     # update the view
                     self.view_objects_data()
-                    self.update_from_to_list_views()
-                    self.update_date_dependent_combos()
+                    self.main_gui.update_from_to_list_views()
+                    self.main_gui.update_date_dependent_combos()
 
-                    self.show_info_toast(f"{len(selected_objects)} substations merged")
+                    self.main_gui.show_info_toast(f"{len(selected_objects)} substations merged")
             else:
-                self.show_warning_toast(
+                self.main_gui.show_warning_toast(
                     f'Merge function not available for {selected_objects[0].device_type.value} devices')
 
     def copy_selected_idtag(self):
@@ -782,7 +848,7 @@ class DataBaseTableMain(DiagramsMain):
         Copy selected idtags
         """
 
-        selected_objects = self.get_selected_db_table_objects()
+        selected_objects = self.main_gui.diagrams_tab.get_selected_db_table_objects()
 
         if len(selected_objects):
             # copy to clipboard
@@ -790,23 +856,23 @@ class DataBaseTableMain(DiagramsMain):
             cb.clear()
             cb.setText("\n".join([obj.idtag for obj in selected_objects]))
 
-            self.show_info_toast("Copied!")
+            self.main_gui.show_info_toast("Copied!")
 
     def add_objects_to_current_diagram(self):
         """
         Add selected DB objects to current diagram
         """
 
-        selected_objects = self.get_selected_db_table_objects()
+        selected_objects = self.main_gui.diagrams_tab.get_selected_db_table_objects()
 
         if len(selected_objects):
 
-            diagram = self.get_selected_diagram_widget()
+            diagram = self.main_gui.diagrams_tab.get_selected_diagram_widget()
             logger = bs.Logger()
 
             if isinstance(diagram, SchematicWidget):
-                injections_by_bus = self.circuit.get_injection_devices_grouped_by_bus()
-                injections_by_fluid_node = self.circuit.get_injection_devices_grouped_by_fluid_node()
+                injections_by_bus = self.main_gui.circuit.get_injection_devices_grouped_by_bus()
+                injections_by_fluid_node = self.main_gui.circuit.get_injection_devices_grouped_by_fluid_node()
 
                 for device in selected_objects:
                     diagram.add_object_to_the_schematic(elm=device,
@@ -821,7 +887,7 @@ class DataBaseTableMain(DiagramsMain):
 
             if len(logger):
                 dlg = LogsDialogue(name=self.tr("Add selected DB objects to current diagram"),
-                                   logger=logger, parent=self)
+                                   logger=logger, parent=self.main_gui)
                 dlg.setModal(True)
                 exec_dialog_safely(dialog=dlg)
 
@@ -832,22 +898,22 @@ class DataBaseTableMain(DiagramsMain):
         selected_buses, selected_objects = self.get_selected_table_buses()
 
         if len(selected_buses):
-            diagram = make_diagram_from_buses(circuit=self.circuit,
+            diagram = make_diagram_from_buses(circuit=self.main_gui.circuit,
                                               buses=selected_buses,
                                               name=selected_objects[0].name + " diagram")
 
             diagram_widget = SchematicWidget(
-                gui=self,
+                gui=self.main_gui,
                 diagram=diagram,
-                default_bus_voltage=self.get_default_voltage(),
-                time_index=self.get_diagram_slider_index()
+                default_bus_voltage=self.main_gui.diagrams_tab.get_default_voltage(),
+                time_index=self.main_gui.get_diagram_slider_index()
             )
 
-            self.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
+            self.main_gui.diagrams_tab.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
                                                 diagram=diagram)
-            self.set_diagrams_list_view()
+            self.main_gui.diagrams_tab.set_diagrams_list_view()
 
-            self.show_info_toast(f"{diagram.name} added")
+            self.main_gui.show_info_toast(f"{diagram.name} added")
 
     def add_new_map_from_database_selection(self):
         """
@@ -875,7 +941,7 @@ class DataBaseTableMain(DiagramsMain):
                 objects_list=[e.value for e in tpes]
             )
 
-            if self.circuit.get_substation_number() > 0:
+            if self.main_gui.circuit.get_substation_number() > 0:
                 # showing this menu only makes sense if there is anything there
                 try:
                     exec_dialog_safely(dialog=new_se_dlg)
@@ -891,11 +957,11 @@ class DataBaseTableMain(DiagramsMain):
                 finally:
                     delete_dialog_safely(dialog=new_se_dlg)
             else:
-                self.show_warning_toast("No substations to draw...")
+                self.main_gui.show_warning_toast("No substations to draw...")
                 return
 
             cmap = palettes.Colormaps.VeraGrid
-            subgrid = self.circuit.slice_buses(buses=list(selected_buses))
+            subgrid = self.main_gui.circuit.slice_buses(buses=list(selected_buses))
 
             diagram = generate_map_diagram(
                 substations=subgrid.get_substations() if show_substations else list(),
@@ -920,14 +986,14 @@ class DataBaseTableMain(DiagramsMain):
                 max_bus_width=40.0,
                 arrow_size=1.0,
                 palette=cmap,
-                default_bus_voltage=self.get_default_voltage()
+                default_bus_voltage=self.main_gui.diagrams_tab.get_default_voltage()
             )
 
-            default_tile_source = self.tile_sources[0]
-            tile_source = self.tile_name_dict.get(diagram.tile_source, default_tile_source)
+            default_tile_source = self.main_gui.diagrams_tab.tile_sources[0]
+            tile_source = self.main_gui.diagrams_tab.tile_name_dict.get(diagram.tile_source, default_tile_source)
 
             diagram_widget = GridMapWidget(
-                gui=self,
+                gui=self.main_gui,
                 tile_src=tile_source,
                 start_level=diagram.start_level,
                 longitude=diagram.longitude,
@@ -936,11 +1002,11 @@ class DataBaseTableMain(DiagramsMain):
                 diagram=diagram,
             )
 
-            self.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
+            self.main_gui.diagrams_tab.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
                                                 diagram=diagram)
-            self.set_diagrams_list_view()
+            self.main_gui.diagrams_tab.set_diagrams_list_view()
 
-            self.show_info_toast(f"{diagram.name} added")
+            self.main_gui.show_info_toast(f"{diagram.name} added")
 
     def crop_model_to_buses_selection(self):
         """
@@ -950,11 +1016,11 @@ class DataBaseTableMain(DiagramsMain):
         selected_buses, selected_objects = self.get_selected_table_buses()
 
         if len(selected_buses):
-            to_be_deleted: list[dev.Bus] = [bus for bus in self.circuit.buses if bus not in selected_buses]
-            blocked: list[dev.Bus] = [bus for bus in to_be_deleted if self.circuit.get_element_deletion_blockers(bus)]
+            to_be_deleted: list[dev.Bus] = [bus for bus in self.main_gui.circuit.buses if bus not in selected_buses]
+            blocked: list[dev.Bus] = [bus for bus in to_be_deleted if self.main_gui.circuit.get_element_deletion_blockers(bus)]
             if blocked:
                 names: str = ', '.join(bus.name for bus in blocked)
-                self.show_warning_toast(self.tr('Cannot crop buses referenced by protection devices: {names}').format(
+                self.main_gui.show_warning_toast(self.tr('Cannot crop buses referenced by protection devices: {names}').format(
                     names=names))
             else:
                 ok: bool = yes_no_question(
@@ -965,10 +1031,10 @@ class DataBaseTableMain(DiagramsMain):
 
                 if ok:
                     for bus in to_be_deleted:
-                        self.circuit.delete_bus(obj=bus, delete_associated=True)
+                        self.main_gui.circuit.delete_bus(obj=bus, delete_associated=True)
 
                     self.view_objects_data()  # re-paint the table
-                    self.show_info_toast(f"{len(to_be_deleted)} buses removed from the model")
+                    self.main_gui.show_info_toast(f"{len(to_be_deleted)} buses removed from the model")
                 else:
                     pass
         else:
@@ -981,8 +1047,8 @@ class DataBaseTableMain(DiagramsMain):
         selected_buses, selected_objects = self.get_selected_table_buses()
 
         if len(selected_buses):
-            grid_reduction_dialogue: GridReduceDialogue = GridReduceDialogue(grid=self.circuit,
-                                                                             session=self.session,
+            grid_reduction_dialogue: GridReduceDialogue = GridReduceDialogue(grid=self.main_gui.circuit,
+                                                                             session=self.main_gui.session,
                                                                              selected_buses_set=selected_buses)
 
             try:
@@ -995,43 +1061,43 @@ class DataBaseTableMain(DiagramsMain):
 
             if did_reduce and reduced_grid is not None:
 
-                self.set_circuit(grid=reduced_grid, create_diagram=True)
+                self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True)
 
                 # update the view
                 self.view_objects_data()
                 self.update_time_series_scenario_combo_box()
-                self.update_from_to_list_views()
-                self.update_date_dependent_combos()
+                self.main_gui.update_from_to_list_views()
+                self.main_gui.update_date_dependent_combos()
 
                 if reduction_logger.has_logs():
                     logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Grid reduction"),
-                                                               logger=reduction_logger, parent=self)
+                                                               logger=reduction_logger, parent=self.main_gui)
                     exec_dialog_safely(dialog=logs_dialogue)
                 else:
                     pass
             else:
-                self.show_warning_toast("No reduction done")
+                self.main_gui.show_warning_toast("No reduction done")
                 if reduction_logger.has_logs():
                     logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Grid reduction"),
-                                                               logger=reduction_logger, parent=self)
+                                                               logger=reduction_logger, parent=self.main_gui)
                     exec_dialog_safely(dialog=logs_dialogue)
                 else:
                     pass
         else:
-            self.show_warning_toast("Select some elements first")
+            self.main_gui.show_warning_toast("Select some elements first")
 
     def grid_reduction_from_schematic_selection(self) -> None:
         """
         Call the grid reduction dialogue on the schematic selection
         """
 
-        diagram_widget: SchematicWidget | GridMapWidget | None = self.get_selected_diagram_widget()
+        diagram_widget: SchematicWidget | GridMapWidget | None = self.main_gui.diagrams_tab.get_selected_diagram_widget()
         if isinstance(diagram_widget, SchematicWidget):
-            self.remove_dead_graphics_from_all_diagrams()
+            self.main_gui.diagrams_tab.remove_dead_graphics_from_all_diagrams()
             selected_buses: List[Tuple[int, dev.Bus, object]] = diagram_widget.get_selected_buses()
 
         elif isinstance(diagram_widget, GridMapWidget):
-            self.remove_dead_graphics_from_all_diagrams()
+            self.main_gui.diagrams_tab.remove_dead_graphics_from_all_diagrams()
             selected_buses = diagram_widget.get_selected_buses()
         else:
             return
@@ -1040,8 +1106,8 @@ class DataBaseTableMain(DiagramsMain):
             selected_buses_set: Set[dev.Bus] = {bus for i, bus, graphic in selected_buses}
 
             grid_reduction_dialogue: GridReduceDialogue = GridReduceDialogue(
-                grid=self.circuit,
-                session=self.session,
+                grid=self.main_gui.circuit,
+                session=self.main_gui.session,
                 selected_buses_set=selected_buses_set
             )
 
@@ -1054,229 +1120,229 @@ class DataBaseTableMain(DiagramsMain):
                 delete_dialog_safely(dialog=grid_reduction_dialogue)
 
             if did_reduce and reduced_grid is not None:
-                self.set_circuit(grid=reduced_grid, create_diagram=True)
-                self.show_info_toast("Done!")
+                self.main_gui.set_circuit(grid=reduced_grid, create_diagram=True)
+                self.main_gui.show_info_toast("Done!")
 
                 if reduction_logger.has_logs():
                     logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Grid reduction"),
-                                                               logger=reduction_logger, parent=self)
+                                                               logger=reduction_logger, parent=self.main_gui)
                     exec_dialog_safely(dialog=logs_dialogue)
                 else:
                     pass
             else:
-                self.show_warning_toast("No reduction done")
+                self.main_gui.show_warning_toast("No reduction done")
                 if reduction_logger.has_logs():
                     logs_dialogue: LogsDialogue = LogsDialogue(name=self.tr("Grid reduction"),
-                                                               logger=reduction_logger, parent=self)
+                                                               logger=reduction_logger, parent=self.main_gui)
                     exec_dialog_safely(dialog=logs_dialogue)
                 else:
                     pass
 
             return
         else:
-            self.show_warning_toast("No selected buses :/")
+            self.main_gui.show_warning_toast("No selected buses :/")
             return
 
     def add_objects(self):
         """
         Add default objects objects
         """
-        model = self.get_current_objects_model_view()
+        model = self.main_gui.diagrams_tab.get_current_objects_model_view()
         elm_type: DeviceType | None = self.get_db_object_selected_type()
 
         if model is not None and elm_type is not None:
 
             if elm_type == DeviceType.ScenarioDevice:
                 scenario: dev.StochasticScenario = dev.StochasticScenario(
-                    name=f'{elm_type.value} {self.circuit.get_scenarios_number() + 1}',
+                    name=f'{elm_type.value} {self.main_gui.circuit.get_scenarios_number() + 1}',
                     probability=0.0,
                 )
-                self.circuit.add_scenario(scenario=scenario)
+                self.main_gui.circuit.add_scenario(scenario=scenario)
 
             elif elm_type == DeviceType.LoadDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.loads) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.loads) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Load = dev.Load(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.StaticGeneratorDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.static_generators) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.static_generators) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.StaticGenerator = dev.StaticGenerator(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.GeneratorDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.generators) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.generators) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Generator = dev.Generator(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.BatteryDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.batteries) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.batteries) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Battery = dev.Battery(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.ShuntDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.shunts) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.shunts) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.Shunt = dev.Shunt(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.ExternalGridDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.external_grids) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.external_grids) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.ExternalGrid = dev.ExternalGrid(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.CurrentInjectionDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.current_injections) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.current_injections) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.CurrentInjection = dev.CurrentInjection(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.ControllableShuntDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.controllable_shunts) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.controllable_shunts) + 1}',
                         bus_count=1,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None:
                             obj: dev.ControllableShunt = dev.ControllableShunt(name=dlg.get_name())
                             obj.bus = selected_buses[0]
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.LineDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.lines) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.lines) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1284,22 +1350,22 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.Line = dev.Line(name=dlg.get_name(),
                                                      bus_from=selected_buses[0],
                                                      bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.DCLineDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.dc_lines) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.dc_lines) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1307,22 +1373,22 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.DcLine = dev.DcLine(name=dlg.get_name(),
                                                          bus_from=selected_buses[0],
                                                          bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.Transformer2WDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.transformers2w) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.transformers2w) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1330,22 +1396,22 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.Transformer2W = dev.Transformer2W(name=dlg.get_name(),
                                                                        bus_from=selected_buses[0],
                                                                        bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.Transformer3WDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.transformers3w) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.transformers3w) + 1}',
                         bus_count=3,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1355,22 +1421,22 @@ class DataBaseTableMain(DiagramsMain):
                                                                        bus1=selected_buses[0],
                                                                        bus2=selected_buses[1],
                                                                        bus3=selected_buses[2])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.TransformerNwDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.transformers_nw) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.transformers_nw) + 1}',
                         bus_count=3,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1379,22 +1445,22 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.TransformerNW = dev.TransformerNW(name=dlg.get_name(),
                                                                        winding_count=len(selected_buses),
                                                                        buses=selected_buses)
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.HVDCLineDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.hvdc_lines) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.hvdc_lines) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1402,24 +1468,24 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.HvdcLine = dev.HvdcLine(name=dlg.get_name(),
                                                              bus_from=selected_buses[0],
                                                              bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
-                    converter_count: int = (len(self.circuit.vsc_devices) if elm_type == DeviceType.VscDevice
-                                            else len(self.circuit.lcc_devices))
+                    converter_count: int = (len(self.main_gui.circuit.vsc_devices) if elm_type == DeviceType.VscDevice
+                                            else len(self.main_gui.circuit.lcc_devices))
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
                         name=f'{elm_type.value} {converter_count + 1}',
                         bus_count=3,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                         allow_last_bus_none=True,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
@@ -1446,9 +1512,9 @@ class DataBaseTableMain(DiagramsMain):
                                     else:
                                         obj = dev.VSC(name=dlg.get_name(), bus_from=bus_from,
                                                       bus_to=bus_to, bus_dc_n=bus_dc_n)
-                                    self.circuit.add_element(obj=obj)
+                                    self.main_gui.circuit.add_element(obj=obj)
                                 else:
-                                    self.show_warning_toast(
+                                    self.main_gui.show_warning_toast(
                                         self.tr("Converters need one AC bus, one DC bus, and an optional DC bus.")
                                     )
                             else:
@@ -1458,16 +1524,16 @@ class DataBaseTableMain(DiagramsMain):
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type in (DeviceType.UpfcDevice, DeviceType.TcscDevice, DeviceType.SsscDevice, DeviceType.IpfcDevice):
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {self.circuit.get_elements_number_by_type(elm_type) + 1}',
+                        name=f'{elm_type.value} {self.main_gui.circuit.get_elements_number_by_type(elm_type) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1480,64 +1546,64 @@ class DataBaseTableMain(DiagramsMain):
                                 obj_br = dev.SSSC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
                             else:
                                 obj_br = dev.IPFC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj_br)
+                            self.main_gui.circuit.add_element(obj=obj_br)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.StatcomDevice:
-                buses_st: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses_st: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses_st) > 0:
                     dlg_st: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.statcoms) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.statcoms) + 1}',
                         bus_count=1,
                         buses=buses_st,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg_st) == QtWidgets.QDialog.DialogCode.Accepted:
                         sel_st: List[ALL_DEV_TYPES | None] = dlg_st.get_buses()
                         if sel_st[0] is not None:
                             obj_st: dev.STATCOM = dev.STATCOM(name=dlg_st.get_name(), bus=sel_st[0])
-                            self.circuit.add_statcom(bus=sel_st[0], api_obj=obj_st)
+                            self.main_gui.circuit.add_statcom(bus=sel_st[0], api_obj=obj_st)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.SvcDevice:
-                buses_svc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses_svc: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses_svc) > 0:
                     dlg_svc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.svcs) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.svcs) + 1}',
                         bus_count=1,
                         buses=buses_svc,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg_svc) == QtWidgets.QDialog.DialogCode.Accepted:
                         sel_svc: List[ALL_DEV_TYPES | None] = dlg_svc.get_buses()
                         if sel_svc[0] is not None:
                             obj_svc: dev.SVC = dev.SVC(name=dlg_svc.get_name(), bus=sel_svc[0])
-                            self.circuit.add_svc(bus=sel_svc[0], api_obj=obj_svc)
+                            self.main_gui.circuit.add_svc(bus=sel_svc[0], api_obj=obj_svc)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.SynchronousCompensatorDevice:
-                buses_sc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses_sc: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses_sc) > 0:
                     dlg_sc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.synchronous_compensators) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.synchronous_compensators) + 1}',
                         bus_count=1,
                         buses=buses_sc,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg_sc) == QtWidgets.QDialog.DialogCode.Accepted:
                         sel_sc: List[ALL_DEV_TYPES | None] = dlg_sc.get_buses()
@@ -1545,22 +1611,22 @@ class DataBaseTableMain(DiagramsMain):
                             obj_sc: dev.SynchronousCompensator = dev.SynchronousCompensator(
                                 name=dlg_sc.get_name(), bus=sel_sc[0]
                             )
-                            self.circuit.add_synchronous_compensator(bus=sel_sc[0], api_obj=obj_sc)
+                            self.main_gui.circuit.add_synchronous_compensator(bus=sel_sc[0], api_obj=obj_sc)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.SeriesReactanceDevice:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.series_reactances) + 1}',
+                        name=f'{elm_type.value} {len(self.main_gui.circuit.series_reactances) + 1}',
                         bus_count=2,
                         buses=buses,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
@@ -1568,64 +1634,64 @@ class DataBaseTableMain(DiagramsMain):
                             obj: dev.SeriesReactance = dev.SeriesReactance(name=dlg.get_name(),
                                                                            bus_from=selected_buses[0],
                                                                            bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            self.main_gui.circuit.add_element(obj=obj)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.SubstationDevice:
-                self.circuit.add_substation(dev.Substation(name=f'SE {self.circuit.get_substation_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_substation(dev.Substation(name=f'SE {self.main_gui.circuit.get_substation_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.VoltageLevelDevice:
-                self.circuit.add_voltage_level(dev.VoltageLevel(
-                    name=f'VL {self.circuit.get_voltage_levels_number() + 1}')
+                self.main_gui.circuit.add_voltage_level(dev.VoltageLevel(
+                    name=f'VL {self.main_gui.circuit.get_voltage_levels_number() + 1}')
                 )
-                self.update_from_to_list_views()
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.BusBarDevice:
-                self.circuit.add_bus_bar(dev.BusBar(name=f'BB {self.circuit.get_bus_bars_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_bus_bar(dev.BusBar(name=f'BB {self.main_gui.circuit.get_bus_bars_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.ZoneDevice:
-                self.circuit.add_zone(dev.Zone(name=f'Zone {self.circuit.get_zone_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_zone(dev.Zone(name=f'Zone {self.main_gui.circuit.get_zone_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.BiddingZoneDevice:
-                self.circuit.add_bidding_zone(dev.BiddingZone(
-                    name=f'Bidding zone {self.circuit.get_bidding_zone_number() + 1}')
+                self.main_gui.circuit.add_bidding_zone(dev.BiddingZone(
+                    name=f'Bidding zone {self.main_gui.circuit.get_bidding_zone_number() + 1}')
                 )
-                self.update_from_to_list_views()
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.AreaDevice:
-                self.circuit.add_area(dev.Area(name=f'Area {self.circuit.get_area_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_area(dev.Area(name=f'Area {self.main_gui.circuit.get_area_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.CountryDevice:
-                self.circuit.add_country(dev.Country(name=f'Country {self.circuit.get_country_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_country(dev.Country(name=f'Country {self.main_gui.circuit.get_country_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.CommunityDevice:
-                self.circuit.add_community(dev.Community(
-                    name=f'Community {self.circuit.get_communities_number() + 1}')
+                self.main_gui.circuit.add_community(dev.Community(
+                    name=f'Community {self.main_gui.circuit.get_communities_number() + 1}')
                 )
-                self.update_from_to_list_views()
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.RegionDevice:
-                self.circuit.add_region(dev.Region(name=f'Region {self.circuit.get_regions_number() + 1}'))
-                self.update_from_to_list_views()
+                self.main_gui.circuit.add_region(dev.Region(name=f'Region {self.main_gui.circuit.get_regions_number() + 1}'))
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.MunicipalityDevice:
-                self.circuit.add_municipality(dev.Municipality(
-                    name=f'Municipalities {self.circuit.get_municipalities_number() + 1}')
+                self.main_gui.circuit.add_municipality(dev.Municipality(
+                    name=f'Municipalities {self.main_gui.circuit.get_municipalities_number() + 1}')
                 )
-                self.update_from_to_list_views()
+                self.main_gui.update_from_to_list_views()
 
             elif elm_type == DeviceType.BusDevice:
-                self.circuit.add_bus(dev.Bus(name=f'Bus {self.circuit.get_bus_number() + 1}'))
+                self.main_gui.circuit.add_bus(dev.Bus(name=f'Bus {self.main_gui.circuit.get_bus_number() + 1}'))
 
             elif elm_type == DeviceType.ContingencyDevice:
                 target_devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
@@ -1645,7 +1711,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 for target_device_type in supported_device_types:
                     target_devices: List[ALL_DEV_TYPES] = list(
-                        self.circuit.get_elements_by_type(device_type=target_device_type)
+                        self.main_gui.circuit.get_elements_by_type(device_type=target_device_type)
                     )
                     target_devices_by_type[target_device_type] = target_devices
                     target_device_count = target_device_count + len(target_devices)
@@ -1654,19 +1720,19 @@ class DataBaseTableMain(DiagramsMain):
                     dlg: DeviceSelectorDialogue = DeviceSelectorDialogue(
                         devices_by_type=target_devices_by_type,
                         allow_none=False,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
-                            if len(self.circuit.contingency_groups) > 0:
-                                contingency_group: dev.ContingencyGroup = self.circuit.contingency_groups[0]
+                            if len(self.main_gui.circuit.contingency_groups) > 0:
+                                contingency_group: dev.ContingencyGroup = self.main_gui.circuit.contingency_groups[0]
                             else:
                                 contingency_group = dev.ContingencyGroup(
-                                    name=f"Contingency group {self.circuit.get_contingency_groups_number() + 1}",
+                                    name=f"Contingency group {self.main_gui.circuit.get_contingency_groups_number() + 1}",
                                     category="single",
                                 )
-                                self.circuit.add_contingency_group(contingency_group)
+                                self.main_gui.circuit.add_contingency_group(contingency_group)
 
                             contingency: dev.Contingency = dev.Contingency(
                                 device=selected_device,
@@ -1675,25 +1741,25 @@ class DataBaseTableMain(DiagramsMain):
                                 value=0,
                                 group=contingency_group,
                             )
-                            self.circuit.add_contingency(contingency)
+                            self.main_gui.circuit.add_contingency(contingency)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no supported devices to target."))
+                    self.main_gui.show_warning_toast(self.tr("There are no supported devices to target."))
 
             elif elm_type == DeviceType.ContingencyGroupDevice:
                 group = dev.ContingencyGroup(
-                    name=f"Contingency group {self.circuit.get_contingency_groups_number() + 1}"
+                    name=f"Contingency group {self.main_gui.circuit.get_contingency_groups_number() + 1}"
                 )
-                self.circuit.add_contingency_group(group)
+                self.main_gui.circuit.add_contingency_group(group)
 
             elif elm_type == DeviceType.RemedialActionGroupDevice:
                 group = dev.RemedialActionGroup(
-                    name=f"Remedial actions group {self.circuit.get_remedial_action_groups_number() + 1}"
+                    name=f"Remedial actions group {self.main_gui.circuit.get_remedial_action_groups_number() + 1}"
                 )
-                self.circuit.add_remedial_action_group(group)
+                self.main_gui.circuit.add_remedial_action_group(group)
 
             elif elm_type == DeviceType.RemedialActionDevice:
                 target_devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
@@ -1713,7 +1779,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 for target_device_type in supported_device_types:
                     target_devices: List[ALL_DEV_TYPES] = list(
-                        self.circuit.get_elements_by_type(device_type=target_device_type)
+                        self.main_gui.circuit.get_elements_by_type(device_type=target_device_type)
                     )
                     target_devices_by_type[target_device_type] = target_devices
                     target_device_count = target_device_count + len(target_devices)
@@ -1722,22 +1788,22 @@ class DataBaseTableMain(DiagramsMain):
                     dlg: DeviceSelectorDialogue = DeviceSelectorDialogue(
                         devices_by_type=target_devices_by_type,
                         allow_none=False,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
-                            if len(self.circuit.remedial_action_groups) > 0:
-                                remedial_action_group: dev.RemedialActionGroup = self.circuit.remedial_action_groups[0]
+                            if len(self.main_gui.circuit.remedial_action_groups) > 0:
+                                remedial_action_group: dev.RemedialActionGroup = self.main_gui.circuit.remedial_action_groups[0]
                             else:
                                 remedial_action_group = dev.RemedialActionGroup(
                                     name=(
                                         f"Remedial actions group "
-                                        f"{self.circuit.get_remedial_action_groups_number() + 1}"
+                                        f"{self.main_gui.circuit.get_remedial_action_groups_number() + 1}"
                                     ),
                                     category="single",
                                 )
-                                self.circuit.add_remedial_action_group(remedial_action_group)
+                                self.main_gui.circuit.add_remedial_action_group(remedial_action_group)
 
                             remedial_action: dev.RemedialAction = dev.RemedialAction(
                                 device=selected_device,
@@ -1746,22 +1812,22 @@ class DataBaseTableMain(DiagramsMain):
                                 value=0,
                                 group=remedial_action_group,
                             )
-                            self.circuit.add_remedial_action(remedial_action)
+                            self.main_gui.circuit.add_remedial_action(remedial_action)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no supported devices to target."))
+                    self.main_gui.show_warning_toast(self.tr("There are no supported devices to target."))
 
             elif elm_type == DeviceType.InvestmentsGroupDevice:
-                group = dev.InvestmentsGroup(name=f"Investments group {len(self.circuit.investments_groups) + 1}")
-                self.circuit.add_investments_group(group)
+                group = dev.InvestmentsGroup(name=f"Investments group {len(self.main_gui.circuit.investments_groups) + 1}")
+                self.main_gui.circuit.add_investments_group(group)
 
             elif elm_type == DeviceType.InvestmentDevice:
                 target_devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
                 all_devices_by_type: Dict[DeviceType, Dict[str, ALL_DEV_TYPES]] = (
-                    self.circuit.get_all_elements_dict_by_type(string_keys=False)
+                    self.main_gui.circuit.get_all_elements_dict_by_type(string_keys=False)
                 )
                 excluded_device_types: Set[DeviceType] = set((
                     DeviceType.ContingencyDevice,
@@ -1786,19 +1852,19 @@ class DataBaseTableMain(DiagramsMain):
                     dlg: DeviceSelectorDialogue = DeviceSelectorDialogue(
                         devices_by_type=target_devices_by_type,
                         allow_none=False,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
                         if isinstance(selected_device, EditableDevice):
-                            if len(self.circuit.investments_groups) > 0:
-                                investment_group: dev.InvestmentsGroup = self.circuit.investments_groups[0]
+                            if len(self.main_gui.circuit.investments_groups) > 0:
+                                investment_group: dev.InvestmentsGroup = self.main_gui.circuit.investments_groups[0]
                             else:
                                 investment_group = dev.InvestmentsGroup(
-                                    name=f"Investments group {len(self.circuit.investments_groups) + 1}",
+                                    name=f"Investments group {len(self.main_gui.circuit.investments_groups) + 1}",
                                     category="single",
                                 )
-                                self.circuit.add_investments_group(investment_group)
+                                self.main_gui.circuit.add_investments_group(investment_group)
 
                             investment: dev.Investment = dev.Investment(
                                 device=selected_device,
@@ -1807,25 +1873,25 @@ class DataBaseTableMain(DiagramsMain):
                                 CAPEX=0.0,
                                 group=investment_group,
                             )
-                            self.circuit.add_investment(investment)
+                            self.main_gui.circuit.add_investment(investment)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no devices to target."))
+                    self.main_gui.show_warning_toast(self.tr("There are no devices to target."))
 
             elif elm_type == DeviceType.ProtectionCoordinationPairDevice:
-                self.circuit.add_element(dev.ProtectionCoordinationPair())
+                self.main_gui.circuit.add_element(dev.ProtectionCoordinationPair())
 
             elif elm_type == DeviceType.ProtectionSequenceCaseDevice:
-                self.circuit.add_element(dev.ProtectionSequenceCase())
+                self.main_gui.circuit.add_element(dev.ProtectionSequenceCase())
 
             elif elm_type == DeviceType.ProtectionDeviceGroupDevice:
-                self.circuit.add_element(dev.ProtectionDeviceGroup())
+                self.main_gui.circuit.add_element(dev.ProtectionDeviceGroup())
 
             elif elm_type == DeviceType.ProtectionGroupMemberDevice:
-                self.circuit.add_element(dev.ProtectionGroupMember())
+                self.main_gui.circuit.add_element(dev.ProtectionGroupMember())
 
             elif elm_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
                 # Select a concrete monitored branch so the relay can be evaluated immediately.
@@ -1834,36 +1900,36 @@ class DataBaseTableMain(DiagramsMain):
                                                         DeviceType.SeriesReactanceDevice)
                 relay_targets: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
                 for relay_type in relay_types:
-                    relay_targets[relay_type] = list(self.circuit.get_elements_by_type(device_type=relay_type))
+                    relay_targets[relay_type] = list(self.main_gui.circuit.get_elements_by_type(device_type=relay_type))
                 if any(relay_targets.values()):
                     relay_dialogue: DeviceSelectorDialogue = DeviceSelectorDialogue(devices_by_type=relay_targets,
-                                                                                    allow_none=False, parent=self)
+                                                                                    allow_none=False, parent=self.main_gui)
                     if exec_dialog_safely(dialog=relay_dialogue) == QtWidgets.QDialog.DialogCode.Accepted:
                         relay_branch: ALL_DEV_TYPES | None = relay_dialogue.get_selected_device()
                         if isinstance(relay_branch, BranchParent):
                             if elm_type == DeviceType.FuseDevice:
-                                self.circuit.add_element(dev.FuseDevice(device=relay_branch,
+                                self.main_gui.circuit.add_element(dev.FuseDevice(device=relay_branch,
                                                                         name=f'{relay_branch.name} fuse'))
                             elif elm_type == DeviceType.RecloserDevice:
-                                self.circuit.add_element(dev.RecloserDevice(device=relay_branch,
+                                self.main_gui.circuit.add_element(dev.RecloserDevice(device=relay_branch,
                                                                             name=f'{relay_branch.name} recloser'))
                             else:
-                                self.circuit.add_element(dev.OvercurrentRelayDevice(device=relay_branch,
+                                self.main_gui.circuit.add_element(dev.OvercurrentRelayDevice(device=relay_branch,
                                                                                    name=f'{relay_branch.name} relay'))
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no branches to monitor."))
+                    self.main_gui.show_warning_toast(self.tr("There are no branches to monitor."))
 
             elif elm_type == DeviceType.ShortCircuitEvent:
-                buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                buses: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: DeviceSelectorDialogue = DeviceSelectorDialogue(
                         devices_by_type={DeviceType.BusDevice: buses},
                         allow_none=False,
-                        parent=self,
+                        parent=self.main_gui,
                     )
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_device: ALL_DEV_TYPES | None = dlg.get_selected_device()
@@ -1872,181 +1938,181 @@ class DataBaseTableMain(DiagramsMain):
                                 name=f"{selected_device.name} fault",
                                 device=selected_device,
                             )
-                            self.circuit.add_short_circuit_event(short_circuit_event)
+                            self.main_gui.circuit.add_short_circuit_event(short_circuit_event)
                         else:
                             pass
                     else:
                         pass
                 else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+                    self.main_gui.show_warning_toast(self.tr("There are no buses to connect this device."))
 
             elif elm_type == DeviceType.BranchGroupDevice:
-                group = dev.BranchGroup(name=f"Branch group {self.circuit.get_branch_groups_number() + 1}")
-                self.circuit.add_branch_group(group)
+                group = dev.BranchGroup(name=f"Branch group {self.main_gui.circuit.get_branch_groups_number() + 1}")
+                self.main_gui.circuit.add_branch_group(group)
 
             elif elm_type == DeviceType.TechnologyGroup:
-                tech_group = dev.TechnologyGroup(name=f"Technology Group {len(self.circuit.technology_groups) + 1}")
-                self.circuit.add_technology_group(tech_group)
+                tech_group = dev.TechnologyGroup(name=f"Technology Group {len(self.main_gui.circuit.technology_groups) + 1}")
+                self.main_gui.circuit.add_technology_group(tech_group)
 
             elif elm_type == DeviceType.Technology:
-                tech = dev.Technology(name=f"Technology {len(self.circuit.technologies) + 1}")
-                self.circuit.add_technology(tech)
+                tech = dev.Technology(name=f"Technology {len(self.main_gui.circuit.technologies) + 1}")
+                self.main_gui.circuit.add_technology(tech)
 
             elif elm_type == DeviceType.AncillaryServiceDevice:
-                service = dev.AncillaryService(name=f"Ancillary service {self.circuit.get_ancillary_service_number() + 1}")
-                self.circuit.add_ancillary_service(service)
+                service = dev.AncillaryService(name=f"Ancillary service {self.main_gui.circuit.get_ancillary_service_number() + 1}")
+                self.main_gui.circuit.add_ancillary_service(service)
 
             elif elm_type == DeviceType.AncillaryServiceOfferDevice:
                 offer = dev.AncillaryServiceOffer(
-                    name=f"Ancillary service offer {self.circuit.get_ancillary_service_offer_number() + 1}"
+                    name=f"Ancillary service offer {self.main_gui.circuit.get_ancillary_service_offer_number() + 1}"
                 )
-                self.circuit.add_ancillary_service_offer(offer)
+                self.main_gui.circuit.add_ancillary_service_offer(offer)
 
             elif elm_type == DeviceType.OverheadLineTypeDevice:
 
                 obj = dev.OverheadLineType()
-                obj.frequency = self.circuit.fBase
-                obj.name = f'Tower {len(self.circuit.overhead_line_types) + 1}'
-                self.circuit.add_overhead_line(obj)
+                obj.frequency = self.main_gui.circuit.fBase
+                obj.name = f'Tower {len(self.main_gui.circuit.overhead_line_types) + 1}'
+                self.main_gui.circuit.add_overhead_line(obj)
 
             elif elm_type == DeviceType.UnderGroundLineDevice:
 
-                name = f'Cable System {len(self.circuit.underground_cable_types) + 1}'
+                name = f'Cable System {len(self.main_gui.circuit.underground_cable_types) + 1}'
                 obj = dev.UndergroundLineType(name=name)
-                self.circuit.add_underground_line(obj)
+                self.main_gui.circuit.add_underground_line(obj)
 
             elif elm_type == DeviceType.UndergroundCableTypeDevice:
 
-                name = f'Cable {len(self.circuit.underground_cable_constructions) + 1}'
+                name = f'Cable {len(self.main_gui.circuit.underground_cable_constructions) + 1}'
                 obj = dev.UndergroundCableType(name=name)
-                self.circuit.add_underground_cable(obj)
+                self.main_gui.circuit.add_underground_cable(obj)
 
             elif elm_type == DeviceType.SequenceLineDevice:
 
-                name = f'Sequence line {len(self.circuit.sequence_line_types) + 1}'
+                name = f'Sequence line {len(self.main_gui.circuit.sequence_line_types) + 1}'
                 obj = dev.SequenceLineType(name=name)
-                self.circuit.add_sequence_line(obj)
+                self.main_gui.circuit.add_sequence_line(obj)
 
             elif elm_type == DeviceType.HarmonicSpectrumDevice:
-                name = f'Harmonic spectrum {len(self.circuit.harmonic_spectra) + 1}'
-                self.circuit.add_element(dev.HarmonicSpectrum(name=name))
+                name = f'Harmonic spectrum {len(self.main_gui.circuit.harmonic_spectra) + 1}'
+                self.main_gui.circuit.add_element(dev.HarmonicSpectrum(name=name))
 
             elif elm_type == DeviceType.WireDevice:
 
-                name = f'Wire {len(self.circuit.wire_types) + 1}'
+                name = f'Wire {len(self.main_gui.circuit.wire_types) + 1}'
                 obj = dev.Wire(name=name)
-                self.circuit.add_wire(obj)
+                self.main_gui.circuit.add_wire(obj)
 
             elif elm_type == DeviceType.TransformerTypeDevice:
 
-                name = f'Transformer type {len(self.circuit.transformer_types) + 1}'
+                name = f'Transformer type {len(self.main_gui.circuit.transformer_types) + 1}'
                 obj = dev.TransformerType(hv_nominal_voltage=10, lv_nominal_voltage=0.4, nominal_power=2,
                                           copper_losses=0.8, iron_losses=0.1, no_load_current=0.1,
                                           short_circuit_voltage=0.1,
                                           gr_hv1=0.5, gx_hv1=0.5, name=name)
-                self.circuit.add_transformer_type(obj)
+                self.main_gui.circuit.add_transformer_type(obj)
 
             elif elm_type == DeviceType.FuelDevice:
 
-                name = f'Fuel {len(self.circuit.fuels) + 1}'
+                name = f'Fuel {len(self.main_gui.circuit.fuels) + 1}'
                 obj = dev.Fuel(name=name)
-                self.circuit.add_fuel(obj)
+                self.main_gui.circuit.add_fuel(obj)
 
             elif elm_type == DeviceType.EmissionGasDevice:
 
-                name = f'Gas {len(self.circuit.emission_gases) + 1}'
+                name = f'Gas {len(self.main_gui.circuit.emission_gases) + 1}'
                 obj = dev.EmissionGas(name=name)
-                self.circuit.add_emission_gas(obj)
+                self.main_gui.circuit.add_emission_gas(obj)
 
             elif elm_type == DeviceType.Owner:
 
-                name = f'Owner {len(self.circuit.owners) + 1}'
+                name = f'Owner {len(self.main_gui.circuit.owners) + 1}'
                 obj = dev.Owner(name=name)
-                self.circuit.add_owner(obj)
+                self.main_gui.circuit.add_owner(obj)
 
             elif elm_type == DeviceType.ModellingAuthority:
 
-                name = f'Modelling authority {self.circuit.get_modelling_authorities_number()}'
+                name = f'Modelling authority {self.main_gui.circuit.get_modelling_authorities_number()}'
                 obj = dev.ModellingAuthority(name=name)
-                self.circuit.add_modelling_authority(obj)
+                self.main_gui.circuit.add_modelling_authority(obj)
 
             elif elm_type == DeviceType.FacilityDevice:
 
-                name = f'Facility {self.circuit.get_facility_number()}'
+                name = f'Facility {self.main_gui.circuit.get_facility_number()}'
                 obj = dev.Facility(name=name)
-                self.circuit.add_facility(obj)
+                self.main_gui.circuit.add_facility(obj)
 
             elif elm_type == DeviceType.MarketUnitDevice:
 
-                name = f'Market unit {self.circuit.get_market_unit_number()}'
+                name = f'Market unit {self.main_gui.circuit.get_market_unit_number()}'
                 obj = dev.MarketUnit(name=name)
-                self.circuit.add_market_unit(obj)
+                self.main_gui.circuit.add_market_unit(obj)
 
             elif elm_type == DeviceType.MarketUnitsGroupDevice:
 
-                name = f'Market unit group{self.circuit.get_market_unit_group_number()}'
+                name = f'Market unit group{self.main_gui.circuit.get_market_unit_group_number()}'
                 obj = dev.MarketUnitsGroup(name=name)
-                self.circuit.add_market_unit_group(obj)
+                self.main_gui.circuit.add_market_unit_group(obj)
 
             elif elm_type == DeviceType.ManufacturerNativeModelDevice:
 
                 # A provider is valid only after its binary completed isolated
                 # inspection, so this database action never creates an empty row.
                 importer_dialog: QtWidgets.QDialog = ManufacturerNativeImporterDialog(
-                    assets=self.circuit,
-                    parent=self,
+                    assets=self.main_gui.circuit,
+                    parent=self.main_gui,
                 )
                 exec_dialog_safely(dialog=importer_dialog)
 
             elif elm_type == DeviceType.EmtModelTemplateDevice:
 
-                name = f'EMT template {len(self.circuit.emt_models)}'
+                name = f'EMT template {len(self.main_gui.circuit.emt_models)}'
                 obj = dev.EmtModelTemplate(name=name)
-                self.circuit.add_emt_model(obj)
+                self.main_gui.circuit.add_emt_model(obj)
 
 
             elif elm_type == DeviceType.RmsModelTemplateDevice:
 
-                name = f'RMS event {len(self.circuit.rms_events)}'
+                name = f'RMS event {len(self.main_gui.circuit.rms_events)}'
                 obj = dev.RmsModelTemplate(name=name)
-                self.circuit.add_rms_model(obj)
+                self.main_gui.circuit.add_rms_model(obj)
 
             elif elm_type == DeviceType.FmuTemplateDevice:
 
-                name = f'FMU template {len(self.circuit.fmu_templates) + 1}'
+                name = f'FMU template {len(self.main_gui.circuit.fmu_templates) + 1}'
                 obj = dev.FmuTemplate(name=name)
-                self.circuit.add_fmu_template(obj)
+                self.main_gui.circuit.add_fmu_template(obj)
 
 
             elif elm_type == DeviceType.RmsEventDevice:
 
-                name = f'RMS event {len(self.circuit.rms_events)}'
+                name = f'RMS event {len(self.main_gui.circuit.rms_events)}'
                 obj = dev.RmsEvent(name=name)
-                self.circuit.add_rms_event(obj)
+                self.main_gui.circuit.add_rms_event(obj)
 
             elif elm_type == DeviceType.RmsEventsGroupDevice:
 
-                name = f'RMS event group {len(self.circuit.rms_events_groups)}'
+                name = f'RMS event group {len(self.main_gui.circuit.rms_events_groups)}'
                 obj = dev.RmsEventsGroup(name=name)
-                self.circuit.add_rms_events_group(obj)
+                self.main_gui.circuit.add_rms_events_group(obj)
 
             elif elm_type == DeviceType.EmtEventDevice:
 
-                name = f'EMT event {len(self.circuit.emt_events)}'
+                name = f'EMT event {len(self.main_gui.circuit.emt_events)}'
                 obj = dev.EmtEvent(name=name)
-                self.circuit.add_emt_event(obj)
+                self.main_gui.circuit.add_emt_event(obj)
 
             elif elm_type == DeviceType.EmtEventsGroupDevice:
 
-                name = f'EMT event group {len(self.circuit.emt_events_groups)}'
+                name = f'EMT event group {len(self.main_gui.circuit.emt_events_groups)}'
                 obj = dev.EmtEventsGroup(name=name)
-                self.circuit.add_emt_events_group(obj)
+                self.main_gui.circuit.add_emt_events_group(obj)
 
             elif elm_type == DeviceType.ControlPc:
 
-                name = f'Control PC {len(self.circuit.control_pcs)}'
+                name = f'Control PC {len(self.main_gui.circuit.control_pcs)}'
                 obj = dev.ControlPc(name=name)
-                self.circuit.add_control_pc(obj)
+                self.main_gui.circuit.add_control_pc(obj)
 
             else:
                 info_msg(self.tr("This object does not support table-like addition.\nUse the schematic instead."))
@@ -2064,7 +2130,7 @@ class DataBaseTableMain(DiagramsMain):
         """
         Colour the branches like the branch group
         """
-        model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
         if model is not None:
 
@@ -2078,15 +2144,15 @@ class DataBaseTableMain(DiagramsMain):
 
                     if elm is not None and elm.device_type == DeviceType.BranchGroupDevice:
 
-                        for br in self.circuit.get_branches_iter(add_vsc=True,
+                        for br in self.main_gui.circuit.get_branches_iter(add_vsc=True,
                                                                  add_hvdc=True,
                                                                  add_switch=True):
                             if br.group == elm:
                                 br.color = elm.color
 
-                self.show_info_toast("Done!")
+                self.main_gui.show_info_toast("Done!")
             else:
-                self.show_warning_toast("Nothing selected :/")
+                self.main_gui.show_warning_toast("Nothing selected :/")
 
     def launch_device_editor(self, elm: EditableDevice) -> None:
         """
@@ -2097,7 +2163,7 @@ class DataBaseTableMain(DiagramsMain):
         """
         # Route the device through the same specialized editors used by database-row editing.
         if isinstance(elm, dev.HarmonicSpectrum):
-            spectrum_editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(spectrum=elm, parent=self)
+            spectrum_editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(spectrum=elm, parent=self.main_gui)
             if exec_dialog_safely(dialog=spectrum_editor):
                 self.view_objects_data()
             else:
@@ -2105,7 +2171,7 @@ class DataBaseTableMain(DiagramsMain):
         elif elm.device_type == DeviceType.OverheadLineTypeDevice:
             tower_builder_window: TowerBuilderGUI = TowerBuilderGUI(
                 tower=elm,
-                wires_catalogue=self.circuit.wire_types
+                wires_catalogue=self.main_gui.circuit.wire_types
             )
             tower_builder_window.setModal(True)
             tower_builder_window.resize(int(1.81 * 700.0), 700)
@@ -2114,26 +2180,26 @@ class DataBaseTableMain(DiagramsMain):
         elif elm.device_type == DeviceType.UnderGroundLineDevice:
             cable_builder_window: UndergroundCableBuilderGUI = UndergroundCableBuilderGUI(
                 system=elm,
-                cables_catalogue=self.circuit.underground_cable_constructions,
-                parent=self,
+                cables_catalogue=self.main_gui.circuit.underground_cable_constructions,
+                parent=self.main_gui,
             )
             cable_builder_window.setModal(True)
             cable_builder_window.resize(int(1.81 * 700.0), 700)
             exec_dialog_safely(dialog=cable_builder_window)
 
         elif elm.device_type == DeviceType.RmsModelTemplateDevice:
-            self.open_dynamic_editor(api_object=elm, circuit=self.circuit,
+            self.main_gui.open_dynamic_editor(api_object=elm, circuit=self.main_gui.circuit,
                                      preferred_mode=DynamicSimulationMode.RMS)
 
         elif elm.device_type == DeviceType.EmtModelTemplateDevice:
-            self.open_dynamic_editor(api_object=elm, circuit=self.circuit,
+            self.main_gui.open_dynamic_editor(api_object=elm, circuit=self.main_gui.circuit,
                                      preferred_mode=DynamicSimulationMode.EMT)
 
         elif elm.device_type == DeviceType.ManufacturerNativeModelDevice:
             native_dialog: QtWidgets.QDialog = ManufacturerNativeImporterDialog(
-                assets=self.circuit,
+                assets=self.main_gui.circuit,
                 provider=elm,
-                parent=self,
+                parent=self.main_gui,
             )
             if exec_dialog_safely(dialog=native_dialog):
                 self.view_objects_data()
@@ -2142,10 +2208,10 @@ class DataBaseTableMain(DiagramsMain):
 
         elif elm.device_type == DeviceType.FmuTemplateDevice:
             dlg: QtWidgets.QDialog = FmuTemplateEditorDialog(
-                circuit=self.circuit,
+                circuit=self.main_gui.circuit,
                 template=elm,
-                project_directory=self.project_directory,
-                parent=self,
+                project_directory=self.main_gui.project_directory,
+                parent=self.main_gui,
             )
             if exec_dialog_safely(dialog=dlg):
                 self.view_objects_data()
@@ -2153,7 +2219,7 @@ class DataBaseTableMain(DiagramsMain):
                 pass
 
         else:
-            dlg: QtWidgets.QDialog = build_device_editor_dialog(api_object=elm, circuit=self.circuit, main_gui=self)
+            dlg: QtWidgets.QDialog = build_device_editor_dialog(api_object=elm, circuit=self.main_gui.circuit, main_gui=self.main_gui)
             exec_dialog_safely(dialog=dlg)
             if elm.device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
                 self.refresh_schematic_protection()
@@ -2164,7 +2230,7 @@ class DataBaseTableMain(DiagramsMain):
         """
         Edit catalogue element
         """
-        model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
         if model is not None:
 
@@ -2204,7 +2270,7 @@ class DataBaseTableMain(DiagramsMain):
         :return: Nothing
         """
         idx = self.ui.dataStructureTableView.currentIndex()
-        mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        mdl: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
         col = idx.column()
         if mdl is not None:
             if col > -1:
@@ -2227,7 +2293,7 @@ class DataBaseTableMain(DiagramsMain):
         width: int
         accepted: bool
         width, accepted = QtWidgets.QInputDialog.getInt(
-            self,
+            self.main_gui,
             self.tr("Index column width"),
             self.tr("Width in pixels"),
             current_width,
@@ -2284,7 +2350,7 @@ class DataBaseTableMain(DiagramsMain):
         :return: ``True`` when a hosted device editor was opened.
         """
         if proxy_index.isValid():
-            proxy_model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            proxy_model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
             if proxy_model is not None:
                 source_model: QtCore.QAbstractItemModel | None = proxy_model.sourceModel()
@@ -2311,7 +2377,7 @@ class DataBaseTableMain(DiagramsMain):
         Highlight and select the buses of the selected objects
         """
 
-        model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
         if model is not None:
 
@@ -2329,12 +2395,12 @@ class DataBaseTableMain(DiagramsMain):
 
                     elm = objects[0]
 
-                    self.clear_big_bus_markers()
+                    self.main_gui.diagrams_tab.clear_big_bus_markers()
                     color = QtGui.QColor(55, 200, 171, 180)
 
                     if elm.device_type == DeviceType.BusDevice:
 
-                        self.set_big_bus_marker(buses=sel_obj, color=color)
+                        self.main_gui.diagrams_tab.set_big_bus_marker(buses=sel_obj, color=color)
 
                     elif elm.device_type in [DeviceType.BranchDevice,
                                              DeviceType.LineDevice,
@@ -2347,13 +2413,13 @@ class DataBaseTableMain(DiagramsMain):
                         for br in sel_obj:
                             buses.append(br.bus_from)
                             buses.append(br.bus_to)
-                        self.set_big_bus_marker(buses=buses, color=color)
+                        self.main_gui.diagrams_tab.set_big_bus_marker(buses=buses, color=color)
 
                     else:
                         buses = list()
                         for elm in sel_obj:
                             buses.append(elm.bus)
-                        self.set_big_bus_marker(buses=buses, color=color)
+                        self.main_gui.diagrams_tab.set_big_bus_marker(buses=buses, color=color)
 
                 else:
                     info_msg(self.tr('Select some elements to highlight'), self.tr('Highlight'))
@@ -2379,7 +2445,7 @@ class DataBaseTableMain(DiagramsMain):
         indices = self.ui.dataStructureTableView.selectedIndexes()
 
         if len(indices):
-            model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
             if model is not None:
                 objects: List[ALL_DEV_TYPES] = model.get_objects_in_display_order()
@@ -2405,7 +2471,7 @@ class DataBaseTableMain(DiagramsMain):
 
                     if gc_prop.tpe in [float, int]:
 
-                        self.clear_big_bus_markers()
+                        self.main_gui.diagrams_tab.clear_big_bus_markers()
 
                         if elm.device_type == DeviceType.BusDevice:
                             # buses
@@ -2458,7 +2524,7 @@ class DataBaseTableMain(DiagramsMain):
                                 colors[i] = QtGui.QColor(r * 255, g * 255, b * 255, a * 255)
 
                             # color based on the value
-                            self.set_big_bus_marker_colours(buses=buses, colors=colors, tool_tips=None)
+                            self.main_gui.diagrams_tab.set_big_bus_marker_colours(buses=buses, colors=colors, tool_tips=None)
 
                         else:
                             info_msg(self.tr('The maximum value is 0, so the coloring cannot be applied'),
@@ -2477,7 +2543,7 @@ class DataBaseTableMain(DiagramsMain):
         indices = self.ui.dataStructureTableView.selectedIndexes()
 
         if len(indices):
-            model: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+            model: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
             if model is not None:
                 logger = bs.Logger()
@@ -2503,11 +2569,11 @@ class DataBaseTableMain(DiagramsMain):
                         logger.add_error("No object found for selected row", device=str(i))
 
                 if logger.size():
-                    logs_window = LogsDialogue(self.tr("Assign to profile"), logger=logger, parent=self)
+                    logs_window = LogsDialogue(self.tr("Assign to profile"), logger=logger, parent=self.main_gui)
                     exec_dialog_safely(dialog=logs_window)
                 else:
                     lst = ", ".join(attr_list)
-                    self.show_info_toast(f"{lst} assigned to profile")
+                    self.main_gui.show_info_toast(f"{lst} assigned to profile")
         else:
             info_msg(self.tr("Select a cell or a column first"), self.tr("Assign to profile"))
 
@@ -2519,18 +2585,18 @@ class DataBaseTableMain(DiagramsMain):
         elm_type: DeviceType | None = self.get_db_object_selected_type()
 
         if elm_type is not None:
-            if len(self.circuit.get_elements_by_type(device_type=elm_type)):
+            if len(self.main_gui.circuit.get_elements_by_type(device_type=elm_type)):
                 histogram_data: tuple[list[str], list[np.ndarray]] | None = object_histogram_analysis(
-                    circuit=self.circuit,
+                    circuit=self.main_gui.circuit,
                     object_type=elm_type.value,
-                    t_idx=self.get_db_slider_index(),
+                    t_idx=self.main_gui.get_db_slider_index(),
                     scn_idx=self.get_time_series_scn_idx(),
                 )
                 if histogram_data is not None:
                     property_names: list[str] = histogram_data[0]
                     property_values: list[np.ndarray] = histogram_data[1]
                     dialog_title: str = self.tr("{device_type} distributions").format(device_type=elm_type.value)
-                    plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self)
+                    plot_dialogue: PlotDialogue = PlotDialogue(title=dialog_title, parent=self.main_gui)
                     has_histogram: bool = False
                     property_index: int
                     for property_index in range(len(property_names)):
@@ -2571,12 +2637,12 @@ class DataBaseTableMain(DiagramsMain):
                         else:
                             pass
                     if has_histogram:
-                        self.register_open_plot_dialog(plot_dialogue)
+                        self.main_gui.register_open_plot_dialog(plot_dialogue)
                         plot_dialogue.show()
                     else:
                         plot_dialogue.reject()
                 else:
-                    self.show_warning_toast(self.tr("This device type has no numeric histogram data."))
+                    self.main_gui.show_warning_toast(self.tr("This device type has no numeric histogram data."))
             else:
                 pass
         else:
@@ -2589,7 +2655,7 @@ class DataBaseTableMain(DiagramsMain):
         """
 
         # gather the model, which for sure is a ExpressionFilterProxy or None
-        proxy_mdl: ObjectModelFilterProxy | None = self.get_current_objects_model_view()
+        proxy_mdl: ObjectModelFilterProxy | None = self.main_gui.diagrams_tab.get_current_objects_model_view()
 
         if proxy_mdl is not None:
             if len(proxy_mdl.get_objects_in_db_order()) > 0:
@@ -2603,14 +2669,14 @@ class DataBaseTableMain(DiagramsMain):
                 self.display_associations(proxy_mdl=proxy_mdl)
 
                 if has_err:
-                    self.show_error_toast(err_txt)
+                    self.main_gui.show_error_toast(err_txt)
 
             else:
                 # nothing to search
-                self.show_warning_toast("The collection is empty...")
+                self.main_gui.show_warning_toast("The collection is empty...")
 
         else:
-            self.show_warning_toast("Nothing to search on, select an object...")
+            self.main_gui.show_warning_toast("Nothing to search on, select an object...")
 
         return None
 
@@ -2627,7 +2693,7 @@ class DataBaseTableMain(DiagramsMain):
             logger = self.delete_shit()
 
             if len(logger) > 0:
-                dlg: LogsDialogue = LogsDialogue(self.tr("Delete inconsistencies"), logger, parent=self)
+                dlg: LogsDialogue = LogsDialogue(self.tr("Delete inconsistencies"), logger, parent=self.main_gui)
                 dlg.setModal(True)
                 exec_dialog_safely(dialog=dlg)
             else:
@@ -2640,7 +2706,7 @@ class DataBaseTableMain(DiagramsMain):
         Delete small islands, disconnected stuff and other garbage
         """
         numerical_circuit_ = compile_numerical_circuit_at(
-            circuit=self.circuit, scn_idx=self.get_time_series_scn_idx())
+            circuit=self.main_gui.circuit, scn_idx=self.get_time_series_scn_idx())
         islands = numerical_circuit_.split_into_islands()
         logger = bs.Logger()
         buses_to_delete = list()
@@ -2648,36 +2714,36 @@ class DataBaseTableMain(DiagramsMain):
         for island in islands:
             if island.nbus <= min_island:
                 for r in island.original_bus_idx:
-                    buses_to_delete.append(self.circuit.buses[r])
+                    buses_to_delete.append(self.main_gui.circuit.buses[r])
                     buses_to_delete_idx.append(r)
 
-        for r, bus in enumerate(self.circuit.buses):
+        for r, bus in enumerate(self.main_gui.circuit.buses):
             if not bus.active and not np.any(bus.active_prof.toarray()):
                 if r not in buses_to_delete_idx:
                     buses_to_delete.append(bus)
                     buses_to_delete_idx.append(r)
 
         # delete_with_dialogue the grphics from all diagrams
-        self.delete_from_all_diagrams(elements=buses_to_delete)
+        self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=buses_to_delete)
 
         for elm in buses_to_delete:
             logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
 
         # search other elements to delete_with_dialogue
-        for dev_lst in [self.circuit.lines,
-                        self.circuit.dc_lines,
-                        self.circuit.vsc_devices,
-                        self.circuit.hvdc_lines,
-                        self.circuit.transformers2w,
-                        self.circuit.get_generators(),
-                        self.circuit.get_loads(),
-                        self.circuit.get_shunts(),
-                        self.circuit.get_batteries(),
-                        self.circuit.get_static_generators()]:
+        for dev_lst in [self.main_gui.circuit.lines,
+                        self.main_gui.circuit.dc_lines,
+                        self.main_gui.circuit.vsc_devices,
+                        self.main_gui.circuit.hvdc_lines,
+                        self.main_gui.circuit.transformers2w,
+                        self.main_gui.circuit.get_generators(),
+                        self.main_gui.circuit.get_loads(),
+                        self.main_gui.circuit.get_shunts(),
+                        self.main_gui.circuit.get_batteries(),
+                        self.main_gui.circuit.get_static_generators()]:
 
             for elm in dev_lst:
                 if not elm.active and not np.any(elm.active_prof.toarray()):
-                    self.delete_from_all_diagrams(elements=[elm])
+                    self.main_gui.diagrams_tab.delete_from_all_diagrams(elements=[elm])
                     logger.add_info("Deleted " + str(elm.device_type.value), elm.name)
 
         return logger
@@ -2692,10 +2758,10 @@ class DataBaseTableMain(DiagramsMain):
             title=self.tr("DB clean"))
 
         if ok:
-            logger = self.circuit.clean()
+            logger = self.main_gui.circuit.clean()
 
             if len(logger) > 0:
-                dlg: LogsDialogue = LogsDialogue(self.tr('DB clean logger'), logger, parent=self)
+                dlg: LogsDialogue = LogsDialogue(self.tr('DB clean logger'), logger, parent=self.main_gui)
                 exec_dialog_safely(dialog=dlg)
             else:
                 pass
@@ -2707,7 +2773,7 @@ class DataBaseTableMain(DiagramsMain):
         Show the system scaler window
         The scaler window may modify the circuit
         """
-        system_scaler_window: SystemScaler = SystemScaler(grid=self.circuit, parent=self)
+        system_scaler_window: SystemScaler = SystemScaler(grid=self.main_gui.circuit, parent=self.main_gui)
         exec_dialog_safely(dialog=system_scaler_window)
 
     def detect_substations(self):
@@ -2719,8 +2785,8 @@ class DataBaseTableMain(DiagramsMain):
                              self.tr("Detect substations"))
 
         if ok:
-            _rx_enabled, val = self.settings_window.get_rx_threshold_info()
-            detect_substations(grid=self.circuit,
+            _rx_enabled, val = self.main_gui.settings_window.get_rx_threshold_info()
+            detect_substations(grid=self.main_gui.circuit,
                                r_x_threshold=val)
 
     def detect_facilities(self):
@@ -2731,17 +2797,17 @@ class DataBaseTableMain(DiagramsMain):
                              self.tr("Detect facilities"))
 
         if ok:
-            detect_facilities(grid=self.circuit)
+            detect_facilities(grid=self.main_gui.circuit)
 
     def generate_par_scenarios(self) -> None:
         """Generate inflow scenarios and transition devices for the current circuit.
 
         :return: None.
         """
-        if not self.circuit.has_time_series or self.circuit.time_profile is None:
-            self.show_warning_toast(self.tr("The grid has no time series to fit PAR(p) scenarios"))
-        elif len(self.circuit.fluid_nodes) == 0:
-            self.show_warning_toast(self.tr("The grid has no fluid nodes to generate inflow scenarios"))
+        if not self.main_gui.circuit.has_time_series or self.main_gui.circuit.time_profile is None:
+            self.main_gui.show_warning_toast(self.tr("The grid has no time series to fit PAR(p) scenarios"))
+        elif len(self.main_gui.circuit.fluid_nodes) == 0:
+            self.main_gui.show_warning_toast(self.tr("The grid has no fluid nodes to generate inflow scenarios"))
         else:
             dialog: InputNumberDialogue = InputNumberDialogue(
                 min_value=1, max_value=100, default_value=3, is_int=True,
@@ -2752,18 +2818,18 @@ class DataBaseTableMain(DiagramsMain):
             exec_dialog_safely(dialog)
             if dialog.is_accepted:
                 n_scenarios: int = int(dialog.value)
-                stage_length: int = self.settings_window.get_sddp_stage_length()
+                stage_length: int = self.main_gui.settings_window.get_sddp_stage_length()
                 period: int = stage_length if stage_length > 1 else 24
                 fit_and_generate_par_inflow_scenarios(
-                    grid=self.circuit,
+                    grid=self.main_gui.circuit,
                     n_scenarios=n_scenarios,
                     ar_order=1,
                     period=period,
-                    random_seed=self.settings_window.get_sddp_random_seed(),
+                    random_seed=self.main_gui.settings_window.get_sddp_random_seed(),
                 )
                 self.update_time_series_scenario_combo_box()
                 self.view_objects_data()
-                self.show_info_toast(self.tr("Generated {} PAR(1) hydro inflow scenarios").format(n_scenarios))
+                self.main_gui.show_info_toast(self.tr("Generated {} PAR(1) hydro inflow scenarios").format(n_scenarios))
             else:
                 pass
 
@@ -2802,7 +2868,7 @@ class DataBaseTableMain(DiagramsMain):
                 gf.add_menu_entry(menu=context_menu,
                                   text=self.tr("Edit coordination pairs and plots"),
                                   icon_path=":/Icons/icons/protection_coordination.png",
-                                  function_ptr=self.open_protection_coordination_editor)
+                                  function_ptr=self.main_gui.open_protection_coordination_editor)
             else:
                 pass
 
@@ -2887,7 +2953,7 @@ class DataBaseTableMain(DiagramsMain):
             gf.add_menu_entry(menu=context_menu,
                               text=self.tr("New vicinity diagram"),
                               icon_path=":/Icons/icons/grid_icon.png",
-                              function_ptr=self.add_bus_vicinity_diagram_from_model)
+                              function_ptr=self.main_gui.diagrams_tab.add_bus_vicinity_diagram_from_model)
 
             gf.add_menu_entry(menu=context_menu,
                               text=self.tr("New diagram from selection"),
@@ -2930,16 +2996,16 @@ class DataBaseTableMain(DiagramsMain):
         """
 
         # Get selected buses from the current diagram if any
-        selected_buses_tuples = self.get_diagram_selected_buses()
+        selected_buses_tuples = self.main_gui.diagrams_tab.get_diagram_selected_buses()
         buses_to_replace = [bus for _, bus, _ in selected_buses_tuples] if selected_buses_tuples else None
 
-        kv = self.get_default_voltage()
-        dlg = SubstationDesigner(grid=self.circuit, default_voltage=kv)
+        kv = self.main_gui.diagrams_tab.get_default_voltage()
+        dlg = SubstationDesigner(grid=self.main_gui.circuit, default_voltage=kv)
         exec_dialog_safely(dialog=dlg)
         if dlg.was_ok():
 
             se_object, voltage_levels = substation_wizards.create_substation(
-                grid=self.circuit,
+                grid=self.main_gui.circuit,
                 se_name=dlg.get_name(),
                 se_code=dlg.get_code(),
                 lat=dlg.get_latitude(),
@@ -2956,10 +3022,10 @@ class DataBaseTableMain(DiagramsMain):
 
             if dlg3.accepted_answer == 1:
                 # Create a blank diagram and add to it
-                self.new_bus_branch_diagram_from_substation(substations=[se_object])
+                self.main_gui.diagrams_tab.new_bus_branch_diagram_from_substation(substations=[se_object])
 
             elif dlg3.accepted_answer == 2:
-                self.add_substation_to_current_diagram(substations=[se_object])
+                self.main_gui.diagrams_tab.add_substation_to_current_diagram(substations=[se_object])
 
             else:
                 # not imported
@@ -2974,37 +3040,37 @@ class DataBaseTableMain(DiagramsMain):
 
         if mode == TimeSeriesSearchPoint.LowestLoad:
 
-            total = np.zeros(self.circuit.get_time_number())
-            for elm in self.circuit.loads:
+            total = np.zeros(self.main_gui.circuit.get_time_number())
+            for elm in self.main_gui.circuit.loads:
                 total += elm.P_prof.toarray()
 
             if len(total) > 0:
                 try:
                     idx = np.argmin(total)
                 except ValueError:
-                    self.show_error_toast(f"{mode.value} could not be found")
+                    self.main_gui.show_error_toast(f"{mode.value} could not be found")
                     return
 
                 self.ui.db_step_slider.setValue(idx)
             else:
-                self.show_warning_toast("No time steps to navigate to")
+                self.main_gui.show_warning_toast("No time steps to navigate to")
 
         elif mode == TimeSeriesSearchPoint.HighestLoad:
 
-            total = np.zeros(self.circuit.get_time_number())
-            for elm in self.circuit.loads:
+            total = np.zeros(self.main_gui.circuit.get_time_number())
+            for elm in self.main_gui.circuit.loads:
                 total += elm.P_prof.toarray()
 
             if len(total) > 0:
                 try:
                     idx = np.argmax(total)
                 except ValueError:
-                    self.show_error_toast(f"{mode.value} could not be found")
+                    self.main_gui.show_error_toast(f"{mode.value} could not be found")
                     return
 
                 self.ui.db_step_slider.setValue(idx)
             else:
-                self.show_warning_toast("No time steps to navigate to")
+                self.main_gui.show_warning_toast("No time steps to navigate to")
 
         else:
             return
@@ -3020,12 +3086,12 @@ class DataBaseTableMain(DiagramsMain):
                              title="")
 
         if ok:
-            logger = self.circuit.fill_xy_from_lat_lon()
+            logger = self.main_gui.circuit.fill_xy_from_lat_lon()
 
             if logger.has_logs():
-                self.show_logs(logger=logger, name="set (x,y) from (lat, lon)")
+                self.main_gui.show_logs(logger=logger, name="set (x,y) from (lat, lon)")
             else:
-                self.show_info_toast("x, y changed!")
+                self.main_gui.show_info_toast("x, y changed!")
 
     def restore_investments(self):
         """
@@ -3038,8 +3104,8 @@ class DataBaseTableMain(DiagramsMain):
             title=self.tr("Restore investments"))
 
         if ok:
-            self.circuit.restore_investments()
-            for diagram_widget in self.diagram_widgets_list:
+            self.main_gui.circuit.restore_investments()
+            for diagram_widget in self.main_gui.diagrams_tab.diagram_widgets_list:
                 if isinstance(diagram_widget, SchematicWidget):
                     diagram_widget.recolour_mode()
                 else:
@@ -3048,8 +3114,8 @@ class DataBaseTableMain(DiagramsMain):
                     pass
 
             # re-apply result-based colouring on top of the active-state styling
-            self.colour_diagrams()
-            self.show_info_toast("Investments restored!")
+            self.main_gui.diagrams_tab.colour_diagrams()
+            self.main_gui.show_info_toast("Investments restored!")
 
         return None
 
@@ -3063,9 +3129,9 @@ class DataBaseTableMain(DiagramsMain):
             self._island_repair_dialog.raise_()
             self._island_repair_dialog.activateWindow()
         else:
-            dialog: IslandRepairDialog = IslandRepairDialog(parent=self, circuit=self.circuit)
+            dialog: IslandRepairDialog = IslandRepairDialog(parent=self.main_gui, circuit=self.main_gui.circuit)
             self._island_repair_dialog = dialog
-            self._island_repair_circuit = self.circuit
+            self._island_repair_circuit = self.main_gui.circuit
             dialog.accepted.connect(self._on_island_repair_accepted)
             dialog.rejected.connect(self._on_island_repair_rejected)
             dialog.show()
@@ -3093,7 +3159,7 @@ class DataBaseTableMain(DiagramsMain):
         dialog: IslandRepairDialog | None = self._island_repair_dialog
         target_circuit: dev.MultiCircuit | None = self._island_repair_circuit
         if (dialog is not None and is_dialog_available(dialog)
-                and target_circuit is self.circuit):
+                and target_circuit is self.main_gui.circuit):
             distance_km: float = dialog.ui.distance_spinBox.value()
             include_inactive: bool = dialog.ui.include_inactive_checkBox.isChecked()
             include_links: bool = dialog.ui.include_links_checkBox.isChecked()
@@ -3105,7 +3171,7 @@ class DataBaseTableMain(DiagramsMain):
 
             logger: bs.Logger = bs.Logger()
             map_widget: GridMapWidget | None = None
-            for diagram_widget in self.diagram_widgets_list:
+            for diagram_widget in self.main_gui.diagrams_tab.diagram_widgets_list:
                 if isinstance(diagram_widget, GridMapWidget):
                     map_widget = diagram_widget
                     break
@@ -3126,7 +3192,7 @@ class DataBaseTableMain(DiagramsMain):
             else:
                 try:
                     connect_circuit_islands(
-                        circuit=self.circuit,
+                        circuit=self.main_gui.circuit,
                         diagram=None,
                         maximum=distance_km,
                         include_inactive=include_inactive,
@@ -3140,7 +3206,7 @@ class DataBaseTableMain(DiagramsMain):
                 except Exception as error:
                     logger.add_error('Island connection or repair failed', value=str(error))
 
-            self.show_logs(logger=logger, name=self.tr("Island connections and repairs"))
+            self.main_gui.show_logs(logger=logger, name=self.tr("Island connections and repairs"))
         else:
             self._cleanup_island_repair_dialog()
 
@@ -3150,3 +3216,586 @@ class DataBaseTableMain(DiagramsMain):
         :return: None.
         """
         self._cleanup_island_repair_dialog()
+
+    def profile_device_type_changed(self):
+        """
+        profile_device_type_changed
+        """
+        self.display_profiles(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
+
+    def new_profiles_structure(self):
+        """
+        Create new profiles structure
+        :return:
+        """
+        dlg = NewProfilesStructureDialogue()
+        if exec_dialog_safely(dialog=dlg):
+            steps, step_length, step_unit, time_base = dlg.get_values()
+
+            self.ui.profiles_tableView.setModel(None)
+
+            self.main_gui.circuit.create_profiles(steps=steps,
+                                         step_length=step_length,
+                                         step_unit=step_unit,
+                                         time_base=time_base)
+
+            self.display_profiles(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
+
+            self.main_gui.update_date_dependent_combos()
+
+    def delete_profiles_structure(self):
+        """
+        Delete all profiles
+        :return: Nothing
+        """
+
+        if self.main_gui.circuit.time_profile is not None:
+            quit_msg = "Are you sure that you want to delete the profiles?"
+            reply: bool = yes_no_question(text=quit_msg, title=self.tr('Message'), parent=self.main_gui)
+
+            if reply:
+                self.main_gui.circuit.delete_profiles()
+                self.ui.profiles_tableView.setModel(None)
+                self.main_gui.update_date_dependent_combos()
+                self.main_gui.update_from_to_list_views()
+            else:
+                pass
+        else:
+            warning_msg(self.tr('There are no profiles'), self.tr('Delete profiles'))
+
+    def import_profiles(self):
+        """
+        Profile importer
+        """
+        dev_type: DeviceType | None = self.get_db_object_selected_type()
+
+        if dev_type is not None:
+            idx = self.ui.device_type_magnitude_comboBox.currentIndex()
+
+            magnitudes, mag_types = self.main_gui.circuit.profile_magnitudes[dev_type]
+            objects: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_elements_by_type(dev_type)
+            magnitude = magnitudes[idx]
+
+            if len(objects) > 0 and idx > -1:
+                profile_input_dialogue: ProfileInputGUI = ProfileInputGUI(parent=self.main_gui,
+                                                                          circuit=self.main_gui.circuit,
+                                                                          dev_type=dev_type,
+                                                                          objects=objects,
+                                                                          magnitude=magnitude)
+
+                profile_input_dialogue.resize(int(1.61 * 600.0), 550)  # golden ratio
+                try:
+                    exec_dialog_safely(dialog=profile_input_dialogue)  # exec leaves the parent on hold
+
+                    # Note: the ProfileInputGUI will handle the profile assigning
+                    if profile_input_dialogue.was_accepted:
+
+                        # set up sliders
+                        self.main_gui.update_date_dependent_combos()
+                        self.display_profiles(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
+                        self.main_gui.show_info_toast("Profiles imported", duration=3000)
+
+                        # ask to update active profile when magnitude is P for generators and loads
+                        if len(objects) > 0:
+                            if magnitude == 'P':
+                                if objects[0].device_type == DeviceType.GeneratorDevice:
+
+                                    dlg: GeneratorsProfileOptionsDialogue = GeneratorsProfileOptionsDialogue()
+                                    try:
+                                        exec_dialog_safely(dialog=dlg)
+                                        correct_active_profile: bool = dlg.correct_active_profile.isChecked()
+                                        set_non_dispatchable: bool = dlg.set_non_dispatchable.isChecked()
+                                    finally:
+                                        delete_dialog_safely(dialog=dlg)
+
+                                    if correct_active_profile:
+                                        self.main_gui.fix_generators_active_based_on_the_power(ask_before=False)
+                                        self.main_gui.show_info_toast("Generators active status set")
+                                    else:
+                                        pass
+
+                                    if set_non_dispatchable:
+                                        for i, elm in enumerate(objects):
+                                            if profile_input_dialogue.has_profile(i):
+                                                # if there was a profile, we want the generator not dispatchable
+                                                elm.enabled_dispatch = False
+                                                elm.enabled_dispatch_prof.fill(False)
+                                            else:
+                                                elm.enabled_dispatch = True
+                                                elm.enabled_dispatch_prof.fill(True)
+
+                                        self.main_gui.show_info_toast("Generators dispatchable status set")
+                                    else:
+                                        pass
+
+                                elif objects[0].device_type == DeviceType.LoadDevice:
+                                    ok1 = yes_no_question(self.tr("Do you want to correct the loads active profile "
+                                                          "based on the active power profile?"),
+                                                          self.tr("Match"))
+                                    if ok1:
+                                        self.main_gui.fix_loads_active_based_on_the_power(ask_before=False)
+                                        self.main_gui.show_info_toast("Loads active status set")
+                                    else:
+                                        pass
+                                else:
+                                    pass
+                            else:
+                                pass
+                        else:
+                            # the dialogue was closed
+                            self.main_gui.show_warning_toast("No profiles imported...")
+                    else:
+                        # the dialogue was closed
+                        self.main_gui.show_warning_toast("No profiles imported...")
+                finally:
+                    delete_dialog_safely(dialog=profile_input_dialogue)
+
+            else:
+                self.main_gui.show_error_toast("There are no objects...", duration=3000)
+        else:
+            pass
+
+    def crop_profiles(self):
+        """
+        Crop (resample) the profiles
+        """
+        if self.main_gui.circuit.has_time_series:
+            if self.main_gui.circuit.get_time_number() > 0:
+                start_end_dialogue_window: StartEndSelectionDialogue = StartEndSelectionDialogue(
+                    min_value=0,
+                    max_value=len(self.main_gui.circuit.time_profile),
+                    time_array=self.main_gui.circuit.time_profile)
+
+                start_end_dialogue_window.setModal(True)
+                try:
+                    exec_dialog_safely(dialog=start_end_dialogue_window)
+                    start_end_accepted: bool = start_end_dialogue_window.is_accepted
+                    start_value: int = start_end_dialogue_window.start_value
+                    end_value: int = start_end_dialogue_window.end_value
+                finally:
+                    delete_dialog_safely(dialog=start_end_dialogue_window)
+
+                if start_end_accepted:
+                    self.main_gui.circuit.resample_profiles2(
+                        t0=start_value,
+                        t1=end_value + 1
+                    )
+
+                    self.main_gui.setup_sim_indices(st=start_value, en=end_value)
+
+                    self.view_objects_data()
+
+                    self.main_gui.show_info_toast("Resampled!")
+                else:
+                    pass
+            else:
+                self.main_gui.show_error_toast("Empty time series :/")
+
+        else:
+            self.main_gui.show_warning_toast("No profiles to crop :/")
+
+    def crop_profiles_cluster(self):
+        """
+        Crop (resample) the profiles
+        """
+        if self.main_gui.circuit.has_time_series:
+            if self.main_gui.circuit.get_time_number() > 0:
+                _, clustering_results = self.main_gui.session.clustering
+
+                if clustering_results is not None:
+                    n = len(clustering_results.time_indices)
+
+                    if n != self.main_gui.settings_window.get_cluster_number():
+                        error_msg(self.tr("The number of clusters in the stored results is different from the specified :(\n"
+                                  "Run another clustering analysis."))
+
+                        return
+                    else:
+                        # all ok
+                        ok = yes_no_question(self.tr("Are you sure that you want to crop "
+                                             "the profiles to the clustered results?\n"
+                                             "This cannot be undone.\n"
+                                             "Also, the clustering will be removed after this."))
+
+                        if ok:
+                            self.main_gui.circuit.resample_profiles(indices=clustering_results.time_indices)
+                            self.main_gui.setup_sim_indices(st=0, en=self.main_gui.circuit.get_time_number() - 1)
+
+                            # we need to remove the clustering simulation because it no longer matches the time data
+                            self.main_gui.session.delete_driver(driver_type=SimulationTypes.ClusteringAnalysis_run)
+
+                            self.view_objects_data()
+                            self.main_gui.show_info_toast("Resampled!")
+                else:
+                    self.main_gui.show_error_toast("Run clustering simulation first")
+
+            else:
+                self.main_gui.show_error_toast("Empty time series :/")
+
+        else:
+            self.main_gui.show_warning_toast("No profiles to crop :/")
+
+    def modify_profiles(self, operation='+'):
+        """
+        Edit profiles with a linear combination
+        Args:
+            operation: '+', '-', '*', '/'
+
+        Returns: Nothing
+        """
+        value = self.ui.profile_factor_doubleSpinBox.value()
+
+        dev_type: DeviceType | None = self.get_db_object_selected_type()
+
+        if dev_type is not None:
+            magnitudes, mag_types = self.main_gui.circuit.profile_magnitudes[dev_type]
+            idx = self.ui.device_type_magnitude_comboBox.currentIndex()
+
+            if idx > -1:
+                magnitude = magnitudes[idx]
+                objects: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_elements_by_type(dev_type)
+                # Assign profiles
+                if len(objects) > 0:
+
+                    indices = self.ui.profiles_tableView.selectedIndexes()
+
+                    # attr = objects[0].properties_with_profile[magnitude]
+
+                    model = self.ui.profiles_tableView.model()
+
+                    mod_cols = list()
+
+                    if len(indices) == 0:
+                        # no index was selected
+                        for i, elm in enumerate(objects):
+
+                            # get the property object
+                            gc_prop = elm.registered_properties[magnitude]
+
+                            # get the profile
+                            profile = elm.get_profile_by_prop(prop=gc_prop)
+
+                            # compute the dense array (this is the simple way of doing this)
+                            array = profile.toarray()
+
+                            if operation == '+':
+                                mod_array = (array + value).astype(gc_prop.tpe)
+                                mod_cols.append(i)
+
+                            elif operation == '-':
+                                mod_array = (array - value).astype(gc_prop.tpe)
+                                mod_cols.append(i)
+
+                            elif operation == '*':
+                                mod_array = (array * value).astype(gc_prop.tpe)
+                                mod_cols.append(i)
+
+                            elif operation == '/':
+                                mod_array = (array / value).astype(gc_prop.tpe)
+                                mod_cols.append(i)
+
+                            elif operation == 'set':
+                                mod_array = (np.ones(len(array)) * value).astype(gc_prop.tpe)
+                                mod_cols.append(i)
+
+                            else:
+                                raise Exception('Operation not supported: ' + str(operation))
+
+                            # apply the newly computed array
+                            profile.set(arr=mod_array)
+
+                    else:
+                        # indices were selected ...
+
+                        for idx in indices:
+
+                            # get the device
+                            elm = objects[idx.column()]
+
+                            # get the property object
+                            gc_prop = elm.registered_properties[magnitude]
+
+                            # get the profile
+                            profile = elm.get_profile_by_prop(prop=gc_prop)
+
+                            # compute the dense array (this is the simple way of doing this)
+                            array = profile.toarray().copy()
+
+                            if operation == '+':
+                                array[idx.row()] += value
+                                mod_cols.append(idx.column())
+
+                            elif operation == '-':
+                                array[idx.row()] -= value
+                                mod_cols.append(idx.column())
+
+                            elif operation == '*':
+                                array[idx.row()] *= value
+                                mod_cols.append(idx.column())
+
+                            elif operation == '/':
+                                array[idx.row()] /= value
+                                mod_cols.append(idx.column())
+
+                            elif operation == 'set':
+                                array[idx.row()] = value
+                                mod_cols.append(idx.column())
+
+                            else:
+                                raise Exception('Operation not supported: ' + str(operation))
+
+                            # apply the newly computed array
+                            profile.set(arr=array)
+
+                    # update model
+                    model.update()
+
+    def set_profile_as_linear_combination(self):
+        """
+        Edit profiles with a linear combination
+        Returns: Nothing
+        """
+        logger: Logger = Logger()
+        # value = self.database_tab.ui.profile_factor_doubleSpinBox.value()
+
+        dev_type: DeviceType | None = self.get_db_object_selected_type()
+        if dev_type is not None:
+            magnitudes, mag_types = self.main_gui.circuit.profile_magnitudes[dev_type]
+            idx_from = self.ui.device_type_magnitude_comboBox.currentIndex()
+            magnitude_from = magnitudes[idx_from]
+
+            idx_to = self.ui.device_type_magnitude_comboBox_2.currentIndex()
+            magnitude_to = magnitudes[idx_to]
+
+            if self.main_gui.circuit.valid_for_simulation() and magnitude_from != magnitude_to:
+
+                msg = "Are you sure that you want to overwrite the values " + magnitude_to + \
+                      " with the values of " + magnitude_from + "?"
+
+                reply: bool = yes_no_question(text=msg, title=self.tr('Message'), parent=self.main_gui)
+
+                if reply:
+                    objects: List[ALL_DEV_TYPES] = self.main_gui.circuit.get_elements_by_type(dev_type)
+
+                    # Assign profiles
+                    if len(objects) > 0:
+
+                        for i, elm in enumerate(objects):
+                            profile_from = elm.get_profile(magnitude=magnitude_from)
+                            profile_to = elm.get_profile(magnitude=magnitude_to)
+                            if profile_from is not None and profile_to is not None:
+                                profile_to.set(profile_from.toarray())
+                            else:
+                                print(f"P or Q profile None in {elm.name}")
+
+                        self.display_profiles(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
+
+                else:
+                    # rejected the operation
+                    pass
+
+            else:
+                # no buses or no actual change
+                pass
+
+        if logger.has_logs():
+            self.main_gui.show_logs(name="Set profile", logger=logger)
+
+    def re_index_time(self):
+        """
+        Re-index time
+        :return:
+        """
+
+        dlg = TimeReIndexDialogue()
+        dlg.setModal(True)
+        exec_dialog_safely(dialog=dlg)
+
+        if dlg.is_accepted:
+            self.main_gui.circuit.re_index_time2(t0=dlg.date_time_editor.dateTime().toPython(),
+                                        step_size=dlg.step_length.value(),
+                                        step_unit=dlg.units.currentData())
+
+            self.main_gui.update_date_dependent_combos()
+
+    def plot_profiles(self):
+        """
+        Plot profiles from the time events
+        """
+        dev_type: DeviceType | None = self.get_db_object_selected_type()
+
+        if dev_type is not None:
+            magnitudes, mag_types = self.main_gui.circuit.profile_magnitudes[dev_type]
+            idx = self.ui.device_type_magnitude_comboBox.currentIndex()
+            magnitude = magnitudes[idx]
+
+            # get the selected element
+            obj_idx = self.ui.profiles_tableView.selectedIndexes()
+
+            # NOTE: we use the (filtered or not) objects table model
+            #       to get the objects for the (filtered or not) time series
+            proxy_model: ObjectModelFilterProxy = self.ui.dataStructureTableView.model()
+            objects = proxy_model.get_objects_in_display_order()
+
+            t = self.main_gui.circuit.time_profile
+
+            # Assign profiles
+            if len(obj_idx) > 0:
+                units_dict = {attr: pair.units for attr, pair in objects[0].registered_properties.items()}
+                data_tpe = objects[0].get_property_by_name(magnitude).tpe
+                unit = units_dict[magnitude]
+
+                # get the unique columns in the selected cells
+                cols = set()
+                for i in range(len(obj_idx)):
+                    cols.add(obj_idx[i].column())
+
+                # Copy selected profile buffers before constructing the child
+                # dialog so its paint code never references mutable device data.
+                series_names: list[str] = list()
+                series_values: list[np.ndarray] = list()
+                for k in cols:
+                    arr = objects[k].get_profile(magnitude=magnitude).toarray()
+
+                    if data_tpe == bool:
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=int))
+                    elif data_tpe == float:
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=float))
+                    elif data_tpe == int:
+                        series_names.append(objects[k].name)
+                        series_values.append(np.asarray(arr, dtype=float))
+                    else:
+                        pass
+
+                if len(series_values) > 0:
+                    plot_dialogue: PlotDialogue = PlotDialogue(title=self.tr("Profiles plot"), parent=self.main_gui)
+                    accepted: bool = plot_dialogue.set_time_series(
+                        time_values=np.asarray(t),
+                        series_names=series_names,
+                        series_values=series_values,
+                        title=self.tr("Profiles plot"),
+                        y_axis_title=unit,
+                    )
+                    if accepted:
+                        # BaseMainGui retains these modeless child dialogs and
+                        # closes them before its native main-window teardown.
+                        self.main_gui.register_open_plot_dialog(plot_dialogue)
+                        plot_dialogue.show()
+                    else:
+                        plot_dialogue.reject()
+                        self.main_gui.show_error_toast(self.tr("Selected profiles cannot be charted"))
+                else:
+                    self.main_gui.show_warning_toast(self.tr("Selected profile values are not numeric"))
+            else:
+                pass
+
+    def import_profiles_from_models(self):
+        """
+        Open the dialogue to load profile data from models
+        """
+
+        if not self.main_gui.circuit.valid_for_simulation():
+            warning_msg(self.tr("There are no objects to which to assign a profile. \n"
+                        "You need to load or create a grid!"))
+            return
+
+        if self.main_gui.circuit.time_profile is None:
+            models_input_dialogue: ModelsInputGUI = ModelsInputGUI(parent=self.main_gui, main_grid=self.main_gui.circuit)
+
+            models_input_dialogue.resize(int(1.61 * 600.0), 550)  # golden ratio
+            try:
+                result = exec_dialog_safely(dialog=models_input_dialogue)  # exec leaves the parent on hold
+                logger = models_input_dialogue.process_logger
+            finally:
+                delete_dialog_safely(dialog=models_input_dialogue)
+
+            if result:
+
+                # set up sliders
+                self.main_gui.update_date_dependent_combos()
+                self.display_profiles(proxy_mdl=self.main_gui.diagrams_tab.get_current_objects_model_view())
+
+                if logger.has_logs():
+                    self.main_gui.show_logs(name="Import profiles", logger=logger)
+                else:
+                    pass
+            else:
+                pass
+
+        else:
+            warning_msg(self.tr("The import of profiles from many grid models "
+                        "can only be done if the grid has not profiles :/"))
+
+    def get_circuit_snapshot_datetime(self):
+        """
+        Set the datetime from the circuit
+        """
+        val = self.main_gui.circuit.snapshot_time
+        self.main_gui.settings_window.set_snapshot_datetime(val)
+
+    def set_profile_state_to_snapshot(self):
+        """
+        Set the selected profiles state in the grid
+        """
+        idx = self.ui.db_step_slider.value()
+
+        if idx > -1:
+            self.main_gui.circuit.set_state(t=idx)
+            self.get_circuit_snapshot_datetime()
+            self.main_gui.show_info_toast("Profile value set to the snapshot")
+        else:
+            info_msg(self.tr('Select a time series step to copy to the snapshot'), self.tr('Set snapshot'))
+
+    def copy_profiles(self):
+        """
+        Copy the current displayed profiles to the clipboard
+        """
+
+        mdl: ProfilesModel = self.ui.profiles_tableView.model()
+
+        if mdl is not None:
+            selected_indexes = self.ui.profiles_tableView.selectedIndexes()
+            total_cells: int = mdl.rowCount() * mdl.columnCount()
+
+            if len(selected_indexes) == 0 or len(selected_indexes) == total_cells:
+                ok = mdl.copy_to_clipboard()
+            else:
+                rows: List[int] = sorted(set(index.row() for index in selected_indexes))
+                cols: List[int] = sorted(set(index.column() for index in selected_indexes))
+                ok = mdl.copy_to_clipboard(cols=cols, rows=rows, include_headers=False)
+
+            if ok:
+                self.main_gui.show_info_toast('Copied!')
+            else:
+                self.main_gui.show_warning_toast('Nothing to copy')
+        else:
+            warning_msg(self.tr('There is no profile displayed, please display one'), self.tr('Copy profile to clipboard'))
+
+    def paste_profiles(self):
+        """
+        Paste clipboard data into the profile
+        """
+
+        mdl = self.ui.profiles_tableView.model()
+        if mdl is not None:
+
+            selected_indexes = self.ui.profiles_tableView.selectedIndexes()
+            if len(selected_indexes) > 0:
+                rows: List[int] = sorted(set(index.row() for index in selected_indexes))
+                cols: List[int] = sorted(set(index.column() for index in selected_indexes))
+                row_idx = rows[0]
+                col_idx = cols[0]
+            else:
+                rows = list()
+                cols = list()
+                row_idx = 0
+                col_idx = 0
+
+            mdl.paste_from_clipboard(row_idx=row_idx,
+                                     col_idx=col_idx,
+                                     selected_rows=rows,
+                                     selected_cols=cols)
+        else:
+            warning_msg(self.tr('There is no profile displayed, please display one'), self.tr('Paste profile to clipboard'))

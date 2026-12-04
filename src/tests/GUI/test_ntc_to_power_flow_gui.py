@@ -33,7 +33,7 @@ def select_transfer_areas(gui: VeraGridMainGUI) -> None:
     """
     view: QtWidgets.QListView
     row: int
-    for view, row in ((gui.ui.fromListView, 0), (gui.ui.toListView, 1)):
+    for view, row in ((gui.settings_window.transfer_ui.fromListView, 0), (gui.settings_window.transfer_ui.toListView, 1)):
         r: int
         for r in range(view.model().rowCount()):
             if r == row:
@@ -145,13 +145,15 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         # NTC between the two areas, without generation limits or contingencies, and a linear power flow
         select_gui_engine(gui=gui, engine=EngineType.VeraGrid)
         select_transfer_areas(gui=gui)
-        gui.ui.skipNtcGenerationLimitsCheckBox.setChecked(True)
-        gui.ui.consider_ntc_contingencies_checkBox.setChecked(False)
-        gui.ui.ntcSelectBasedOnExchangeSensitivityCheckBox.setChecked(False)
-        mip_solver_index: int = gui.ui.mip_solver_comboBox.findData(MIPSolvers.HIGHS)
+        gui.settings_window.ntc_optimization_ui.skipNtcGenerationLimitsCheckBox.setChecked(True)
+        gui.settings_window.ntc_optimization_ui.consider_ntc_contingencies_checkBox.setChecked(False)
+        gui.settings_window.ntc_optimization_ui.ntcSelectBasedOnExchangeSensitivityCheckBox.setChecked(False)
+        mip_solver_index: int = gui.settings_window.opf_linear_ui.mip_solver_comboBox.findData(MIPSolvers.HIGHS)
         assert mip_solver_index >= 0
-        gui.ui.mip_solver_comboBox.setCurrentIndex(mip_solver_index)
-        gui.ui.solver_comboBox.setCurrentIndex(gui.ui.solver_comboBox.findData(SolverType.Linear))
+        gui.settings_window.opf_linear_ui.mip_solver_comboBox.setCurrentIndex(mip_solver_index)
+        gui.settings_window.power_flow_ui.solver_comboBox.setCurrentIndex(
+            gui.settings_window.power_flow_ui.solver_comboBox.findData(SolverType.Linear)
+        )
 
         # snapshot: with the OPF and the NTC computed, the NTC results picked in the dialog set the power flow
         gui.ui.actionactivate_time_series.setChecked(False)

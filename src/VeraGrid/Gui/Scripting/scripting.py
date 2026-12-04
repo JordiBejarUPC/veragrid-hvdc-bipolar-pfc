@@ -2,8 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
+
 import os
-from typing import Any
+from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from PySide6.QtGui import Qt
@@ -21,11 +23,14 @@ from VeraGrid.Gui.messages import error_msg, yes_no_question
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 import VeraGridEngine as vg
 
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
 
 class ScriptingWindow(QtWidgets.QMainWindow):
     """Window containing the script editor and console."""
 
-    def __init__(self, app: Any, parent: QtWidgets.QWidget | None = None) -> None:
+    def __init__(self, app: VeraGridMainGUI, parent: QtWidgets.QWidget | None = None) -> None:
         """Build the scripting window for an application.
 
         :param app: Application exposed to scripts, providing the current circuit.
@@ -35,7 +40,7 @@ class ScriptingWindow(QtWidgets.QMainWindow):
 
         # create main window
         QtWidgets.QMainWindow.__init__(self, parent)
-        self.app: Any = app
+        self.app: VeraGridMainGUI = app
         self.ui: Ui_ScriptingWindow = Ui_ScriptingWindow()
         self.ui.setupUi(self)
         self.console: PythonConsole = PythonConsole(banner="VeraGrid Python Console!")

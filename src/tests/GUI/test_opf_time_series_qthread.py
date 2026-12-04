@@ -293,14 +293,14 @@ def run_opf_time_series_full_gui_flow(
         # Keep engine/framework choices independent of persisted user preferences.
         # The dedicated CBC case still exercises CBC through the native formulation.
         for combo, value in (
-            (gui.ui.engineComboBox, EngineType.VeraGrid),
-            (gui.ui.mip_framework_comboBox, MIPFramework.PuLP),
-            (gui.ui.lpf_solver_comboBox, SolverType.LINEAR_OPF),
+            (gui.settings_window.general_ui.engineComboBox, EngineType.VeraGrid),
+            (gui.settings_window.opf_linear_ui.mip_framework_comboBox, MIPFramework.PuLP),
+            (gui.settings_window.opf_general_ui.lpf_solver_comboBox, SolverType.LINEAR_OPF),
         ):
             assert set_combo_to_data(combo=combo, data=value), f"Required OPF option unavailable: {value}"
         mip_solver = (MIPSolvers.argparse(forced_mip_solver_name)
                       if forced_mip_solver_name is not None else MIPSolvers.HIGHS)
-        assert set_combo_to_data(combo=gui.ui.mip_solver_comboBox, data=mip_solver), (
+        assert set_combo_to_data(combo=gui.settings_window.opf_linear_ui.mip_solver_comboBox, data=mip_solver), (
             f"Required MIP solver unavailable: {mip_solver}"
         )
         message_queue.put(f"selected native PuLP MIP solver {mip_solver.value}")

@@ -2,47 +2,53 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
+
 import os
 import json
-from typing import Dict, Union
+from typing import Dict, TYPE_CHECKING, Union
 from PySide6 import QtCore
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 
-from VeraGrid.Gui.Main.SubClasses.base_gui import BaseMainGui
 from VeraGrid.Session.server_driver import ServerDriver
 from VeraGrid.Gui.messages import warning_msg, yes_no_question
 
+if TYPE_CHECKING:
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
-class ServerMain(BaseMainGui):
+
+class ServerMain(QtCore.QObject):
     """
-    MainGUI
+    Server connection and remote job controller.
     """
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, main: VeraGridMainGUI) -> None:
         """
-        Main constructor
-        """
+        Initialize the server controller with a reference to the main window.
 
-        # create main window
-        BaseMainGui.__init__(self, parent=parent)
+        :param main: Main GUI window instance.
+        :return: None.
+        """
+        QtCore.QObject.__init__(self, parent=main)
+        self.main: VeraGridMainGUI = main
 
         # Server driver
         self.server_driver: ServerDriver = ServerDriver(url="", port=0, pwd="", secure=False)
-        self.server_driver.setParent(self)
+        self.server_driver.setParent(self.main)
         self.server_driver.connected_signal.connect(self.server_connected)
         self.server_driver.finished.connect(self.post_start_stop_server)
-        self.server_driver.status_signal.connect(self.server_window.set_status_text,
+        self.server_driver.status_signal.connect(self.main.server_window.set_status_text,
                                                  QtCore.Qt.ConnectionType.QueuedConnection)
         self.server_driver.jobs_data_signal.connect(self.server_driver.data_model.parse_data,
                                                     QtCore.Qt.ConnectionType.QueuedConnection)
 
-        self.server_window.set_table_model(self.server_driver.data_model)
+        self.main.server_window.set_table_model(self.server_driver.data_model)
 
         # menu
-        self.ui.actionEnable_server_mode.triggered.connect(self.server_start_stop)
+        self.main.ui.actionEnable_server_mode.triggered.connect(self.server_start_stop)
 
         # table double click
-        self.server_window.connect_table_double_clicked(self.get_results)
+        self.main.server_window.connect_table_double_clicked(self.get_results)
 
     @staticmethod
     def server_config_file_path() -> str:
@@ -64,7 +70,7 @@ class ServerMain(BaseMainGui):
         Get server data from the GUI
         :return:
         """
-        return self.server_window.get_gui_server_config_data()
+        return self.main.server_window.get_gui_server_config_data()
 
     def save_server_config(self):
         """
@@ -80,7 +86,7 @@ class ServerMain(BaseMainGui):
         Apply the server config
         :param data: Some local data
         """
-        self.server_window.apply_server_config(data=data)
+        self.main.server_window.apply_server_config(data=data)
 
     def load_server_config(self) -> None:
         """
@@ -94,17 +100,17 @@ class ServerMain(BaseMainGui):
                 except json.decoder.JSONDecodeError as e:
                     print(e)
                     self.save_server_config()
-                    self.show_error_toast(self.tr("Server config file was erroneous, wrote a new one"))
+                    self.main.show_error_toast(self.tr("Server config file was erroneous, wrote a new one"))
 
     def server_start_stop(self):
         """
 
         :return:
         """
-        if self.ui.actionEnable_server_mode.isChecked():
+        if self.main.ui.actionEnable_server_mode.isChecked():
 
             # create a new driver
-            url, port, pwd, secure = self.server_window.get_server_connection_values()
+            url, port, pwd, secure = self.main.server_window.get_server_connection_values()
             self.server_driver.set_values(url=url,
                                           port=port,
                                           pwd=pwd,
@@ -124,9 +130,9 @@ class ServerMain(BaseMainGui):
 
             if ok:
                 self.server_driver.cancel()
-                self.ui.actionEnable_server_mode.setChecked(False)
+                self.main.ui.actionEnable_server_mode.setChecked(False)
             else:
-                self.ui.actionEnable_server_mode.setChecked(True)
+                self.main.ui.actionEnable_server_mode.setChecked(True)
 
     def post_start_stop_server(self):
         """
@@ -144,8 +150,8 @@ class ServerMain(BaseMainGui):
                 else:
                     toast_message = self.tr("Could not connect to the server :/")
 
-                self.show_error_toast(message=toast_message, duration=5000)
-                self.ui.actionEnable_server_mode.setChecked(False)
+                self.main.show_error_toast(message=toast_message, duration=5000)
+                self.main.ui.actionEnable_server_mode.setChecked(False)
             else:
                 pass
         else:
@@ -156,7 +162,7 @@ class ServerMain(BaseMainGui):
         Called upon server connection
         :return:
         """
-        self.show_info_toast(message=self.tr("Connected!"))
+        self.main.show_info_toast(message=self.tr("Connected!"))
 
 
     def get_results(self):
@@ -165,7 +171,7 @@ class ServerMain(BaseMainGui):
         :return:
         """
 
-        row_idx: int | None = self.server_window.get_selected_job_row()
+        row_idx: int | None = self.main.server_window.get_selected_job_row()
 
         if row_idx is not None:
 
@@ -175,4 +181,4 @@ class ServerMain(BaseMainGui):
                                                 api_key="",
                                                 local_filename=job.id_tag + '.results')
 
-        self.show_info_toast(self.tr("Results received!"))
+        self.main.show_info_toast(self.tr("Results received!"))

@@ -10,7 +10,7 @@ from VeraGridEngine.IO.file_open import FileOpenOptions
 from VeraGridEngine.basic_structures import Logger
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.io import IoMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class PsseImportDialogue(QtWidgets.QDialog):
@@ -18,7 +18,7 @@ class PsseImportDialogue(QtWidgets.QDialog):
     GridMergeDialogue
     """
 
-    def __init__(self, app: IoMain, options: FileOpenOptions):
+    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions):
         """
         GridMergeDialogue
         :param app: App pointer

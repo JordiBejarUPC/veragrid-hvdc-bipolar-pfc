@@ -46,7 +46,7 @@ class OfflineMapTiles(MercatorTiles):
 class MapZoomOwner:
     """Provide a real two-substation circuit for the production map widget."""
 
-    __slots__ = ('circuit', 'tile_sources', 'tile_index_dict')
+    __slots__ = ('circuit', 'tile_sources', 'tile_index_dict', 'diagrams_tab')
 
     def __init__(self) -> None:
         """Build the circuit shown during navigation.
@@ -56,6 +56,7 @@ class MapZoomOwner:
         self.circuit: MultiCircuit = MultiCircuit()
         self.tile_sources: list[MercatorTiles] = list()
         self.tile_index_dict: dict[str, int] = dict()
+        self.diagrams_tab: MapZoomOwner = self
         first: Substation = Substation(name='North', latitude=41.0, longitude=-3.0)
         second: Substation = Substation(name='South', latitude=40.0, longitude=-3.0)
         self.circuit.add_substation(first)
