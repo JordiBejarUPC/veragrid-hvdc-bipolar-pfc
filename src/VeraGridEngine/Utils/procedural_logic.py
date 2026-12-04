@@ -3498,6 +3498,49 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         )
 
 
+def get_steady_state_source(logic: ProceduralLogicBase) -> Tuple[int, Expr] | None:
+    """Return the input a memory logic output equals at a steady state.
+
+    These logics remember their input across accepted steps: a sample, a delay, a moving average or a rate limit.
+    At a steady state the input does not change, so the remembered value equals the present input and the output
+    is the identity of its source. Between steps of a pseudo-transient they would instead act as a lag that nothing
+    updates, so a steady-state solve replaces the output by this source. Logics that hold a discrete decision
+    (latches, flip-flops, initial samples) return None and keep their present value.
+
+    :param logic: Procedural logic entry of an RMS block.
+    :return: The runtime output UID and its source expression, or None when the output is not a delayed copy.
+    """
+    output_uid: int | None = None
+    source: Expr | Comparison | None = None
+    if isinstance(logic, SampledValueLogic):
+        output_uid = logic.output_var_uid
+        source = logic.source_expr
+    elif isinstance(logic, PeriodicSampleLogic):
+        output_uid = logic.output_var_uid
+        source = logic.source_expr
+    elif isinstance(logic, MovingAverageLogic):
+        output_uid = logic.output_var_uid
+        source = logic.source_expr
+    elif isinstance(logic, GradientLimiterLogic):
+        output_uid = logic.output_var_uid
+        source = logic.source_expr
+    elif isinstance(logic, TimeDelayLogic):
+        # Only the continuous form delays a signal; the other form is an on-delay timer flag.
+        if logic.continuous:
+            output_uid = logic.output_var_uid
+            source = logic.source_expr
+        else:
+            pass
+    else:
+        pass
+
+    # A comparison source is a decision, not a value that settles, and an output without a UID cannot be addressed.
+    if output_uid is not None and isinstance(source, Expr):
+        return output_uid, source
+    else:
+        return None
+
+
 def fixed_sample(output: Var | str, when: Expr | Comparison, name: str = "") -> FixedSampleLogic:
     """
     Build a fixed-sample selector that stores a boolean condition at initialization.

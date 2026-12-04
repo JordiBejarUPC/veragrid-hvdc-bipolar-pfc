@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build
 from VeraGridEngine.Utils.Symbolic.symbolic import eval_uid as eval_expr_uid, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, UnOp
+from VeraGridEngine.Utils.procedural_logic import SampledValueLogic
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
@@ -1727,6 +1728,63 @@ def init_pseudo_transient(mdl: Block,
                     pass
             else:
                 pass
+
+    # A sampled value (PowerFactory ``lastvalue``) holds what its source was at the previous accepted step, and the
+    # simulation refreshes it between steps. Nothing refreshes it during initialization, so it would stay at its
+    # declared start value and cut the signal path it sits on. At a steady state the previous value equals the present
+    # one, so the sample is given its source expression here: the loop below then turns it into a local unknown with
+    # the constraint ``sample - source = 0`` and writes the solved value back as the simulation's first sample.
+    sampled_source_by_uid: Dict[int, Expr] = dict()
+    sampled_block: Block
+    for sampled_block in mdl_work.get_all_blocks():
+        for logic_entry in sampled_block.procedural_logic:
+            if isinstance(logic_entry, SampledValueLogic) and logic_entry.output_var_uid is not None:
+                if isinstance(logic_entry.source_expr, Expr):
+                    sampled_source_by_uid[logic_entry.output_var_uid] = logic_entry.source_expr
+                else:
+                    pass
+            else:
+                pass
+    if len(sampled_source_by_uid) > 0:
+        for sampled_block in mdl_work.get_all_blocks():
+            sampled_vars: List[Var] = [mode_var for mode_var in sampled_block.mode_dict.keys()
+                                       if isinstance(mode_var, Var) and mode_var.uid in sampled_source_by_uid]
+            sampled_var: Var
+            for sampled_var in sampled_vars:
+                del sampled_block.mode_dict[sampled_var]
+                sampled_block.event_dict[sampled_var] = sampled_source_by_uid[sampled_var.uid]
+    else:
+        pass
+
+    # A state whose derivative does not depend on any variable (a free-running timer, ``x. = 1``) can never reach
+    # d/dt = 0, so with it among the unknowns no equilibrium exists and the residual cannot fall below that constant.
+    # Such a state is not part of the operating point: it keeps its declared start value and leaves the unknowns.
+    timer_block: Block
+    for timer_block in mdl_work.get_all_blocks():
+        held_states: List[Var] = list()
+        if len(timer_block.state_vars) == len(timer_block.state_eqs):
+            state_position: int
+            for state_position in range(len(timer_block.state_vars) - 1, -1, -1):
+                candidate_state: Var = timer_block.state_vars[state_position]
+                candidate_eq: Expr = timer_block.state_eqs[state_position]
+                if isinstance(candidate_state, Var) and len(get_expression_vars(candidate_eq)) == 0:
+                    held_states.append(candidate_state)
+                    del timer_block.state_vars[state_position]
+                    del timer_block.state_eqs[state_position]
+                else:
+                    pass
+        else:
+            pass
+        held_state: Var
+        for held_state in held_states:
+            timer_block.diff_vars = [
+                diff_var for diff_var in timer_block.diff_vars
+                if not (isinstance(diff_var, Var) and isinstance(diff_var.base_var, Var)
+                        and diff_var.base_var.uid == held_state.uid)
+            ]
+            held_index: int | None = uid2idx_vars.get(held_state.uid, None)
+            held_value: float = float(x_global[held_index]) if held_index is not None else 0.0
+            mdl_work.update_model(held_state, Const(held_value))
 
     ordered_init_update_eqs: Dict[Var, Expr | Const] = dict()
     locked_event_parameter_uids: set[int] = set()

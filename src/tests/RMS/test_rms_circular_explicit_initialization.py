@@ -508,4 +508,4 @@ def test_every_explicit_branch_call_passes_the_report_and_the_device() -> None:
             elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                   and node.func.attr == "_run_explicit_initialization"):
                 assert dict((k.arg, ast.unparse(k.value)) for k in node.keywords).get("device_name") == "elm.name"
-    assert (tracked, excluded) == (16, 2)
+    assert (tracked, excluded) == (17, 2)

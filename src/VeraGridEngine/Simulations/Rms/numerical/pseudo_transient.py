@@ -45,7 +45,9 @@ class PseudoTransientOptions(OptionsTemplate):
     :param allow_lsqr_fallback: Whether singular/rectangular solves may use LSQR.
     :param use_svd_diagnostics: Whether to print SVD diagnostics.
     :param svd_diagnostics_limit: Maximum automatic SVD diagnostic reports.
-    :param linear_solve_damp: LSQR damping value. Positive values force regularized LSQR.
+    :param linear_solve_damp: LSQR damping value. Zero (the default) uses the exact sparse solve and keeps LSQR as the
+        fallback for singular systems; positive values force regularized LSQR on every step, which stops early on
+        badly scaled Jacobians.
     :param artificial_algebraic_mass: Optional algebraic diagonal mass value.
     :param artificial_algebraic_mass_names: Algebraic variable names receiving artificial mass.
     :param positive_clamp_names: Variable names receiving hard positive clamp.
@@ -156,7 +158,7 @@ class PseudoTransientOptions(OptionsTemplate):
                  allow_lsqr_fallback: bool = True,
                  use_svd_diagnostics: bool = False,
                  svd_diagnostics_limit: int = 5,
-                 linear_solve_damp: float = 1e-6,
+                 linear_solve_damp: float = 0.0,
                  artificial_algebraic_mass: float = 0.0,
                  artificial_algebraic_mass_names: set[str] | None = None,
                  positive_clamp_names: set[str] | None = None,
@@ -1028,6 +1030,64 @@ class PseudoTransient:
             return np.asarray(delta_lsqr, dtype=float)
         raise RuntimeError(f"{context}: lsqr fallback failed after {reason}")
 
+    def _solve_free_columns_least_squares(self, J_solve: sp.csc_matrix, rhs_solve: Vec, x: Vec, context: str) -> Vec:
+        """
+        Solve the step for the free variables only, leaving the pinned variables at zero correction.
+
+        Dropping the pinned columns leaves more equations than unknowns, so the step is the least-squares solution of
+        ``A d = -rhs`` with ``A`` the free columns. It is obtained exactly from the augmented system
+        ``[[I, A], [A^T, 0]] [q, d] = [-rhs, 0]``, which avoids both an iterative solver and the squared conditioning
+        of the normal equations.
+
+        :param J_solve: Weighted Jacobian matrix.
+        :param rhs_solve: Weighted residual vector.
+        :param x: Current iterate, used for singularity diagnostics.
+        :param context: Diagnostic context string.
+        :return: Step vector with zero entries on the pinned variables.
+        """
+        m: int = int(J_solve.shape[0])
+        n: int = int(J_solve.shape[1])
+
+        # Free columns are every variable that is not pinned.
+        free_mask: np.ndarray = np.ones(n, dtype=bool)
+        free_mask[np.asarray(self._fixed_var_indices, dtype=int)] = False
+        free_idx: np.ndarray = np.flatnonzero(free_mask)
+        n_free: int = int(free_idx.size)
+        delta: Vec = np.zeros(n, dtype=float)
+        if n_free == 0:
+            return delta
+        else:
+            pass
+
+        A: sp.csc_matrix = J_solve.tocsc()[:, free_idx].tocsc()
+
+        # Augmented least-squares system: the lower block of its solution is the least-squares step.
+        # The small negative diagonal is a Tikhonov term: it keeps the system solvable when the free columns are
+        # rank deficient and then selects the smallest step, as the damped iterative solve was meant to.
+        regularization: float = 1e-6
+        K: sp.csc_matrix = sp.bmat([[sp.identity(m, format="csc"), A],
+                                    [A.T, -(regularization ** 2) * sp.identity(n_free, format="csc")]], format="csc")
+        b: Vec = np.concatenate((-np.asarray(rhs_solve, dtype=float), np.zeros(n_free, dtype=float)))
+
+        solved: bool = False
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Matrix is exactly singular")
+            try:
+                solution: Vec = np.asarray(solve_sparse_system_once(
+                    K, b, self._sparse_solver_backend_provider, self._sparse_linear_solver), dtype=float)
+                solved = bool(np.all(np.isfinite(solution)))
+            except Exception as exc:
+                self._dbg(f"{context}: augmented least-squares solve failed ({exc})")
+
+        if solved:
+            delta[free_idx] = solution[m:]
+        else:
+            # The free columns are rank deficient: fall back to the minimum-norm iterative solution.
+            self._report_singularity_diagnostics(J_solve, rhs_solve, x=x, context=context)
+            delta[free_idx] = self._solve_lsqr_fallback(A, rhs_solve, m, n_free, context,
+                                                        "rank-deficient free columns with pinned variables")
+        return delta
+
     def _solve_linear_system(self, J: sp.csc_matrix, rhs: Vec, x: Vec, context: str) -> np.ndarray:
         solve_weights = self._build_linear_solve_weights(rhs.size)
         J_solve, rhs_solve = self._apply_linear_solve_weights(J, rhs, solve_weights)
@@ -1047,6 +1107,13 @@ class PseudoTransient:
                 J_solve, rhs_solve, m, n, context,
                 f"regularized damped solve requested (damp={self.linear_solve_damp:.3e})",
             )
+
+        # A pinned variable is reset after every step, so a correction placed on it is lost. The exact solve would
+        # close an equation by moving the pinned variable itself; solve for the free variables only instead.
+        if len(self._fixed_var_indices) > 0:
+            return self._solve_free_columns_least_squares(J_solve, rhs_solve, x=x, context=context)
+        else:
+            pass
 
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="Matrix is exactly singular")
