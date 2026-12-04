@@ -444,6 +444,7 @@ def test_unresolved_emt_runtime_parameter_reports_required_source() -> None:
     problem._runtime_parameter_devices = dict(((parameter.uid, device),))
     problem._temp_init_guess = dict()
     problem._temp_post_init_guess = dict()
+    problem._emt_equivalent_models = dict()
     problem.event_params_init_dict = dict()
     problem._runtime_mode_uids = set()
 
@@ -472,6 +473,7 @@ def test_emt_runtime_parameter_accepts_power_flow_seed() -> None:
     problem._runtime_parameter_devices = dict(((parameter.uid, device),))
     problem._temp_init_guess = dict(((parameter.uid, 0.0),))
     problem._temp_post_init_guess = dict()
+    problem._emt_equivalent_models = dict()
     problem.event_params_init_dict = dict()
     problem._runtime_mode_uids = set()
 

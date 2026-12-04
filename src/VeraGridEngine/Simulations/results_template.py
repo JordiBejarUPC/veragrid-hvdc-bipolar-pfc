@@ -662,3 +662,27 @@ class ResultsTemplate(metaclass=ResultsTemplateMeta):
                                          expected_value=str(np.shape(curr_value)))
                 else:
                     setattr(self, res_prop.name, array)
+
+    def compare(self, other: "ResultsTemplate", tol: float = 1e-6) -> Tuple[bool, Logger]:
+        """
+        Compare this results object with another.
+
+        :param other: ResultsTemplate instance to compare against.
+        :param tol: Absolute comparison tolerance.
+        :return: Tuple of (all_ok, Logger).
+        """
+        logger: Logger = Logger()
+        all_ok: bool = True
+        for prop_name, prp in self.data_variables.items():
+            if prp.tpe in [Vec, CxVec]:
+                a = getattr(self, prop_name)
+                b = getattr(other, prop_name)
+                ok = np.allclose(a, b, atol=tol)
+                if not ok:
+                    logger.add_error(msg="Difference", device_property=prop_name)
+                    all_ok = False
+                else:
+                    pass
+            else:
+                pass
+        return all_ok, logger

@@ -17,6 +17,7 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 
 if TYPE_CHECKING:
     from VeraGridEngine.Devices.Substation.bus import Bus
+import numpy as np
 
 
 class BusPhasorRmsTemplate(RmsModelTemplate):
@@ -105,7 +106,6 @@ def polar_to_phasor(Vm: float, Va: float) -> Tuple[float, float]:
     :param Va: Voltage angle in radians
     :return: Tuple of (Vr, Vi)
     """
-    import numpy as np
     Vr = Vm * np.cos(Va)
     Vi = Vm * np.sin(Va)
     return Vr, Vi
@@ -118,7 +118,6 @@ def phasor_to_polar(Vr: float, Vi: float) -> Tuple[float, float]:
     :param Vi: Imaginary part of voltage in p.u.
     :return: Tuple of (Vm, Va)
     """
-    import numpy as np
     Vm = np.sqrt(Vr**2 + Vi**2)
     Va = np.arctan2(Vi, Vr)
     return Vm, Va

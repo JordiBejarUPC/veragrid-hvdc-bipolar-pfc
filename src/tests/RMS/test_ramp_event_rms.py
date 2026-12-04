@@ -770,10 +770,10 @@ def test_rms_replay_cost_is_polynomial_in_the_number_of_ramps(monkeypatch: pytes
         return replay(*args, **kwargs)
 
     monkeypatch.setattr(rms_problem_template, "_replay_rms_event_value", count)
-    value: float = rms_problem_template._evaluate_rms_runtime_parameter_value_from_events(-0.1, events, 0.123)
+    value: float = rms_problem_template.evaluate_rms_runtime_parameter_value_from_events(-0.1, events, 0.123)
 
     assert calls[0] == len(events) + 1
-    assert value == pytest.approx(rms_problem_template._evaluate_rms_runtime_parameter_value_from_events(
+    assert value == pytest.approx(rms_problem_template.evaluate_rms_runtime_parameter_value_from_events(
         -0.1, events, 0.123), abs=0.0)
 
 

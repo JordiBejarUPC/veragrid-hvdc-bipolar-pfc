@@ -66,9 +66,10 @@ To add an element, drag it onto the canvas or double-click it; a double-click pl
 ### Working on the canvas
 
 - **Connect blocks** by dragging from an output port to a compatible input port.
+- **Add an input while connecting**: release a wire on the left half of a Generic device or of another composite block. A new input is added to the block and the wire is connected to it.
 - **Select several blocks** by holding **Ctrl** and dragging a selection rectangle from an empty area of the canvas.
-- **Copy and paste** selected blocks with **Ctrl+C** and **Ctrl+V**. Pasted blocks are independent copies; wires are not copied.
-- **Delete** selected blocks or wires with the **Delete** key.
+- **Copy and paste** selected blocks with **Ctrl+C** and **Ctrl+V**, or with **Copy** and **Paste** in the context menu. Right-click an empty area of the canvas to paste there. Pasted blocks are independent copies; wires are not copied.
+- **Delete** selected blocks or wires with the **Delete** key, or one element with **Remove** in its context menu.
 - **Move the view** by dragging an empty area of the canvas, or by dragging with the middle mouse button.
 - **Zoom** with the mouse wheel.
 
@@ -76,11 +77,13 @@ Right-click an element to open its context menu:
 
 | Element | Available actions |
 |---|---|
-| Block | **Properties**, **Open internals**, **Block info**, **Remove**, **Change Color**, **Change Name** |
-| Measurements or Interconnection out | **Edit**, **Remove**, **Change Color** |
+| Block | **Properties**, **Open internals**, **Block info**, **Copy**, **Paste**, **Remove**, **Change Color**, **Change Name** |
+| Measurements | **Edit**, **Remove**, **Change Color** |
+| Interconnection out | **Edit**, **Copy**, **Paste**, **Remove**, **Change Color** |
 | Signal pair tag | **Remove**, **Duplicate** (To tag only), **Change Color** |
 | Wire | **Add to plot...**, **Remove**, **Change Color** |
 | Grid connection variable | **Change Variable Name** |
+| Port of the opened block | **Copy**, **Paste**, **Remove**, **Change Color**, **Change Name** |
 
 **Block info** opens the online reference page of the block, when one exists. **Add to plot...** adds the signal carried by the wire to a plot group of the **Plots** page.
 
@@ -93,6 +96,24 @@ Many blocks contain other blocks. To open the internal diagram of a block, **Ctr
 Some blocks are defined only by equations and have no internal diagram. When one of these blocks is opened, VeraGrid asks for confirmation before generating a diagram of elementary operation blocks from its equations. The behaviour of the model does not change, but the original organization and formatting of the equations are lost, and the operation cannot be undone in the current editing session.
 
 ![Confirmation before generating an internal diagram](figures/dynamics/editor_generate_internal_diagram.png)
+
+#### Ports of the opened block
+
+Inside a composite block, every public input and output of that block is drawn as a capsule. A capsule is not a block with equations: it is the point where a signal enters or leaves the block. The number below the capsule is the position of the port on the block, as seen from the parent diagram. Inputs are numbered from top to bottom on the left side of the block, and outputs on the right side.
+
+The interface of a Generic device, or of any other composite block, can be edited from inside:
+
+- **Add a port**: drag **Input port** or **Output port** from **Tools** onto the canvas, or copy an existing capsule and paste it. Each new port receives the next free name (`input2`, `output1`, and so on) and is added after the existing ports of the same side.
+- **Rename a port**: double-click the capsule and write the new name. The new name is used both inside the block and in the parent diagram.
+- **Remove a port**: select the capsule and press **Delete**, or choose **Remove** in its context menu. The wire connected to that port in the parent diagram is removed, and the following ports of the same side move up one position, keeping their wires.
+
+Some ports cannot be changed from the canvas:
+
+- A port used by the equations of the block cannot be removed. Remove it from the equations in the block properties first.
+- Blocks whose ports are bound to network terminals keep the interface defined by those terminals.
+- Blocks defined only by equations keep a fixed interface. Their inputs and outputs are changed from the block properties.
+
+New ports always receive a name that is not used by any other variable of the block. When a wire is connected to an input, the input takes the name of the incoming signal.
 
 ### Tools
 
@@ -125,6 +146,12 @@ The block shows the name of the measured bus, so it is always clear where each s
 A Generic device is an empty block with a configurable number of inputs and outputs. Use it to write a custom model directly in equations, or as a container in which to build a sub-diagram.
 
 Open its properties to set the number of inputs and outputs and the block name, and then write its equations in the **DAE model** page. To build its content graphically instead, open its internal diagram with **Ctrl+click**.
+
+Inputs can also be added directly on the canvas, by releasing a wire on the left half of the block, and ports can be added, renamed, and removed from inside the block. See [Ports of the opened block](#ports-of-the-opened-block).
+
+#### Input port and Output port
+
+These entries are available only inside a block. Each one adds a new public input or output to the block being edited. See [Ports of the opened block](#ports-of-the-opened-block).
 
 #### Interconnection in and Interconnection out
 

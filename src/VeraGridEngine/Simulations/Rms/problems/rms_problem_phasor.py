@@ -24,7 +24,7 @@ from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializa
 from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
+from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, run_rms_consistent_initialization,
 )
@@ -34,8 +34,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
-    _build_runtime_expression_from_single_rms_event,
-    _evaluate_rms_runtime_parameter_value_from_events,
+    build_runtime_expression_from_single_rms_event,
+    evaluate_rms_runtime_parameter_value_from_events,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     assemble_rms_mapped_power_references,
@@ -66,7 +66,7 @@ from VeraGridEngine.IO.fmu.model_exchange import (
     close_rms_fmu_me_devices,
     get_next_rms_fmu_me_event_time,
     initialize_rms_fmu_me_devices,
-    _prepare_rms_fmu_me_state_event_retry,
+    prepare_rms_fmu_me_state_event_retry,
     register_rms_fmu_me_device,
     resolve_rms_fmu_me_devices,
 )
@@ -123,6 +123,18 @@ def setIi(Ii: ObjVec, Ii_used: BoolVec, k: int, val: object):
         Ii_used[k] = True
     else:
         Ii[k] += val
+
+
+def _s_to_i_components(S: complex, V: complex) -> tuple[float, float]:
+    """Convert complex power S and bus voltage V into real and imaginary current components."""
+    v2 = np.abs(V) ** 2
+    if v2 > 0:
+        ir_val = (S.real * V.real + S.imag * V.imag) / v2
+        ii_val = (S.real * V.imag - S.imag * V.real) / v2
+    else:
+        ir_val = 0.0
+        ii_val = 0.0
+    return ir_val, ii_val
 
 
 class RmsProblemPhasor(RmsProblemTemplate):
@@ -468,7 +480,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 # Run explicit initialization for branches to solve algebraic equations
                 if isinstance(elm, Transformer2W):
 
-                    initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                    initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                         configured_method=self.options.initialization_method, mdl=elm.rms_model,
                         init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                     if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -628,7 +640,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 elm.rms_model.unify_blocks()
 
                 # find init values for the variables of this model
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -660,16 +672,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 # Initialization must not add a second procedural owner.
 
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
-
-        def _s_to_i(S: complex, V: complex) -> tuple[float, float]:
-            v2 = np.abs(V) ** 2
-            if v2 > 0:
-                ir_val = (S.real * V.real + S.imag * V.imag) / v2
-                ii_val = (S.real * V.imag - S.imag * V.real) / v2
-            else:
-                ir_val = 0.0
-                ii_val = 0.0
-            return ir_val, ii_val
+        _s_to_i = _s_to_i_components
 
         # Build per-bus residual current budget for load-current devices (Ir0/Ii0 templates)
         n_bus = len(self.grid.buses)
@@ -847,7 +850,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 else:
                     pass
 
-                initialization_method: RmsInitializationMethod = _select_rms_initialization_method(
+                initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
                     init_guess=self.init_guess, uid2idx_vars=self._uid2idx_vars)
                 if initialization_method in (RmsInitializationMethod.Explicit, RmsInitializationMethod.ConsistentNewton):
@@ -955,8 +958,11 @@ class RmsProblemPhasor(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        #We put algebraic_vars that are actually states first
-        self._algebraic_vars.sort(key=lambda obj: obj.diff_var is None)
+        # We put algebraic_vars that are actually states first
+        self._algebraic_vars = (
+            [var for var in self._algebraic_vars if var.diff_var is not None]
+            + [var for var in self._algebraic_vars if var.diff_var is None]
+        )
         diff_vars_from_states    = [var.diff_var for var in self._state_vars]
         for i, var in enumerate(diff_vars_from_states):
             state_var = self._state_vars[i]
@@ -1631,7 +1637,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 eligible: bool = isinstance(baseline, Const) and isinstance(baseline.value, (int, float))
                 if has_ramp and eligible:
                     if event_count == 1:
-                        self._event_parameters_eqs[parameter_index] = _build_runtime_expression_from_single_rms_event(
+                        self._event_parameters_eqs[parameter_index] = build_runtime_expression_from_single_rms_event(
                             time_var=self._glob_time, base_expression=baseline,
                             event_item=events[int(positions[0])])
                     else:
@@ -1672,7 +1678,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         parameter_index: int
         events: list[RmsEvent]
         for parameter_index, events in self._continuous_runtime_events.items():
-            self._variable_parameters_values[parameter_index] = _evaluate_rms_runtime_parameter_value_from_events(
+            self._variable_parameters_values[parameter_index] = evaluate_rms_runtime_parameter_value_from_events(
                 base_value=float(self._variable_parameters_values[parameter_index]),
                 event_list=events, t_curr=t)
         if self._procedural_logic_updater is not None and x_snapshot is not None:
@@ -1809,7 +1815,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         """
 
         if len(self._fmu_me_adapters) > 0:
-            return _prepare_rms_fmu_me_state_event_retry(
+            return prepare_rms_fmu_me_state_event_retry(
                 problem=self,
                 state_event_time_tolerance=self.options.fmi_state_event_time_tolerance,
                 state_event_max_iterations=self.options.fmi_state_event_max_iterations,

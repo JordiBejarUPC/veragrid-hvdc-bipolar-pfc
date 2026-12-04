@@ -324,7 +324,7 @@ class JacobianAssembler:
         self._projection_fills = 0
 
     def assemble_jacobian_implicit_raw(self, n_states: int, h: float,
-                                       raw: csc_matrix, *, fixed_pattern: bool = False) -> csc_matrix:
+                                       raw: csc_matrix, fixed_pattern: bool = False) -> csc_matrix:
         """Discretize raw derivatives on cached CSC storage.
 
         With fixed_pattern, callers guarantee immutable structure for each

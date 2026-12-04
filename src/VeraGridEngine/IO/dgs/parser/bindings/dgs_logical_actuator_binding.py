@@ -521,7 +521,7 @@ def prepare_dgs_logical_actuator_topology(
                                 )
                             else:
                                 future_voltage_base_kv = float(rail_bus.Vnom)
-                            branch_plan: _DgsLogicalActuatorBranchBindingPlan | None = (
+                            branch_plan: DgsLogicalActuatorBranchBindingPlan | None = (
                                 build_logical_actuator_branch_plan(
                                     line=passive_line,
                                     circuit=circuit,
@@ -628,7 +628,7 @@ def prepare_dgs_logical_actuator_topology(
     return prepared_count
 
 
-class _DgsLogicalActuatorBranchBindingPlan:
+class DgsLogicalActuatorBranchBindingPlan:
     """Hold one validated, transient branch-binding operation."""
 
     __slots__ = (
@@ -684,7 +684,7 @@ def build_logical_actuator_branch_plan(
         circuit: MultiCircuit,
         voltage_base_kv: float | None = None,
         import_metadata: DgsImportMetadata | None = None,
-) -> _DgsLogicalActuatorBranchBindingPlan | None:
+) -> DgsLogicalActuatorBranchBindingPlan | None:
     """Resolve one complete branch plan without changing the circuit.
 
     :param line: Prepared physical actuator branch.
@@ -797,7 +797,7 @@ def build_logical_actuator_branch_plan(
             and impedance_base_ohm > 0.0
             and inductance_is_complete
     ):
-        return _DgsLogicalActuatorBranchBindingPlan(
+        return DgsLogicalActuatorBranchBindingPlan(
             line=line,
             status_owner=status_owners[0],
             status_var=status_vars[0],

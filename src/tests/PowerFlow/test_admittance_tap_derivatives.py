@@ -67,6 +67,7 @@ def example_3bus_acopf():
 
     run_nonlinear_opf(grid=grid,
                       opf_options=opf_options,
+                      scn_idx=0,
                       plot_error=True)
 
 

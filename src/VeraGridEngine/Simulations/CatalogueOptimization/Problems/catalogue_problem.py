@@ -275,7 +275,7 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
 
         return total_capex
 
-    def _apply_combination(self, x: IntVec) -> float:
+    def apply_combination(self, x: IntVec) -> float:
         """
         Apply the chosen template to every branch on the original grid and return the total capex.
 
@@ -288,7 +288,7 @@ class CatalogueOptimizationProblem(BlackBoxProblemTemplate):
             target_pools=self.pools,
         )
 
-    def _restore_baseline(self) -> None:
+    def restore_baseline(self) -> None:
         """
         Restore every branch on the original grid to its baseline state captured at construction time.
         """

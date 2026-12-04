@@ -29,6 +29,7 @@ from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state, solve_rms_newton_correction
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
+from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
 
 
 def _block_has_complete_explicit_initialization(mdl: Block,
@@ -93,7 +94,7 @@ def _block_has_complete_explicit_initialization(mdl: Block,
     return True
 
 
-def _select_rms_initialization_method(configured_method: RmsInitializationMethod,
+def select_rms_initialization_method(configured_method: RmsInitializationMethod,
                                       mdl: Block,
                                       init_guess: Dict[int, float | int | complex | None],
                                       uid2idx_vars: Dict[int, int]) -> RmsInitializationMethod:
@@ -307,7 +308,7 @@ def _infer_event_anchor_value_from_pf_equations(equations: list[Expr],
         if inferred_value is None:
             if _expression_contains_var_uid(expr=equation, var=event_var):
                 if _expression_contains_var_uid(expr=equation, var=pf_var):
-                    update_expr: Expr | None = _build_reference_update_from_residual(eq=equation, ref_var=event_var)
+                    update_expr: Expr | None = build_reference_update_from_residual(eq=equation, ref_var=event_var)
                     if update_expr is None:
                         pass
                     else:
@@ -493,7 +494,7 @@ def _split_affine_reference_expression(expr: Expr, ref_var: Var) -> tuple[Expr |
     return coefficient, remainder
 
 
-def _build_reference_update_from_residual(eq: Expr, ref_var: Var) -> Expr | None:
+def build_reference_update_from_residual(eq: Expr, ref_var: Var) -> Expr | None:
     """
     Build a reference update expression from a residual equation.
 
@@ -529,7 +530,7 @@ def _find_equilibrium_reference_update_eq(mdl: Block, ref_var: Var) -> Expr | No
     for eq in equations:
         if update_expr is None:
             if _expression_contains_var_uid(expr=eq, var=ref_var):
-                update_expr = _build_reference_update_from_residual(eq=eq, ref_var=ref_var)
+                update_expr = build_reference_update_from_residual(eq=eq, ref_var=ref_var)
             else:
                 pass
         else:
@@ -1336,7 +1337,44 @@ class PseudoTransientInitProblem:
 
     @property
     def uid2idx_vars(self):
+        """Return mapping from variable UID to local vector index."""
         return self._uid2idx_vars
+
+    @property
+    def uid2idx_event_params(self) -> Dict[int, int]:
+        """Return mapping from event parameter UID to variable-parameter vector index."""
+        return self._uid2idx_event_params
+
+    @property
+    def uid2idx_params(self) -> Dict[int, int]:
+        """Return mapping from constant parameter UID to constant-parameter vector index."""
+        return self._uid2idx_params
+
+    @property
+    def variable_parameters_values(self) -> Vec:
+        """Return the runtime variable parameters vector."""
+        return self._variable_parameters_values
+
+    @property
+    def constant_params(self) -> Vec | None:
+        """Return the constant parameters vector."""
+        return self._constant_params
+
+    def get_state_eqs(self) -> List[Expr]:
+        """Return the state equations list."""
+        return list(self._state_eqs)
+
+    def get_algebraic_eqs(self) -> List[Expr]:
+        """Return the algebraic equations list."""
+        return list(self._algebraic_eqs)
+
+    def get_equilibrium_reference_update_indices(self) -> List[int]:
+        """Return indices of equilibrium reference variables to freeze during Newton steps."""
+        return self._equilibrium_reference_update_indices
+
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Compute the numerical Jacobian for the prepared local residual."""
+        return self._compute_numerical_jacobian(x, dx, h)
 
 
 def init_pseudo_transient(mdl: Block,
@@ -1399,7 +1437,6 @@ def init_pseudo_transient(mdl: Block,
     # Newton polish cannot borrow pseudo-transient factors or another device's state.
     polish_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(local_provider)
     # Import here to avoid circular imports
-    from VeraGridEngine.Simulations.Rms.numerical.pseudo_transient import PseudoTransient, PseudoTransientOptions
 
     if pseudo_transient_options is None:
         pseudo_transient_options = PseudoTransientOptions(

@@ -4,18 +4,25 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
-from typing import List
+from __future__ import annotations
+
+from typing import List, TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
 from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxVec, Mat, Logger
 from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ResultTablePlotType, ZonalGrouping
+from VeraGridEngine.Compilers.opf_nc_applier import apply_opf_arrays_to_nc
 from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import (
     ZonalMapping,
     build_zonal_mapping,
     compute_inter_spatial_grouping_exchange_matrix,
 )
+
+if TYPE_CHECKING:
+    from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+    from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 
 class OptimalPowerFlowResults(ResultsTemplate):
@@ -922,40 +929,6 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 title=str(result_type.value),
                                 units='(MW)')
 
-        elif result_type == ResultTypes.InterSpatialGroupingExchange:
-            return self._build_inter_spatial_grouping_exchange_table(
-                zone_names=[str(z) for z in self.zone_names],
-                bus_zone_indices=self.bus_zone_indices,
-                title=str(result_type.value),
-            )
-
-        elif result_type == ResultTypes.AncillaryServiceAllocation:
-            return ResultsTable(data=self.ancillary_service_allocation,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Allocation (MW)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(MW)')
-
-        elif result_type == ResultTypes.AncillaryServicePrices:
-            return ResultsTable(data=self.ancillary_service_prices,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Price (Currency/MWh)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(Currency/MWh)')
-
-        elif result_type == ResultTypes.AncillaryServiceShortage:
-            return ResultsTable(data=self.ancillary_service_shortage,
-                                index=self.ancillary_service_names,
-                                idx_device_type=DeviceType.AncillaryServiceDevice,
-                                columns=['Shortage (MW)'],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                units='(MW)')
-
         elif result_type == ResultTypes.BusVoltagePolarPlot:
             vm = np.abs(self.voltage)
             va = np.angle(self.voltage, deg=True)
@@ -1036,3 +1009,17 @@ class OptimalPowerFlowResults(ResultsTemplate):
             bus_zone_indices=mapping.bus_to_zone,
             title=f"{ResultTypes.InterSpatialGroupingExchange.value} ({grouping.value})",
         )
+
+    def apply_to_nc(
+        self,
+        nc: NumericalCircuit,
+        t_idx: int | None = None,
+    ) -> None:
+        """
+        Apply these OPF results non-destructively onto a compiled/updated NumericalCircuit.
+
+        :param nc: Target NumericalCircuit instance.
+        :param t_idx: Time index, or None for snapshot.
+        :return: None.
+        """
+        apply_opf_arrays_to_nc(opf_results=self, nc=nc, t_idx=t_idx)

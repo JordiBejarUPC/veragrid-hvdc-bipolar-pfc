@@ -129,12 +129,11 @@ class GslvDicts:
 
 def to_gslv(circuit: MultiCircuit,
             use_time_series: bool,
+            scn_idx: int,
             time_indices: Union[IntVec, None] = None,
             override_branch_controls: bool = False,
             opf_results: Union[None, OptimalPowerFlowResults] = None,
-            add_three_phase_data: bool = False,
-            *,
-            scn_idx: int) -> Tuple["pg.MultiCircuit", GslvDicts]:
+            add_three_phase_data: bool = False) -> Tuple["pg.MultiCircuit", GslvDicts]:
     """
     Convert VeraGrid circuit to GSLV
     :param circuit: MultiCircuit
@@ -422,9 +421,8 @@ class FakeAdmittances:
 
 
 def get_snapshots_from_gslv(circuit: MultiCircuit,
-                            override_branch_controls: bool = False,
-                            *,
-                            scn_idx: int) -> List[NumericalCircuit]:
+                            scn_idx: int,
+                            override_branch_controls: bool = False) -> List[NumericalCircuit]:
     """
 
     :param circuit:

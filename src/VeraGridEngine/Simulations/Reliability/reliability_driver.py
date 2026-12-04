@@ -80,7 +80,6 @@ class ReliabilityStudyDriver(SimulationDriverTemplate):
         "scn_idx",
         "time_indices",
         "greedy_dispatch_inputs",
-        "__cancel__",
     )
 
     name = 'Reliability analysis'
@@ -89,11 +88,10 @@ class ReliabilityStudyDriver(SimulationDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  pf_options: PowerFlowOptions,
+                 scn_idx: int,
                  reliability_mode: ReliabilityMode = ReliabilityMode.GenerationAdequacy,
                  time_indices=None,
-                 n_sim: int = 1000000,
-                 *,
-                 scn_idx: int):
+                 n_sim: int = 1000000):
         """
         ContinuationPowerFlowDriver constructor
         :param grid: NumericalCircuit instance

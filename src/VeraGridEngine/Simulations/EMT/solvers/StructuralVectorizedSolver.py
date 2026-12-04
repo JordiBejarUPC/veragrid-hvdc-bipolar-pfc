@@ -36,13 +36,13 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
 from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapper
 from VeraGridEngine.Utils.Symbolic.jit_compiler import (
     EagerEquationCompiler, EquationCompiler, MatrixVectorizedCompiler,
-    _compile_to_file, _fingerprint_codegen_expr, _StructuralExpressionContext,
+    compile_to_file, fingerprint_codegen_expr, StructuralExpressionContext,
 )
 from VeraGridEngine.Simulations.EMT.solvers.structural_compiled_solver import (
     StructuralCompiledSparseFactorizationManager,
-    _all_finite,
-    _reject_states_without_trapezoidal_history,
-    _sparse_factor_manager_fallback,
+    all_finite,
+    reject_states_without_trapezoidal_history,
+    sparse_factor_manager_fallback,
 )
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     get_adaptive_recompute_threshold,
@@ -324,8 +324,8 @@ def canonicalize_expression(
     """
     # Bind structural roles only for this expression. The existing compiler walk
     # preserves exact constants; its code-generation maps are unused in this context.
-    context: _StructuralExpressionContext = _StructuralExpressionContext(runtime_uids, param_uids)
-    signature: str = _fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
+    context: StructuralExpressionContext = StructuralExpressionContext(runtime_uids, param_uids)
+    signature: str = fingerprint_codegen_expr(expr, dict(), dict(), "", None, None, context)
     return signature, context.runtime_variables
 
 
@@ -1254,7 +1254,7 @@ class StructuralVectorizedSolver:
 
         self.uid2idx_vars = {v.uid: i for i, v in enumerate(self.sorted_vars)}
         self._diff_base_var_indices: IntVec = self.problem.get_diff_base_var_indices()
-        _reject_states_without_trapezoidal_history(self.method, self._state_vars, self._diff_base_var_indices)
+        reject_states_without_trapezoidal_history(self.method, self._state_vars, self._diff_base_var_indices)
 
         self._event_parameters = self.problem.get_variable_parameters()
         self._parameters = self.problem.get_constant_parameters()
@@ -1264,12 +1264,7 @@ class StructuralVectorizedSolver:
         self.vectorized_ready = False
         self._last_sim_loop_time = 0.0
         self._vectorized_warmup_done = False
-        algebraic_predictor_derivatives = problem.algebraic_predictor_derivatives if hasattr(problem, "algebraic_predictor_derivatives") else {}
-        algebraic_derivative_by_index: Dict[int, float] = {}
-        for var_uid, derivative in algebraic_predictor_derivatives.items():
-            var_idx = self.uid2idx_vars.get(var_uid, None)
-            if var_idx is not None and var_idx >= self._n_state:
-                algebraic_derivative_by_index[var_idx] = float(derivative)
+        algebraic_derivative_by_index: Dict[int, float] = dict()
         self._predictor = Predictor(
             n_states=self._n_state,
             algebraic_derivative_by_index=algebraic_derivative_by_index,
@@ -1576,7 +1571,7 @@ class StructuralVectorizedSolver:
         :return: Completed time/state/derivative prefixes and solver status flags.
         """
         # The public method may have changed since construction; check it again before the backend is built.
-        _reject_states_without_trapezoidal_history(method, self._state_vars, self._diff_base_var_indices)
+        reject_states_without_trapezoidal_history(method, self._state_vars, self._diff_base_var_indices)
         bdf2_startup_pending: bool = method == DynamicIntegrationMethod.DaeBDF2
         prepared_method: DynamicIntegrationMethod = (
             DynamicIntegrationMethod.DaeBackEuler if bdf2_startup_pending else method
@@ -1665,7 +1660,7 @@ class StructuralVectorizedSolver:
             )
             sparse_solve = with_newton_diagnostics(
                 _sparse_factor_manager_solve,
-                fallback_solve=_sparse_factor_manager_fallback,
+                fallback_solve=sparse_factor_manager_fallback,
                 collector=trace_collector,
                 config=diag_cfg,
                 solver_name="emt_sparse_backend",
@@ -1861,7 +1856,7 @@ class StructuralVectorizedSolver:
                     k: int
                     for k in range(newton_iteration_count):
                         # Check outside fastmath before assembling a candidate.
-                        if not _all_finite(x_iter):
+                        if not all_finite(x_iter):
                             if confirming_correction_pending:
                                 # A non-finite confirming correction is discarded; the passing iterate is kept.
                                 x_iter[:] = self._confirming_base_state
@@ -1886,7 +1881,7 @@ class StructuralVectorizedSolver:
                         )
 
                         # The compiled norm may hide NaN entries; inspect the full buffer.
-                        if not _all_finite(res_global):
+                        if not all_finite(res_global):
                             if confirming_correction_pending:
                                 x_iter[:] = self._confirming_base_state
                                 confirming_corrections_discarded += 1

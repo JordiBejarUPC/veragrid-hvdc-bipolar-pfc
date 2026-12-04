@@ -39,7 +39,7 @@ from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_sources impo
     Ac9cPotentialSourceSelection,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_supply import (
-    _ac9c_fex_value,
+    ac9c_fex_value,
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_voltage_transducer import (
     build_ac9c_voltage_transducer_template,
@@ -47,7 +47,7 @@ from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_voltage_transducer imp
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.enumerations import DeviceType
-from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import _esst3a_fex
+from VeraGridEngine.Templates.Rms.synchronous_machines.genrou_exc_gov_rms_template import esst3a_fex
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 
 
@@ -301,13 +301,13 @@ def build_st8c_template(
     )
     channel1_initial: float = min(
         selected.vb1max,
-        abs(selected.kp) * _ac9c_fex_value(
+        abs(selected.kp) * ac9c_fex_value(
             selected.kc1 * field_current0 / max(0.001, abs(selected.kp)),
         ),
     )
     channel1_voltage: Var = channel1_control.algebraic(
         'AvailableVoltagePu',
-        sym.min(channel1_vbmax, channel1_source_input * _esst3a_fex(channel1_loading)),
+        sym.min(channel1_vbmax, channel1_source_input * esst3a_fex(channel1_loading)),
         Const(channel1_initial),
     )
     channel1_block: Block = channel1_control.finish(
@@ -324,13 +324,13 @@ def build_st8c_template(
     )
     channel2_initial: float = min(
         selected.vb2max,
-        max(0.001, selected.ki2) * _ac9c_fex_value(
+        max(0.001, selected.ki2) * ac9c_fex_value(
             selected.kc2 * field_current0 / max(0.001, selected.ki2),
         ),
     )
     channel2_voltage: Var = channel2_control.algebraic(
         'AvailableVoltagePu',
-        sym.min(channel2_vbmax, channel2_source_input * _esst3a_fex(channel2_loading)),
+        sym.min(channel2_vbmax, channel2_source_input * esst3a_fex(channel2_loading)),
         Const(channel2_initial),
     )
     channel2_block: Block = channel2_control.finish(

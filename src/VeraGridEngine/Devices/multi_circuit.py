@@ -14,6 +14,10 @@ from typing import List, Dict, Tuple, Union, Set, Sequence, TYPE_CHECKING
 from uuid import getnode as get_mac, uuid4
 import networkx as nx
 from scipy.sparse import csc_matrix, lil_matrix
+try:
+    import pyproj
+except ImportError:
+    pyproj = None
 
 from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
@@ -971,7 +975,21 @@ class MultiCircuit(Assets):
             if branch.template is not None:
                 branch.apply_template(branch.template, self.Sbase, logger=logger)
 
+        # Series element layouts materialize their R/X like the branch types.
+        for branch in self._series_reactances:
+            branch.apply_layout(self.Sbase, self.fBase, logger)
+
         return logger
+
+    def add_series_reactance(self, obj: dev.SeriesReactance) -> None:
+        """
+        Add a SeriesReactance object and materialize its layout on this grid's bases.
+
+        :param obj: SeriesReactance instance
+        :return: None
+        """
+        Assets.add_series_reactance(self, obj)
+        obj.apply_layout(self.Sbase, self.fBase, Logger())
 
     def convert_line_to_hvdc(self, line: dev.Line) -> dev.HvdcLine | None:
         """
@@ -1721,11 +1739,11 @@ class MultiCircuit(Assets):
 
         # perform the coordinate transformation
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         transformer = pyproj.Transformer.from_crs(4326, 25830, always_xy=True)
 
@@ -1766,11 +1784,11 @@ class MultiCircuit(Assets):
             y[i] = bus.y * factor + offset_y
 
         logger = Logger()
-        try:
-            import pyproj
-        except ImportError:
+        if pyproj is None:
             logger.add_error("pyproj is not installed")
             return logger
+        else:
+            pass
 
         proj_latlon = pyproj.Proj(proj='latlong', datum='WGS84')
         proj_xy = pyproj.Proj(proj="utm", zone=33, datum='WGS84')

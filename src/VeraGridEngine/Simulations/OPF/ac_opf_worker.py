@@ -69,8 +69,135 @@ def prefer_retry_result(base_results: NonlinearOPFResults,
         return base_results
 
 
+def _solve_compiled_islands(
+    compiled_islands,
+    nc: NumericalCircuit,
+    opf_options: OptimalPowerFlowOptions,
+    use_pf_state_init: bool,
+    Sbus_pf: CxVec,
+    voltage_pf: CxVec,
+    optimize_nodal_capacity: bool,
+    nodal_capacity_sign: float,
+    capacity_nodes_idx: Union[IntVec, None],
+    plot_error: bool,
+    logger: Logger,
+) -> NonlinearOPFResults:
+    """
+    Solve each compiled island with the configured interior-point solver and merge results.
+
+    :param compiled_islands: Iterable of compiled island NumericalCircuits.
+    :param nc: Parent NumericalCircuit.
+    :param opf_options: OPF options.
+    :param use_pf_state_init: Whether to initialize from PF state.
+    :param Sbus_pf: PF bus power injections.
+    :param voltage_pf: PF bus voltages.
+    :param optimize_nodal_capacity: Nodal capacity flag.
+    :param nodal_capacity_sign: Nodal capacity sign.
+    :param capacity_nodes_idx: Nodal capacity bus indices.
+    :param plot_error: Whether to plot convergence error.
+    :param logger: Logger instance.
+    :return: Merged NonlinearOPFResults.
+    """
+    results = NonlinearOPFResults()
+    results.initialize(nbus=nc.nbus, nbr=nc.nbr, nsh=nc.nshunt, ng=nc.ngen,
+                       nil=len(nc.passive_branch_data.get_monitor_enabled_indices()),
+                       nhvdc=nc.nhvdc, ncap=len(capacity_nodes_idx) if capacity_nodes_idx is not None else 0,
+                       nvsc=nc.converter_data.nelm)
+
+    for i, island in enumerate(compiled_islands):
+
+        if capacity_nodes_idx is not None:
+            (capacity_nodes_idx_org,
+             capacity_nodes_idx_isl) = remap_original_bus_indices(n_bus=nc.nbus,
+                                                                  original_bus_idx=capacity_nodes_idx)
+        else:
+            capacity_nodes_idx_org = None
+            capacity_nodes_idx_isl = None
+
+        problem = NonLinearOptimalPfProblem(nc=island,
+                                            options=opf_options,
+                                            pf_init=use_pf_state_init,
+                                            Sbus_pf=Sbus_pf[island.bus_data.original_idx],
+                                            voltage_pf=voltage_pf[island.bus_data.original_idx],
+                                            optimize_nodal_capacity=optimize_nodal_capacity,
+                                            nodal_capacity_sign=nodal_capacity_sign,
+                                            capacity_nodes_idx=capacity_nodes_idx_isl,
+                                            logger=logger
+                                            )
+
+        use_pf_multiplier_init: bool = bool(
+            problem.nvsc) and opf_options.ips_init_with_pf and opf_options.acopf_pf_converged
+
+        xi = 0.995 if problem.nvsc else 0.99995
+        use_step_control = False
+        trust_radius = opf_options.ips_trust_radius
+        if (not problem.nvsc) and problem.nbus >= 1000:
+            use_step_control = True
+            if use_pf_state_init:
+                trust_radius = min(trust_radius, 0.2)
+            else:
+                trust_radius = min(trust_radius, 0.1)
+        else:
+            pass
+
+        if opf_options.ips_method == SolverType.NR_PC:
+            ips_results = interior_point_solver_pc(problem=problem,
+                                                   max_iter=opf_options.ips_iterations,
+                                                   tol=opf_options.ips_tolerance,
+                                                   pf_init=use_pf_multiplier_init,
+                                                   trust=trust_radius,
+                                                   verbose=opf_options.verbose,
+                                                   step_control=use_step_control,
+                                                   xi=xi)
+
+        elif opf_options.ips_method == SolverType.NR:
+
+            ips_results = interior_point_solver_fx(problem=problem,
+                                                   max_iter=opf_options.ips_iterations,
+                                                   tol=opf_options.ips_tolerance,
+                                                   pf_init=use_pf_multiplier_init,
+                                                   trust=trust_radius,
+                                                   verbose=opf_options.verbose,
+                                                   step_control=use_step_control,
+                                                   xi=xi)
+        else:
+            ips_results = interior_point_solver_fx(problem=problem,
+                                                   max_iter=opf_options.ips_iterations,
+                                                   tol=opf_options.ips_tolerance,
+                                                   pf_init=use_pf_multiplier_init,
+                                                   trust=trust_radius,
+                                                   verbose=opf_options.verbose,
+                                                   step_control=use_step_control,
+                                                   xi=xi)
+
+        island_res = problem.get_solution(ips_results=ips_results, verbose=opf_options.verbose,
+                                          plot_error=plot_error)
+
+        results.merge(other=island_res,
+                      bus_idx=island.bus_data.original_idx,
+                      br_idx=island.passive_branch_data.original_idx,
+                      il_idx=island.passive_branch_data.get_monitor_enabled_indices(),
+                      gen_idx=island.generator_data.original_idx,
+                      hvdc_idx=island.hvdc_data.original_idx,
+                      ncap_idx=capacity_nodes_idx_org,
+                      contshunt_idx=island.shunt_data.original_idx[problem.id_sh],
+                      acopf_mode=opf_options.acopf_mode,
+                      vsc_idx=island.converter_data.original_idx)
+        if i > 0:
+            results.error = max(results.error, island_res.error)
+            results.iterations = max(results.iterations, island_res.iterations)
+            results.converged = results.converged and island_res.converged if i > 0 else island_res.converged
+        else:
+            results.error = island_res.error
+            results.iterations = island_res.iterations
+            results.converged = island_res.converged
+
+    return results
+
+
 def run_nonlinear_opf(grid: MultiCircuit,
                       opf_options: OptimalPowerFlowOptions,
+                      scn_idx: int,
                       t_idx: Union[None, int] = None,
                       plot_error: bool = False,
                       optimize_nodal_capacity: bool = False,
@@ -78,8 +205,6 @@ def run_nonlinear_opf(grid: MultiCircuit,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       logger: Logger = Logger(),
                       allow_seed_retries: bool = True,
-                      *,
-                      scn_idx: int,
                       numerical_circuit: NumericalCircuit | None = None) -> NonlinearOPFResults:
     """
     Run optimal power flow for a MultiCircuit
@@ -156,115 +281,34 @@ def run_nonlinear_opf(grid: MultiCircuit,
     # retain the historical bootstrap.
     use_pf_state_init: bool = opf_options.ips_init_with_pf
 
-    def solve_compiled_islands(compiled_islands) -> NonlinearOPFResults:
-        results = NonlinearOPFResults()
-        results.initialize(nbus=nc.nbus, nbr=nc.nbr, nsh=nc.nshunt, ng=nc.ngen,
-                           nil=len(nc.passive_branch_data.get_monitor_enabled_indices()),
-                           nhvdc=nc.nhvdc, ncap=len(capacity_nodes_idx) if capacity_nodes_idx is not None else 0,
-                           nvsc=nc.converter_data.nelm)
-
-        for i, island in enumerate(compiled_islands):
-
-            if capacity_nodes_idx is not None:
-                (capacity_nodes_idx_org,
-                 capacity_nodes_idx_isl) = remap_original_bus_indices(n_bus=nc.nbus,
-                                                                      original_bus_idx=capacity_nodes_idx)
-            else:
-                capacity_nodes_idx_org = None
-                capacity_nodes_idx_isl = None
-
-            problem = NonLinearOptimalPfProblem(nc=island,
-                                                options=opf_options,
-                                                pf_init=use_pf_state_init,
-                                                Sbus_pf=Sbus_pf[island.bus_data.original_idx],
-                                                voltage_pf=voltage_pf[island.bus_data.original_idx],
-                                                optimize_nodal_capacity=optimize_nodal_capacity,
-                                                nodal_capacity_sign=nodal_capacity_sign,
-                                                capacity_nodes_idx=capacity_nodes_idx_isl,
-                                                logger=logger
-                                                )
-
-            use_pf_multiplier_init: bool = bool(
-                problem.nvsc) and opf_options.ips_init_with_pf and opf_options.acopf_pf_converged
-
-            # The VSC current-definition equalities can become ill-conditioned when
-            # a converter is close to its hard current limit.  Keep a little more
-            # distance from the inequality boundary in that active set while keeping
-            # the historical fraction-to-boundary value for ordinary AC OPF cases.
-            xi = 0.995 if problem.nvsc else 0.99995
-            # Large plain-AC PGLIB cases are sensitive to the IPS trajectory even
-            # when the derivatives are correct. Keep the undamped historical path
-            # for small cases, but switch to a conservative trust-controlled path
-            # on large ACOPF instances to avoid late KKT breakdowns.
-            use_step_control = False
-            trust_radius = opf_options.ips_trust_radius
-            if (not problem.nvsc) and problem.nbus >= 1000:
-                use_step_control = True
-                if use_pf_state_init:
-                    trust_radius = min(trust_radius, 0.2)
-                else:
-                    trust_radius = min(trust_radius, 0.1)
-            else:
-                pass
-
-            if opf_options.ips_method == SolverType.NR_PC:
-                ips_results = interior_point_solver_pc(problem=problem,
-                                                       max_iter=opf_options.ips_iterations,
-                                                       tol=opf_options.ips_tolerance,
-                                                       pf_init=use_pf_multiplier_init,
-                                                       trust=trust_radius,
-                                                       verbose=opf_options.verbose,
-                                                       step_control=use_step_control,
-                                                       xi=xi)
-
-            elif opf_options.ips_method == SolverType.NR:
-
-                ips_results = interior_point_solver_fx(problem=problem,
-                                                       max_iter=opf_options.ips_iterations,
-                                                       tol=opf_options.ips_tolerance,
-                                                       pf_init=use_pf_multiplier_init,
-                                                       trust=trust_radius,
-                                                       verbose=opf_options.verbose,
-                                                       step_control=use_step_control,
-                                                       xi=xi)
-            else:
-                ips_results = interior_point_solver_fx(problem=problem,
-                                                       max_iter=opf_options.ips_iterations,
-                                                       tol=opf_options.ips_tolerance,
-                                                       pf_init=use_pf_multiplier_init,
-                                                       trust=trust_radius,
-                                                       verbose=opf_options.verbose,
-                                                       step_control=use_step_control,
-                                                       xi=xi)
-
-            island_res = problem.get_solution(ips_results=ips_results, verbose=opf_options.verbose,
-                                              plot_error=plot_error)
-
-            results.merge(other=island_res,
-                          bus_idx=island.bus_data.original_idx,
-                          br_idx=island.passive_branch_data.original_idx,
-                          il_idx=island.passive_branch_data.get_monitor_enabled_indices(),
-                          gen_idx=island.generator_data.original_idx,
-                          hvdc_idx=island.hvdc_data.original_idx,
-                          ncap_idx=capacity_nodes_idx_org,
-                          contshunt_idx=island.shunt_data.original_idx[problem.id_sh],
-                          acopf_mode=opf_options.acopf_mode,
-                          vsc_idx=island.converter_data.original_idx)
-            if i > 0:
-                results.error = max(results.error, island_res.error)
-                results.iterations = max(results.iterations, island_res.iterations)
-                results.converged = results.converged and island_res.converged if i > 0 else island_res.converged
-            else:
-                results.error = island_res.error
-                results.iterations = island_res.iterations
-                results.converged = island_res.converged
-
-        return results
-
-    results = solve_compiled_islands(islands)
+    results = _solve_compiled_islands(
+        compiled_islands=islands,
+        nc=nc,
+        opf_options=opf_options,
+        use_pf_state_init=use_pf_state_init,
+        Sbus_pf=Sbus_pf,
+        voltage_pf=voltage_pf,
+        optimize_nodal_capacity=optimize_nodal_capacity,
+        nodal_capacity_sign=nodal_capacity_sign,
+        capacity_nodes_idx=capacity_nodes_idx,
+        plot_error=plot_error,
+        logger=logger,
+    )
 
     if projected_island_retry is not None and not results.converged:
-        retry_results = solve_compiled_islands(projected_island_retry)
+        retry_results = _solve_compiled_islands(
+            compiled_islands=projected_island_retry,
+            nc=nc,
+            opf_options=opf_options,
+            use_pf_state_init=use_pf_state_init,
+            Sbus_pf=Sbus_pf,
+            voltage_pf=voltage_pf,
+            optimize_nodal_capacity=optimize_nodal_capacity,
+            nodal_capacity_sign=nodal_capacity_sign,
+            capacity_nodes_idx=capacity_nodes_idx,
+            plot_error=plot_error,
+            logger=logger,
+        )
         results = prefer_retry_result(base_results=results, retry_results=retry_results)
 
     # expand voltages if there was a bus topology reduction

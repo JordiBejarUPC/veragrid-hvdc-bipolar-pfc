@@ -25,7 +25,7 @@ from VeraGridEngine.IO.dgs.devices.types.typtr4 import TypTr4
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 
 import numpy as np
-from typing import Set, Tuple, Dict
+from typing import Set, Tuple, Dict, List
 
 from VeraGridEngine.enumerations import ConverterControlType
 
@@ -41,8 +41,8 @@ from VeraGridEngine.basic_structures import Logger
 
 
 
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import _GLOBAL_PHASE_INDEX
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import PhaseMap, _LOCAL_PHASE_INDEX, ref_id, get_cubic_phase_names, get_cubic_phases, resolve_pointer_dict_value, get_parallel_device_count, get_unique_name_mapping, resolve_line_section_owner_id, get_terminal_ids
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import GLOBAL_PHASE_INDEX
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import PhaseMap, LOCAL_PHASE_INDEX, ref_id, get_cubic_phase_names, get_cubic_phases, resolve_pointer_dict_value, get_parallel_device_count, get_unique_name_mapping, resolve_line_section_owner_id, get_terminal_ids
 
 
 
@@ -419,17 +419,17 @@ def build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
             continue
 
         phase_names = get_cubic_phase_names(cubic)
-        active_indices = {_LOCAL_PHASE_INDEX[name] for name in phase_names}
+        active_indices = {LOCAL_PHASE_INDEX[name] for name in phase_names}
         cubics_by_element.setdefault(element_id, []).append((cubic, terminal_id, active_indices))
 
         # A, B, C and N are already global phase names. Local names are
         # deliberately left unresolved until they can be propagated.
         for phase_name in phase_names:
-            global_phase = _GLOBAL_PHASE_INDEX.get(phase_name)
+            global_phase = GLOBAL_PHASE_INDEX.get(phase_name)
             if global_phase is None:
                 continue
 
-            node = (terminal_id, _LOCAL_PHASE_INDEX[phase_name])
+            node = (terminal_id, LOCAL_PHASE_INDEX[phase_name])
             previous_phase = phase_map.get(node)
             if previous_phase is not None and previous_phase != global_phase:
                 raise ValueError(

@@ -167,6 +167,7 @@ def _build_interface_validation_problem(grid: gce.MultiCircuit) -> EmtProblemDae
     problem.logger = Logger()
     problem._device_type_disposition = _build_emt_device_type_disposition_table()
     problem._local_external_mapping_by_block_uid = dict()
+    problem._emt_equivalent_models = dict()
     return problem
 
 
@@ -180,6 +181,7 @@ def _build_terminal_mapping_test_problem(logger: Logger | None) -> EmtProblemDae
     problem.logger = logger
     problem._device_type_disposition = _build_emt_device_type_disposition_table()
     problem._local_external_mapping_by_block_uid = dict()
+    problem._emt_equivalent_models = dict()
     problem._runtime_parameter_owner_blocks = dict()
     problem._runtime_parameter_devices = dict()
     problem._event_parameter_device_idtags = dict()

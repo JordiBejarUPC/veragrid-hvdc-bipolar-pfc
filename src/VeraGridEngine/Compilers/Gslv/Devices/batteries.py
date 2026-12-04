@@ -33,9 +33,10 @@ def convert_battery(k: int,
                     emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                     n_time: int,
                     use_time_series: bool,
+                    scn_idx: int,
                     time_indices: IntVec | None = None,
                     opf_results: OptimalPowerFlowResults | None = None,
-                    add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Battery":
+                    add_three_phase_data: bool = False) -> "pg.Battery":
     """
     Convert one VeraGrid battery into one GSLV battery.
 
@@ -189,10 +190,11 @@ def add_battery_data(circuit: MultiCircuit,
                      fuel_dict: Dict[Fuel, "pg.Fuel"],
                      emission_gas_dict: Dict[EmissionGas, "pg.EmissionGas"],
                      time_series: bool,
+                     scn_idx: int,
                      n_time: int = 1,
                      time_indices: IntVec | None = None,
                      opf_results: OptimalPowerFlowResults | None = None,
-                     add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+                     add_three_phase_data: bool = False) -> None:
     """
     Add every VeraGrid battery to the target GSLV grid.
 

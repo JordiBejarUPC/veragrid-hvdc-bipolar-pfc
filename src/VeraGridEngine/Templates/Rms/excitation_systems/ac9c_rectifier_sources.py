@@ -20,7 +20,7 @@ from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_power_exciter import (
 )
 from VeraGridEngine.Templates.Rms.excitation_systems.ac9c_rectifier_supply import (
     Ac9cRectifierSupplySettings,
-    _ac9c_fex_value,
+    ac9c_fex_value,
     build_ac9c_rectifier_supply_template,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -124,14 +124,14 @@ def build_ac9c_rectifier_sources_template(
     )
     initial_channel1_voltage: float = min(
         selected_channel1.vbmax,
-        channel1_initial_source * _ac9c_fex_value(initial_channel1_loading),
+        channel1_initial_source * ac9c_fex_value(initial_channel1_loading),
     )
     initial_channel2_loading: float = (
         selected_channel2.kc * selected_channel2.source0 / selected_channel2.ve0
     )
     initial_channel2_voltage: float = min(
         selected_channel2.vbmax,
-        selected_channel2.source0*_ac9c_fex_value(initial_channel2_loading),
+        selected_channel2.source0*ac9c_fex_value(initial_channel2_loading),
     )
     combiner: ControlRealization = ControlRealization(vf, name + ' VCT product')
     channel1_input: Var = combiner.input('VB1Pu', Const(initial_channel1_voltage))

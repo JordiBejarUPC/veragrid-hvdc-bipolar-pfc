@@ -220,6 +220,79 @@ def load_from_xls(filename: str, logger: Logger) -> Dict[str, pd.DataFrame]:
     return data
 
 
+def _set_object_attributes(obj_: Any,
+                           attr_list: Sequence[str],
+                           values: Sequence[Any],
+                           logger: Logger | None = None) -> None:
+    """
+    Populate device attributes from an Excel row header and values list.
+
+    :param obj_: Target device object.
+    :param attr_list: Column header names.
+    :param values: Row values matching ``attr_list``.
+    :param logger: Optional logger; when ``None``, legacy v1 complex-field mapping and warnings are used.
+    """
+    for a, attr in enumerate(attr_list):
+        if attr == 'is_enabled':
+            attr = 'active'
+        if attr == 'type_obj':
+            attr = 'template'
+        if logger is not None and attr == 'wire_name':
+            attr = 'name'
+
+        if hasattr(obj_, attr):
+            prop = obj_.registered_properties.get(attr, None)
+            if prop is not None:
+                conv = prop.tpe
+                if conv is None:
+                    setattr(obj_, attr, values[a])
+                elif isinstance(conv, DeviceType):
+                    pass
+                else:
+                    setattr(obj_, attr, conv(values[a]))
+            elif logger is not None:
+                logger.add_warning("No registered property",
+                                   device=str(obj_),
+                                   value=attr)
+            else:
+                pass
+        elif logger is not None:
+            logger.add_warning("No registered property",
+                               device=str(obj_),
+                               value=attr)
+        elif attr in ['Y', 'Z', 'I', 'S', 'seq_resistance', 'seq_admittance', 'Zf']:
+            if attr == 'Z':
+                val = complex(values[a])
+                re = 1 / val.real if val.real != 0.0 else 0
+                im = 1 / val.imag if val.imag != 0.0 else 0
+                setattr(obj_, 'G', re)
+                setattr(obj_, 'B', im)
+            elif attr == 'Zf':
+                pass
+            elif attr == 'Y':
+                val = complex(values[a])
+                setattr(obj_, 'G', val.real)
+                setattr(obj_, 'B', val.imag)
+            elif attr == 'I':
+                val = complex(values[a])
+                setattr(obj_, 'Ir', val.real)
+                setattr(obj_, 'Ii', val.imag)
+            elif attr == 'S':
+                val = complex(values[a])
+                setattr(obj_, 'P', val.real)
+                setattr(obj_, 'Q', val.imag)
+            elif attr == 'seq_resistance':
+                val = complex(values[a])
+                setattr(obj_, 'R1', val.real)
+                setattr(obj_, 'X1', val.imag)
+            elif attr == 'seq_admittance':
+                val = complex(values[a])
+                setattr(obj_, 'Gsh1', val.real)
+                setattr(obj_, 'Bsh1', val.imag)
+        else:
+            warn(str(obj_) + ' has no ' + attr + ' property.')
+
+
 def interprete_excel_v2(data,
                        logger: Logger = Logger()) -> MultiCircuit:
     """
@@ -246,81 +319,6 @@ def interprete_excel_v2(data,
 
     circuit.time_profile = None
 
-    # common function
-    def set_object_attributes(obj_, attr_list, values):
-
-        for a, attr in enumerate(attr_list):
-
-            # Hack to change the enabled by active...
-            if attr == 'is_enabled':
-                attr = 'active'
-
-            if attr == 'type_obj':
-                attr = 'template'
-
-            if hasattr(obj_, attr):
-
-                prop = obj_.registered_properties.get(attr, None)
-
-                if prop is not None:
-                    conv = prop.tpe  # get the type converter
-                    if conv is None:
-                        setattr(obj_, attr, values[a])
-                    elif isinstance(conv, DeviceType):
-                        pass
-                    else:
-                        setattr(obj_, attr, conv(values[a]))
-                else:
-                    # the property wasn't found
-                    pass
-            else:
-
-                if attr in ['Y', 'Z', 'I', 'S', 'seq_resistance', 'seq_admittance', 'Zf']:
-
-                    if attr == 'Z':
-                        val = complex(values[a])
-                        re = 1 / val.real if val.real != 0.0 else 0
-                        im = 1 / val.imag if val.imag != 0.0 else 0
-                        setattr(obj_, 'G', re)
-                        setattr(obj_, 'B', im)
-
-                    if attr == 'Zf':
-                        val = complex(values[a])
-                        re = 1 / val.real if val.real != 0.0 else 0
-                        im = 1 / val.imag if val.imag != 0.0 else 0
-                        # setattr(obj_, 'r_fault', re)
-                        # setattr(obj_, 'x_fault', im)
-
-                    if attr == 'Y':
-                        val = complex(values[a])
-                        re = val.real
-                        im = val.imag
-                        setattr(obj_, 'G', re)
-                        setattr(obj_, 'B', im)
-
-                    elif attr == 'I':
-                        val = complex(values[a])
-                        setattr(obj_, 'Ir', val.real)
-                        setattr(obj_, 'Ii', val.imag)
-
-                    elif attr == 'S':
-                        val = complex(values[a])
-                        setattr(obj_, 'P', val.real)
-                        setattr(obj_, 'Q', val.imag)
-
-                    elif attr == 'seq_resistance':
-                        val = complex(values[a])
-                        setattr(obj_, 'R1', val.real)
-                        setattr(obj_, 'X1', val.imag)
-
-                    elif attr == 'seq_admittance':
-                        val = complex(values[a])
-                        setattr(obj_, 'Gsh1', val.real)
-                        setattr(obj_, 'Bsh1', val.imag)
-
-                else:
-                    warn(str(obj_) + ' has no ' + attr + ' property.')
-
     # Add the buses ################################################################################################
     bus_dict = dict()
     if 'bus' in data.keys():
@@ -329,7 +327,7 @@ def interprete_excel_v2(data,
         vals = lst.values
         for i in range(len(lst)):
             obj = dev.Bus()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
             bus_dict[obj.name] = obj
             circuit.add_bus(obj)
     else:
@@ -344,7 +342,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             obj = dev.Load()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             if 'load_Sprof' in data.keys():
 
@@ -400,7 +398,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             obj = dev.Generator()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             if 'CtrlGen_P_profiles' in data.keys():
                 val = data['CtrlGen_P_profiles'].values[:, i]
@@ -441,7 +439,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             obj = dev.Battery()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             if 'battery_P_profiles' in data.keys():
                 val = data['battery_P_profiles'].values[:, i]
@@ -480,7 +478,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             obj = dev.StaticGenerator()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             if 'static_generator_Sprof' in data.keys():
                 val = data['static_generator_Sprof'].values[:, i]
@@ -520,7 +518,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             obj = dev.Shunt()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             if 'shunt_Y_profiles' in data.keys():
                 val = data['shunt_Y_profiles'].values[:, i]
@@ -547,7 +545,7 @@ def interprete_excel_v2(data,
         vals = lst.values
         for i in range(len(lst)):
             obj = dev.Wire()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
             circuit.add_wire(obj)
     else:
         logger.add_warning('No wires in the file!')
@@ -564,7 +562,7 @@ def interprete_excel_v2(data,
                 wire_prop = df.columns.values[len(obj.registered_properties):]
 
                 # set the tower values
-                set_object_attributes(obj, obj.registered_properties.keys(), vals[0, :])
+                _set_object_attributes(obj, obj.registered_properties.keys(), vals[0, :])
 
                 # add the wires
                 if len(wire_prop) == 7:
@@ -595,7 +593,7 @@ def interprete_excel_v2(data,
         vals = lst.values
         # for i in range(len(lst)):
         #     obj = UndergroundLineType()
-        #     set_object_attributes(obj, hdr, vals[i, :])
+        #     _set_object_attributes(obj, hdr, vals[i, :])
         #     circuit.underground_cable_types.append(obj)
         #     branch_types[str(obj)] = obj
     else:
@@ -608,7 +606,7 @@ def interprete_excel_v2(data,
         vals = lst.values
         for i in range(len(lst)):
             obj = dev.SequenceLineType()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
             circuit.add_sequence_line(obj)
             branch_types[str(obj)] = obj
     else:
@@ -621,7 +619,7 @@ def interprete_excel_v2(data,
         vals = lst.values
         for i in range(len(lst)):
             obj = dev.TransformerType()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
             circuit.add_transformer_type(obj)
             branch_types[str(obj)] = obj
     else:
@@ -648,7 +646,7 @@ def interprete_excel_v2(data,
             except KeyError as ex:
                 raise Exception(str(i) + ': Branch bus is not in the buses list.\n' + str(ex))
 
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :])
 
             # correct the branch template object
             template_name = str(obj.template)
@@ -691,49 +689,6 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
     # Set comments
     circuit.comments = data['Comments'] if 'Comments' in data.keys() else ''
 
-    # common function
-    def set_object_attributes(obj_: ALL_DEV_TYPES,
-                              attr_list: List[str],
-                              values: Sequence[float | int | str]):
-        """
-
-        :param obj_:
-        :param attr_list:
-        :param values:
-        :return:
-        """
-        for a, attr in enumerate(attr_list):
-
-            # Hack to change the enabled by active...
-            if attr == 'is_enabled':
-                attr = 'active'
-
-            if attr == 'type_obj':
-                attr = 'template'
-
-            if attr == 'wire_name':
-                attr = 'name'
-
-            if hasattr(obj_, attr):
-                prop = obj_.registered_properties.get(attr, None)
-
-                if prop is not None:
-                    conv = prop.tpe  # get the type converter
-                    if conv is None:
-                        setattr(obj_, attr, values[a])
-                    elif isinstance(conv, DeviceType):
-                        pass
-                    else:
-                        setattr(obj_, attr, conv(values[a]))
-                else:
-                    logger.add_warning("No registered property",
-                                       device=str(obj_),
-                                       value=attr)
-            else:
-                logger.add_warning("No registered property",
-                                   device=str(obj_),
-                                   value=attr)
-
     # time profile #################################################################################################
     if 'time' in data.keys():
         time_df = data['time']
@@ -749,7 +704,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df.values
         for i in range(len(df)):
             obj = dev.Bus()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
             bus_dict[obj.name] = obj
             circuit.add_bus(obj)
     else:
@@ -774,7 +729,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
 
         for i in range(df.shape[0]):
             obj = dev.Load()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             # parse profiles:
             for sheet_name, load_attr in profles_attr.items():
@@ -809,7 +764,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df[hdr].values
         for i in range(df.shape[0]):
             obj = dev.Generator()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             if 'generator_P_prof' in data.keys():
                 val = data['generator_P_prof'].values[:, i]
@@ -863,7 +818,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df[hdr].values
         for i in range(df.shape[0]):
             obj = dev.Battery()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             if 'battery_P_prof' in data.keys():
                 val = data['battery_P_prof'].values[:, i]
@@ -909,7 +864,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df[hdr].values
         for i in range(df.shape[0]):
             obj = dev.StaticGenerator()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             if 'static_generator_Sprof' in data.keys():
                 val = data['static_generator_Sprof'].values[:, i]
@@ -959,7 +914,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df[hdr].values
         for i in range(df.shape[0]):
             obj = dev.Shunt()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             if 'shunt_Y_profiles' in data.keys():
                 val = data['shunt_Y_profiles'].values[:, i]
@@ -1007,7 +962,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df.values
         for i in range(len(df)):
             obj = dev.Wire()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
             circuit.add_wire(obj)
     else:
         logger.add_warning('No wires in the file!')
@@ -1024,7 +979,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
                 wire_prop = df.columns.values[len(obj.registered_properties):]
 
                 # set the tower values
-                set_object_attributes(obj, obj.registered_properties.keys(), vals[0, :])
+                _set_object_attributes(obj, obj.registered_properties.keys(), vals[0, :], logger)
 
                 # add the wires
                 if len(wire_prop) == 7:
@@ -1055,7 +1010,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df.values
         # for i in range(len(lst)):
         #     obj = UndergroundLineType()
-        #     set_object_attributes(obj, hdr, vals[i, :])
+        #     _set_object_attributes(obj, hdr, vals[i, :], logger)
         #     circuit.underground_cable_types.append(obj)
         #     branch_types[str(obj)] = obj
     else:
@@ -1068,7 +1023,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df.values
         for i in range(len(df)):
             obj = dev.SequenceLineType()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
             circuit.add_sequence_line(obj)
             branch_types[str(obj)] = obj
     else:
@@ -1081,7 +1036,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df.values
         for i in range(len(df)):
             obj = dev.TransformerType()
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
             circuit.add_transformer_type(obj)
             branch_types[str(obj)] = obj
     else:
@@ -1108,7 +1063,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
             except KeyError as ex:
                 logger.add_error("Static generator bus is not in the buses list", device=str(i))
 
-            set_object_attributes(obj, hdr, vals[i, :])
+            _set_object_attributes(obj, hdr, vals[i, :], logger)
 
             # set the branch
             circuit.add_branch(obj)

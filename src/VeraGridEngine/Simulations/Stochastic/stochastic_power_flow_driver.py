@@ -45,12 +45,10 @@ class StochasticPowerFlowDriver(SimulationDriverTemplate):
     name = 'Stochastic Power Flow'
     tpe = SimulationTypes.StochasticPowerFlow
 
-    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, mc_tol=1e-3, batch_size=100,
+    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions, scn_idx: int, mc_tol=1e-3, batch_size=100,
                  sampling_points=10000,
                  opf_time_series_results=None,
-                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube,
-                 *,
-                 scn_idx: int):
+                 simulation_type: StochasticPowerFlowType = StochasticPowerFlowType.LatinHypercube):
         """
         Monte Carlo simulation constructor
         :param grid: MultiGrid instance

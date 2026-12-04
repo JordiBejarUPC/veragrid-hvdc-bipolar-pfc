@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+from operator import itemgetter
 import numpy as np
 from scipy.sparse import csc_matrix, issparse
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
@@ -143,7 +144,7 @@ def check_for_observability_and_return_unobservable_buses(nc: NumericalCircuit,
             bus_contrib[bus] = contrib
 
         # sort buses by contribution (highest = most unobservable)
-        sorted_buses = sorted(bus_contrib.items(), key=lambda kv: kv[1], reverse=True)
+        sorted_buses = sorted(bus_contrib.items(), key=itemgetter(1), reverse=True)
 
         logger.add_info("Bus observability contributions (higher = more unobservable):")
         for bus, score in sorted_buses:

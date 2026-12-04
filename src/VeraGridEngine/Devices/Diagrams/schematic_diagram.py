@@ -43,6 +43,24 @@ if TYPE_CHECKING:
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Devices.Substation.bus import Bus
     from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+    from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
+    from VeraGridEngine.Devices.Fluid.fluid_path import FluidPath
+
+BRANCH_PARENT_DEVICE_TYPES: frozenset[DeviceType] = frozenset({
+    DeviceType.LineDevice,
+    DeviceType.DCLineDevice,
+    DeviceType.Transformer2WDevice,
+    DeviceType.WindingDevice,
+    DeviceType.SwitchDevice,
+    DeviceType.SeriesReactanceDevice,
+    DeviceType.HVDCLineDevice,
+    DeviceType.VscDevice,
+    DeviceType.LccDevice,
+    DeviceType.UpfcDevice,
+    DeviceType.TcscDevice,
+    DeviceType.SsscDevice,
+    DeviceType.IpfcDevice,
+})
 
 
 def get_attachment_owner_kind(owner_device: ALL_DEV_TYPES | None) -> SchematicAttachmentOwnerKind | None:
@@ -937,7 +955,6 @@ class SchematicDiagram(BaseDiagram):
         """
         # Import branch base lazily to keep the diagram layer light and avoid circular imports
         # during module initialization. The check is only needed when attachment metadata is updated.
-        from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 
         attachment_record: SchematicAttachmentRecord = self.get_attachment_record(api_object=api_object,
                                                                                   endpoint=endpoint)
@@ -980,7 +997,7 @@ class SchematicDiagram(BaseDiagram):
         if attachment_record.order is not None:
             attachment_record.order = int(attachment_record.order)
         else:
-            if isinstance(api_object, BranchParent) and owner_device is not None:
+            if api_object.device_type in BRANCH_PARENT_DEVICE_TYPES and owner_device is not None:
                 inferred_order: int = api_object.get_bus_pos(owner_device)
 
                 if inferred_order != 0:
@@ -1124,10 +1141,8 @@ class SchematicDiagram(BaseDiagram):
         """
         # Import concrete branch families lazily so diagram persistence does not force eager initialization
         # of the full engine graph while tests import isolated schematic modules.
-        from VeraGridEngine.Devices.Fluid.fluid_path import FluidPath
-        from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 
-        if not isinstance(api_object, (BranchParent, FluidPath)):
+        if api_object.device_type not in BRANCH_PARENT_DEVICE_TYPES and api_object.device_type != DeviceType.FluidPathDevice:
             return dict()
         else:
             obj_from, obj_to, ok = api_object.get_from_and_to_objects()

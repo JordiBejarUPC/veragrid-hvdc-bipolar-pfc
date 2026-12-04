@@ -129,11 +129,10 @@ def get_gslv_opf_options(opt: OptimalPowerFlowOptions,
 
 def gslv_opf(circuit: MultiCircuit,
              opf_options: OptimalPowerFlowOptions,
+             scn_idx: int,
              time_series: bool = False,
              time_indices: Union[IntVec, None] = None,
-             logger: Logger = Logger(),
-             *,
-             scn_idx: int) -> "pg.OptimalPowerFlowResults":
+             logger: Logger = Logger()) -> "pg.OptimalPowerFlowResults":
     """
     GSLV power flow
     :param logger:

@@ -94,20 +94,14 @@ class InterconnectionDialog(QtWidgets.QDialog):
         self._tree.clear()
         selected: set[int] = set(variable.uid for variable in self._initial_variables)
         # Group labels by their symbolic owner so repeated variable names remain
-        # distinguishable without displaying implementation identifiers.
+        # distinguishable without displaying implementation identifiers. The
+        # published output is named after its input, so its own name is shown.
         labels: dict[int, str] = dict()
         block: Block
         for block in get_interconnection_input_blocks(root=device.rms_model):
-            output_index: int
             output_variable: Var
-            for output_index, output_variable in enumerate(block.out_vars):
-                # The output owns the published identity, but the paired input
-                # carries the user-recognizable signal name after connection.
-                if output_index < len(block.in_vars):
-                    display_name: str = block.in_vars[output_index].name
-                else:
-                    display_name = output_variable.name
-                labels[output_variable.non_mutable_uid] = f"{block.name}/{display_name}"
+            for output_variable in block.out_vars:
+                labels[output_variable.non_mutable_uid] = f"{block.name}/{output_variable.name}"
         choice: Var
         index: int
         for index, choice in enumerate(choices):

@@ -120,11 +120,10 @@ class TimeSeriesPowerFlowInvestmentProblem(BlackBoxProblemTemplate):
     def __init__(self, grid: MultiCircuit,
                  pf_options: PowerFlowOptions,
                  time_indices: Union[IntVec, None],
+                 scn_idx: int,
                  clustering_results: Union[ClusteringResults, None] = None,
                  opf_time_series_results: Union[None, OptimalPowerFlowTimeSeriesResults] = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int) -> None:
+                 engine: EngineType = EngineType.VeraGrid) -> None:
         """
         Constructor
         :param grid: MultiCircuit

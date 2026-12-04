@@ -14,7 +14,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
-    _build_runtime_expression_from_single_rms_event,
+    build_runtime_expression_from_single_rms_event,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
@@ -115,7 +115,7 @@ def test_open_transformer_conduction_can_be_closed_by_rms_event():
     assert conduction is not None
     event = RmsEvent(device=transformer, parameter=conduction, time=0.1, value=1.0)
     time = Var("time")
-    runtime = _build_runtime_expression_from_single_rms_event(
+    runtime = build_runtime_expression_from_single_rms_event(
         time_var=time,
         base_expression=owner.event_dict[conduction],
         event_item=event,

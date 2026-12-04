@@ -21,7 +21,6 @@ class ClusteringDriver(SimulationDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: ClusteringAnalysisOptions,
-                 *,
                  scn_idx: int):
         """
         Clustering analysis driver constructor

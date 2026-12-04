@@ -35,7 +35,7 @@ from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 import copy
 import math
 import numpy as np
-from typing import Set, Tuple, Dict
+from typing import Set, Tuple, Dict, List
 
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_battery_import import add_native_battery
 from VeraGridEngine.enumerations import ExternalGridMode, StationReactivePowerDistribution, StationControlMode, StationVoltageSetpointMode, ShuntControlMode, ConverterControlType, ConverterFaultControlType, GeneratorType, GeneratorControlMode, ShuntConnectionType

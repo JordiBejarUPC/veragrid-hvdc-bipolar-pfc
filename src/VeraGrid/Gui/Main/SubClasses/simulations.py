@@ -39,8 +39,6 @@ from VeraGridEngine.Devices.types import AREA_TYPES
 from VeraGridEngine.Utils.MIP.selected_interface import get_available_mip_solvers, get_available_mip_frameworks
 from VeraGridEngine.IO.veragrid.remote import RemoteInstruction
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.Simulations.NTC.ntc_driver import get_ntc_operating_point_as_opf_results
-from VeraGridEngine.Simulations.NTC.ntc_ts_driver import NtcOperatingPoints
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS
 from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
 from VeraGridEngine.enumerations import (DeviceType, AvailableTransferMode, SolverType, MIPSolvers, TimeGrouping,
@@ -1341,20 +1339,37 @@ class SimulationsMain(TimeEventsMain):
         elif len(computed) == 1:
             selected = computed[0]
         else:
-            names: List[str] = list()
+            dialog: QtWidgets.QDialog = QtWidgets.QDialog(self)
+            dialog.setWindowTitle(self.tr('OPF results to power flow'))
+            layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(dialog)
+
+            label: QtWidgets.QLabel = QtWidgets.QLabel(self.tr('Results to set into the power flow:'), dialog)
+            layout.addWidget(label)
+
+            combo: QtWidgets.QComboBox = QtWidgets.QComboBox(dialog)
             tpe: SimulationTypes
             for tpe in computed:
-                names.append(tpe.value)
-            name: str
-            accepted: bool
-            name, accepted = QtWidgets.QInputDialog.getItem(self,
-                                                            self.tr('OPF results to power flow'),
-                                                            self.tr('Results to set into the power flow:'),
-                                                            names, 0, False)
-            if accepted:
-                selected = computed[names.index(name)]
+                icon_path: str | None = SIMULATION_ICONS_DICT.get(tpe, None)
+                if icon_path is not None:
+                    combo.addItem(QtGui.QIcon(icon_path), tpe.value, tpe)
+                else:
+                    combo.addItem(tpe.value, tpe)
+            layout.addWidget(combo)
+
+            buttons: QtWidgets.QDialogButtonBox = QtWidgets.QDialogButtonBox(
+                QtWidgets.QDialogButtonBox.StandardButton.Ok | QtWidgets.QDialogButtonBox.StandardButton.Cancel,
+                dialog,
+            )
+            buttons.accepted.connect(dialog.accept)
+            buttons.rejected.connect(dialog.reject)
+            layout.addWidget(buttons)
+
+            result_code: int = exec_dialog_safely(dialog)
+            if result_code == int(QtWidgets.QDialog.DialogCode.Accepted):
+                selected = combo.currentData()
             else:
                 selected = None
+            delete_dialog_safely(dialog)
 
         if selected is None:
             self.ui.actionOpf_to_Power_flow.setChecked(False)
@@ -1363,20 +1378,22 @@ class SimulationsMain(TimeEventsMain):
 
         return selected
 
-    def get_opf_results(self, use_opf: bool) -> sim.OptimalPowerFlowResults | None:
+    def get_opf_results(
+        self,
+        use_opf: bool,
+    ) -> sim.OptimalPowerFlowResults | sim.OptimalNetTransferCapacityResults | None:
         """
-        Get the snapshot optimization results the power flow must reproduce: the OPF results, or the
-        NTC results expressed as OPF results
+        Get the snapshot optimization results the power flow must reproduce (OPF or NTC).
+
         :param use_opf: use OPF flag
-        :return: sim.OptimalPowerFlowResults | None
+        :return: Snapshot OPF or NTC results, or None
         """
-        opf_results: sim.OptimalPowerFlowResults | None
+        opf_results: sim.OptimalPowerFlowResults | sim.OptimalNetTransferCapacityResults | None
         if use_opf:
 
-            drv, results = self.session.optimal_power_flow
-            ntc_drv: sim.OptimalNetTransferCapacityDriver | None
+            _, results = self.session.optimal_power_flow
             ntc_results: sim.OptimalNetTransferCapacityResults | None
-            ntc_drv, ntc_results = self.session.optimal_net_transfer_capacity
+            _, ntc_results = self.session.optimal_net_transfer_capacity
 
             # the results computed so far, which the user chooses from when there are several
             computed: List[SimulationTypes] = list()
@@ -1393,17 +1410,7 @@ class SimulationsMain(TimeEventsMain):
             if selected == SimulationTypes.OPF_run:
                 opf_results = results
             elif selected == SimulationTypes.OPF_NTC_run:
-                # the NTC operating point, so the power flow shows the NTC flows
-                opf_results = get_ntc_operating_point_as_opf_results(
-                    grid=self.circuit,
-                    t_idx=None,
-                    scn_idx=self.get_time_series_scn_idx(),
-                    bus_change=ntc_results.dSbus,
-                    phase_shift=ntc_results.phase_shift,
-                    hvdc_flow=ntc_results.hvdc_Pf,
-                    vsc_flow=ntc_results.vsc_Pf,
-                    transfer_method=ntc_drv.options.transfer_method
-                )
+                opf_results = ntc_results
             else:
                 opf_results = None
         else:
@@ -1444,50 +1451,33 @@ class SimulationsMain(TimeEventsMain):
         else:
             return None
 
-    def get_ntc_operating_points(self, use_ntc: bool) -> NtcOperatingPoints | None:
+    def get_opf_ts_results(
+        self,
+        use_opf: bool,
+    ) -> (
+        sim.OptimalPowerFlowTimeSeriesResults
+        | sim.SddpResults
+        | sim.OptimalNetTransferCapacityTimeSeriesResults
+        | None
+    ):
         """
-        Get the NTC time series operating points the power flow time series must reproduce
-        :param use_ntc: use the NTC time series results
-        :return: NtcOperatingPoints, or None without NTC time series results
+        Get the selected time-series optimization results (OPF TS, SDDP, or NTC TS).
+
+        :param use_opf: use the OPF?
+        :return: Selected time-series results, or None
         """
-        if use_ntc:
-            drv: sim.OptimalNetTransferCapacityTimeSeriesDriver | None
-            results: sim.OptimalNetTransferCapacityTimeSeriesResults | None
-            drv, results = self.session.optimal_net_transfer_capacity_ts
-            if drv is not None and results is not None:
-                return NtcOperatingPoints(grid=self.circuit,
-                                          results=results,
-                                          transfer_method=drv.options.transfer_method,
-                                          scn_idx=drv.scn_idx)
-            else:
-                return None
+        selected: SimulationTypes | None = self.select_time_series_optimization_results(use_opf=use_opf)
+        if selected == SimulationTypes.OPFTimeSeries_run:
+            _, res = self.session.optimal_power_flow_ts
+            return res
+        elif selected == SimulationTypes.SDDP_run:
+            _, res = self.session.sddp
+            return res
+        elif selected == SimulationTypes.OptimalNetTransferCapacityTimeSeries_run:
+            _, res = self.session.optimal_net_transfer_capacity_ts
+            return res
         else:
             return None
-
-    def get_opf_ts_results(self, use_opf: bool) -> sim.OptimalPowerFlowTimeSeriesResults | None:
-        """
-        Get the current OPF time series results
-        :param use_opf: use the OPF?
-        :return: OptimalPowerFlowTimeSeriesResults | None
-        """
-        if use_opf:
-
-            _, opf_time_series_results = self.session.optimal_power_flow_ts
-            if opf_time_series_results is None:
-                _, opf_time_series_results = self.session.sddp
-            else:
-                pass
-
-            if opf_time_series_results is None:
-                if use_opf:
-                    info_msg(self.tr('There are no OPF time series, '
-                                     'therefore this operation will not use OPF information.'))
-                    self.ui.actionOpf_to_Power_flow.setChecked(False)
-
-        else:
-            opf_time_series_results = None
-
-        return opf_time_series_results
 
     def ts_flag(self) -> bool:
         """
@@ -3241,15 +3231,9 @@ class SimulationsMain(TimeEventsMain):
                     self.ui.progress_label.setText(
                         QtCore.QCoreApplication.translate("SimulationsMain", "Compiling the grid..."))
 
-                    # the OPF or the NTC time series results, when the option is checked
-                    selected: SimulationTypes | None = self.select_time_series_optimization_results(
+                    # the OPF, SDDP, or NTC time series results, when the option is checked
+                    opf_time_series_results = self.get_opf_ts_results(
                         use_opf=self.ui.actionOpf_to_Power_flow.isChecked()
-                    )
-                    opf_time_series_results: sim.OptimalPowerFlowTimeSeriesResults | None = self.get_opf_ts_results(
-                        use_opf=selected in (SimulationTypes.OPFTimeSeries_run, SimulationTypes.SDDP_run)
-                    )
-                    ntc_operating_points: NtcOperatingPoints | None = self.get_ntc_operating_points(
-                        use_ntc=selected == SimulationTypes.OptimalNetTransferCapacityTimeSeries_run
                     )
 
                     options = self.get_selected_power_flow_options()
@@ -3260,8 +3244,7 @@ class SimulationsMain(TimeEventsMain):
                                                         time_indices=self.get_time_indices(),
                                                         opf_time_series_results=opf_time_series_results,
                                                         clustering_results=self.get_clustering_results(),
-                                                        engine=self.get_preferred_engine(),
-                                                        ntc_operating_points=ntc_operating_points)
+                                                        engine=self.get_preferred_engine())
 
                     self.session.run(drv,
                                      post_func=self.post_power_flow_time_series,
@@ -4342,6 +4325,7 @@ class SimulationsMain(TimeEventsMain):
                         if self.circuit.has_time_series:
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
+                                scn_idx=self.get_time_series_scn_idx(),
                                 n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
                                 use_monte_carlo=True,
                                 save_file=False,
@@ -4357,6 +4341,7 @@ class SimulationsMain(TimeEventsMain):
                         if self.circuit.has_time_series:
                             problem = sim.AdequacyInvestmentProblem(
                                 grid=self.circuit,
+                                scn_idx=self.get_time_series_scn_idx(),
                                 n_monte_carlo_sim=self.ui.max_iterations_reliability_spinBox.value(),
                                 use_firm_capacity_penalty=self.ui.firmCapacityShareSpinBox.value() > 0,
                                 minimum_firm_share=self.ui.firmCapacityShareSpinBox.value() / 100.0,
@@ -5530,8 +5515,8 @@ class SimulationsMain(TimeEventsMain):
                 # Restore baseline first, then apply: matches the click handler
                 # so the auto-displayed state is identical to what clicking the
                 # same Pareto row would produce.
-                driver.problem._restore_baseline()
-                driver.problem._apply_combination(x=best_x)
+                driver.problem.restore_baseline()
+                driver.problem.apply_combination(x=best_x)
             else:
                 # No Pareto results available - leave the grid at baseline.
                 pass

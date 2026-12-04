@@ -30,8 +30,9 @@ def convert_controllable_shunt(elm: ControllableShunt,
                                n_time: int,
                                use_time_series: bool,
                                shunt_control_mode_dict: Dict[ShuntControlMode, "pg.ShuntControlMode"],
+                               scn_idx: int,
                                time_indices: IntVec | None = None,
-                               add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.ControllableShunt":
+                               add_three_phase_data: bool = False) -> "pg.ControllableShunt":
     """
     Convert one VeraGrid controllable shunt into one GSLV controllable shunt.
 
@@ -148,9 +149,10 @@ def add_controllable_shunts(circuit: MultiCircuit,
                             facility_dict: Dict[Facility, "pg.Facility"],
                             technology_dict: Dict[Technology, "pg.Technology"],
                             time_series: bool,
+                            scn_idx: int,
                             n_time: int = 1,
                             time_indices: IntVec | None = None,
-                            add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+                            add_three_phase_data: bool = False) -> None:
     """
     Add every VeraGrid controllable shunt to the target GSLV grid.
 

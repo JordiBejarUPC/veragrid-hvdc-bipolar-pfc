@@ -35,7 +35,7 @@ from VeraGridEngine.IO.dgs.devices.types.typtr4 import TypTr4
 import math
 import numpy as np
 from scipy.interpolate import CubicSpline
-from typing import Tuple, Dict
+from typing import Tuple, Dict, List
 
 from VeraGridEngine.enumerations import SwitchGraphicType, TapChangerTypes, TapModuleControl, WindingType, GeneratorControlMode, StaticGeneratorControlMode, BusGraphicType, ShuntConnectionType
 
@@ -50,7 +50,7 @@ from VeraGridEngine.basic_structures import Logger
 
 
 
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import _GLOBAL_PHASE_INDEX, apply_cubicle_switch_state
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import GLOBAL_PHASE_INDEX, apply_cubicle_switch_state
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import PhaseMap, is_element_closed_by_cubicle_switches, get_tr3_winding_closed_states, ref_id, get_cubic_phase_names, get_cubic_phases, get_element_phases, stacubic_obj_bus_sort_key, bus_vnom_sort_key, resolve_pointer_dict_value, get_non_empty_name, get_parallel_device_name, get_parallel_device_idtag, get_transformer_tap_changer_type, sanitize_tap_window, apply_branch_tap_state, get_switch_impedance_in_pu, line_section_index_sort_key, get_terminal_ids, get_branch_buses, get_injection_bus
 
 
@@ -1812,9 +1812,9 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     # could be built, for example in incomplete legacy DGS exports.
     if len(phases) == 0 and len(cubicles) > 0:
         phases = sorted({
-            _GLOBAL_PHASE_INDEX[name]
+            GLOBAL_PHASE_INDEX[name]
             for name in get_cubic_phase_names(cubicles[0])
-            if name in _GLOBAL_PHASE_INDEX
+            if name in GLOBAL_PHASE_INDEX
         })
 
     trafo.phases = np.array(phases, dtype=int)

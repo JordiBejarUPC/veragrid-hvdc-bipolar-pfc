@@ -4,16 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Any, Union, Tuple
+from typing import Any, Tuple, Union
 import numpy as np
-import pandas as pd
 
-from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, EmtImpedanceEquivalent, LoadModelType
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
-from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Devices.Parents.editable_device import get_at, GCProp
 
 
@@ -996,28 +993,6 @@ class Load(LoadParent):
             self._n_customers_prof.set(arr=val)
         else:
             raise Exception(str(type(val)) + 'not supported to be set into n_customers_prof')
-
-    def assign_input_vars_and_params(self):
-        self.Vm = self.bus.rms_model.E(VarPowerFlowReferenceType.Vm)
-        self.Va = self.bus.rms_model.E(VarPowerFlowReferenceType.Va)
-
-
-    def initialize_rms(self, vfactory: VarFactory | None = None, rms_event: bool = False) -> None:
-        """
-        Initialize the default RMS load model when none is assigned yet.
-
-        :param vfactory: Optional variable factory used to construct symbolic variables.
-        :param rms_event: Unused legacy event flag kept for signature compatibility.
-        :return: None.
-        """
-        if self._rms_model.empty():
-            factory: VarFactory = VarFactory() if vfactory is None else vfactory
-            load_template = get_load_rms_template(vfactory=factory)
-            self.rms_model = load_template.block
-        else:
-            pass
-
-    # Scalar property accessors coerce assignments to the declared schema types.
 
     @property
     def Ir(self) -> float:

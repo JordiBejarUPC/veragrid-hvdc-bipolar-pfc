@@ -15,7 +15,14 @@ from VeraGridEngine.enumerations import (BlockType, DeviceType, DynamicDeviceTem
                                          ProceduralLogicType)
 from VeraGridEngine.Templates.template_types import (TEMPLATEPROP_TYPES, TemplateDefinition,
                                                      TemplateProp)
-from VeraGridEngine.Templates.basic_block_definition import block_has_canonical_basic_dae
+from VeraGridEngine.Templates.basic_block_definition import (
+    block_has_canonical_basic_dae,
+    mark_block_as_basic_library_definition,
+)
+from VeraGridEngine.Templates.basic_block_runtime import (
+    BasicBlockTemplateDescriptor,
+    normalize_materialized_catalogue_symbol_names,
+)
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedStepControlLogic,
@@ -42,6 +49,39 @@ from VeraGridEngine.Utils.procedural_logic import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
+GenericNonLinearLoadModelKind,
+RotorKind,
+SynchronousMachineModelKind,
+)
+from VeraGridEngine.Templates.Rms import build_international_standard_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_generic_non_linear import (
+build_load_generic_non_linear_template,
+)
+from VeraGridEngine.Templates.Rms.synchronous_machines.synchronous_machine_time_constant_reactance import (
+build_synchronous_machine_time_constant_reactance_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_curr_lim_iec import (
+build_wind_cont_curr_lim_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_p_type3_iec import (
+build_wind_cont_p_type3_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_q_p_q_u_lim_iec import (
+build_wind_cont_q_p_q_u_lim_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_rotor_r_iec import (
+build_wind_cont_rotor_r_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_pitch_cont_power_iec import (
+build_wind_pitch_cont_power_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_plant_freq_pcontrol_iec import (
+build_wind_plant_freq_pcontrol_i_e_c_template,
+)
+from VeraGridEngine.Templates.Rms.wind_generation.wind_protection_iec import (
+build_wind_protection_i_e_c_template,
+)
 
 BasicBlockTemplateBuilder = Callable[[VarFactory, str | None], EmtModelTemplate]
 
@@ -55,6 +95,53 @@ def get_template_builder_by_module_name(module_name: str) -> BasicBlockTemplateB
     builders_by_module_name: dict[str, BasicBlockTemplateBuilder] = get_template_builders_by_module_name()
     template_builder: BasicBlockTemplateBuilder | None = builders_by_module_name.get(module_name, None)
     return template_builder
+
+
+def _resolve_template_builder_from_descriptor(descriptor: BasicBlockTemplateDescriptor) -> BasicBlockTemplateBuilder:
+    """
+    Resolve one shipped standalone template builder from the static package registry.
+
+    :param descriptor: Catalog descriptor for the target module.
+    :returns: Imported standalone template builder.
+    :raises KeyError: Raised when the generated package registry does not expose the descriptor module.
+    """
+    template_builder: BasicBlockTemplateBuilder | None = (
+        get_template_builder_by_module_name(descriptor.module_name)
+    )
+
+    if template_builder is None:
+        raise KeyError(f"Could not resolve standalone template builder for module '{descriptor.module_name}'")
+    else:
+        return template_builder
+
+
+def load_basic_block_catalog_template(
+    descriptor: BasicBlockTemplateDescriptor,
+    var_factory: VarFactory,
+    name: str | None = None,
+) -> EmtModelTemplate:
+    """
+    Materialize one shipped catalog-derived template on demand.
+
+    :param descriptor: Template descriptor.
+    :param var_factory: Variable factory for the new instance.
+    :param name: Optional explicit instance name.
+    :returns: Materialized EMT template.
+    """
+    previous_var_identities: set[int] = set(var_factory.get_vars_dict().keys())
+    previous_diff_var_identities: set[int] = set(var_factory.get_diff_var_dict().keys())
+    template_builder: BasicBlockTemplateBuilder = _resolve_template_builder_from_descriptor(descriptor)
+    template: EmtModelTemplate = template_builder(var_factory, name)
+    normalize_materialized_catalogue_symbol_names(
+        descriptor=descriptor,
+        var_factory=var_factory,
+        root_block=template.block,
+        template_name=template.name,
+        previous_var_identities=previous_var_identities,
+        previous_diff_var_identities=previous_diff_var_identities,
+    )
+    mark_block_as_basic_library_definition(block=template.block)
+    return template
 
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_2__a_x_c1_x_c2 import build_typ_2__a_x_c1_x_c2_template
 from VeraGridEngine.Templates.Functions.mathematical_functions.polynomials.typ_3__ax_2_bx_c import build_typ_3__ax_2_bx_c_template
@@ -1174,7 +1261,6 @@ def get_template_builders_by_module_name() -> dict[str, BasicBlockTemplateBuilde
 from VeraGridEngine.Templates.basic_block_runtime import (
     BasicBlockTemplateDescriptor,
     get_basic_block_catalog_templates_dir,
-    load_basic_block_catalog_template,
 )
 from VeraGridEngine.Templates.basic_block_primitives import (
     AdderTemplate,
@@ -1201,8 +1287,8 @@ from VeraGridEngine.Templates.basic_block_runtime import (
     LookupMatrixLinearRuntimeTemplate,
     LookupMatrixSplineRuntimeTemplate,
     build_clipped_lookup_expression,
-    _build_unclipped_lookup_expression,
-    _validate_lookup_points,
+    build_unclipped_lookup_expression,
+    validate_lookup_points,
     build_inverse_lookup_array_linear_runtime_template,
     build_lookup_array_linear_runtime_template,
     build_lookup_array_linear_variable_runtime_template,
@@ -1876,39 +1962,6 @@ def load_international_standard_template(
     :param name: Optional explicit runtime instance name.
     :return: Materialized international-standard RMS template.
     """
-    from VeraGridEngine.IO.cim.cgmes.dynamics.schema import (
-        GenericNonLinearLoadModelKind,
-        RotorKind,
-        SynchronousMachineModelKind,
-    )
-    from VeraGridEngine.Templates.Rms import build_international_standard_template
-    from VeraGridEngine.Templates.Rms.load_characteristics.load_generic_non_linear import (
-        build_load_generic_non_linear_template,
-    )
-    from VeraGridEngine.Templates.Rms.synchronous_machines.synchronous_machine_time_constant_reactance import (
-        build_synchronous_machine_time_constant_reactance_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_curr_lim_iec import (
-        build_wind_cont_curr_lim_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_p_type3_iec import (
-        build_wind_cont_p_type3_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_q_p_q_u_lim_iec import (
-        build_wind_cont_q_p_q_u_lim_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_cont_rotor_r_iec import (
-        build_wind_cont_rotor_r_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_pitch_cont_power_iec import (
-        build_wind_pitch_cont_power_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_plant_freq_pcontrol_iec import (
-        build_wind_plant_freq_pcontrol_i_e_c_template,
-    )
-    from VeraGridEngine.Templates.Rms.wind_generation.wind_protection_iec import (
-        build_wind_protection_i_e_c_template,
-    )
     if descriptor.model == InternationalStandardModel.LoadGenericNonLinear:
         template: RmsModelTemplate = build_load_generic_non_linear_template(
             vfactory=var_factory,
@@ -2129,13 +2182,13 @@ EMT_TEMPLATE_CATALOGUE: dict[str, list[TemplateCatalogueEntry]] = {
         TemplateCatalogueEntry('Single cage induction motor', DynamicDeviceTemplateType.EMT_SINGLE_CAGE_INDUCTION_MOTOR, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Motors',), 'Three-phase single-cage induction-motor EMT model', '', (DeviceType.LoadDevice,)),
     ],
     'Shunts': [
-        TemplateCatalogueEntry('Ground EMT', BlockType.GROUND_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Electrical ground reference for an EMT network', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('Grounding link EMT', BlockType.GROUNDING_LINK_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Configurable grounding connection between an EMT node and ground', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('Nonlinear resistor EMT', BlockType.NONLINEAR_RESISTOR_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Nonlinear resistor EMT model defined by its voltage-current characteristic', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('RLC combo', BlockType.RLC_COMBO_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Configurable resistor-inductor-capacitor branch for an EMT network', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('Shunt C (ABC)', BlockType.C_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Three-phase capacitive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('Shunt L (ABC)', BlockType.L_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Three-phase inductive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
-        TemplateCatalogueEntry('Shunt R (ABC)', BlockType.R_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.LoadDevice, ('Shunts',), 'Three-phase resistive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Ground EMT', BlockType.GROUND_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Electrical ground reference for an EMT network', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Grounding link EMT', BlockType.GROUNDING_LINK_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Configurable grounding connection between an EMT node and ground', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Nonlinear resistor EMT', BlockType.NONLINEAR_RESISTOR_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Nonlinear resistor EMT model defined by its voltage-current characteristic', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('RLC combo', BlockType.RLC_COMBO_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Configurable resistor-inductor-capacitor branch for an EMT network', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Shunt C (ABC)', BlockType.C_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Three-phase capacitive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Shunt L (ABC)', BlockType.L_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Three-phase inductive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Shunt R (ABC)', BlockType.R_LOAD_EMT, DynamicSimulationMode.EMT, DeviceType.DynamicModelHostDevice, ('Shunts',), 'Three-phase resistive shunt EMT model with independently selectable phases', '', (DeviceType.LoadDevice,)),
     ],
     'Lines': [
         TemplateCatalogueEntry('Bergeron line (ABC)', BlockType.EMT_BERGERON_LINE, DynamicSimulationMode.EMT, DeviceType.LineDevice, ('Lines',), 'Three-phase distributed-parameter Bergeron travelling-wave line EMT model', '', (DeviceType.LineDevice,)),

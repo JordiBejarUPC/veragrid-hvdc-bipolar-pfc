@@ -91,12 +91,22 @@ class SelectionDialogAnswerer(QtCore.QObject):
         :return: None.
         """
         dialog: QtWidgets.QWidget | None = self._app.activeModalWidget()
-        if isinstance(dialog, QtWidgets.QInputDialog):
-            self.offered = list(dialog.comboBoxItems())
-            dialog.setTextValue(self._item)
-            dialog.accept()
-            self.answered = True
-            self._timer.stop()
+        if isinstance(dialog, QtWidgets.QDialog):
+            combo: QtWidgets.QComboBox | None = dialog.findChild(QtWidgets.QComboBox)
+            if combo is not None:
+                self.offered = [combo.itemText(i) for i in range(combo.count())]
+                combo.setCurrentText(self._item)
+                dialog.accept()
+                self.answered = True
+                self._timer.stop()
+            elif isinstance(dialog, QtWidgets.QInputDialog):
+                self.offered = list(dialog.comboBoxItems())
+                dialog.setTextValue(self._item)
+                dialog.accept()
+                self.answered = True
+                self._timer.stop()
+            else:
+                pass
         else:
             pass  # no selection dialog open yet
 

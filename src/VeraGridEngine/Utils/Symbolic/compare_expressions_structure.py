@@ -18,8 +18,9 @@ from typing import Dict, List, Optional, Set, Tuple, Union
 
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     Expr, Const, Var, BinOp, UnOp, Func, Func2, NUMBER,
-    _to_expr,
+    to_expr,
 )
+import math
 
 CommutativeOps = {"+", "*"}
 NonSimplifiableOps = {"+", "-", "*", "/", "**"}
@@ -54,7 +55,7 @@ class DAGNode:
         return f"DAGNode({self.op}, [], hash={self.structural_hash[:8]})"
 
 
-def _canonical_const(value: NUMBER | None) -> Tuple[str, int | float | complex | tuple[float, float] | None]:
+def canonical_const(value: NUMBER | None) -> Tuple[str, int | float | complex | tuple[float, float] | None]:
     """Return canonical (type_key, normalized_value) for constants."""
     if value is None:
         return ("none", None)
@@ -875,7 +876,6 @@ def equivalent_expanded(e1: Expr, e2: Expr) -> bool:
 
 def _eval_func(op: str, value: float) -> float:
     """Evaluate a unary function at a constant value."""
-    import math
     if op == "sin":
         return math.sin(value)
     if op == "cos":
@@ -946,7 +946,7 @@ def _hash_expr(expr: Expr, memo: Dict[int, str] | None = None) -> str:
     if isinstance(expr, Const):
         type_key: str
         norm_val: int | float | complex | tuple[float, float] | None
-        type_key, norm_val = _canonical_const(expr.value)
+        type_key, norm_val = canonical_const(expr.value)
         payload = f"Const:{type_key}:{norm_val}"
     elif isinstance(expr, Var):
         payload = f"Var:{expr.name}"

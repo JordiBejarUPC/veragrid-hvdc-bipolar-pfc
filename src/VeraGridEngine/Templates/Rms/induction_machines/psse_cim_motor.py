@@ -16,7 +16,7 @@ from scipy.optimize import OptimizeResult, root
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Rms.common.auxiliary_functions import _build_diff_vars
+from VeraGridEngine.Templates.Rms.common.auxiliary_functions import build_diff_vars
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
@@ -901,7 +901,7 @@ def build_psse_cim_motor_template(
         pass
     template.block = Block(
         state_vars=state_variables,
-        diff_vars=_build_diff_vars(vf=vf, state_vars=state_variables),
+        diff_vars=build_diff_vars(vf=vf, state_vars=state_variables),
         state_eqs=state_equations,
         algebraic_vars=algebraic_variables,
         algebraic_eqs=algebraic_equations,

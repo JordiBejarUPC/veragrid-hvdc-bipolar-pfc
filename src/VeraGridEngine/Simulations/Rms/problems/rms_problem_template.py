@@ -364,7 +364,7 @@ def _replay_rms_event_value(base_value: float,
     return current_value
 
 
-def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
+def evaluate_rms_runtime_parameter_value_from_events(base_value: float,
                                                       event_list: List[RmsEvent],
                                                       t_curr: float) -> float:
     """
@@ -391,7 +391,7 @@ def _evaluate_rms_runtime_parameter_value_from_events(base_value: float,
     return _replay_rms_event_value(base_value=base_value, event_list=event_list,
                                    ramp_start_values=ramp_start_values, t_curr=float(t_curr), right_limit=False)
 
-def _build_runtime_expression_from_single_rms_event(time_var: Var,
+def build_runtime_expression_from_single_rms_event(time_var: Var,
                                                     base_expression: Expr | Const,
                                                     event_item: RmsEvent) -> Expr | Const:
     """
@@ -471,7 +471,16 @@ class RmsProblemTemplate(ABC):
         "_circular_init_report",
         "_aligned_event_times",
         "_deenergised_buses",
+        "_mode_event_cursor",
     )
+
+    def is_dae_problem(self) -> bool:
+        """
+        Return True if this problem is an ``RmsProblemDae`` instance.
+
+        :return: False for non-DAE problem templates.
+        """
+        return False
 
     def __init__(self,
                  progress_signal: DummySignal | None = None,
@@ -511,6 +520,7 @@ class RmsProblemTemplate(ABC):
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
         # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
         self._deenergised_buses: frozenset[Bus] | None = None
+        self._mode_event_cursor: Dict[object, int] = dict()
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -849,7 +859,7 @@ class RmsProblemTemplate(ABC):
 
                     if parameter_index is not None:
                         active_expr: Expr | Const = active_runtime_eqs[parameter_index]
-                        active_runtime_eqs[parameter_index] = _build_runtime_expression_from_single_rms_event(
+                        active_runtime_eqs[parameter_index] = build_runtime_expression_from_single_rms_event(
                             time_var=self._glob_time,
                             base_expression=active_expr,
                             event_item=sorted_events[0],
@@ -900,7 +910,7 @@ class RmsProblemTemplate(ABC):
             runtime_idx: Optional[int] = self._uid2idx_event_params.get(parameter_uid, None)
             if runtime_idx is not None:
                 base_value: float = float(updated[runtime_idx])
-                updated[runtime_idx] = _evaluate_rms_runtime_parameter_value_from_events(
+                updated[runtime_idx] = evaluate_rms_runtime_parameter_value_from_events(
                     base_value=base_value,
                     event_list=event_list,
                     t_curr=float(t),
@@ -1104,6 +1114,55 @@ class RmsProblemTemplate(ABC):
 
     def get_variable_parameter_number(self) -> int:
         return 0
+
+    @property
+    def variable_parameters_values(self) -> Vec:
+        """Return the runtime variable parameters vector."""
+        return self._variable_parameters_values
+
+    def set_variable_parameters_values(self, values: Vec) -> None:
+        """Overwrite the runtime variable parameters vector in place."""
+        self._variable_parameters_values[:] = values
+
+    @property
+    def constant_params(self) -> Vec | None:
+        """Return the constant parameters vector, or None if unused."""
+        return self._constant_params
+
+    @property
+    def fmu_me_adapters(self) -> list:
+        """Return the list of active FMU-ME adapters."""
+        return self._fmu_me_adapters
+
+    @property
+    def fmu_cs_adapters(self) -> list:
+        """Return the list of active FMU-CS adapters."""
+        return self._fmu_cs_adapters
+
+    def get_state_eqs(self) -> List:
+        """Return the symbolic state equations list."""
+        return list()
+
+    def get_algebraic_eqs(self) -> List:
+        """Return the symbolic algebraic equations list."""
+        return list()
+
+    def get_equilibrium_reference_update_indices(self) -> tuple[int, ...]:
+        """Return equilibrium reference parameter indices to freeze during initialization."""
+        return tuple()
+
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """Compute the numerical Jacobian at ``(x, dx)`` for step size ``h``."""
+        return self._compute_numerical_jacobian(x, dx, h)
+
+    def snapshot_mode_event_cursor(self) -> Dict[object, int]:
+        """Return a shallow copy of the mode-event cursor dictionary."""
+        return dict(self._mode_event_cursor)
+
+    def restore_mode_event_cursor(self, cursor: Dict[object, int]) -> None:
+        """Restore the mode-event cursor dictionary from a prior snapshot."""
+        self._mode_event_cursor.clear()
+        self._mode_event_cursor.update(cursor)
 
     def algebraic_vars(self) -> List:
         return list()
@@ -1519,7 +1578,10 @@ class RmsProblemTemplate(ABC):
             visited.add(root)
             parent: Dict[int, Tuple[int, int]] = dict()
             order: List[int] = [root]
-            for bus_index in order:
+            order_idx: int = 0
+            while order_idx < len(order):
+                bus_index = order[order_idx]
+                order_idx += 1
                 for neighbor, edge_index in adjacency[bus_index]:
                     if neighbor in visited:
                         continue

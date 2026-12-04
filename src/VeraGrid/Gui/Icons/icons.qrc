@@ -243,6 +243,7 @@
     <file>icons/undo.png</file>
     <file>icons/redo.png</file>
     <file>icons/export_pickle.png</file>
+    <file>icons/export_symbolic.png</file>
     <file>icons/check_all.png</file>
     <file>icons/uncheck_all.png</file>
     <file>icons/copy2down.png</file>

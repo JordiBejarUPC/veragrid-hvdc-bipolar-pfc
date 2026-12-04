@@ -28,6 +28,14 @@ if TYPE_CHECKING:
 else:
     pass
 
+from VeraGridEngine.Templates.bus_templates import (
+    BusEmtTemplate,
+    get_bus_emt_algebraic_vars,
+    get_bus_emt_template,
+    get_bus_mask,
+    initialize_bus_rms,
+)
+
 
 def _find_block_by_uid(root_block: Block,
                        block_uid: int) -> Block | None:
@@ -1336,7 +1344,6 @@ def _detect_bus_shell_ac_mask(bus_model: Block) -> List[bool] | None:
     :param model: Bus EMT shell to inspect.
     :return: Mask ordered as ``[N, A, B, C]``, or ``None`` when malformed.
     """
-    from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_algebraic_vars
 
     try:
         get_bus_emt_algebraic_vars(bus_model)
@@ -1544,7 +1551,6 @@ def synchronize_emt_bus_shell_with_grid(bus: "Bus",
     :param var_factory: Factory owning connected device variables.
     :return: Whether the bus was rebuilt and its previous and current masks.
     """
-    from VeraGridEngine.Templates.Emt.buses.bus_emt_template import get_bus_emt_template, get_bus_mask
 
     expected_mask: List[bool] | None = None
     old_mask: List[bool] | None = None
@@ -2137,7 +2143,6 @@ def initialize_bus_emt_from_grid_with_fallback(bus: "Bus",
     :param var_factory: Shared variable factory.
     :return: None.
     """
-    from VeraGridEngine.Templates.Emt.buses.bus_emt_template import BusEmtTemplate, get_bus_mask
 
     bus.emt_model = BusEmtTemplate(
         vf=var_factory,
@@ -2631,7 +2636,6 @@ def connect_bus_variables_rms(device: "DynamicDevice",
     :param var_factory: Shared symbolic variable factory, when available.
     :return: None.
     """
-    from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 
     if device.device_type == DeviceType.VscDevice:
         # A VeraGrid VSC is oriented from its positive DC bus to its AC bus.
@@ -2850,7 +2854,6 @@ def initialize_bus_emt_from_local_device_context(bus: "Bus",
     :param var_factory: Shared symbolic variable factory.
     :return: None.
     """
-    from VeraGridEngine.Templates.Emt.buses.bus_emt_template import BusEmtTemplate
 
     default_mask: list[bool]
 

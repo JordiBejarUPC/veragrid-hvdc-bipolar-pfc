@@ -73,12 +73,11 @@ class ContingencyAnalysisTimeSeriesDriver(TimeSeriesDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: ContingencyAnalysisOptions,
+                 scn_idx: int,
                  time_indices: IntVec | None = None,
                  clustering_results: Union["ClusteringResults", None] = None,
                  opf_time_series_results=None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 engine: EngineType = EngineType.VeraGrid):
         """
         Contingency analysis constructor
         :param grid: MultiCircuit instance

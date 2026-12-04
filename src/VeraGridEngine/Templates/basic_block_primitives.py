@@ -15,6 +15,7 @@ from VeraGridEngine.Templates.template_types import TemplateDefinition, Template
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import (
     BlockType,
+    ModalTemplateKind,
     DerivativeInactiveBehavior,
     DerivativeOrder,
     DerivativeScalingMode,
@@ -683,9 +684,9 @@ def build_configurable_integrator_block(
     configuration["bound_source"] = bound_source.name
     configuration["scale_bounds_by_gain"] = scale_bounds_by_gain
     if startup_freeze:
-        block.modal_template_kind = "startup_freeze_integrator"
+        block.modal_template_kind = ModalTemplateKind.STARTUP_FREEZE_INTEGRATOR.value
     else:
-        block.modal_template_kind = "configurable_integrator"
+        block.modal_template_kind = ModalTemplateKind.CONFIGURABLE_INTEGRATOR.value
     block.modal_template_config = configuration
     return block
 
@@ -952,7 +953,7 @@ def build_configurable_derivative_block(
     configuration["order"] = derivative_order.name
     configuration["scaling"] = scaling_mode.name
     configuration["non_positive_time"] = inactive_behavior.name
-    block.modal_template_kind = "configurable_derivative"
+    block.modal_template_kind = ModalTemplateKind.CONFIGURABLE_DERIVATIVE.value
     block.modal_template_config = configuration
     return block
 

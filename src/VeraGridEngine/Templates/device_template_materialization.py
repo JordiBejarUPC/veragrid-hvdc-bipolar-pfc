@@ -12,6 +12,7 @@ from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.enumerations import (
     BlockType,
+    ModalTemplateKind,
     RlcTopology,
     ConverterControlType,
     DynamicDeviceTemplateType,
@@ -280,7 +281,7 @@ class JMartiBlockTemplateDefinition(TemplateDefinition):
                     configuration[prop.name] = prop.value
             else:
                 pass
-        template.block.modal_template_kind = "jmarti_line_emt"
+        template.block.modal_template_kind = ModalTemplateKind.JMARTI_LINE_EMT.value
         template.block.modal_template_config = configuration
         return template
 

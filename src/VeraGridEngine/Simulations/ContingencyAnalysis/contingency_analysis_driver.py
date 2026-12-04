@@ -47,11 +47,10 @@ class ContingencyAnalysisDriver(SimulationDriverTemplate):
     def __init__(self,
                  grid: MultiCircuit,
                  options: ContingencyAnalysisOptions | None,
+                 scn_idx: int,
                  linear_multiple_contingencies: Union[LinearMultiContingencies, None] = None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
-                 engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 engine: EngineType = EngineType.VeraGrid):
         """
         ContingencyAnalysisDriver constructor
         :param grid: MultiCircuit Object

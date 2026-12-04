@@ -156,8 +156,7 @@ def save_cgmes_file(grid: MultiCircuit,
 def power_flow(grid: MultiCircuit,
                options: PowerFlowOptions | None = None,
                engine: EngineType = EngineType.VeraGrid,
-               scn_idx: int = 0,
-               *, apply_snapshot_reference_policy: bool = True) -> PowerFlowResults:
+               scn_idx: int = 0, apply_snapshot_reference_policy: bool = True) -> PowerFlowResults:
     """
     Run power flow on the snapshot
     :param grid: MultiCircuit instance
@@ -204,13 +203,12 @@ def power_flow3ph(grid: MultiCircuit,
 
 
 def power_flow3ph_ts(grid: MultiCircuit,
+                     scn_idx: int,
                      options: PowerFlowOptions | None = None,
                      time_indices: Union[IntVec, None] = None,
                      clustering_results: Union[ClusteringResults, None] = None,
                      auto_expand: bool = True,
-                     engine=EngineType.VeraGrid,
-                     *,
-                     scn_idx: int) -> PowerFlowTimeSeriesResults3Ph:
+                     engine=EngineType.VeraGrid) -> PowerFlowTimeSeriesResults3Ph:
     """
     Run three-phase power flow on the time series.
 
@@ -247,13 +245,12 @@ def power_flow3ph_ts(grid: MultiCircuit,
 
 
 def power_flow_ts(grid: MultiCircuit,
+                  scn_idx: int,
                   options: PowerFlowOptions | None = None,
                   time_indices: Union[IntVec, None] = None,
                   clustering_results: Union[ClusteringResults, None] = None,
                   auto_expand: bool = True,
-                  engine=EngineType.VeraGrid,
-                  *,
-                  scn_idx: int) -> PowerFlowTimeSeriesResults:
+                  engine=EngineType.VeraGrid) -> PowerFlowTimeSeriesResults:
     """
     Run power flow on the time series
     :param grid: MultiCircuit instance
@@ -432,10 +429,9 @@ def continuation_power_flow(grid: MultiCircuit,
 
 
 def nonlinear_opf(grid: MultiCircuit,
+                  scn_idx: int,
                   opf_options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(),
-                  plot_error: bool = False,
-                  *,
-                  scn_idx: int) -> NonlinearOPFResults:
+                  plot_error: bool = False) -> NonlinearOPFResults:
     """
     Run AC Optimal Power Flow
     :param grid: MultiCircuit instance
@@ -454,9 +450,8 @@ def nonlinear_opf(grid: MultiCircuit,
 
 
 def linear_opf(grid: MultiCircuit,
-               options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(),
-               *,
-               scn_idx: int) -> OptimalPowerFlowResults:
+               scn_idx: int,
+               options: OptimalPowerFlowOptions = OptimalPowerFlowOptions()) -> OptimalPowerFlowResults:
     """
     Run Linear Optimal Power Flow
     :param grid: MultiCircuit instance
@@ -473,11 +468,10 @@ def linear_opf(grid: MultiCircuit,
 
 
 def simple_opf(grid: MultiCircuit,
+               scn_idx: int,
                options: OptimalPowerFlowOptions = OptimalPowerFlowOptions(
                    solver=SolverType.GREEDY_DISPATCH_OPF,
-               ),
-               *,
-               scn_idx: int) -> OptimalPowerFlowResults:
+               )) -> OptimalPowerFlowResults:
     """
     Run Linear Optimal Power Flow
     :param grid: MultiCircuit instance
@@ -494,11 +488,10 @@ def simple_opf(grid: MultiCircuit,
 
 
 def balanced_pf(grid: MultiCircuit,
+                scn_idx: int,
                 options: PowerFlowOptions = None,
                 opf_options: OptimalPowerFlowOptions = None,
-                engine=EngineType.VeraGrid,
-                *,
-                scn_idx: int) -> PowerFlowResults:
+                engine=EngineType.VeraGrid) -> PowerFlowResults:
     """
     Run Linear Optimal Power Flow and feed that to a power flow
     :param grid: MultiCircuit instance
@@ -603,9 +596,8 @@ def contingencies_ts(circuit: MultiCircuit,
 
 
 def contingency_analysis(grid: MultiCircuit,
-                         options: ContingencyAnalysisOptions | None = None,
-                         *,
-                         scn_idx: int) -> ContingencyAnalysisResults:
+                         scn_idx: int,
+                         options: ContingencyAnalysisOptions | None = None) -> ContingencyAnalysisResults:
     """
 
     :param grid:
@@ -647,7 +639,7 @@ def contingency_analysis(grid: MultiCircuit,
     return simulation.results
 
 
-def clustering(circuit: MultiCircuit, n_points: int = 100, *, scn_idx: int) -> ClusteringResults:
+def clustering(circuit: MultiCircuit, scn_idx: int, n_points: int = 100) -> ClusteringResults:
     """
     Perform a clustering analysis for time series
     This will analyze the loads and non dispatchable generation to get the time

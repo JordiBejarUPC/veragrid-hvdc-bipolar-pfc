@@ -28,9 +28,9 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
                  facility_dict: Dict[Facility, "pg.Facility"],
                  technology_dict: Dict[Technology, "pg.Technology"],
                  n_time: int,
-                 use_time_series: bool, time_indices: IntVec | None = None,
+                 use_time_series: bool, scn_idx: int, time_indices: IntVec | None = None,
                  opf_results: OptimalPowerFlowResults | None = None,
-                 add_three_phase_data: bool = False, *, scn_idx: int) -> "pg.Load":
+                 add_three_phase_data: bool = False) -> "pg.Load":
     """
     Convert one VeraGrid load into one GSLV load.
 
@@ -118,10 +118,11 @@ def add_loads(circuit: MultiCircuit,
               facility_dict: Dict[Facility, "pg.Facility"],
               technology_dict: Dict[Technology, "pg.Technology"],
               use_time_series: bool,
+              scn_idx: int,
               n_time: int = 1,
               time_indices: IntVec | None = None,
               opf_results: OptimalPowerFlowResults | None = None,
-              add_three_phase_data: bool = False, *, scn_idx: int) -> None:
+              add_three_phase_data: bool = False) -> None:
     """
     Add every VeraGrid load to the target GSLV grid.
 

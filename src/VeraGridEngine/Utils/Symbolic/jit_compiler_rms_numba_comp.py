@@ -613,7 +613,7 @@ class GeneratedKernelCache:
 GENERATED_KERNEL_CACHE = GeneratedKernelCache()
 
 
-def _is_zero(s: str) -> bool:
+def is_zero(s: str) -> bool:
     return s in ["0.0", "0", "0.00", "(-0.0)"]
 
 def _is_one(s: str) -> bool:
@@ -634,7 +634,7 @@ def _stable_digest(payload: str, length: int | None = None) -> str:
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return digest if length is None else digest[:length]
 
-def _compile_to_file(full_source: str, func_name: str) -> Callable:
+def compile_to_file(full_source: str, func_name: str) -> Callable:
     """
     Writes source code to a file in __pycache_jit__ and imports it.
     This allows Numba's cache=True to work.
@@ -1721,7 +1721,7 @@ class RuntimeParameterCompiler:
             pass
 
         full_source = "\n".join(source_lines)
-        python_function = _compile_to_file(full_source, "runtime_parameter_update")
+        python_function = compile_to_file(full_source, "runtime_parameter_update")
         signature_tpe = types.void(
             types.float64[::1],
             types.float64[::1],
@@ -1800,7 +1800,7 @@ class ProceduralExpressionCompiler:
             "def procedural_expression(states, runtime_values, fixed_values, sample_time, target_time):\n"
             + f"    return float({expression_code})"
         )
-        python_function: Callable[..., float] = _compile_to_file(
+        python_function: Callable[..., float] = compile_to_file(
             function_source,
             "procedural_expression",
         )
@@ -1862,7 +1862,7 @@ class ProceduralExpressionCompiler:
         :param function_source: Complete source defining ``procedural_boundary_update``.
         :return: Eager Numba kernel returning zero or a one-based logic error index.
         """
-        python_function: Callable[..., int] = _compile_to_file(
+        python_function: Callable[..., int] = compile_to_file(
             function_source,
             "procedural_boundary_update",
         )
@@ -2056,40 +2056,40 @@ class ADVisitor(SymbolicToPythonVisitor):
 
         v = ""
         if op == '+':
-            v = rv if _is_zero(lv) else (lv if _is_zero(rv) else f"{lv} + {rv}")
+            v = rv if is_zero(lv) else (lv if is_zero(rv) else f"{lv} + {rv}")
         elif op == '-':
-            v = lv if _is_zero(rv) else (f"-{rv}" if _is_zero(lv) else f"{lv} - {rv}")
+            v = lv if is_zero(rv) else (f"-{rv}" if is_zero(lv) else f"{lv} - {rv}")
         elif op == '*':
-            v = "0.0" if (_is_zero(lv) or _is_zero(rv)) else (
+            v = "0.0" if (is_zero(lv) or is_zero(rv)) else (
                 rv if _is_one(lv) else (lv if _is_one(rv) else f"{lv} * {rv}"))
         elif op == '/':
-            v = "0.0" if _is_zero(lv) else (lv if _is_one(rv) else f"{lv} / {rv}")
+            v = "0.0" if is_zero(lv) else (lv if _is_one(rv) else f"{lv} / {rv}")
         elif op == '**':
-            v = "1.0" if _is_zero(rv) else (lv if _is_one(rv) else (
+            v = "1.0" if is_zero(rv) else (lv if _is_one(rv) else (
                 f"({lv})**({node.right.value})" if isinstance(node.right, Const) else f"({lv})**({rv})"))
 
         d = "0.0"
         if op == '+':
-            d = rd if _is_zero(ld) else (ld if _is_zero(rd) else f"({ld} + {rd})")
+            d = rd if is_zero(ld) else (ld if is_zero(rd) else f"({ld} + {rd})")
         elif op == '-':
-            d = f"(-{rd})" if _is_zero(ld) else (ld if _is_zero(rd) else f"({ld} - {rd})")
+            d = f"(-{rd})" if is_zero(ld) else (ld if is_zero(rd) else f"({ld} - {rd})")
         elif op == '*':
             t1 = "0.0"
-            if not _is_zero(ld): t1 = rv if _is_one(ld) else (ld if _is_one(rv) else f"({ld})*({rv})")
+            if not is_zero(ld): t1 = rv if _is_one(ld) else (ld if _is_one(rv) else f"({ld})*({rv})")
             t2 = "0.0"
-            if not _is_zero(rd): t2 = lv if _is_one(rd) else (rd if _is_one(lv) else f"({lv})*({rd})")
+            if not is_zero(rd): t2 = lv if _is_one(rd) else (rd if _is_one(lv) else f"({lv})*({rd})")
             d = t2 if t1 == "0.0" else (t1 if t2 == "0.0" else f"({t1} + {t2})")
         elif op == '/':
-            if _is_zero(lv):
+            if is_zero(lv):
                 d = "0.0"
-            elif _is_zero(ld) and _is_zero(rd):
+            elif is_zero(ld) and is_zero(rd):
                 d = "0.0"
-            elif _is_zero(rd):
+            elif is_zero(rd):
                 d = ld if _is_one(rv) else f"({ld}) / ({rv})"
             else:
                 d = f"(({ld})*({rv}) - ({lv})*({rd})) / (({rv})*({rv}))"
         elif op == '**':
-            if not (_is_zero(ld) and _is_zero(rd)):
+            if not (is_zero(ld) and is_zero(rd)):
                 if isinstance(node.right, Const):
                     val = float(node.right.value)
                     if val == 1.0:
@@ -2105,7 +2105,7 @@ class ADVisitor(SymbolicToPythonVisitor):
 
     def visit_unop(self, node: UnOp, _: int) -> Tuple[str, str]:
         ov, od = self.visit(node.operand, 100)
-        if _is_zero(od):
+        if is_zero(od):
             s = f"{node.op}({ov})"
             if node.op == '+': s = ov
             return s, "0.0"
@@ -2141,11 +2141,11 @@ class ADVisitor(SymbolicToPythonVisitor):
             return f"_heaviside({av})", "0.0"
 
         if node.op == 'abs':
-            if _is_zero(ad):
+            if is_zero(ad):
                 return f"np.abs({av})", "0.0"
             return f"np.abs({av})", f"(np.sign({av})*({ad}))"
 
-        if _is_zero(ad):
+        if is_zero(ad):
             return f"np.{node.op}({av})", "0.0"
 
         if node.op == 'sin':
@@ -2278,7 +2278,7 @@ class EquationCompiler:
         self.visitor._str_cache = dict()
 
         full_source = "\n".join(lines)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("residual", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2352,7 +2352,7 @@ class EquationCompiler:
         adv._str_cache = dict()
 
         full_source: str = "\n".join(lines)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("ad", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2513,7 +2513,7 @@ class MatrixVectorizedCompiler(EquationCompiler):
         full_source: str = "\n".join(lines)
 
         # 4. Compile to file (enabling Numba's persistent cache)
-        py_func: Callable = _compile_to_file(full_source, canonical_func_name)
+        py_func: Callable = compile_to_file(full_source, canonical_func_name)
         GENERATED_KERNEL_CACHE.set_entry("matrix", cache_key, GeneratedKernelCacheEntry(py_func, None))
         return py_func
 
@@ -2758,7 +2758,7 @@ class EagerEquationCompiler(EquationCompiler):
             lines.append(f"    data_out[{offset + i}] = {expr_code}")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.Residual,
             n_variables=len(self.variables_objs),
@@ -2893,7 +2893,7 @@ class EagerEquationCompiler(EquationCompiler):
                 lines.append(f"    data_out[{i}] = 0.0")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.AutomaticDifferentiation,
             n_variables=len(self.variables_objs),
@@ -2968,7 +2968,7 @@ class EagerEquationCompiler(EquationCompiler):
         lines.append(f"    data_out[:indices.shape[0]] = {rhs_code}")
 
         full_source = "\n".join(lines)
-        py_func = _compile_to_file(full_source, canonical_func_name)
+        py_func = compile_to_file(full_source, canonical_func_name)
         signature_tpe = self.generate_signature(
             kernel_tpe=EagerKernelKind.MatrixVectorized,
             n_variables=len(self.variables_objs),
@@ -3171,7 +3171,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        return _compile_to_file("\n".join(lines), func_name)
+        return compile_to_file("\n".join(lines), func_name)
 
     def compile_sparse_jacobian(self, eqs: List[Expr],
                                 wrt_vars: List[Var],
@@ -3229,7 +3229,7 @@ class RMSCompiler(EquationCompiler):
             # lines.append(f"    data_out[{i}] = {expr_str}")
             lines.append(f"    data_out[{i}] = {expr_str}")
 
-        filler_fn = _compile_to_file("\n".join(lines), f"{func_name}_filler")
+        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler")
 
         return SparseJacobianEvaluatorWrapper(filler_fn=filler_fn, matrix=J_template)
 
@@ -3276,7 +3276,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
 
     def compile_derivative_fn(self, uid2idx_vars: Dict[int, int],
@@ -3311,7 +3311,7 @@ class RMSCompiler(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))
 
 
@@ -3380,7 +3380,7 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        return _compile_to_file("\n".join(lines), func_name)
+        return compile_to_file("\n".join(lines), func_name)
 
     def compile_sparse_jacobian(self, eqs: List[Expr],
                                 wrt_vars: List[Var],
@@ -3423,7 +3423,7 @@ class RMSCompilerVec(EquationCompiler):
             expr_str = expression2numba(expr, self.compiler_names_dict)
             lines.append(f"    data_out[{i}, :] = {expr_str}")
 
-        filler_fn = _compile_to_file("\n".join(lines), f"{func_name}_filler")
+        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler")
 
         rows_sorted = [t[1] for t in triplets]
         cols_sorted = [t[0] for t in triplets]
@@ -3487,7 +3487,7 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
 
     def compile_derivative_fn(self, uid2idx_vars: Dict[int, int],
@@ -3522,5 +3522,5 @@ class RMSCompilerVec(EquationCompiler):
 
         lines.append("    return out")
 
-        raw_fn = _compile_to_file("\n".join(lines), func_name)
+        raw_fn = compile_to_file("\n".join(lines), func_name)
         return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))

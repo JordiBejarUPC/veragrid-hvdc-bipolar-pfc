@@ -8,6 +8,7 @@ from types import MappingProxyType
 import numpy as np
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Tuple
 
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -123,7 +124,7 @@ def _collect_block_tree_sequence(root_block: Block) -> List[Block]:
     return ordered_blocks
 
 
-def _collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
+def collect_hierarchical_init_equations(root_block: Block) -> tuple[Dict[Var, Any], Dict[Var, Any]]:
     """
     Collect initialization equations from the full block hierarchy.
 
@@ -318,9 +319,15 @@ def resolve_solver_boundary_updater(
     """
     Resolve the boundary updater consumed by an EMT solver.
 
-    The problem-owned updater remains the default, but demos and legacy callers
-    may still provide external wrappers that only implement ``update()``.
+    The problem-owned updater remains the default. Demos and legacy callers
+    may substitute an external wrapper only if it cannot bypass required history.
     """
+    if (boundary_updater is not None and isinstance(problem, EmtProblemTemplate)
+            and problem.requires_owned_boundary_updater and not problem.preserves_owned_boundary_updater(boundary_updater)):
+        raise ValueError('EMT problem requires its own boundary updater')
+    else:
+        pass
+
     problem.reset_boundary_update_state(float(t0))
 
     if boundary_updater is None:
@@ -589,6 +596,8 @@ class EmtProblemTemplate(ABC):
         "_procedural_expression_compiler",
         "_vars_glob_name2uid",
         "init_guess",
+        "_temp_post_init_guess",
+        "_temp_post_diff_init_guess",
         "event_params_init_dict",
         "diff_init_guess",
         "_event_params_values",
@@ -619,6 +628,10 @@ class EmtProblemTemplate(ABC):
                  init_eqs_flat: Dict[Var, Any] | None = None,
                  diff_init_eqs_flat: Dict[Var, Any] | None = None,
                  vars_glob_name2uid: Dict[str, int] | None = None,
+                 grid: MultiCircuit | None = None,
+                 emt_equivalent_models: Dict[str | int, Block] | None = None,
+                 temp_post_init_guess: Dict[int, float] | None = None,
+                 temp_post_diff_init_guess: Dict[int, float] | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
                  sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
@@ -636,6 +649,10 @@ class EmtProblemTemplate(ABC):
         :param init_eqs_flat: Optional pre-collected initialization equations.
         :param diff_init_eqs_flat: Optional pre-collected differential initialization equations.
         :param vars_glob_name2uid: Optional pre-collected variable-name lookup.
+        :param grid: Optional MultiCircuit owning this EMT problem.
+        :param emt_equivalent_models: Optional pre-populated device-equivalent block map.
+        :param temp_post_init_guess: Optional pre-populated post-initialization guess map.
+        :param temp_post_diff_init_guess: Optional pre-populated post-initialization derivative guess map.
         :param sparse_solver_backend_provider: Available phase factory resolved before initialization.
         :param sparse_solver: Requested LU enum retained independently of an effective fallback.
         :param external_plugin_name: Plugin name used to resolve the supplied provider.
@@ -651,18 +668,11 @@ class EmtProblemTemplate(ABC):
         self._external_sparse_plugin_directory: str = external_plugin_directory
         self._allow_internal_sparse_fallback: bool = allow_internal_fallback
         self.sys_block: Block = sys_block
-        existing_grid: MultiCircuit | None
-        try:
-            existing_grid = self.grid
-        except AttributeError:
-            existing_grid = None
-        self.grid: MultiCircuit | None = existing_grid
-        existing_equivalents: Dict[str, Block]
-        try:
-            existing_equivalents = self._emt_equivalent_models
-        except AttributeError:
-            existing_equivalents = dict()
-        self._emt_equivalent_models: Dict[str, Block] = existing_equivalents
+        self.grid: MultiCircuit | None = grid
+        if emt_equivalent_models is None:
+            self._emt_equivalent_models: Dict[str | int, Block] = dict()
+        else:
+            self._emt_equivalent_models = emt_equivalent_models
         self._glob_time: Var = glob_time
         self._newton_trace_collector: Optional[Any] = None
         self._init_eqs_flat: Dict[Var, Any] = dict()
@@ -678,7 +688,7 @@ class EmtProblemTemplate(ABC):
         const_expr: Const
 
         if init_eqs_flat is None or diff_init_eqs_flat is None:
-            hierarchical_init_eqs, hierarchical_diff_init_eqs = _collect_hierarchical_init_equations(self.sys_block)
+            hierarchical_init_eqs, hierarchical_diff_init_eqs = collect_hierarchical_init_equations(self.sys_block)
             self._init_eqs_flat = hierarchical_init_eqs
             self._diff_init_eqs_flat = hierarchical_diff_init_eqs
         else:
@@ -771,6 +781,14 @@ class EmtProblemTemplate(ABC):
         self._runtime_parameter_kernel_enabled: bool = False
         self._runtime_fixed_uid2idx: Dict[int, int] = dict()
         self._runtime_fixed_values: Vec = np.zeros(0, dtype=np.float64)
+        if temp_post_init_guess is None:
+            self._temp_post_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_init_guess = temp_post_init_guess
+        if temp_post_diff_init_guess is None:
+            self._temp_post_diff_init_guess: Dict[int, float] = dict()
+        else:
+            self._temp_post_diff_init_guess = temp_post_diff_init_guess
 
         if vars_glob_name2uid is None:
             self._vars_glob_name2uid: Dict[str, int] = dict()
@@ -812,11 +830,9 @@ class EmtProblemTemplate(ABC):
         :param device: Grid device instance.
         :return: EMT symbolic block.
         """
-        override: Block | None
-        try:
-            override = self._emt_equivalent_models.get(device.idtag, None)
-        except AttributeError:
-            override = None
+        # Only series equivalents are keyed by object identity; injection IDs retain their existing contract.
+        key: str | int = id(device) if isinstance(device, SeriesReactance) else device.idtag
+        override: Block | None = self._emt_equivalent_models.get(key, None)
         if override is not None:
             return override
         else:
@@ -850,6 +866,40 @@ class EmtProblemTemplate(ABC):
             constant_values=self._parameters_values,
             global_time_uid=self._glob_time.uid,
         )
+
+    def update_trial_boundary(self, updater: EmtBoundaryUpdateProtocol, nominal_time: float,
+                              evaluation_time: float, x: Vec, params: Vec, one_sided: bool,
+                              capabilities: BoundaryUpdaterCapabilities) -> float | None:
+        """Prepare a solver trial which may evaluate the left limit of an event.
+
+        :param updater: Active boundary updater selected for this run.
+        :param nominal_time: Exact time of the trial endpoint in seconds.
+        :param evaluation_time: Time used to select the applicable event modes.
+        :param x: Previous accepted solver state.
+        :param params: Full runtime parameter vector to update.
+        :param one_sided: Preserve the incoming interval modes for Backward Euler.
+        :param capabilities: Boundary updater capabilities resolved once per simulation.
+        :return: Requested earlier retry time, or None.
+        """
+        return prepare_solver_boundary_interval(updater, evaluation_time, x, params, one_sided, capabilities)
+
+    @property
+    def requires_accepted_steps_only(self) -> bool:
+        """Return whether the problem's numerical history requires every step to converge."""
+        return False
+
+    def preserves_owned_boundary_updater(self, updater: EmtBoundaryUpdateProtocol) -> bool:
+        """Check that an updater preserves the problem-owned boundary lifecycle.
+
+        :param updater: Candidate updater for this simulation.
+        :return: Whether the updater is the native provider or a supported composition.
+        """
+        return updater is self.boundary_update
+
+    @property
+    def requires_owned_boundary_updater(self) -> bool:
+        """Return whether substituting an updater would bypass required state updates."""
+        return False
 
     @property
     def boundary_update(self) -> EmtBoundaryUpdateProtocol | None:

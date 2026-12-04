@@ -4103,7 +4103,7 @@ class Ui_mainWindow(object):
 
         self.rms_h_spinBox = QDoubleSpinBox(self.frame_113)
         self.rms_h_spinBox.setObjectName(u"rms_h_spinBox")
-        self.rms_h_spinBox.setDecimals(4)
+        self.rms_h_spinBox.setDecimals(6)
         self.rms_h_spinBox.setMinimum(0.000000000000000)
         self.rms_h_spinBox.setMaximum(1000.000000000000000)
         self.rms_h_spinBox.setSingleStep(0.001000000000000)

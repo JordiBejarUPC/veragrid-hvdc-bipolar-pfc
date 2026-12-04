@@ -2651,12 +2651,12 @@ class DiagramsMain(ServerMain):
         # step, parameter changes from a previous click would compound, and a
         # branch whose chosen template differs between two combos would end
         # up with the most recently-applied template both times.
-        driver.problem._restore_baseline()
+        driver.problem.restore_baseline()
 
         # Apply the templates for the selected combination on top of the
-        # restored baseline. _apply_combination performs branch.apply_template
+        # restored baseline. apply_combination performs branch.apply_template
         # for every decision slot using x_vec[i] as the pool index.
-        driver.problem._apply_combination(x=x_vec)
+        driver.problem.apply_combination(x=x_vec)
 
         # Refresh active/inactive pen styles on every open schematic. Catalogue
         # optimization does not toggle device.active itself, but apply_template
