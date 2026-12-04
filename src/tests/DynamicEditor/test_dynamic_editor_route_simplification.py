@@ -160,3 +160,65 @@ def test_block_move_removes_obsolete_detour_and_keeps_slid_segment(
         editor.close()
         editor.deleteLater()
         qt_app.processEvents()
+
+
+def test_wire_detours_around_block_between_aligned_ports_and_straightens_when_it_leaves(
+        dynamic_editor_qt_application: QtWidgets.QApplication,
+) -> None:
+    """
+    A block placed between two ports at the same height forces a detour.
+
+    The straight wire must go around the block, and once that block is dragged
+    away the wire becomes straight again, although neither of its own blocks
+    moved.
+
+    :param dynamic_editor_qt_application: Session Qt application of the Dynamic Editor tests.
+    :return: None.
+    """
+    qt_app: QtWidgets.QApplication = dynamic_editor_qt_application
+    circuit: MultiCircuit = MultiCircuit()
+    root_block: Block = Block(name="obstacle_root")
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=circuit.var_factory,
+        root_block=root_block,
+        current_block=root_block,
+        api_object=Generator(name="Obstacle owner"),
+        circuit=circuit,
+        mode=DynamicSimulationMode.RMS,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        templates_list=list(),
+        is_root_editor=False,
+        modal=False,
+        workspace_embedded=False,
+        block2blocktype=dict(),
+    )
+    editor.resize(1600, 1000)
+    editor.show()
+    qt_app.processEvents()
+
+    try:
+        source_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+            block_type=BlockType.GENERIC, x_pos=100.0, y_pos=200.0)
+        target_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+            block_type=BlockType.GENERIC, x_pos=600.0, y_pos=200.0)
+        obstacle_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+            block_type=BlockType.GENERIC, x_pos=330.0, y_pos=180.0)
+        assert source_item is not None and target_item is not None and obstacle_item is not None
+        editor.view.centerOn(QPointF(450.0, 300.0))
+        qt_app.processEvents()
+
+        editor.scene.connect_ports(source_item.outputs[0], target_item.inputs[0])
+        qt_app.processEvents()
+        connection_item: graph.ConnectionItem = source_item.outputs[0].connections[0]
+        routing_graph: RoutingGraph | None = editor._qt_routing_session.get_graph(connection_item.con_uid)
+        assert routing_graph is not None
+        assert _count_bends(_get_route_points(routing_graph)) == 4
+
+        # The obstacle belongs to neither end of the wire.
+        _drag_block(editor=editor, qt_app=qt_app, block_item=obstacle_item, delta_x=0.0, delta_y=300.0)
+        assert _count_bends(_get_route_points(routing_graph)) == 0
+    finally:
+        editor.prepare_to_delete()
+        editor.close()
+        editor.deleteLater()
+        qt_app.processEvents()

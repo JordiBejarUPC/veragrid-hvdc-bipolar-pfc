@@ -4561,16 +4561,30 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         item_identifier: int = id(item)
         start_position: QtCore.QPointF | None = self._block_drag_start_positions.get(item_identifier, None)
+        rollback_expected: bool = (
+            not commit_requested
+            or not self._qt_routing_session.is_drag_transaction_synchronized()
+        )
+        if rollback_expected and start_position is not None:
+            # The block returns to its origin while the transaction is still
+            # open. Moving it refreshes its wires against the ports' previous
+            # position, so those refreshes must happen before the rollback,
+            # which then discards them by restoring the committed graphs.
+            item.setPos(QtCore.QPointF(start_position))
+            item._last_valid_pos = QtCore.QPointF(start_position)
+        else:
+            pass
+
         transaction_succeeded: bool = self._qt_routing_session.finish_drag_transaction(
             commit_requested=commit_requested,
         )
         if transaction_succeeded:
-            pass
+            if start_position is not None:
+                self._simplify_routes_near_block_move(item=item, start_position=start_position)
+            else:
+                pass
         elif start_position is not None:
-            # Graphs are restored first, then the Qt owner returns to the exact
-            # endpoint geometry represented by those committed snapshots.
-            item.setPos(QtCore.QPointF(start_position))
-            item._last_valid_pos = QtCore.QPointF(start_position)
+            # The restored graphs match the block, already back at its origin.
             self._render_committed_block_routes(item=item)
         else:
             pass
@@ -4580,6 +4594,70 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
         return transaction_succeeded
+
+    def _simplify_routes_near_block_move(
+            self,
+            item: graph.GenericBlockItem | graph.PairedItem | graph.BlockItem
+            | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.MeasurementsItem,
+            start_position: QtCore.QPointF,
+    ) -> None:
+        """Simplify the routes of other blocks that a block move may have freed.
+
+        The block's own wires are already simplified by their endpoint refresh.
+        Other wires may have detoured around the block or around its wires;
+        only those passing through the affected area are reconsidered.
+
+        :param item: Block whose drag has just been committed.
+        :param start_position: Block position before the drag.
+        :return: None.
+        """
+        if start_position == item.pos():
+            return
+        else:
+            pass
+
+        # The affected area covers the block at both positions and its wires
+        # at their new place, which run between the two locations.
+        new_rect: QtCore.QRectF = item.sceneBoundingRect()
+        old_rect: QtCore.QRectF = new_rect.translated(start_position - item.pos())
+        affected_area: QtCore.QRectF = new_rect.united(old_rect)
+        port: graph.PortItem
+        connection: graph.ConnectionItem
+        port_collection: List[graph.PortItem]
+        for port_collection in (item.inputs, item.outputs):
+            for port in port_collection:
+                if port.connections is not None:
+                    for connection in port.connections:
+                        affected_area = affected_area.united(connection.sceneBoundingRect())
+                else:
+                    pass
+
+        scene_item: QtWidgets.QGraphicsItem
+        for scene_item in self.scene.items(affected_area):
+            if (isinstance(scene_item, graph.ConnectionItem)
+                    and isinstance(scene_item.source_port, graph.PortItem)
+                    and isinstance(scene_item.target_port, graph.PortItem)
+                    and scene_item.source_port.subsystem is not item
+                    and scene_item.target_port.subsystem is not item
+                    and self.supports_routing_graph_connection(scene_item)):
+                if self._qt_routing_session.simplify_connection_graph(
+                        connection_uid=scene_item.con_uid,
+                        source_port=scene_item.source_port,
+                        destination_port=scene_item.target_port,
+                ):
+                    painter_path: QtGui.QPainterPath | None = self._qt_routing_session.build_connection_path(
+                        connection_uid=scene_item.con_uid,
+                    )
+                    if painter_path is not None:
+                        scene_item.setPath(painter_path)
+                        self.persist_connection_routing_graph_payload(scene_item)
+                        scene_item._sync_elbow_items()
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
 
     def get_block_routing_drag_start_position(
             self,

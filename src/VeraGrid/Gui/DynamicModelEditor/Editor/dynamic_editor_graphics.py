@@ -37,6 +37,7 @@ from VeraGridEngine.enumerations import (
     IntegratorResetMode,
     IntegratorSaturationMode,
     IntegratorScalingMode,
+    RoutingAxis,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp
@@ -555,6 +556,24 @@ def _handle_block_item_change(item: GenericBlockItem | PairedItem | BlockItem
     else:
         pass
     return value
+
+
+def _derive_rendered_segment_axis(segment_entry: Tuple[int, QPointF, QPointF]) -> RoutingAxis | None:
+    """Return the orientation of one rendered route segment.
+
+    :param segment_entry: Tuple ``(segment_id, start_point, end_point)``.
+    :return: Segment axis, or ``None`` for a degenerate or diagonal segment.
+    """
+    start_point: QPointF = segment_entry[1]
+    end_point: QPointF = segment_entry[2]
+    horizontal: bool = abs(end_point.y() - start_point.y()) < 1.0
+    vertical: bool = abs(end_point.x() - start_point.x()) < 1.0
+    if horizontal and not vertical:
+        return RoutingAxis.HORIZONTAL
+    elif vertical and not horizontal:
+        return RoutingAxis.VERTICAL
+    else:
+        return None
 
 
 def _refresh_block_item_connections(item: GenericBlockItem | PairedItem | BlockItem
@@ -1498,9 +1517,24 @@ class ConnectionItem(QGraphicsPathItem):
                 else:
                     pass
 
+                # A segment slides only together with its two end elbows, so
+                # both neighbours must be perpendicular to it. A segment that
+                # continues a stub, or any other collinear neighbour, cannot
+                # move without tearing the route and is not offered at all.
                 interior_segment_index: int
                 for interior_segment_index in range(2, len(ordered_segments) - 2):
-                    editable_segment_indices.append(interior_segment_index)
+                    segment_axis: RoutingAxis | None = _derive_rendered_segment_axis(
+                        segment_entry=ordered_segments[interior_segment_index])
+                    previous_axis: RoutingAxis | None = _derive_rendered_segment_axis(
+                        segment_entry=ordered_segments[interior_segment_index - 1])
+                    next_axis: RoutingAxis | None = _derive_rendered_segment_axis(
+                        segment_entry=ordered_segments[interior_segment_index + 1])
+                    if (segment_axis is not None
+                            and previous_axis != segment_axis
+                            and next_axis != segment_axis):
+                        editable_segment_indices.append(interior_segment_index)
+                    else:
+                        pass
             else:
                 pass
         else:
@@ -1513,41 +1547,41 @@ class ConnectionItem(QGraphicsPathItem):
         else:
             pass
 
+        # The nearest segment wins, not the first one in route order: next to
+        # a short segment the tolerance band of its neighbour also covers the
+        # pointer, and that neighbour may be one that cannot move.
+        best_segment_index: int = -1
+        best_is_horizontal: bool = False
+        best_distance_squared: float = 0.0
         segment_index = 0
         for segment_index in editable_segment_indices:
             segment_entry: Tuple[int, QPointF, QPointF] = ordered_segments[segment_index]
             start_point: QPointF = segment_entry[1]
             end_point: QPointF = segment_entry[2]
-            delta_y: float = abs(end_point.y() - start_point.y())
-            delta_x: float = abs(end_point.x() - start_point.x())
 
-            if delta_y < 1.0:
-                if start_point.y() - threshold <= pos.y() <= start_point.y() + threshold:
-                    if min(start_point.x(), end_point.x()) - threshold <= pos.x() <= max(start_point.x(), end_point.x()) + threshold:
-                        return segment_index, True
-                    else:
-                        pass
-                else:
-                    pass
-            elif delta_x < 1.0:
-                if start_point.x() - threshold <= pos.x() <= start_point.x() + threshold:
-                    if min(start_point.y(), end_point.y()) - threshold <= pos.y() <= max(start_point.y(), end_point.y()) + threshold:
-                        return segment_index, False
-                    else:
-                        pass
+            # Distance from the pointer to the segment's bounding box, per axis.
+            # For orthogonal segments this is the distance to the segment.
+            outside_x: float = max(min(start_point.x(), end_point.x()) - pos.x(),
+                                   0.0,
+                                   pos.x() - max(start_point.x(), end_point.x()))
+            outside_y: float = max(min(start_point.y(), end_point.y()) - pos.y(),
+                                   0.0,
+                                   pos.y() - max(start_point.y(), end_point.y()))
+            distance_squared: float = outside_x * outside_x + outside_y * outside_y
+            if outside_x <= threshold and outside_y <= threshold:
+                if best_segment_index < 0 or distance_squared < best_distance_squared:
+                    best_segment_index = segment_index
+                    best_is_horizontal = abs(end_point.y() - start_point.y()) < 1.0
+                    best_distance_squared = distance_squared
                 else:
                     pass
             else:
-                minimum_x: float = min(start_point.x(), end_point.x()) - threshold
-                maximum_x: float = max(start_point.x(), end_point.x()) + threshold
-                minimum_y: float = min(start_point.y(), end_point.y()) - threshold
-                maximum_y: float = max(start_point.y(), end_point.y()) + threshold
-                if minimum_x <= pos.x() <= maximum_x and minimum_y <= pos.y() <= maximum_y:
-                    return segment_index, False
-                else:
-                    pass
+                pass
 
-        return -1, False
+        if best_segment_index >= 0:
+            return best_segment_index, best_is_horizontal
+        else:
+            return -1, False
 
     def _segment_hit_test(self, pos: QPointF, threshold: float = 12.0) -> tuple:
         """

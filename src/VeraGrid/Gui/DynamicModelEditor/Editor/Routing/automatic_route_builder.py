@@ -2479,10 +2479,20 @@ class AutomaticRouteBuilder:
             source_node_id=self._graph.get_source_node_id(),
             destination_node_id=self._graph.get_destination_node_id(),
         )
+        # Preserved nodes are copied without their incident segments: every
+        # segment is renumbered below, so the original identifiers would be
+        # stale as soon as the replacement changes the number of route nodes.
         rebuilt_nodes: list[RoutingNode] = list()
         preserved_node: RoutingNode
         for preserved_node in prefix_nodes:
-            rebuilt_nodes.append(preserved_node.clone())
+            rebuilt_nodes.append(
+                RoutingNode(
+                    node_id=preserved_node.get_node_id(),
+                    kind=preserved_node.get_kind(),
+                    position=preserved_node.get_position().copy(),
+                    port_side=preserved_node.get_port_side(),
+                )
+            )
 
         existing_node_ids: list[int] = list(
             route_node.get_node_id() for route_node in self._graph.get_nodes()
@@ -2557,7 +2567,14 @@ class AutomaticRouteBuilder:
             )
 
         for preserved_node in suffix_nodes:
-            rebuilt_nodes.append(preserved_node.clone())
+            rebuilt_nodes.append(
+                RoutingNode(
+                    node_id=preserved_node.get_node_id(),
+                    kind=preserved_node.get_kind(),
+                    position=preserved_node.get_position().copy(),
+                    port_side=preserved_node.get_port_side(),
+                )
+            )
 
         rebuilt_node: RoutingNode
         for rebuilt_node in rebuilt_nodes:

@@ -15,6 +15,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry impor
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingSegmentObstacle
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingSceneGeometrySnapshot
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import BlockItem
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import ConnectionItem
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import EditorGraphicsCommonFeatures
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import GenericBlockItem
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import MeasurementsItem
@@ -112,19 +113,16 @@ class QtRoutingSceneGeometryAdapter:
             else:
                 pass
 
-        other_connection_segments: list[RoutingSegmentObstacle] = list()
-        segment_obstacle: RoutingSegmentObstacle
-        for segment_obstacle in snapshot.get_connection_segments():
-            if segment_obstacle.get_connection_uid() != int(connection_uid):
-                other_connection_segments.append(segment_obstacle)
-            else:
-                pass
-
+        excluded_connection_uids: set[int] = self._collect_same_signal_connection_uids(source_port=source_port)
+        excluded_connection_uids.add(int(connection_uid))
         return RoutingConnectionGeometry(
             source_owner=source_owner,
             destination_owner=destination_owner,
             other_blocks=tuple(other_blocks),
-            other_connection_segments=tuple(other_connection_segments),
+            other_connection_segments=self._filter_connection_segments(
+                connection_segments=snapshot.get_connection_segments(),
+                excluded_connection_uids=excluded_connection_uids,
+            ),
             grid_spacing=self._resolve_grid_spacing(port=source_port),
         )
 
@@ -190,10 +188,53 @@ class QtRoutingSceneGeometryAdapter:
             source_owner=source_owner,
             destination_owner=destination_owner,
             other_blocks=tuple(other_blocks),
-            other_connection_segments=other_connection_segments,
+            other_connection_segments=self._filter_connection_segments(
+                connection_segments=other_connection_segments,
+                excluded_connection_uids=self._collect_same_signal_connection_uids(source_port=source_port),
+            ),
             grid_spacing=self._resolve_grid_spacing(port=source_port),
         )
         return connection_geometry
+
+    def _collect_same_signal_connection_uids(self, source_port: PortItem) -> set[int]:
+        """
+        Return the connections that leave the same output port.
+
+        Wires fed by one output carry the same signal and share its stub, so
+        they may run along each other: they are not obstacles for each other.
+
+        :param source_port: Output port of the connection being routed.
+        :return: Identifiers of every connection leaving that port.
+        """
+        connection_uids: set[int] = set()
+        if source_port.connections is not None:
+            connection: ConnectionItem
+            for connection in source_port.connections:
+                connection_uids.add(int(connection.con_uid))
+        else:
+            pass
+        return connection_uids
+
+    def _filter_connection_segments(
+            self,
+            connection_segments: tuple[RoutingSegmentObstacle, ...],
+            excluded_connection_uids: set[int],
+    ) -> tuple[RoutingSegmentObstacle, ...]:
+        """
+        Keep the wire obstacles that do not belong to the excluded connections.
+
+        :param connection_segments: Captured wire segments.
+        :param excluded_connection_uids: Connections that are not obstacles.
+        :return: Remaining wire obstacles.
+        """
+        kept_segments: list[RoutingSegmentObstacle] = list()
+        segment_obstacle: RoutingSegmentObstacle
+        for segment_obstacle in connection_segments:
+            if segment_obstacle.get_connection_uid() in excluded_connection_uids:
+                pass
+            else:
+                kept_segments.append(segment_obstacle)
+        return tuple(kept_segments)
 
     def _resolve_grid_spacing(self, port: PortItem) -> float | None:
         """

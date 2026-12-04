@@ -83,6 +83,13 @@ class QtRoutingSession:
             else:
                 pass
 
+    def is_drag_transaction_synchronized(self) -> bool:
+        """Return whether every definitive synchronization of the active drag succeeded.
+
+        :return: ``True`` when committing the active drag would succeed.
+        """
+        return len(self._drag_failed_connection_uids) == 0
+
     def finish_drag_transaction(self, commit_requested: bool = True) -> bool:
         """Commit or roll back every graph participating in the active drag.
 
@@ -479,7 +486,7 @@ class QtRoutingSession:
             source_snapshot: QtRoutingPortSnapshot,
             destination_snapshot: QtRoutingPortSnapshot,
             connection_geometry: RoutingConnectionGeometry,
-    ) -> None:
+    ) -> bool:
         """
         Replace one updated route by a newly built one when the new one is simpler.
 
@@ -491,7 +498,7 @@ class QtRoutingSession:
         :param source_snapshot: Current source port snapshot.
         :param destination_snapshot: Current destination port snapshot.
         :param connection_geometry: Current block and connection obstacles.
-        :return: None.
+        :return: ``True`` when the simpler route replaced the current one.
         """
         route_builder: RouteBuilder = RouteBuilder(
             source_position=source_snapshot.get_position(),
@@ -504,7 +511,7 @@ class QtRoutingSession:
             new_graph: RoutingGraph = route_builder.build()
         except ValueError:
             # No new route exists: the synchronized route stays as it is.
-            return
+            return False
         else:
             pass
 
@@ -514,8 +521,54 @@ class QtRoutingSession:
         )
         if comparison_builder.is_simpler_route(candidate_graph=new_graph):
             routing_graph._restore_from(new_graph)
+            return True
+        else:
+            return False
+
+    def simplify_connection_graph(
+            self,
+            connection_uid: int,
+            source_port: PortItem,
+            destination_port: PortItem,
+    ) -> bool:
+        """
+        Simplify one route whose endpoints did not move.
+
+        A detour can be caused by another block or wire. When that obstacle
+        moves away, the route's own endpoints stay put and the endpoint refresh
+        never reconsiders it, so the caller asks for it explicitly.
+
+        :param connection_uid: Stable connection identifier.
+        :param source_port: Source Qt port item.
+        :param destination_port: Destination Qt port item.
+        :return: ``True`` when a simpler route replaced the current one.
+        """
+        routing_graph: RoutingGraph | None = self.get_graph(connection_uid)
+        if routing_graph is None:
+            return False
         else:
             pass
+
+        source_snapshot: QtRoutingPortSnapshot = build_qt_routing_port_snapshot(source_port)
+        destination_snapshot: QtRoutingPortSnapshot = build_qt_routing_port_snapshot(destination_port)
+        if self._graph_matches_port_snapshots(
+                routing_graph=routing_graph,
+                source_snapshot=source_snapshot,
+                destination_snapshot=destination_snapshot,
+        ):
+            return self._adopt_simpler_new_route(
+                routing_graph=routing_graph,
+                source_snapshot=source_snapshot,
+                destination_snapshot=destination_snapshot,
+                connection_geometry=self._capture_connection_geometry(
+                    connection_uid=connection_uid,
+                    source_port=source_port,
+                    destination_port=destination_port,
+                ),
+            )
+        else:
+            # A route out of step with its ports belongs to the endpoint refresh.
+            return False
 
     def _rebuild_connection_graph_for_ports(
             self,
