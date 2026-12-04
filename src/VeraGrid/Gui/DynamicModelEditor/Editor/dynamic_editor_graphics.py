@@ -945,6 +945,7 @@ class PortItem(QAbstractGraphicsShapeItem):
         "index",
         "total",
         "base_var",
+        "_hovered",
     )
 
     _CORNER_RADIUS: float = 2.0
@@ -980,6 +981,10 @@ class PortItem(QAbstractGraphicsShapeItem):
         self.index: int = index
         self.total: int = total
         self.base_var: Var | None = None
+
+        # A connected output is drawn only under the pointer; the flag is the
+        # only state paint() needs to make that decision.
+        self._hovered: bool = False
 
         self.setPos(0, 0)
 
@@ -1057,10 +1062,15 @@ class PortItem(QAbstractGraphicsShapeItem):
         :param widget: Optional target widget.
         :return: None.
         """
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(self.brush())
-        painter.setPen(self.pen())
-        painter.drawPath(self._path)
+        if not self.is_input and self.is_connected() and not self._hovered:
+            # A connected output stays visible to Qt, so it can still be found
+            # and dragged for fan-out, but it is only drawn under the pointer.
+            pass
+        else:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(self.brush())
+            painter.setPen(self.pen())
+            painter.drawPath(self._path)
 
     def hoverEnterEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
         """Apply the hover interaction state when the pointer enters the item.
@@ -1069,6 +1079,9 @@ class PortItem(QAbstractGraphicsShapeItem):
         :return: None.
         """
         QApplication.setOverrideCursor(Qt.CursorShape.PointingHandCursor)
+        # Reveal a connected output while the pointer is over it.
+        self._hovered = True
+        self.update()
 
     def hoverLeaveEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
         """Restore the normal interaction state when the pointer leaves the item.
@@ -1077,6 +1090,9 @@ class PortItem(QAbstractGraphicsShapeItem):
         :return: None.
         """
         QApplication.restoreOverrideCursor()
+        # Conceal a connected output again once the pointer leaves it.
+        self._hovered = False
+        self.update()
 
     def is_connected(self) -> bool:
         """Return whether this endpoint owns at least one connection.
@@ -1089,14 +1105,24 @@ class PortItem(QAbstractGraphicsShapeItem):
             return False
 
     def update_port_visibility(self) -> None:
-        """Hide connected interface tags and show disconnected ones.
+        """Hide connected inputs and keep outputs available for more connections.
+
+        An input admits a single connection, so it is hidden once connected.
+        An output may feed several inputs: it stays visible to Qt, so the scene
+        still finds it under the pointer, and paint() only draws it on hover
+        while it is connected.
 
         :return: None.
         """
-        if self.connections is not None and len(self.connections) > 0:
-            self.setVisible(False)
+        if self.is_input:
+            if self.connections is not None and len(self.connections) > 0:
+                self.setVisible(False)
+            else:
+                self.setVisible(True)
         else:
             self.setVisible(True)
+            # The connection state changed, so the drawing decision must be repainted.
+            self.update()
 
 class BranchingItem(QGraphicsEllipseItem):
     """Movable junction used to branch one visible dynamic connection."""
