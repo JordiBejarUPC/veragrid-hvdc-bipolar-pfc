@@ -29,7 +29,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Callable, Dict, List, TextIO, Tuple, Union
+from typing import Any, Callable, Dict, List, Mapping, Sequence, TextIO, Tuple, TypeAlias, Union
 
 import numpy as np
 import pandas as pd
@@ -125,8 +125,13 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode
 import VeraGridEngine.Devices as dev
 import VeraGridEngine.Simulations.PowerFlow.grid_analysis as grid_analysis
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
+from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair
+from VeraGridEngine.Devices.Protection.sequence_case import ProtectionSequenceCase
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, AREA_TYPES
 from VeraGridEngine.IO.veragrid.remote import RemoteInstruction
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
+from VeraGridEngine.Simulations.results_template import ResultsTemplate
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS
 from VeraGridEngine.Utils.MIP.selected_interface import get_available_mip_frameworks, get_available_mip_solvers
 from VeraGridEngine.IO.file_open import FileOpen, determine_file_type
@@ -171,6 +176,12 @@ from VeraGridEngine.enumerations import (
 )
 
 __author__ = "Santiago Peñate Vera"
+
+ResultTreeValue: TypeAlias = (
+    Mapping[ResultTypes, Union["ResultTreeValue", List[ResultTypes]]]
+    | Mapping[str, "ResultTreeValue"]
+    | Sequence[ResultTypes]
+)
 
 def get_splitter_section_hint(splitter: QtWidgets.QSplitter, section_index: int) -> int:
     """Return the current size hint for one splitter section.
@@ -602,7 +613,6 @@ class VeraGridMainGUI(QMainWindow):
         self.stuff_running_now: List[SimulationTypes] = list()
 
         self.session: SimulationSession = SimulationSession(name='GUI session')
-        self._remote_jobs: Dict[str, QtCore.QThread] = dict()
 
         self.dynamic_editor_workspace_session: DynamicEditorWorkspaceSession = DynamicEditorWorkspaceSession()
 
@@ -619,7 +629,7 @@ class VeraGridMainGUI(QMainWindow):
         # threads ------------------------------------------------------------------------------------------------------
         self.open_file_thread_object = None
         self.save_file_thread_object = None
-        self.last_file_driver = None
+        self.last_file_driver: filedrv.FileOpenThread | filedrv.FileSaveThread | None = None
         self.delete_and_reduce_driver = None
         self.export_all_thread_object = None
         self.topology_reduction = None
@@ -707,10 +717,6 @@ class VeraGridMainGUI(QMainWindow):
             title=self.tr("Results"),
             icon=QtGui.QIcon(":/Icons/icons/plot.png"),
         )
-
-        self.ui.GridSectionTab = self.diagrams_tab
-        self.ui.DataTab = self.database_tab
-        self.ui.ResultsTab = self.results_tab
 
         # Pre-load the standalone Settings and Server windows (kept hidden until toggled).
         self.settings_window: SettingsWindow = SettingsWindow(main_gui=self, parent=self)
@@ -1003,8 +1009,8 @@ class VeraGridMainGUI(QMainWindow):
         :return: None.
         """
         # Rebuild tracked dialogs list, pruning the destroyed instance and any invalid widgets
-        cleaned_dialogs: list[QtWidgets.QDialog] = list()
-        dialog_item: QtWidgets.QDialog
+        cleaned_dialogs: list[QtWidgets.QDialog | QtWidgets.QMainWindow] = list()
+        dialog_item: QtWidgets.QDialog | QtWidgets.QMainWindow
         for dialog_item in self._open_plot_dialogs:
             if dialog_item is not dialog_obj and is_dialog_available(dialog_item):
                 cleaned_dialogs.append(dialog_item)
@@ -1112,11 +1118,11 @@ class VeraGridMainGUI(QMainWindow):
         Get all threads that has to do with processing
         :return: list of process threads
         """
+        # NodeGroupsDriver is a synchronous SimulationDriverTemplate, not a QThread.
         all_threads: List[QtCore.QThread | None] = [self.open_file_thread_object,
                                                     self.save_file_thread_object,
                                                     self.delete_and_reduce_driver,
                                                     self.export_all_thread_object,
-                                                    self.find_node_groups_driver,
                                                     self.file_sync_thread,
                                                     self.server_driver,
                                                     ]
@@ -1386,7 +1392,7 @@ class VeraGridMainGUI(QMainWindow):
         state_to_save: AiBackendState
         data: dict[str, str | float | bool] = dict()
 
-        if not is_dialog_available(self.ai_chat_dialogue):
+        if self.ai_chat_dialogue is None or not is_dialog_available(self.ai_chat_dialogue):
             state_to_save = self.ai_backend_state
         else:
             state_to_save = self.ai_chat_dialogue.get_backend_state()
@@ -1623,7 +1629,7 @@ class VeraGridMainGUI(QMainWindow):
 
         :returns: ``True`` when the AI dialogue has no live worker.
         """
-        if not is_dialog_available(self.ai_chat_dialogue):
+        if self.ai_chat_dialogue is None or not is_dialog_available(self.ai_chat_dialogue):
             self.ai_mcp_client.stop_server()
             self.ai_ollama_manager.stop()
             return True
@@ -1642,7 +1648,7 @@ class VeraGridMainGUI(QMainWindow):
 
         :return: Whether an AI turn is active.
         """
-        if is_dialog_available(self.ai_chat_dialogue):
+        if self.ai_chat_dialogue is not None and is_dialog_available(self.ai_chat_dialogue):
             return self.ai_chat_dialogue.is_turn_running()
         else:
             return False
@@ -1886,8 +1892,8 @@ class VeraGridMainGUI(QMainWindow):
         try:
             exec_dialog_safely(dialog=contingency_planner_dialogue)
             generated_results: bool = contingency_planner_dialogue.generated_results
-            contingency_groups: list[object] = list(contingency_planner_dialogue.contingency_groups)
-            contingencies: list[object] = list(contingency_planner_dialogue.contingencies)
+            contingency_groups: list[dev.ContingencyGroup] = list(contingency_planner_dialogue.contingency_groups)
+            contingencies: list[dev.Contingency] = list(contingency_planner_dialogue.contingencies)
         finally:
             delete_dialog_safely(dialog=contingency_planner_dialogue)
 
@@ -2152,8 +2158,8 @@ class VeraGridMainGUI(QMainWindow):
                 any_grid_delta = False
                 any_normal_grid = False
 
-                for event in events:
-                    file_name = event.toLocalFile()
+                for url in events:
+                    file_name = url.toLocalFile()
                     # name, file_extension = os.path.splitext(file_name)
                     file_extension = ''.join(pathlib.Path(file_name).suffixes)
                     if self.check_extension(file_name):
@@ -2261,7 +2267,7 @@ class VeraGridMainGUI(QMainWindow):
         self.settings_window.set_grid_name("")
 
         analysis_dialogue: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("analysis_dialogue")
-        if is_dialog_available(dialog=analysis_dialogue):
+        if analysis_dialogue is not None and is_dialog_available(dialog=analysis_dialogue):
             analysis_dialogue.close()
 
         self.clear_stuff_running()
@@ -2837,11 +2843,19 @@ class VeraGridMainGUI(QMainWindow):
                         self.diagrams_tab.ui.activeScenarioLabel.setText(self.tr("Current: {circuit_name}").format(
                             circuit_name=self.circuit.name
                         ))
-                    self.file_name = self.open_file_thread_object.file_name
+                    self.file_name = (
+                        self.open_file_thread_object.file_name
+                        if isinstance(self.open_file_thread_object.file_name, str)
+                        else (self.open_file_thread_object.file_name[0] if self.open_file_thread_object.file_name else "")
+                    )
 
                 elif self.open_file_thread_object.circuit is not None:
                     self.circuit = self.open_file_thread_object.circuit
-                    self.file_name = self.open_file_thread_object.file_name
+                    self.file_name = (
+                        self.open_file_thread_object.file_name
+                        if isinstance(self.open_file_thread_object.file_name, str)
+                        else (self.open_file_thread_object.file_name[0] if self.open_file_thread_object.file_name else "")
+                    )
 
                 if self.circuit is None:
                     self.show_error_toast(self.tr("No grid to load :("))
@@ -2910,7 +2924,10 @@ class VeraGridMainGUI(QMainWindow):
                             rosetta_gui: RosetaExplorerGUI = rosetta_window
                         else:
                             rosetta_gui = RosetaExplorerGUI()
-                        rosetta_gui.set_grid_model(self.open_file_thread_object.cgmes_circuit)
+                        if self.open_file_thread_object.cgmes_circuit is not None:
+                            rosetta_gui.set_grid_model(self.open_file_thread_object.cgmes_circuit)
+                        else:
+                            pass
                         rosetta_gui.set_logger(self.open_file_thread_object.cgmes_logger)
                         rosetta_gui.update_combo_boxes()
                         self.show_dialogue(win=rosetta_gui, key="rosseta")
@@ -2999,7 +3016,7 @@ class VeraGridMainGUI(QMainWindow):
                             break
 
                 install_plugin(file_name)
-                self.add_plugins()
+                self.configuration_main.add_plugins()
                 info_msg(self.tr("{name} {version} installed!").format(name=info.name, version=info.version),
                          self.tr("Plugin install"))
             else:
@@ -3054,7 +3071,7 @@ class VeraGridMainGUI(QMainWindow):
             else:
                 pass
 
-            if self.open_file_thread_object.valid:
+            if self.open_file_thread_object.valid and new_circuit is not None:
 
                 merge_dlg = GridMergeDialogue(grid=self.circuit, diff=new_circuit)
                 exec_dialog_safely(dialog=merge_dlg)
@@ -3097,7 +3114,7 @@ class VeraGridMainGUI(QMainWindow):
                                                                      transformers3w=new_circuit.transformers3w,
                                                                      transformers_nw=new_circuit.transformers_nw,
                                                                      hvdc_lines=new_circuit.hvdc_lines,
-                                                                     vsc_devices=new_circuit.vsc_devices,
+                                                                     vsc_devices=list(new_circuit.vsc_devices),
                                                                      upfc_devices=new_circuit.upfc_devices,
                                                                      switches=new_circuit.switch_devices,
                                                                      fluid_nodes=new_circuit.fluid_nodes,
@@ -3279,10 +3296,13 @@ class VeraGridMainGUI(QMainWindow):
 
         :return: None.
         """
-        if self.save_file_thread_object.logger is not None:
-            if len(self.save_file_thread_object.logger) > 0:
-                dlg: LogsDialogue = LogsDialogue(self.tr('Save file logger'), self.save_file_thread_object.logger)
-                exec_dialog_safely(dialog=dlg)
+        if self.save_file_thread_object is not None:
+            if self.save_file_thread_object.logger is not None:
+                if len(self.save_file_thread_object.logger) > 0:
+                    dlg: LogsDialogue = LogsDialogue(self.tr('Save file logger'), self.save_file_thread_object.logger)
+                    exec_dialog_safely(dialog=dlg)
+                else:
+                    pass
             else:
                 pass
         else:
@@ -3296,13 +3316,16 @@ class VeraGridMainGUI(QMainWindow):
         self.settings_window.set_grid_idtag_text(self.tr('idtag. {idtag}').format(idtag=self.circuit.idtag))
 
         # get the session tree structure
-        session_data_dict = self.save_file_thread_object.get_session_tree()
-        mdl = gf.get_tree_model(
-            session_data_dict,
-            self.tr('Sessions'),
-            icons=get_session_tree_icon_map(session_data_dict=session_data_dict)
-        )
-        self.results_tab.ui.diskSessionsTreeView.setModel(mdl)
+        if self.save_file_thread_object is not None:
+            session_data_dict = self.save_file_thread_object.get_session_tree()
+            mdl = gf.get_tree_model(
+                session_data_dict,
+                self.tr('Sessions'),
+                icons=get_session_tree_icon_map(session_data_dict=session_data_dict)
+            )
+            self.results_tab.ui.diskSessionsTreeView.setModel(mdl)
+        else:
+            pass
 
     def grid_generator(self) -> None:
         """
@@ -3484,6 +3507,10 @@ class VeraGridMainGUI(QMainWindow):
         idx = self.results_tab.ui.diskSessionsTreeView.selectedIndexes()
         if len(idx) > 0:
             tree_mdl = self.results_tab.ui.diskSessionsTreeView.model()
+            if not isinstance(tree_mdl, QtGui.QStandardItemModel):
+                return
+            else:
+                pass
             item = tree_mdl.itemFromIndex(idx[0])
             path = gf.get_tree_item_path(item)
 
@@ -3493,10 +3520,13 @@ class VeraGridMainGUI(QMainWindow):
                 if self.last_file_driver is not None:
                     data_dict = self.last_file_driver.load_session_objects(session_name=session_name,
                                                                            study_name=study_name)
+                    clean_data_dict: Dict[str, Union[pd.DataFrame, np.ndarray]] = {
+                        k: v for k, v in data_dict.items() if v is not None
+                    }
 
                     logger = self.session.register_driver_from_disk_data(grid=self.circuit,
                                                                          study_name=study_name,
-                                                                         data_dict=data_dict)
+                                                                         data_dict=clean_data_dict)
 
                     if logger.has_logs():
                         self.show_logs(name=self.tr("Results parsing"), logger=logger, expand_all=True)
@@ -4161,9 +4191,9 @@ class VeraGridMainGUI(QMainWindow):
         Function to dispatch what to do when [supr] is pressed
         :return:
         """
-        if self.ui.mainTabWidget.currentWidget() is self.ui.GridSectionTab:
+        if self.ui.mainTabWidget.currentWidget() is self.diagrams_tab:
             self.diagrams_tab.delete_selected_diagram_widgets()
-        elif self.ui.mainTabWidget.currentWidget() is self.ui.DataTab:
+        elif self.ui.mainTabWidget.currentWidget() is self.database_tab:
             self.database_tab.delete_selected_db_table_objects()
         else:
             self.show_warning_toast(self.tr("No effect, select diagrams or database"))
@@ -4284,7 +4314,7 @@ class VeraGridMainGUI(QMainWindow):
             return
         else:
             pass
-        if is_dialog_available(self.ai_chat_dialogue) and not self.ai_chat_dialogue.close():
+        if self.ai_chat_dialogue is not None and is_dialog_available(self.ai_chat_dialogue) and not self.ai_chat_dialogue.close():
             event.ignore()
         else:
             event.accept()
@@ -4410,6 +4440,8 @@ class VeraGridMainGUI(QMainWindow):
         filter_model = self.settings_window.contingencies_ui.contingency_group_filter_listView.model()
 
         if filter_mode == ContingencyFilteringMethods.AllActive:
+            return self.circuit.get_contingency_groups_active()
+        elif not isinstance(filter_model, QtGui.QStandardItemModel):
             return self.circuit.get_contingency_groups_active()
 
         elif filter_mode == ContingencyFilteringMethods.Country:
@@ -4583,7 +4615,7 @@ class VeraGridMainGUI(QMainWindow):
                 # on a child still trigger combinations_tree_clicked, which walks
                 # back up to the top-level row to recover the combination index.
                 for k in idx:
-                    name_item: QtGui.QStandardItem = QtGui.QStandardItem(drv.results.x_names[k])
+                    name_item: QtGui.QStandardItem = QtGui.QStandardItem(str(drv.results.x_names[k]))
                     label_item.appendRow([name_item])
             else:
                 # empty combination (no investments active) - skip it
@@ -4666,15 +4698,15 @@ class VeraGridMainGUI(QMainWindow):
         if drv is None:
             self.diagrams_tab.ui.combinationsTreeView.setModel(None)
         else:
-            if drv.tpe == SimulationTypes.InvestmentsEvaluation_run:
+            if isinstance(drv, sim.InvestmentsEvaluationDriver):
                 model = self.get_investments_combination_tree_model(drv=drv)
                 self.diagrams_tab.ui.combinationsTreeView.setModel(model)
 
-            elif drv.tpe == SimulationTypes.CatalogueOptimization_run:
+            elif isinstance(drv, sim.CatalogueOptimizationDriver):
                 model = self.get_catalogue_combination_tree_model(drv=drv)
                 self.diagrams_tab.ui.combinationsTreeView.setModel(model)
 
-            elif drv.tpe == SimulationTypes.ProtectionSequence_run:
+            elif isinstance(drv, sim.ProtectionSequenceDriver) and isinstance(drv.results, ProtectionSequenceResults):
                 model = QtGui.QStandardItemModel()
                 model.setHorizontalHeaderLabels([self.tr('Protection sequence cases')])
                 all_cases = QtGui.QStandardItem(self.tr('All cases'))
@@ -4687,7 +4719,7 @@ class VeraGridMainGUI(QMainWindow):
                     model.appendRow([item])
                 self.diagrams_tab.ui.combinationsTreeView.setModel(model)
 
-            elif drv.tpe == SimulationTypes.ShortCircuit_run:
+            elif isinstance(drv, sim.ShortCircuitDriver):
                 model = self.get_short_circuits_combination_tree_model(drv=drv)
                 self.diagrams_tab.ui.combinationsTreeView.setModel(model)
                 # self.diagrams_tab.ui.combinationsTreeView.expandAll()
@@ -4722,7 +4754,10 @@ class VeraGridMainGUI(QMainWindow):
 
             root_item.appendRow(study_item)
             # Protection reports are organized by case in the Protections results tab.
-            if driver.tpe not in (SimulationTypes.ProtectionCoordination_run, SimulationTypes.ProtectionSequence_run):
+            if (
+                driver.tpe not in (SimulationTypes.ProtectionCoordination_run, SimulationTypes.ProtectionSequence_run)
+                and isinstance(driver.results, ResultsTemplate)
+            ):
                 self.fill_results_tree_model_item(parent_item=study_item,
                                                   results_tree=driver.results.get_results_type_tree())
             else:
@@ -4732,7 +4767,7 @@ class VeraGridMainGUI(QMainWindow):
 
     def fill_results_tree_model_item(self,
                                      parent_item: QtGui.QStandardItem,
-                                     results_tree: object) -> None:
+                                     results_tree: ResultTreeValue) -> None:
         """
         Add result tree entries below one parent item.
 
@@ -4740,7 +4775,7 @@ class VeraGridMainGUI(QMainWindow):
         :param results_tree: Result tree as dictionaries or lists of result enums.
         :return: None.
         """
-        if isinstance(results_tree, dict):
+        if isinstance(results_tree, Mapping):
             for key, value in results_tree.items():
                 # Group nodes are navigation labels. Leaf result nodes below them carry ResultTypes.
                 source_text: str = str(key.value) if isinstance(key, ResultTypes) else str(key)
@@ -4748,7 +4783,7 @@ class VeraGridMainGUI(QMainWindow):
                 group_item.setEditable(False)
                 parent_item.appendRow(group_item)
                 self.fill_results_tree_model_item(parent_item=group_item, results_tree=value)
-        elif isinstance(results_tree, list):
+        elif isinstance(results_tree, Sequence):
             for result_type in results_tree:
                 if isinstance(result_type, ResultTypes):
                     result_item: QtGui.QStandardItem = QtGui.QStandardItem(
@@ -4771,7 +4806,7 @@ class VeraGridMainGUI(QMainWindow):
         """
 
         self.available_results_dict = dict()
-        self.diagrams_tab.available_results_steps_dict = dict()
+        steps_dict: Dict[SimulationTypes, List[str]] = dict()
 
         # clear results lists
         self.results_tab.ui.results_treeView.setModel(None)
@@ -4779,11 +4814,15 @@ class VeraGridMainGUI(QMainWindow):
         available_results = self.get_available_drivers()
         max_steps = 0
         for driver in available_results:
-            self.available_results_dict[driver.tpe] = driver.results.get_results_type_dict()
-            steps = driver.get_steps()
-            self.diagrams_tab.available_results_steps_dict[driver.tpe] = steps
+            if isinstance(driver.results, ResultsTemplate):
+                self.available_results_dict[driver.tpe] = driver.results.get_results_type_dict()
+            else:
+                pass
+            steps: List[str] = [str(step) for step in driver.get_steps()]
+            steps_dict[driver.tpe] = steps
             if len(steps) > max_steps:
                 max_steps = len(steps)
+        self.diagrams_tab.available_results_steps_dict = steps_dict
 
         self.results_tab.ui.results_treeView.setModel(self.build_results_tree_model(available_results=available_results))
         current_diagram: BaseDiagramWidget | None = self.diagrams_tab.get_selected_diagram_widget()
@@ -4816,14 +4855,18 @@ class VeraGridMainGUI(QMainWindow):
         from_idx, to_idx = self.settings_window.get_from_to_checked_indices()
         if self.settings_window.transfer_ui.fromListView.model() is not None:
             devs_from = self.circuit.get_elements_by_type(dev_tpe_from)
-            objects_from: List[AREA_TYPES] = [devs_from[i] for i in from_idx]
+            objects_from: List[AREA_TYPES] = [
+                elm for elm in (devs_from[i] for i in from_idx) if isinstance(elm, AREA_TYPES)
+            ]
         else:
             objects_from: List[AREA_TYPES] = []
             self.show_error_toast(self.tr("No from areas!"))
 
         if self.settings_window.transfer_ui.toListView.model() is not None:
             devs_to = self.circuit.get_elements_by_type(dev_tpe_to)
-            objects_to: List[AREA_TYPES] = [devs_to[i] for i in to_idx]
+            objects_to: List[AREA_TYPES] = [
+                elm for elm in (devs_to[i] for i in to_idx) if isinstance(elm, AREA_TYPES)
+            ]
         else:
             objects_to: List[AREA_TYPES] = []
             self.show_error_toast(self.tr("No to areas!"))
@@ -5403,7 +5446,7 @@ class VeraGridMainGUI(QMainWindow):
                 engine = self.get_preferred_engine()
                 drv = sim.PowerFlowDriver3Ph(grid=self.circuit,
                                              options=options,
-                                             opf_results=opf_results,
+                                             opf_results=opf_results if isinstance(opf_results, sim.OptimalPowerFlowResults) else None,
                                              engine=engine)
 
                 self.session.run(drv,
@@ -5471,7 +5514,7 @@ class VeraGridMainGUI(QMainWindow):
                 engine = self.get_preferred_engine()
                 drv = sim.PowerFlowDriver3Ph(grid=self.circuit,
                                              options=options,
-                                             opf_results=opf_results,
+                                             opf_results=opf_results if isinstance(opf_results, sim.OptimalPowerFlowResults) else None,
                                              engine=engine)
 
                 self.session.run(drv,
@@ -5604,12 +5647,17 @@ class VeraGridMainGUI(QMainWindow):
                     )
                     options = self.get_selected_power_flow_options()
 
+                    opf_ts_res = self.get_opf_ts_results(use_opf=self.ui.actionOpf_to_Power_flow.isChecked())
                     drv = sim.PowerFlowTimeSeriesDriver3Ph(
                         grid=self.circuit,
                         scn_idx=self.database_tab.get_time_series_scn_idx(),
                         options=options,
                         time_indices=self.get_time_indices(),
-                        opf_time_series_results=opf_time_series_results,
+                        opf_time_series_results=(
+                            opf_ts_res
+                            if isinstance(opf_ts_res, sim.OptimalPowerFlowTimeSeriesResults)
+                            else None
+                        ),
                         clustering_results=self.get_clustering_results(),
                         engine=self.get_preferred_engine()
                     )
@@ -5721,9 +5769,17 @@ class VeraGridMainGUI(QMainWindow):
 
         :return: None.
         """
-        relays: list[dev.OvercurrentRelayDevice | dev.FuseDevice] = list()
+        relays: list[dev.OvercurrentRelayDevice | dev.FuseDevice | dev.RecloserDevice] = list()
         for device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
-            relays.extend(self.circuit.get_elements_by_type(device_type))
+            raw_devices = self.circuit.get_elements_by_type(device_type)
+            if isinstance(raw_devices, list):
+                for elm in raw_devices:
+                    if isinstance(elm, (dev.OvercurrentRelayDevice, dev.FuseDevice, dev.RecloserDevice)):
+                        relays.append(elm)
+                    else:
+                        pass
+            else:
+                pass
         short_circuit, results = self.session.short_circuit
         if not isinstance(short_circuit, sim.ShortCircuitDriver) or short_circuit.grid is not self.circuit:
             short_circuit = None
@@ -5762,7 +5818,9 @@ class VeraGridMainGUI(QMainWindow):
         cases = self.circuit.get_elements_by_type(DeviceType.ProtectionSequenceCaseDevice)
         if self.session.is_this_running(SimulationTypes.ProtectionSequence_run):
             warning_msg(self.tr('A protection sequence is already running.'))
-        elif not any(case.active for case in cases):
+        elif not isinstance(cases, list) or not any(
+            isinstance(case, ProtectionSequenceCase) and case.active for case in cases
+        ):
             warning_msg(self.tr('Add at least one active protection sequence case in the database.'))
         elif not self.circuit.short_circuit_event:
             warning_msg(self.tr('Add at least one short-circuit event in the database.'))
@@ -5813,7 +5871,9 @@ class VeraGridMainGUI(QMainWindow):
         pairs = self.circuit.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)
         if self.session.is_this_running(SimulationTypes.ProtectionCoordination_run):
             warning_msg(self.tr('A protection coordination study is already running.'))
-        elif not any(pair.active for pair in pairs):
+        elif not isinstance(pairs, list) or not any(
+            isinstance(pair, ProtectionCoordinationPair) and pair.active for pair in pairs
+        ):
             warning_msg(self.tr('Add at least one active protection coordination pair in the database.'))
         elif not self.circuit.short_circuit_event:
             warning_msg(self.tr('Add at least one short-circuit event in the database.'))
@@ -5987,7 +6047,7 @@ class VeraGridMainGUI(QMainWindow):
                 drv = sim.LinearAnalysisDriver(grid=self.circuit,
                                                options=self.get_linear_options(),
                                                engine=engine,
-                                               opf_results=opf_results,
+                                               opf_results=opf_results if isinstance(opf_results, sim.OptimalPowerFlowResults) else None,
 )
 
                 self.session.run(drv,
@@ -6118,7 +6178,7 @@ class VeraGridMainGUI(QMainWindow):
                     drv = sim.ContingencyAnalysisDriver(grid=self.circuit,
                                                         options=self.get_contingency_options(),
                                                         linear_multiple_contingencies=None,  # it initializes inside
-                                                        opf_results=opf_results,
+                                                        opf_results=opf_results if isinstance(opf_results, sim.OptimalPowerFlowResults) else None,
                                                         engine=self.get_preferred_engine(),
                                                         scn_idx=self.database_tab.get_time_series_scn_idx())
 
@@ -6368,8 +6428,8 @@ class VeraGridMainGUI(QMainWindow):
                     if atc_params["use_pf_values"]:
                         _, pf_results = self.session.power_flow_ts
                         if pf_results is not None:
-                            Pf = pf_results.Sf.real
-                            Pf_hvdc = pf_results.hvdc_Pf.real
+                            Pf = np.asarray(pf_results.Sf.real, dtype=np.float64)
+                            Pf_hvdc = np.asarray(pf_results.hvdc_Pf.real, dtype=np.float64)
                             use_provided_flows = True
                         else:
                             warning_msg(
@@ -6832,6 +6892,10 @@ class VeraGridMainGUI(QMainWindow):
         self.remove_simulation(SimulationTypes.Cascade_run)
 
         _, results = self.session.cascade
+        if results is None:
+            return
+        else:
+            pass
         n = len(results.events)
 
         if n > 0:
@@ -7232,7 +7296,7 @@ class VeraGridMainGUI(QMainWindow):
             solution_state = results.get_solution_state(slack_tol_mw=0.1)
             total_slack_mw = results.get_total_slack_mw()
             if solution_state == SolutionState.Optimal:
-                if drv.logger.error_count() == 0:
+                if drv is not None and drv.logger.error_count() == 0:
                     self.show_info_toast("Optimal result")
                 else:
                     self.show_warning_toast("Optimal result, but check the logs")
@@ -7445,7 +7509,7 @@ class VeraGridMainGUI(QMainWindow):
                             if batts is None:
                                 self.buses_for_storage.append(bus)
                                 r, g, b, a = cmap(freq / fmax)
-                                color = QtGui.QColor(r * 255, g * 255, b * 255, a * 255)
+                                color = QtGui.QColor(int(r * 255), int(g * 255), int(b * 255), int(a * 255))
                                 colors.append(color)
 
                         self.diagrams_tab.set_big_bus_marker_colours(buses=self.buses_for_storage, colors=colors, tool_tips=None)
@@ -7481,7 +7545,7 @@ class VeraGridMainGUI(QMainWindow):
                 scn_idx=scn_idx)
             sigma_driver.run()
 
-            if not sigma_driver.results.converged:
+            if sigma_driver.results is not None and not sigma_driver.results.converged:
                 self.show_error_toast("Sigma coefficients did not converge :(")
 
             old_dialog: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get(
@@ -7550,14 +7614,19 @@ class VeraGridMainGUI(QMainWindow):
                         )
 
                     elif obj_fn_tpe == InvestmentsEvaluationObjectives.TimeSeriesPowerFlow:
+                        opf_ts_res = self.get_opf_ts_results(
+                            use_opf=self.ui.actionOpf_to_Power_flow.isChecked()
+                        )
                         problem = sim.TimeSeriesPowerFlowInvestmentProblem(
                             grid=self.circuit,
                             pf_options=self.get_selected_power_flow_options(),
                             scn_idx=self.database_tab.get_time_series_scn_idx(),
                             time_indices=self.get_time_indices(),
                             clustering_results=self.get_clustering_results(),
-                            opf_time_series_results=self.get_opf_ts_results(
-                                use_opf=self.ui.actionOpf_to_Power_flow.isChecked()
+                            opf_time_series_results=(
+                                opf_ts_res
+                                if isinstance(opf_ts_res, sim.OptimalPowerFlowTimeSeriesResults)
+                                else None
                             ),
                             engine=self.get_preferred_engine()
                         )
@@ -7691,11 +7760,14 @@ class VeraGridMainGUI(QMainWindow):
             # convention the optimizer used. This avoids the bug where capturing
             # device.active states could leak True flags through the revert path.
             self._investments_all = list(self.circuit.investments)
-            all_elements_dict, _ = self.circuit.get_all_elements_dict()
+            raw_elements_dict, _ = self.circuit.get_all_elements_dict()
+            all_elements_dict: dict[str, EditableDevice] = {
+                k: v for k, v in raw_elements_dict.items() if isinstance(v, EditableDevice)
+            }
 
             # create a schematic diagram for the best Pareto-optimal investment combination
-            if driver is not None and len(results.sorting_indices) > 0:
-                best_x = results.x[results.sorting_indices[0], :]
+            if isinstance(driver, sim.InvestmentsEvaluationDriver) and len(results.sorting_indices) > 0:
+                best_x = results.x[results.sorting_indices[0], :].astype(int)
                 inv_list = driver.problem.get_investments_for_combination(x=best_x)
 
                 # First deactivate every investment-touched device, then activate only the ones in
@@ -7794,7 +7866,7 @@ class VeraGridMainGUI(QMainWindow):
             deleted_devices = self.circuit.fuse_devices()
 
             for diagram_widget in self.diagrams_tab.diagram_widgets_list:
-                diagram_widget.delete_diagram_elements(elements=deleted_devices)
+                diagram_widget.delete_diagram_elements(elements=list(deleted_devices))
 
     def activate_clustering(self):
         """
@@ -8164,7 +8236,7 @@ class VeraGridMainGUI(QMainWindow):
                 self.show_info_toast(self.tr("There are no active RMS event groups to report."))
 
         else:
-            if drv.logger.has_logs():
+            if drv is not None and drv.logger.has_logs():
                 self.show_logs(logger=drv.logger, name="RMS simulation error")
             else:
                 warning_msg(self.tr('There are no rms simulation results.'), self.tr('Rms simulation'))
@@ -8300,7 +8372,7 @@ class VeraGridMainGUI(QMainWindow):
 
             # GcThread carries both the uncaught exception and the driver's logs,
             # so it is the authoritative source for construction failures.
-            if drv.logger.has_logs():
+            if drv is not None and drv.logger.has_logs():
                 self.show_logs(logger=drv.logger, name="EMT simulation error")
                 has_detailed_logs = True
             else:
@@ -8393,7 +8465,7 @@ class VeraGridMainGUI(QMainWindow):
         """
         print("Done!")
 
-        remote_job_driver = self._remote_jobs.get(driver_idtag, None)
+        remote_job_driver: RemoteJobDriver | None = self._remote_jobs.get(driver_idtag, None)
 
         if remote_job_driver is not None:
             if remote_job_driver.logger.has_logs():
@@ -8484,7 +8556,7 @@ class VeraGridMainGUI(QMainWindow):
             self.show_info_toast(self.tr("Small-signal stability analysis RMS has finished correctly!"))
 
         else:
-            if drv.logger.has_logs():
+            if drv is not None and drv.logger.has_logs():
                 self.show_logs(logger=drv.logger, name="RMS small-signal simulation error")
             else:
                 pass
@@ -8568,7 +8640,7 @@ class VeraGridMainGUI(QMainWindow):
             self.show_info_toast(self.tr("Small-Signal stability analysis EMT has finished correctly!"))
 
         else:
-            if driver.logger.has_logs():
+            if driver is not None and driver.logger.has_logs():
                 self.show_logs(logger=driver.logger, name="EMT small-signal simulation error")
             else:
                 warning_msg(self.tr('There are no Small-Signal Stability analysis EMT results.'),
@@ -8630,7 +8702,7 @@ class VeraGridMainGUI(QMainWindow):
         # The dialog is non-modal so the user can keep working with the Diagrams panel while it is
         # open (the Pareto method displays each clicked alternative on the map and as a schematic).
         # Only one instance is kept: if it is already open, bring it to the front.
-        if is_dialog_available(self.procedural_grid_window):
+        if self.procedural_grid_window is not None and is_dialog_available(self.procedural_grid_window):
             self.procedural_grid_window.raise_()
             self.procedural_grid_window.activateWindow()
         else:
@@ -8780,7 +8852,7 @@ class VeraGridMainGUI(QMainWindow):
         Display the grid analysis GUI
         """
 
-        old_dialog: GridAnalysisGUI | None = self.window_manager.get("analysis_dialogue")
+        old_dialog: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("analysis_dialogue")
         if isinstance(old_dialog, GridAnalysisGUI) and is_dialog_available(dialog=old_dialog):
             # WindowManager keeps the existing keyed window, so refresh that
             # instance before asking it to show again.

@@ -837,7 +837,7 @@ def get_list_model(lst: Sequence[Union[str, ALL_DEV_TYPES]],
     return list_model
 
 
-def get_elm_chck_list_model(lst: List[ALL_DEV_TYPES], check_status: BoolVec) -> QtGui.QStandardItemModel:
+def get_elm_chck_list_model(lst: Sequence[ALL_DEV_TYPES], check_status: BoolVec) -> QtGui.QStandardItemModel:
     """
     Pass a list to a list model
     """

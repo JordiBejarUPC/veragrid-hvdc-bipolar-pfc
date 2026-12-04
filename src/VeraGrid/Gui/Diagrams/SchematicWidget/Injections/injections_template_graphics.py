@@ -33,6 +33,7 @@ from VeraGridEngine.Devices.types import INJECTION_DEVICE_TYPES
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
     from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 
@@ -408,7 +409,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
                  device_type_name: str,
                  w: int,
                  h: int,
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  draw_labels: bool = True):
         """
 

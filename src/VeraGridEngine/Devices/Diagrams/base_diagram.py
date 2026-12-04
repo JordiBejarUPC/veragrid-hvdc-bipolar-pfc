@@ -300,7 +300,7 @@ class PointsGroup:
 
         :param name: Diagram name
         """
-        self.name = name
+        self.name: str = name
 
         # device_type: {device uuid: {x, y, h, w, r}}
         self.locations: Dict[str, Union[GraphicLocation, MapLocation]] = dict()
@@ -472,7 +472,7 @@ class BaseDiagram:
         else:
             self.idtag = idtag.replace('_', '').replace('-', '')
 
-        self.name = name
+        self.name: str = name
 
         # device_type: {device uuid: {x, y, h, w, r}}
         self.data: Dict[str, PointsGroup] = dict()
@@ -763,7 +763,7 @@ class BaseDiagram:
         if 'idtag' in data and data['idtag']:
             self.idtag = str(data['idtag']).replace('_', '').replace('-', '')
 
-        self.name = data['name']
+        self.name = str(data['name'])
 
         self.use_flow_based_width: bool = data.get("use_flow_based_width", False)
         self.min_branch_width: float = data.get("min_branch_width", 1)

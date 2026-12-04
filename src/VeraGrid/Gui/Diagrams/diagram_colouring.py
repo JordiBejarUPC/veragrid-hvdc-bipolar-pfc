@@ -4,13 +4,14 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Union
+from typing import TYPE_CHECKING, Union
 import numpy as np
 from PySide6 import QtCore, QtGui
 import VeraGridEngine.Devices as dev
 import VeraGridEngine.Simulations as sim
 import VeraGrid.Gui.Visualization.visualization as viz
 from VeraGridEngine.enumerations import SimulationTypes, Colormaps, DeviceType, MethodShortCircuit
+from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.Simulations import PowerFlowResults, ContinuationPowerFlowResults, PowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
@@ -20,11 +21,148 @@ from VeraGridEngine.Simulations.StateEstimation.state_estimation_results import 
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QComboBox, QSlider
+    from VeraGrid.Gui.Diagrams.graphics_manager import GraphicsManager
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+    from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
+    import VeraGridEngine.Devices.Diagrams.palettes as palettes
+
 
 class DiagramColouring:
     """Colour the owning diagram using results from its GUI session."""
 
     __slots__ = ()
+
+    if TYPE_CHECKING:
+        results_combo: QComboBox
+        time_slider: QSlider
+        gui: VeraGridMainGUI
+        graphics_manager: GraphicsManager
+        diagram: Union[SchematicDiagram, MapDiagram]
+
+        def tr(self, sourceText: str, disambiguation: str | None = None, n: int = -1) -> str:
+            ...
+
+        def colour_results(
+            self,
+            Sbus: np.ndarray,
+            bus_active: IntVec,
+            Sf: np.ndarray,
+            St: np.ndarray,
+            voltages: np.ndarray,
+            loadings: np.ndarray,
+            types: IntVec | None = None,
+            losses: np.ndarray | None = None,
+            br_active: IntVec | None = None,
+            hvdc_Pf: np.ndarray | None = None,
+            hvdc_Pt: np.ndarray | None = None,
+            hvdc_losses: np.ndarray | None = None,
+            hvdc_loading: np.ndarray | None = None,
+            hvdc_active: IntVec | None = None,
+            loading_label: str = 'loading',
+            vsc_Pf: np.ndarray | None = None,
+            vsc_Pt: np.ndarray | None = None,
+            vsc_Qt: np.ndarray | None = None,
+            vsc_losses: np.ndarray | None = None,
+            vsc_loading: np.ndarray | None = None,
+            vsc_active: IntVec | None = None,
+            ma: np.ndarray | None = None,
+            tau: np.ndarray | None = None,
+            gen_p: np.ndarray | None = None,
+            gen_q: np.ndarray | None = None,
+            gen_names: np.ndarray | list[str] | None = None,
+            battery_p: np.ndarray | None = None,
+            battery_q: np.ndarray | None = None,
+            battery_names: np.ndarray | list[str] | None = None,
+            shunt_q: np.ndarray | None = None,
+            shunt_names: np.ndarray | list[str] | None = None,
+            fluid_node_p2x_flow: np.ndarray | None = None,
+            fluid_node_current_level: np.ndarray | None = None,
+            fluid_node_spillage: np.ndarray | None = None,
+            fluid_node_flow_in: np.ndarray | None = None,
+            fluid_node_flow_out: np.ndarray | None = None,
+            fluid_path_flow: np.ndarray | None = None,
+            fluid_injection_flow: np.ndarray | None = None,
+            t_idx: int | None = None,
+            use_flow_based_width: bool = False,
+            min_branch_width: int | float = 5,
+            max_branch_width: int | float = 5,
+            min_bus_width: int | float = 20,
+            max_bus_width: int | float = 20,
+            cmap: palettes.Colormaps | None = None,
+            is_three_phase: bool = False,
+            vsc_Pfn: np.ndarray | None = None,
+            apply_bus_result_coloring: bool = True,
+        ) -> None:
+            ...
+
+        def colour_results_3ph(
+            self,
+            SbusA: np.ndarray,
+            SbusB: np.ndarray,
+            SbusC: np.ndarray,
+            bus_active: IntVec,
+            SfA: np.ndarray,
+            SfB: np.ndarray,
+            SfC: np.ndarray,
+            StA: np.ndarray,
+            StB: np.ndarray,
+            StC: np.ndarray,
+            voltagesA: np.ndarray,
+            voltagesB: np.ndarray,
+            voltagesC: np.ndarray,
+            loadingsA: np.ndarray,
+            loadingsB: np.ndarray,
+            loadingsC: np.ndarray,
+            types: IntVec,
+            lossesA: np.ndarray,
+            lossesB: np.ndarray,
+            lossesC: np.ndarray,
+            br_active: IntVec,
+            hvdc_PfA: np.ndarray,
+            hvdc_PfB: np.ndarray,
+            hvdc_PfC: np.ndarray,
+            hvdc_PtA: np.ndarray,
+            hvdc_PtB: np.ndarray,
+            hvdc_PtC: np.ndarray,
+            hvdc_losses: np.ndarray,
+            hvdc_loading: np.ndarray,
+            hvdc_active: IntVec,
+            vsc_Pf: np.ndarray,
+            vsc_PtA: np.ndarray,
+            vsc_PtB: np.ndarray,
+            vsc_PtC: np.ndarray,
+            vsc_QtA: np.ndarray,
+            vsc_QtB: np.ndarray,
+            vsc_QtC: np.ndarray,
+            vsc_losses: np.ndarray,
+            vsc_loading: np.ndarray,
+            vsc_active: IntVec,
+            loading_label: str = 'loading',
+            use_flow_based_width: bool = False,
+            min_branch_width: int | float = 5,
+            max_branch_width: int | float = 5,
+            min_bus_width: int | float = 20,
+            max_bus_width: int | float = 20,
+            cmap: palettes.Colormaps | None = None,
+            t_idx: int | None = None,
+            ma: np.ndarray | None = None,
+            tau: np.ndarray | None = None,
+            gen_q_a: np.ndarray | None = None,
+            gen_q_b: np.ndarray | None = None,
+            gen_q_c: np.ndarray | None = None,
+            gen_names: np.ndarray | list[str] | None = None,
+            battery_q_a: np.ndarray | None = None,
+            battery_q_b: np.ndarray | None = None,
+            battery_q_c: np.ndarray | None = None,
+            battery_names: np.ndarray | list[str] | None = None,
+            shunt_q_a: np.ndarray | None = None,
+            shunt_q_b: np.ndarray | None = None,
+            shunt_q_c: np.ndarray | None = None,
+            shunt_names: np.ndarray | list[str] | None = None,
+        ) -> None:
+            ...
 
     def colour_diagram(self, allow_popups: bool = True) -> None:
         """Colour this diagram using its selected study and time.
@@ -44,10 +182,10 @@ class DiagramColouring:
     def pf_colouring(self, results: PowerFlowResults,
                      cmap: Colormaps,
                      use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5) -> None:
+                     min_branch_width: int | float = 2,
+                     max_branch_width: int | float = 5,
+                     min_bus_width: int | float = 2,
+                     max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -81,8 +219,8 @@ class DiagramColouring:
             hvdc_active=hvdc_active,
             vsc_Pf=results.Pfp_vsc,
             vsc_Pfn=results.Pfn_vsc,
-            vsc_Pt=results.St_vsc.real,
-            vsc_Qt=results.St_vsc.imag,
+            vsc_Pt=np.real(results.St_vsc),
+            vsc_Qt=np.imag(results.St_vsc),
             vsc_losses=results.losses_vsc,
             vsc_loading=results.loading_vsc,
             vsc_active=vsc_active,
@@ -107,10 +245,10 @@ class DiagramColouring:
     def pf_3ph_colouring(self, results: PowerFlowResults3Ph,
                          cmap: Colormaps,
                          use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5) -> None:
+                         min_branch_width: int | float = 2,
+                         max_branch_width: int | float = 5,
+                         min_bus_width: int | float = 2,
+                         max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -161,12 +299,12 @@ class DiagramColouring:
             hvdc_loading=results.loading_hvdc,
             hvdc_active=hvdc_active,
             vsc_Pf=results.Pfp_vsc,
-            vsc_PtA=results.St_vsc_A.real,
-            vsc_PtB=results.St_vsc_B.real,
-            vsc_PtC=results.St_vsc_C.real,
-            vsc_QtA=results.St_vsc_A.imag,
-            vsc_QtB=results.St_vsc_B.imag,
-            vsc_QtC=results.St_vsc_C.imag,
+            vsc_PtA=np.real(results.St_vsc_A),
+            vsc_PtB=np.real(results.St_vsc_B),
+            vsc_PtC=np.real(results.St_vsc_C),
+            vsc_QtA=np.imag(results.St_vsc_A),
+            vsc_QtB=np.imag(results.St_vsc_B),
+            vsc_QtC=np.imag(results.St_vsc_C),
             vsc_losses=results.losses_vsc,
             vsc_loading=results.loading_vsc,
             vsc_active=vsc_active,
@@ -193,10 +331,10 @@ class DiagramColouring:
     def se_colouring(self, results: StateEstimationResults,
                      cmap: Colormaps,
                      use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5) -> None:
+                     min_branch_width: int | float = 2,
+                     max_branch_width: int | float = 5,
+                     min_bus_width: int | float = 2,
+                     max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -229,8 +367,8 @@ class DiagramColouring:
             hvdc_loading=results.loading_hvdc,
             hvdc_active=hvdc_active,
             vsc_Pf=results.Pf_vsc,
-            vsc_Pt=results.St_vsc.real,
-            vsc_Qt=results.St_vsc.imag,
+            vsc_Pt=np.real(results.St_vsc),
+            vsc_Qt=np.imag(results.St_vsc),
             vsc_losses=results.losses_vsc,
             vsc_loading=results.loading_vsc,
             vsc_active=vsc_active,
@@ -255,10 +393,10 @@ class DiagramColouring:
     def pf_ts_colouring(self, t_idx: int,
                         results: PowerFlowTimeSeriesResults, cmap: Colormaps,
                         use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5) -> None:
+                        min_branch_width: int | float = 2,
+                        max_branch_width: int | float = 5,
+                        min_bus_width: int | float = 2,
+                        max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -316,10 +454,10 @@ class DiagramColouring:
     def pf_3ph_ts_colouring(self, t_idx: int,
                             results: PowerFlowTimeSeriesResults3Ph, cmap: Colormaps,
                             use_flow_based_width: bool = False,
-                            min_branch_width: int = 2,
-                            max_branch_width: int = 5,
-                            min_bus_width: int = 2,
-                            max_bus_width: int = 5) -> None:
+                            min_branch_width: int | float = 2,
+                            max_branch_width: int | float = 5,
+                            min_bus_width: int | float = 2,
+                            max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -402,10 +540,10 @@ class DiagramColouring:
 
     def cpf_colouring(self, results: ContinuationPowerFlowResults, cmap: Colormaps,
                       use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5) -> None:
+                      min_branch_width: int | float = 2,
+                      max_branch_width: int | float = 5,
+                      min_bus_width: int | float = 2,
+                      max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -445,10 +583,10 @@ class DiagramColouring:
 
     def spf_colouring(self, results: sim.StochasticPowerFlowResults, cmap: Colormaps,
                       use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5) -> None:
+                      min_branch_width: int | float = 2,
+                      max_branch_width: int | float = 5,
+                      min_bus_width: int | float = 2,
+                      max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -488,10 +626,10 @@ class DiagramColouring:
     def sc_colouring(self, results: sim.ShortCircuitResults,
                      cmap: Colormaps,
                      use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5,
+                     min_branch_width: int | float = 2,
+                     max_branch_width: int | float = 5,
+                     min_bus_width: int | float = 2,
+                     max_bus_width: int | float = 5,
                      sc_index: int = 0) -> None:
         """
 
@@ -600,10 +738,10 @@ class DiagramColouring:
 
     def opf_colouring(self, results: sim.OptimalPowerFlowResults, cmap: Colormaps,
                       use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5) -> None:
+                      min_branch_width: int | float = 2,
+                      max_branch_width: int | float = 5,
+                      min_bus_width: int | float = 2,
+                      max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -667,10 +805,10 @@ class DiagramColouring:
                          results: sim.OptimalPowerFlowTimeSeriesResults,
                          cmap: Colormaps,
                          use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5) -> None:
+                         min_branch_width: int | float = 2,
+                         max_branch_width: int | float = 5,
+                         min_bus_width: int | float = 2,
+                         max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -725,10 +863,10 @@ class DiagramColouring:
 
     def ntc_colouring(self, results: sim.OptimalNetTransferCapacityResults, cmap: Colormaps,
                       use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5) -> None:
+                      min_branch_width: int | float = 2,
+                      max_branch_width: int | float = 5,
+                      min_bus_width: int | float = 2,
+                      max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -776,10 +914,10 @@ class DiagramColouring:
                          results: sim.OptimalNetTransferCapacityTimeSeriesResults,
                          cmap: Colormaps,
                          use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5) -> None:
+                         min_branch_width: int | float = 2,
+                         max_branch_width: int | float = 5,
+                         min_bus_width: int | float = 2,
+                         max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -824,10 +962,10 @@ class DiagramColouring:
                         results: sim.NodalCapacityTimeSeriesResults,
                         cmap: Colormaps,
                         use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5) -> None:
+                        min_branch_width: int | float = 2,
+                        max_branch_width: int | float = 5,
+                        min_bus_width: int | float = 2,
+                        max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -868,10 +1006,10 @@ class DiagramColouring:
     def nc_colouring(self, results: sim.NodalCapacityResults,
                      cmap: Colormaps,
                      use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5) -> None:
+                     min_branch_width: int | float = 2,
+                     max_branch_width: int | float = 5,
+                     min_bus_width: int | float = 2,
+                     max_bus_width: int | float = 5) -> None:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.database_tab.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.database_tab.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.database_tab.get_time_series_scn_idx())
@@ -897,10 +1035,10 @@ class DiagramColouring:
 
     def linpf_colouring(self, results: sim.LinearAnalysisResults, cmap: Colormaps,
                         use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5) -> None:
+                        min_branch_width: int | float = 2,
+                        max_branch_width: int | float = 5,
+                        min_bus_width: int | float = 2,
+                        max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -940,10 +1078,10 @@ class DiagramColouring:
                            results: sim.LinearAnalysisTimeSeriesResults,
                            cmap: Colormaps,
                            use_flow_based_width: bool = False,
-                           min_branch_width: int = 2,
-                           max_branch_width: int = 5,
-                           min_bus_width: int = 2,
-                           max_bus_width: int = 5) -> None:
+                           min_branch_width: int | float = 2,
+                           max_branch_width: int | float = 5,
+                           min_bus_width: int | float = 2,
+                           max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -979,10 +1117,10 @@ class DiagramColouring:
 
     def con_colouring(self, results: sim.ContingencyAnalysisResults, cmap: Colormaps,
                       use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5) -> None:
+                      min_branch_width: int | float = 2,
+                      max_branch_width: int | float = 5,
+                      min_bus_width: int | float = 2,
+                      max_bus_width: int | float = 5) -> None:
         """
 
         :param results:
@@ -1019,10 +1157,10 @@ class DiagramColouring:
                          results: sim.ContingencyAnalysisTimeSeriesResults,
                          cmap: Colormaps,
                          use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5) -> None:
+                         min_branch_width: int | float = 2,
+                         max_branch_width: int | float = 5,
+                         min_bus_width: int | float = 2,
+                         max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -1069,20 +1207,20 @@ class DiagramColouring:
         for c, group in enumerate(results.groups_by_index):
             for i in group:
                 bus = self.gui.circuit.buses[i]
-                bus_graphic: BusGraphicItem = bus_graphics_dict.get(bus.idtag, None)
-                if bus_graphic is not None:
+                bus_graphic = bus_graphics_dict.get(bus.idtag, None)
+                if isinstance(bus_graphic, BusGraphicItem):
                     r, g, b, a = colours[c]
-                    color = QtGui.QColor(r * 255, g * 255, b * 255, a * 255)
+                    color = QtGui.QColor(int(r * 255), int(g * 255), int(b * 255), int(a * 255))
                     bus_graphic.set_tile_color(brush=color)
                     bus_graphic.setToolTip('Group ' + str(c))
 
     def default_colouring(self, t_idx: int | None,
                           cmap: Colormaps,
                           use_flow_based_width: bool = False,
-                          min_branch_width: int = 2,
-                          max_branch_width: int = 5,
-                          min_bus_width: int = 2,
-                          max_bus_width: int = 5) -> None:
+                          min_branch_width: int | float = 2,
+                          max_branch_width: int | float = 5,
+                          min_bus_width: int | float = 2,
+                          max_bus_width: int | float = 5) -> None:
         """
 
         :param t_idx:
@@ -1192,14 +1330,17 @@ class DiagramColouring:
 
         if normalized_current_study == sim.PowerFlowDriver.tpe:
             if t_idx is None:
-                results: sim.PowerFlowResults = self.gui.session.get_results(SimulationTypes.PowerFlow_run)
-                self.pf_colouring(results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
+                _, pf_results = self.gui.session.power_flow
+                if pf_results is not None:
+                    self.pf_colouring(results=pf_results,
+                                      cmap=cmap,
+                                      use_flow_based_width=use_flow_based_width,
+                                      min_branch_width=min_branch_width,
+                                      max_branch_width=max_branch_width,
+                                      min_bus_width=min_bus_width,
+                                      max_bus_width=max_bus_width)
+                else:
+                    pass
 
             else:
                 if allow_popups:
@@ -1207,14 +1348,17 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.PowerFlowDriver3Ph.tpe:
             if t_idx is None:
-                results: sim.PowerFlowResults3Ph = self.gui.session.get_results(SimulationTypes.PowerFlow3ph_run)
-                self.pf_3ph_colouring(results=results,
-                                      cmap=cmap,
-                                      use_flow_based_width=use_flow_based_width,
-                                      min_branch_width=min_branch_width,
-                                      max_branch_width=max_branch_width,
-                                      min_bus_width=min_bus_width,
-                                      max_bus_width=max_bus_width)
+                _, pf_3ph_results = self.gui.session.power_flow_3ph
+                if pf_3ph_results is not None:
+                    self.pf_3ph_colouring(results=pf_3ph_results,
+                                          cmap=cmap,
+                                          use_flow_based_width=use_flow_based_width,
+                                          min_branch_width=min_branch_width,
+                                          max_branch_width=max_branch_width,
+                                          min_bus_width=min_bus_width,
+                                          max_bus_width=max_bus_width)
+                else:
+                    pass
 
             else:
                 if allow_popups:
@@ -1222,10 +1366,10 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.PowerFlowTimeSeriesDriver.tpe:
             if t_idx is not None:
-                drv, results = self.gui.session.power_flow_ts
-                if results.S.shape[0] > 0:
+                _, pf_ts_results = self.gui.session.power_flow_ts
+                if pf_ts_results is not None and pf_ts_results.S.shape[0] > 0:
                     self.pf_ts_colouring(t_idx=t_idx,
-                                         results=results,
+                                         results=pf_ts_results,
                                          cmap=cmap,
                                          use_flow_based_width=use_flow_based_width,
                                          min_branch_width=min_branch_width,
@@ -1244,10 +1388,10 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.PowerFlowTimeSeriesDriver3Ph.tpe:
             if t_idx is not None:
-                _, results = self.gui.session.power_flow_3ph_ts
-                if results.Sbus_A.shape[0] > 0:
+                _, pf_3ph_ts_results = self.gui.session.power_flow_3ph_ts
+                if pf_3ph_ts_results is not None and pf_3ph_ts_results.Sbus_A.shape[0] > 0:
                     self.pf_3ph_ts_colouring(t_idx=t_idx,
-                                             results=results,
+                                             results=pf_3ph_ts_results,
                                              cmap=cmap,
                                              use_flow_based_width=use_flow_based_width,
                                              min_branch_width=min_branch_width,
@@ -1266,14 +1410,17 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.StateEstimationDriver.tpe:
             if t_idx is None:
-                results: sim.StateEstimationResults = self.gui.session.get_results(SimulationTypes.StateEstimation_run)
-                self.se_colouring(results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
+                _, se_results = self.gui.session.state_estimation
+                if se_results is not None:
+                    self.se_colouring(results=se_results,
+                                      cmap=cmap,
+                                      use_flow_based_width=use_flow_based_width,
+                                      min_branch_width=min_branch_width,
+                                      max_branch_width=max_branch_width,
+                                      min_bus_width=min_bus_width,
+                                      max_bus_width=max_bus_width)
+                else:
+                    pass
 
             else:
                 if allow_popups:
@@ -1281,11 +1428,9 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.ContinuationPowerFlowDriver.tpe:
             if t_idx is None:
-                results: sim.ContinuationPowerFlowResults = self.gui.session.get_results(
-                    SimulationTypes.ContinuationPowerFlow_run
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.cpf_colouring(results=results,
+                _, cpf_results = self.gui.session.continuation_power_flow
+                if cpf_results is not None and cpf_results.Sbus.shape[0] > 0:
+                    self.cpf_colouring(results=cpf_results,
                                        cmap=cmap,
                                        use_flow_based_width=use_flow_based_width,
                                        min_branch_width=min_branch_width,
@@ -1304,11 +1449,9 @@ class DiagramColouring:
         elif normalized_current_study == sim.StochasticPowerFlowDriver.tpe:
 
             # the time is not relevant in this study
-            results: sim.StochasticPowerFlowResults = self.gui.session.get_results(
-                SimulationTypes.StochasticPowerFlow
-            )
-            if results.S_points.shape[0] > 0:
-                self.spf_colouring(results=results,
+            _, spf_results = self.gui.session.stochastic_power_flow
+            if spf_results is not None and spf_results.S_points.shape[0] > 0:
+                self.spf_colouring(results=spf_results,
                                    cmap=cmap,
                                    use_flow_based_width=use_flow_based_width,
                                    min_branch_width=min_branch_width,
@@ -1323,14 +1466,17 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.ShortCircuitDriver.tpe:
             if t_idx is None:
-                results: sim.ShortCircuitResults = self.gui.session.get_results(SimulationTypes.ShortCircuit_run)
-                self.sc_colouring(results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
+                _, sc_results = self.gui.session.short_circuit
+                if sc_results is not None:
+                    self.sc_colouring(results=sc_results,
+                                      cmap=cmap,
+                                      use_flow_based_width=use_flow_based_width,
+                                      min_branch_width=min_branch_width,
+                                      max_branch_width=max_branch_width,
+                                      min_bus_width=min_bus_width,
+                                      max_bus_width=max_bus_width)
+                else:
+                    pass
             else:
                 if allow_popups:
                     self.gui.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
@@ -1383,14 +1529,17 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.OptimalPowerFlowDriver.tpe:
             if t_idx is None:
-                results: sim.OptimalPowerFlowResults = self.gui.session.get_results(SimulationTypes.OPF_run)
-                self.opf_colouring(results=results,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
+                _, opf_results = self.gui.session.optimal_power_flow
+                if opf_results is not None:
+                    self.opf_colouring(results=opf_results,
+                                       cmap=cmap,
+                                       use_flow_based_width=use_flow_based_width,
+                                       min_branch_width=min_branch_width,
+                                       max_branch_width=max_branch_width,
+                                       min_bus_width=min_bus_width,
+                                       max_bus_width=max_bus_width)
+                else:
+                    pass
             else:
                 if allow_popups:
                     self.gui.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
@@ -1398,12 +1547,13 @@ class DiagramColouring:
         elif normalized_current_study in (sim.OptimalPowerFlowTimeSeriesDriver.tpe, sim.SddpDriver.tpe):
 
             if t_idx is not None:
-                results: sim.OptimalPowerFlowTimeSeriesResults = self.gui.session.get_results(
-                    normalized_current_study
-                )
-                if results.Sbus.shape[0] > 0:
+                opf_ts_results = self.gui.session.get_results(normalized_current_study)
+                if (
+                    isinstance(opf_ts_results, (sim.OptimalPowerFlowTimeSeriesResults, sim.SddpResults))
+                    and opf_ts_results.Sbus.shape[0] > 0
+                ):
                     self.opf_ts_colouring(t_idx=t_idx,
-                                          results=results,
+                                          results=opf_ts_results,
                                           cmap=cmap,
                                           use_flow_based_width=use_flow_based_width,
                                           min_branch_width=min_branch_width,
@@ -1421,21 +1571,24 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.NodalCapacityDriver.tpe:
 
-            _, results = self.gui.session.nodal_capacity_optimization
-            self.nc_colouring(results=results,
-                              cmap=cmap,
-                              use_flow_based_width=use_flow_based_width,
-                              min_branch_width=min_branch_width,
-                              max_branch_width=max_branch_width,
-                              min_bus_width=min_bus_width,
-                              max_bus_width=max_bus_width)
+            _, nc_results = self.gui.session.nodal_capacity_optimization
+            if nc_results is not None:
+                self.nc_colouring(results=nc_results,
+                                  cmap=cmap,
+                                  use_flow_based_width=use_flow_based_width,
+                                  min_branch_width=min_branch_width,
+                                  max_branch_width=max_branch_width,
+                                  min_bus_width=min_bus_width,
+                                  max_bus_width=max_bus_width)
+            else:
+                pass
 
         elif normalized_current_study == sim.NodalCapacityTimeSeriesDriver.tpe:
 
-            _, results = self.gui.session.nodal_capacity_optimization_ts
-            if results.Sbus.shape[0] > 0:
+            _, nc_ts_results = self.gui.session.nodal_capacity_optimization_ts
+            if nc_ts_results is not None and nc_ts_results.Sbus.shape[0] > 0:
                 self.nc_ts_colouring(t_idx=t_idx,
-                                     results=results,
+                                     results=nc_ts_results,
                                      cmap=cmap,
                                      use_flow_based_width=use_flow_based_width,
                                      min_branch_width=min_branch_width,
@@ -1450,26 +1603,27 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.LinearAnalysisDriver.tpe:
             if t_idx is None:
-                results: sim.LinearAnalysisResults = self.gui.session.get_results(SimulationTypes.LinearAnalysis_run)
-                self.linpf_colouring(results=results,
-                                     cmap=cmap,
-                                     use_flow_based_width=use_flow_based_width,
-                                     min_branch_width=min_branch_width,
-                                     max_branch_width=max_branch_width,
-                                     min_bus_width=min_bus_width,
-                                     max_bus_width=max_bus_width)
+                _, lin_results = self.gui.session.linear_power_flow
+                if lin_results is not None:
+                    self.linpf_colouring(results=lin_results,
+                                         cmap=cmap,
+                                         use_flow_based_width=use_flow_based_width,
+                                         min_branch_width=min_branch_width,
+                                         max_branch_width=max_branch_width,
+                                         min_bus_width=min_bus_width,
+                                         max_bus_width=max_bus_width)
+                else:
+                    pass
             else:
                 if allow_popups:
                     self.gui.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
 
         elif normalized_current_study == sim.LinearAnalysisTimeSeriesDriver.tpe:
             if t_idx is not None:
-                results: sim.LinearAnalysisTimeSeriesResults = self.gui.session.get_results(
-                    SimulationTypes.LinearAnalysis_TS_run
-                )
-                if results.S.shape[0] > 0:
+                _, lin_ts_results = self.gui.session.linear_power_flow_ts
+                if lin_ts_results is not None and lin_ts_results.S.shape[0] > 0:
                     self.linpf_ts_colouring(t_idx=t_idx,
-                                            results=results,
+                                            results=lin_ts_results,
                                             cmap=cmap,
                                             use_flow_based_width=use_flow_based_width,
                                             min_branch_width=min_branch_width,
@@ -1488,11 +1642,9 @@ class DiagramColouring:
         elif normalized_current_study == sim.ContingencyAnalysisDriver.tpe:
 
             if t_idx is None:
-                results: sim.ContingencyAnalysisResults = self.gui.session.get_results(
-                    SimulationTypes.ContingencyAnalysis_run
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.con_colouring(results=results,
+                _, con_results = self.gui.session.contingency
+                if con_results is not None and con_results.Sbus.shape[0] > 0:
+                    self.con_colouring(results=con_results,
                                        cmap=cmap,
                                        use_flow_based_width=use_flow_based_width,
                                        min_branch_width=min_branch_width,
@@ -1511,12 +1663,10 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.ContingencyAnalysisTimeSeriesDriver.tpe:
             if t_idx is not None:
-                results: sim.ContingencyAnalysisTimeSeriesResults = self.gui.session.get_results(
-                    SimulationTypes.ContingencyAnalysisTS_run
-                )
-                if results.S.shape[0] > 0:
+                _, con_ts_results = self.gui.session.contingency_ts
+                if con_ts_results is not None and con_ts_results.S.shape[0] > 0:
                     self.con_ts_colouring(t_idx=t_idx,
-                                          results=results,
+                                          results=con_ts_results,
                                           cmap=cmap,
                                           use_flow_based_width=use_flow_based_width,
                                           min_branch_width=min_branch_width,
@@ -1552,28 +1702,27 @@ class DiagramColouring:
 
         elif normalized_current_study == sim.OptimalNetTransferCapacityDriver.tpe:
             if t_idx is None:
-                results: sim.OptimalNetTransferCapacityResults = self.gui.session.get_results(
-                    SimulationTypes.OPF_NTC_run
-                )
-                self.ntc_colouring(results=results,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
+                _, ntc_results = self.gui.session.optimal_net_transfer_capacity
+                if ntc_results is not None:
+                    self.ntc_colouring(results=ntc_results,
+                                       cmap=cmap,
+                                       use_flow_based_width=use_flow_based_width,
+                                       min_branch_width=min_branch_width,
+                                       max_branch_width=max_branch_width,
+                                       min_bus_width=min_bus_width,
+                                       max_bus_width=max_bus_width)
+                else:
+                    pass
             else:
                 if allow_popups:
                     self.gui.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
 
         elif normalized_current_study == sim.OptimalNetTransferCapacityTimeSeriesDriver.tpe:
             if t_idx is not None:
-                results: sim.OptimalNetTransferCapacityTimeSeriesResults = self.gui.session.get_results(
-                    SimulationTypes.OPF_NTC_TS_run
-                )
-                if results.Sbus.shape[0] > 0:
+                _, ntc_ts_results = self.gui.session.optimal_net_transfer_capacity_ts
+                if ntc_ts_results is not None and ntc_ts_results.Sbus.shape[0] > 0:
                     self.ntc_ts_colouring(t_idx=t_idx,
-                                          results=results,
+                                          results=ntc_ts_results,
                                           cmap=cmap,
                                           use_flow_based_width=use_flow_based_width,
                                           min_branch_width=min_branch_width,
@@ -1624,10 +1773,11 @@ class DiagramColouring:
 
         elif normalized_current_study == SimulationTypes.NodeGrouping_run:
             if t_idx is None:
-                results: sim.OptimalNetTransferCapacityResults = self.gui.session.get_results(
-                    SimulationTypes.NodeGrouping_run
-                )
-                self.node_group_colouring(results=results)
+                _, ng_results = self.gui.session.node_groups_driver
+                if ng_results is not None:
+                    self.node_group_colouring(results=ng_results)
+                else:
+                    pass
             else:
                 if allow_popups:
                     self.gui.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))

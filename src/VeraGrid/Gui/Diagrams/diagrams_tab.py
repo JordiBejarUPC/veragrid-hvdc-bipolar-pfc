@@ -248,7 +248,7 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         # list of steps in the schematic
         self.schematic_list_steps = list()
 
-        self.available_results_steps_dict = None
+        self.available_results_steps_dict: dict[SimulationTypes, list[str]] | None = None
 
         self.ui.diagramSearchLineEdit.setPlaceholderText(self.tr("Type to search in the current diagram"))
 

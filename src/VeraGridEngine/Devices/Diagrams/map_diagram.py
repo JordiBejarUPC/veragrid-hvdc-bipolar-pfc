@@ -34,11 +34,11 @@ class MapDiagram(BaseDiagram):
                  tile_source: str = '', start_level: int = 11,
                  longitude: float = -15.41, latitude: float = 40.11,
                  use_flow_based_width: bool = False,
-                 min_branch_width: int = 1.0,
-                 max_branch_width=5,
-                 min_bus_width=1.0,
-                 max_bus_width=20,
-                 arrow_size=20,
+                 min_branch_width: float = 1.0,
+                 max_branch_width: float = 5,
+                 min_bus_width: float = 1.0,
+                 max_bus_width: float = 20,
+                 arrow_size: float = 20,
                  palette: Colormaps = Colormaps.VeraGrid,
                  default_bus_voltage: float = 10) -> None:
         """
@@ -61,18 +61,18 @@ class MapDiagram(BaseDiagram):
                              palette=palette,
                              default_bus_voltage=default_bus_voltage)
 
-        self.tile_source = tile_source
+        self.tile_source: str = tile_source
 
-        self.start_level = start_level
+        self.start_level: int = start_level
 
-        self.longitude = longitude  # longitude
+        self.longitude: float = longitude  # longitude
 
-        self.latitude = latitude  # latitude
+        self.latitude: float = latitude  # latitude
         self.show_substation_names: bool = False
         self.map_layers: int = 63
         self.automatic_device_scaling: bool = True
 
-    def copy(self, obj_dict: Dict[str, Dict[str, ALL_DEV_TYPES]] | None = None) -> "MapDiagram":
+    def copy(self, obj_dict: Dict[str, Dict[str, ALL_DEV_TYPES]] | Dict[str | DeviceType, Dict[str, ALL_DEV_TYPES]] | None = None) -> "MapDiagram":
         """
         Copy the map diagram layout while treating API objects as pointers.
         """

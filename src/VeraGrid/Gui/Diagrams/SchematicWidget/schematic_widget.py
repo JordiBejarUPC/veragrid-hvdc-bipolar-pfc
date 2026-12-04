@@ -1073,8 +1073,11 @@ class SchematicWidget(BaseDiagramWidget):
     To do this the graphic objects call "parent.circuit.<function or object>"
     """
 
+    ui: Ui_SchematicWidget
+    diagram: SchematicDiagram
+
     def __init__(self,
-                 gui: VeraGridMainGUI | DiagramsTabWidget,
+                 gui: VeraGridMainGUI,
                  diagram: SchematicDiagram,
                  default_bus_voltage: float = 10.0,
                  time_index: Union[None, int] = None):

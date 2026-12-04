@@ -22,7 +22,7 @@ class _SignalLike(Protocol):
     Protocol for Qt signals and engine DummySignal placeholders.
     """
 
-    def emit(self, val: Union[str, float] = '') -> None:
+    def emit(self, val: Union[str, float] = '', /) -> None:
         """
         Emit a progress value or text message.
 
@@ -41,7 +41,7 @@ class DummySignal:
     def __init__(self, tpe: type = str) -> None:
         self.tpe = tpe
 
-    def emit(self, val: Union[str, float] = '') -> None:
+    def emit(self, val: Union[str, float] = '', /) -> None:
         pass
 
     def connect(self, val):

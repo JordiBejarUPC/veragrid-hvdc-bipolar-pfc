@@ -25,7 +25,7 @@ from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap
 from VeraGrid.Gui.toast_widget import ToastManager
 import VeraGrid.Gui.gui_functions as gf
 from VeraGridEngine.Devices.Branches.line import Line
-from VeraGridEngine.Devices.Associations.association import Associations, ASSOCIATION_TYPES
+from VeraGridEngine.Devices.Associations.association import Associations
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp, GCPROP_TYPES
 from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
 from VeraGridEngine.Devices.Profiles import (
@@ -38,7 +38,7 @@ from VeraGridEngine.Devices.Profiles import (
 )
 from VeraGridEngine.Devices.Profiles.scenario import StochasticScenario
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES, ASSOCIATION_TYPES
 from VeraGridEngine.enumerations import DeviceType, PrpCat, GeneratorControlMode, SubObjectType
 
 

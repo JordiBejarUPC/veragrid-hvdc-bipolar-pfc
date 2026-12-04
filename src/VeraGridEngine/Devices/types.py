@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
-from typing import Dict, List, Any
+from typing import Dict, List
 import pandas as pd
 from VeraGridEngine.Devices.Aggregation import *
 from VeraGridEngine.Devices.Associations import *
@@ -30,6 +30,7 @@ INJECTION_DEVICE_TYPES = Union[
     ControllableShunt,
     CurrentInjection,
     STATCOM,
+    SVC,
     SynchronousCompensator,
     # FluidP2x,
     # FluidTurbine,

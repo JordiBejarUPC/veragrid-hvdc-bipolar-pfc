@@ -1404,7 +1404,7 @@ class SettingsWindow(QMainWindow):
         pf_results: Any,
         sddp_results: Any,
         get_inter_aggregation_info: Callable[[], dev.InterAggregationInfo],
-        on_error: Callable[[str], None] | None = None,
+        on_error: Callable[[str], int] | Callable[[str], None] | None = None,
         on_warning: Callable[[str], None] | None = None,
     ) -> Union[None, sim.OptimalPowerFlowOptions]:
         """
@@ -1606,7 +1606,7 @@ class SettingsWindow(QMainWindow):
         self,
         info: dev.InterAggregationInfo,
         opf_options: sim.OptimalPowerFlowOptions | None,
-        on_error: Callable[[str], None] | None = None,
+        on_error: Callable[[str], int] | Callable[[str], None] | None = None,
     ) -> Union[None, sim.OptimalNetTransferCapacityOptions]:
         """
         Get the NTC options from the NTC settings page.
@@ -1898,7 +1898,7 @@ class SettingsWindow(QMainWindow):
         """Enable or disable the LODF threshold spinbox."""
         self.linear_ui.lodf_threshold_doubleSpinBox.setEnabled(enabled)
 
-    def set_contingency_groups_filter_model(self, model: QtCore.QAbstractItemModel) -> None:
+    def set_contingency_groups_filter_model(self, model: QtCore.QAbstractItemModel | None) -> None:
         """Set the item model for the contingency group filter list view."""
         self.contingencies_ui.contingency_group_filter_listView.setModel(model)
 

@@ -18,6 +18,7 @@ from VeraGrid.Gui.messages import warning_msg
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 try:
     IS_DARK = darkdetect.theme() == "Dark"
@@ -111,7 +112,7 @@ class GenericDiagramWidget:
     def __init__(self,
                  parent,
                  api_object: ALL_DEV_TYPES,
-                 editor: Union[SchematicWidget, GridMapWidget],
+                 editor: Union[SchematicWidget, GridMapWidget, OperatorSchematic],
                  draw_labels: bool):
         """
         Constructor
@@ -125,7 +126,7 @@ class GenericDiagramWidget:
 
         self._api_object: ALL_DEV_TYPES = api_object
 
-        self._editor: Union[SchematicWidget, GridMapWidget] = editor
+        self._editor: Union[SchematicWidget, GridMapWidget, OperatorSchematic] = editor
 
         self._draw_labels: bool = draw_labels
 

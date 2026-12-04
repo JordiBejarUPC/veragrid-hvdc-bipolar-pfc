@@ -59,7 +59,7 @@ class FileOpenThread(QThread):
 
         self.__cancel__ = False
 
-    def get_session_tree(self) -> Dict[str, SimulationSession]:
+    def get_session_tree(self) -> Dict[str, Dict[str, List[str]]]:
         """
         Get the session tree structure from a VeraGrid file
         :return:
