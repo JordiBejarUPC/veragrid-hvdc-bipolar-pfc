@@ -131,6 +131,42 @@ class AutomaticRouteBuilder:
                 pass
         return None
 
+    def is_simpler_route(self, candidate_graph: RoutingGraph) -> bool:
+        """
+        Return whether one candidate is simpler than the route held by this builder.
+
+        Interval repairs and endpoint updates preserve existing elbows, so a
+        route can keep a detour after its cause has disappeared. A candidate is
+        simpler when it has fewer real bends and no more foreign-wire crossings.
+
+        :param candidate_graph: Valid complete route for the same endpoints.
+        :return: ``True`` when the candidate should replace the current route.
+        """
+        # Crossings are the dominant term of the complete-route cost, so a
+        # simplification must never trade bends for additional crossings.
+        current_crossing_count: int = self._build_complete_graph_cost(graph=self._graph)[0]
+        candidate_crossing_count: int = self._build_complete_graph_cost(graph=candidate_graph)[0]
+        if candidate_crossing_count > current_crossing_count:
+            return False
+        else:
+            return self._count_route_bends(graph=candidate_graph) < self._count_route_bends(graph=self._graph)
+
+    def _count_route_bends(self, graph: RoutingGraph) -> int:
+        """
+        Count the visible direction changes of one route.
+
+        Stubs, continuations and other collinear nodes are graph nodes but not
+        visible bends, so they are removed before counting.
+
+        :param graph: Route to inspect.
+        :return: Number of real orthogonal bends.
+        """
+        route_points: list[RoutingPoint] = list()
+        route_node: RoutingNode
+        for route_node in graph.get_ordered_nodes():
+            route_points.append(route_node.get_position())
+        return max(0, len(self._compress_collinear_points(path_points=route_points)) - 2)
+
     def _build_progressive_replacement_intervals(
             self,
             conflict_interval: tuple[int, int],
