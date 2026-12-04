@@ -1321,8 +1321,17 @@ class DynDgsParser:
                             and valve.bus_from.Vnom > 0.0
                             and math.isclose(valve.bus_from.Vnom, valve.bus_to.Vnom)):
                         resistance: float = source.Ron * self.grid.Sbase / valve.bus_from.Vnom ** 2
+                        # PowerFactory never blocks a valve ideally: with Goff = 0 the
+                        # T4 reference load flow shows 5.75e-7 A through each blocked
+                        # valve at 575 V, i.e. 1e-9 S. A positive Goff is used as given.
+                        off_conductance_siemens: float = (
+                            source.Goff if source.Goff is not None and math.isfinite(source.Goff)
+                            and source.Goff > 0.0 else 1e-9)
+                        off_conductance: float = (off_conductance_siemens * valve.bus_from.Vnom ** 2
+                                                  / self.grid.Sbase)
                         controlled = build_dc_valve_rms_template(
-                            self.grid.var_factory, resistance_pu=resistance)
+                            self.grid.var_factory, resistance_pu=resistance,
+                            off_conductance_pu=off_conductance)
                         self.prepare_dc_command_model(valve, controlled, "gate", owner, producer.variable)
                     else:
                         self.logger.add_warning("DGS gate-controlled valve parameters are unsupported",
