@@ -797,6 +797,8 @@ class EditorGraphicsCommonFeatures:
     # The grid is not configurable: its spacing comes from the port layout.
     # Half a port row lets ports, which sit on full or half rows, land on it.
     GRID_SPACING: float = BLOCK_PORT_ROW_HEIGHT / 2.0
+    # Distance, in screen pixels, at which a free input attracts a new wire.
+    PORT_ATTRACTION_RADIUS: float = 20.0
     BLOCK_MIN_WIDTH: float = 160.0
     BLOCK_MIN_HEIGHT: float = 70.0
     BLOCK_COMPACT_MIN_WIDTH: float = 100.0
@@ -1000,6 +1002,7 @@ class PortItem(QAbstractGraphicsShapeItem):
         "total",
         "base_var",
         "_hovered",
+        "_attracting",
     )
 
     _CORNER_RADIUS: float = 2.0
@@ -1039,6 +1042,8 @@ class PortItem(QAbstractGraphicsShapeItem):
         # A connected output is drawn only under the pointer; the flag is the
         # only state paint() needs to make that decision.
         self._hovered: bool = False
+        # An input attracting the wire being drawn is highlighted.
+        self._attracting: bool = False
 
         self.setPos(0, 0)
 
@@ -1123,7 +1128,12 @@ class PortItem(QAbstractGraphicsShapeItem):
         else:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setBrush(self.brush())
-            painter.setPen(self.pen())
+            if self._attracting:
+                # The input that will receive the wire being drawn stands out
+                # with the selection colour of the active palette.
+                painter.setPen(QPen(self.editor.colors_palet.BLOCK_BORDER_SELECTED, 2))
+            else:
+                painter.setPen(self.pen())
             painter.drawPath(self._path)
 
     def hoverEnterEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
@@ -1146,6 +1156,15 @@ class PortItem(QAbstractGraphicsShapeItem):
         QApplication.restoreOverrideCursor()
         # Conceal a connected output again once the pointer leaves it.
         self._hovered = False
+        self.update()
+
+    def set_attracting(self, attracting: bool) -> None:
+        """Mark whether this input attracts the wire being drawn.
+
+        :param attracting: Whether the port is the current attraction target.
+        :return: None.
+        """
+        self._attracting = attracting
         self.update()
 
     def is_connected(self) -> bool:
@@ -5729,7 +5748,7 @@ class GraphicsView(QGraphicsView):
 class DiagramScene(QGraphicsScene):
     """Scene coordinating block selection, wiring, and context actions."""
 
-    __slots__ = ("_block_items_by_uid",)
+    __slots__ = ("_block_items_by_uid", "_attracting_port")
 
     def __init__(self, editor: "DynamicBlockEditorGUI") -> None:
         """Initialize the graphics object and its interaction state.
@@ -5741,6 +5760,8 @@ class DiagramScene(QGraphicsScene):
         self.editor: DynamicBlockEditorGUI | None = editor
         self.temp_line: QGraphicsPathItem | None = None
         self.source_port: PortItem | BranchingItem | None = None
+        # Free input that the wire being drawn snaps to, if any.
+        self._attracting_port: PortItem | None = None
         self.context_item: BlockItem | GenericBlockItem | ConnectionItem | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | PairedItem | None = None
         # Qt owns the native scene items, while this index deliberately owns
         # their Python wrappers.  Keeping both ownership paths explicit avoids
@@ -5915,6 +5936,7 @@ class DiagramScene(QGraphicsScene):
 
         self.temp_line = None
         self.source_port = None
+        self._attracting_port = None
         self.context_item = None
         self.editor = None
         self.clear_block_items()
@@ -6321,8 +6343,15 @@ class DiagramScene(QGraphicsScene):
         """
         if self.temp_line is not None:
             if self.source_port is not None:
+                # A free input near the pointer attracts the wire: the preview
+                # ends on that input, and releasing the button connects to it.
+                self._set_attracting_port(port=self._find_attracting_input_port(scene_pos=event.scenePos()))
                 start: QPointF = self.source_port.scenePos()
-                end: QPointF = event.scenePos()
+                end: QPointF
+                if self._attracting_port is not None:
+                    end = self._attracting_port.scenePos()
+                else:
+                    end = event.scenePos()
                 path: QPainterPath = build_orthogonal_connection_path(
                     start,
                     end,
@@ -6345,17 +6374,30 @@ class DiagramScene(QGraphicsScene):
             drop_source_port: PortItem | None = None
             if self.source_port is not None:
                 connected: bool = False
+                # The attracting input takes precedence over everything under
+                # the pointer, so the wire lands where the preview showed it.
+                attracting_port: PortItem | None = self._find_attracting_input_port(scene_pos=event.scenePos())
+                self._set_attracting_port(port=None)
+                if attracting_port is not None:
+                    self.connect_ports(self.source_port, attracting_port)
+                    connected = True
+                else:
+                    pass
+
                 item: QGraphicsItem
-                for item in self.items(event.scenePos()):
-                    if isinstance(item, PortItem):
-                        if item.is_input and not item.is_connected():
-                            self.connect_ports(self.source_port, item)
-                            connected = True
-                            break
+                if not connected:
+                    for item in self.items(event.scenePos()):
+                        if isinstance(item, PortItem):
+                            if item.is_input and not item.is_connected():
+                                self.connect_ports(self.source_port, item)
+                                connected = True
+                                break
+                            else:
+                                pass
                         else:
                             pass
-                    else:
-                        pass
+                else:
+                    pass
 
                 # Dropping the wire on the left half of a composite block adds
                 # a new input to that block and connects the wire to it.
@@ -6390,6 +6432,66 @@ class DiagramScene(QGraphicsScene):
             self.editor.mark_unapplied_changes()
         else:
             super().mouseReleaseEvent(event)
+
+    def _find_attracting_input_port(self, scene_pos: QPointF) -> PortItem | None:
+        """Return the free input closest to one scene point within the attraction radius.
+
+        The radius is defined in screen pixels, so the attraction feels the
+        same at every zoom level.
+
+        :param scene_pos: Pointer position in scene coordinates.
+        :return: Nearest free input port, or ``None`` when none is close enough.
+        """
+        view_scale: float = 1.0
+        if len(self.views()) > 0:
+            view_scale = abs(self.views()[0].transform().m11())
+        else:
+            pass
+        if view_scale <= 0.0:
+            view_scale = 1.0
+        else:
+            pass
+        radius: float = EditorGraphicsCommonFeatures.PORT_ATTRACTION_RADIUS / view_scale
+
+        nearest_port: PortItem | None = None
+        nearest_distance_squared: float = radius * radius
+        search_area: QtCore.QRectF = QtCore.QRectF(scene_pos.x() - radius, scene_pos.y() - radius,
+                                                   2.0 * radius, 2.0 * radius)
+        item: QGraphicsItem
+        for item in self.items(search_area):
+            if isinstance(item, PortItem) and item.is_input and not item.is_connected() and item.isVisible():
+                # Distance to the wire endpoint of the input, which is where the
+                # preview and the final connection attach.
+                offset_x: float = item.scenePos().x() - scene_pos.x()
+                offset_y: float = item.scenePos().y() - scene_pos.y()
+                distance_squared: float = offset_x * offset_x + offset_y * offset_y
+                if distance_squared <= nearest_distance_squared:
+                    nearest_port = item
+                    nearest_distance_squared = distance_squared
+                else:
+                    pass
+            else:
+                pass
+        return nearest_port
+
+    def _set_attracting_port(self, port: PortItem | None) -> None:
+        """Move the attraction highlight to one input, or clear it.
+
+        :param port: New attracting input, or ``None`` to clear the highlight.
+        :return: None.
+        """
+        if port is self._attracting_port:
+            pass
+        else:
+            if self._attracting_port is not None:
+                self._attracting_port.set_attracting(False)
+            else:
+                pass
+            if port is not None:
+                port.set_attracting(True)
+            else:
+                pass
+            self._attracting_port = port
 
     def mouseDoubleClickEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent) -> None:
         """Open the properties editor for the block under a double click.
