@@ -348,7 +348,9 @@ class SimulationsMain(TimeEventsMain):
 
         self.ui.rms_initialization_method_comboBox.setModel(
             gf.ComboModel(enum_values=[RmsInitializationMethod.Explicit,
-                                       RmsInitializationMethod.PseudoTransient],
+                                       RmsInitializationMethod.ConsistentNewton,
+                                       RmsInitializationMethod.PseudoTransient,
+                                       RmsInitializationMethod.Auto],
                           translate=self.tr)
 
         )

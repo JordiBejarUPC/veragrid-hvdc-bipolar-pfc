@@ -42,6 +42,7 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp
 from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_root_input_display_name
 if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 else:
@@ -3493,8 +3494,14 @@ class MeasurementsItem(QGraphicsRectItem):
             var: Var
             for var in self.subsys.in_vars:
                 max_label_length = max(max_label_length, len(var.name))
+            # Size the body for the text that is drawn, which for a bound
+            # device input is its terminal label rather than the bus name.
+            root_block: Block = self.editor.get_main_block()
             for var in self.subsys.out_vars:
-                max_label_length = max(max_label_length, len(var.name))
+                max_label_length = max(
+                    max_label_length,
+                    len(get_root_input_display_name(variable=var, root_block=root_block)),
+                )
         else:
             pass
         port_width: float = float(max_label_length * 5)
@@ -3594,9 +3601,14 @@ class MeasurementsItem(QGraphicsRectItem):
                 else:
                     pass
 
+            # The outputs of the input boundary are the public inputs of the
+            # device. Once bound they carry the bus variable name, so their
+            # label is resolved against the device terminals instead.
+            root_block: Block = self.editor.get_main_block()
             for i, port in enumerate(self.outputs):
                 port.base_var = self.subsys.out_vars[i]
-                variable_name = self.subsys.out_vars[i].name
+                variable_name = get_root_input_display_name(variable=self.subsys.out_vars[i],
+                                                            root_block=root_block)
                 port.setToolTip(_build_port_tooltip("Output", i, variable_name))
                 if i < len(self.output_labels):
                     label_item = self.output_labels[i]

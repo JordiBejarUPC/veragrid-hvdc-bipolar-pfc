@@ -1653,9 +1653,12 @@ def test_user_symbolic_device_template_uses_canonical_root_interface(
     node: BlockDiagramNode
     for node in editor.diagram.node_data.values():
         node_types.append(node.tpe)
-    assert node_types.count(BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name) == 1
+    # The device root groups its public inputs in one input boundary, exactly
+    # as a device without a model does; the former per-variable input shells
+    # must not survive next to it.
+    assert node_types.count(BlockType.INPUT_CONN.name) == 1
     assert node_types.count(BlockType.OUTPUT_CONN.name) == 1
-    assert node_types.count(BlockType.INPUT_CONN.name) == 0
+    assert node_types.count(BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name) == 0
 
     child_names: list[str] = list()
     child: Block
