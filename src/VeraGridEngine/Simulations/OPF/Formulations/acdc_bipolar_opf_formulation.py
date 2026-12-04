@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import timeit
 from dataclasses import dataclass
-from typing import Tuple, Union
+from typing import List, Tuple, Union
 from scipy import sparse as sp
 from scipy.sparse import csc_matrix as csc
 from scipy.sparse import lil_matrix
@@ -23,7 +23,7 @@ from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx impor
 
 
 @dataclass(slots=True)
-class NonlinearOPFResults:
+class NonlinearBipolarOPFResults:
     """
     Numerical non linear OPF results
     """
@@ -91,6 +91,7 @@ class NonlinearOPFResults:
         self.vsc_Qt: Vec = np.zeros(nvsc)
         self.vsc_Pf: Vec = np.zeros(nvsc)
         self.vsc_It: Vec = np.zeros(nvsc)
+        self.vsc_Ifp: Vec = np.zeros(nvsc)
         self.vsc_loading: Vec = np.zeros(nvsc)
         self.lam_p: Vec = np.zeros(nbus)
         self.lam_q: Vec = np.zeros(nbus)
@@ -105,7 +106,7 @@ class NonlinearOPFResults:
         self.voltage: CxVec = np.zeros(nbus, dtype=complex)
 
     def merge(self,
-              other: "NonlinearOPFResults",
+              other: "NonlinearBipolarOPFResults",
               bus_idx: IntVec,
               br_idx: IntVec,
               il_idx: IntVec,
@@ -173,7 +174,7 @@ class NonlinearOPFResults:
         return self.Vm * np.exp(1j * self.Va)
 
 
-class NonLinearOptimalPfProblem:
+class NonlinearBipolarOPFProblem:
     __slots__ = (
         "options",
         "nc",
@@ -343,7 +344,7 @@ class NonLinearOptimalPfProblem:
         self.optimize_nodal_capacity = optimize_nodal_capacity
         self.capacity_nodes_idx = capacity_nodes_idx
         self.nodal_capacity_sign = nodal_capacity_sign
-        self.results = NonlinearOPFResults()
+        self.results = NonlinearBipolarOPFResults()
 
         # Parameters
 
@@ -976,8 +977,8 @@ class NonLinearOptimalPfProblem:
             curdef_vsc = np.zeros(0)
 
         gval = np.r_[dS.real, g_imag, self.Va[self.slack],
-        self.Vm[self.pv] - self.Vm_max[self.pv],
-        loss_vsc, curdef_vsc]
+               self.Vm[self.pv] - self.Vm_max[self.pv],
+               loss_vsc, curdef_vsc]
 
         if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
 
@@ -2225,6 +2226,82 @@ class NonLinearOptimalPfProblem:
                 dSbusdtdvm, dSfdtdvm, dStdtdvm,
                 dSbusdtdva, dSfdtdva, dStdtdva)
 
+    def get_x_names(self) -> List[str]:
+        """
+        Names matching X
+        :return:
+        """
+        cols = [f"dVa[{i}]" for i in range(self.nbus)]
+        cols += [f"dVm[{i}]" for i in range(self.nbus)]
+        cols += [f"dPg[{i}]" for i in range(self.n_gen_disp_sh)]
+        cols += [f"dQg[{i}]" for i in range(self.n_gen_disp_sh)]
+        if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
+            cols += [f"dsl_sf[{i}]" for i in range(self.n_br_mon)]
+            cols += [f"dsl_st[{i}]" for i in range(self.n_br_mon)]
+            cols += [f"dsl_vmax[{i}]" for i in range(self.npq)]
+            cols += [f"dsl_vmin[{i}]" for i in range(self.npq)]
+        if self.nslcap:
+            cols += [f"dslcap[{i}]" for i in range(self.nslcap)]
+        cols += [f"dtap_m[{i}]" for i in range(self.ntapm)]
+        cols += [f"dtap_tau[{i}]" for i in range(self.ntapt)]
+        cols += [f"dPfdc[{i}]" for i in range(self.n_disp_hvdc)]
+        cols += [f"dPt_vsc[{i}]" for i in range(self.nvsc)]
+        cols += [f"dQt_vsc[{i}]" for i in range(self.nvsc)]
+        cols += [f"dPf_vsc[{i}]" for i in range(self.nvsc)]
+        cols += [f"dIt_vsc[{i}]" for i in range(self.nvsc)]
+        cols += [f"dsl_vsc[{i}]" for i in range(self.n_sl_vsc)]
+        return cols
+
+    def get_g_names(self) -> List[str]:
+        """
+        Names matching G (equality constraints), same order as gval in update()
+        :return:
+        """
+        is_dc = np.zeros(self.nbus, dtype=bool)
+        is_dc[self.dc_bus_idx] = True
+
+        rows = [f"dP[{i}]" for i in range(self.nbus)]
+        # DC buses: the imaginary balance row is replaced by Va[dc] = 0
+        rows += [f"dVa_dc[{i}]" if is_dc[i] else f"dQ[{i}]" for i in range(self.nbus)]
+        rows += [f"dVa_slack[{i}]" for i in range(self.n_slack)]
+        rows += [f"dVm_pv[{i}]" for i in range(self.npv)]
+        rows += [f"dloss_vsc[{i}]" for i in range(self.nvsc)]
+        rows += [f"dcurdef_vsc[{i}]" for i in range(self.nvsc)]
+        return rows
+
+    def get_h_names(self) -> List[str]:
+        """
+        Names matching H (inequality constraints), same order as hval in update()
+        :return:
+        """
+        rows = [f"dSf_max[{i}]" for i in range(self.n_br_mon)]
+        rows += [f"dSt_max[{i}]" for i in range(self.n_br_mon)]
+        rows += [f"dVm_max[{i}]" for i in range(self.npq)]
+        rows += [f"dPg_max[{i}]" for i in range(self.n_gen_disp_sh)]
+        rows += [f"dQg_max[{i}]" for i in range(self.n_gen_disp_sh)]
+        rows += [f"dVm_min[{i}]" for i in range(self.npq)]
+        rows += [f"dPg_min[{i}]" for i in range(self.n_gen_disp_sh)]
+        rows += [f"dQg_min[{i}]" for i in range(self.n_gen_disp_sh)]
+        if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
+            rows += [f"dsl_sf_pos[{i}]" for i in range(self.n_br_mon)]
+            rows += [f"dsl_st_pos[{i}]" for i in range(self.n_br_mon)]
+            rows += [f"dsl_vmax_pos[{i}]" for i in range(self.npq)]
+            rows += [f"dsl_vmin_pos[{i}]" for i in range(self.npq)]
+        rows += [f"dtap_m_max[{i}]" for i in range(self.ntapm)]
+        rows += [f"dtap_m_min[{i}]" for i in range(self.ntapm)]
+        rows += [f"dtap_tau_max[{i}]" for i in range(self.ntapt)]
+        rows += [f"dtap_tau_min[{i}]" for i in range(self.ntapt)]
+        if self.options.ips_control_q_limits:
+            rows += [f"dctrl_q[{i}]" for i in range(self.n_gen_disp)]
+        rows += [f"dPfdc_max[{i}]" for i in range(self.n_disp_hvdc)]
+        rows += [f"dPfdc_min[{i}]" for i in range(self.n_disp_hvdc)]
+        if self.nslcap:
+            rows += [f"dslcap_sign[{i}]" for i in range(self.nslcap)]
+        rows += [f"dIt_vsc_pos[{i}]" for i in range(self.nvsc)]
+        rows += [f"dIt_vsc_max[{i}]" for i in range(self.n_vsc_lim)]
+        rows += [f"dsl_vsc_pos[{i}]" for i in range(self.n_sl_vsc)]
+        return rows
+
     def get_solution(self, ips_results: IpsSolution, verbose: int = 0, plot_error: bool = False):
         """
 
@@ -2442,7 +2519,7 @@ class NonLinearOptimalPfProblem:
             if len(self.logger):
                 self.logger.print()
 
-        self.results = NonlinearOPFResults(Va=self.Va, Vm=self.Vm, S=self.Scalc,
+        self.results = NonlinearBipolarOPFResults(Va=self.Va, Vm=self.Vm, S=self.Scalc,
                                            Sf=self.allSf, St=self.allSt, loading=loading,
                                            Pg=Pg[:self.ngen], Qg=Qg[:self.ngen], Qsh=Qg[self.ngen:],
                                            Pcost=Pcost[:self.ngen],
