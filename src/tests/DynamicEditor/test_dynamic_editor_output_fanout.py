@@ -29,8 +29,11 @@ def _drag_wire(editor: DynamicBlockEditorGUI, qt_app: QtWidgets.QApplication,
     :return: None.
     """
     viewport: QtWidgets.QWidget = editor.view.viewport()
-    start: QPoint = editor.view.mapFromScene(source_port.scenePos())
-    end: QPoint = editor.view.mapFromScene(target_port.scenePos())
+    # Aim at the centre of each port's hit area: an input port's anchor is the
+    # tip of its triangle, which lies on the boundary of its hit circle, so a
+    # release there misses the port and lands on the block body instead.
+    start: QPoint = editor.view.mapFromScene(source_port.sceneBoundingRect().center())
+    end: QPoint = editor.view.mapFromScene(target_port.sceneBoundingRect().center())
 
     # Press, move through the canvas and release on the target, so the scene
     # handlers see the same event sequence as an interactive drag.
