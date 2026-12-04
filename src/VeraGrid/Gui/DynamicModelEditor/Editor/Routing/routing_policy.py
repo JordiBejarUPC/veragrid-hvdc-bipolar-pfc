@@ -18,3 +18,18 @@ class AutomaticRoutingPolicy(Enum):
 
     STRICT = auto()
     ALLOW_WIRE_CROSSINGS = auto()
+
+
+class RoutingGridRounding(Enum):
+    """
+    Define how a coordinate is moved onto the diagram grid.
+
+    Clearance lines round away from their obstacle so snapping never reduces
+    the clearance; free coordinates round to the nearest grid line.
+
+    :return: None.
+    """
+
+    NEAREST = auto()
+    DOWN = auto()
+    UP = auto()

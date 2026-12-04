@@ -12,6 +12,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import Routing
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_geometry import RoutingGeometry
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.automatic_route_builder import AutomaticRouteBuilder
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_constraint_engine import RoutingConstraintEngine
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_policy import RoutingGridRounding
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_geometry import RoutingGeometry
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingBlockGeometry
@@ -237,13 +238,16 @@ class RouteBuilder:
             port_position=self._destination_position,
             port_side=self._destination_port_side,
         )
+        grid_spacing: float | None = self._get_grid_spacing()
         source_continuation: RoutingPoint = self._geometry.build_stub_continuation_point(
             stub_position=source_stub,
             port_side=self._source_port_side,
+            grid_spacing=grid_spacing,
         )
         destination_continuation: RoutingPoint = self._geometry.build_stub_continuation_point(
             stub_position=destination_stub,
             port_side=self._destination_port_side,
+            grid_spacing=grid_spacing,
         )
         # The central route keeps the legacy minimal dogleg algorithm. Only the
         # effective endpoints change from the ports themselves to the endpoint
@@ -289,14 +293,21 @@ class RouteBuilder:
         else:
             # The minimal non-aligned route still uses one deterministic elbow.
             # More advanced path construction belongs to future routing phases,
-            # not to this foundational builder.
+            # not to this foundational builder. With a grid the middle line
+            # moves to the nearest grid line; both endpoints are on the grid,
+            # so the rounded line stays between them.
+            middle_x: float = self._geometry.snap_to_grid(
+                value=((end_position.get_x() - start_position.get_x())/2)+start_position.get_x(),
+                grid_spacing=self._get_grid_spacing(),
+                rounding=RoutingGridRounding.NEAREST,
+            )
             elbow_point1: RoutingPoint = RoutingPoint(
-                x_pos=((end_position.get_x() - start_position.get_x())/2)+start_position.get_x(),
+                x_pos=middle_x,
                 y_pos=start_position.get_y(),
             )
 
             elbow_point2: RoutingPoint = RoutingPoint(
-                x_pos=((end_position.get_x() - start_position.get_x())/2)+start_position.get_x(),
+                x_pos=middle_x,
                 y_pos=end_position.get_y(),
             )
 
@@ -305,6 +316,17 @@ class RouteBuilder:
             route_points.append(end_position.copy())
 
         return route_points
+
+    def _get_grid_spacing(self) -> float | None:
+        """
+        Return the grid spacing that the built elbows must follow.
+
+        :return: Grid spacing, or ``None`` without scene geometry or grid.
+        """
+        if self._connection_geometry is None:
+            return None
+        else:
+            return self._connection_geometry.get_grid_spacing()
 
     def _build_stub_point(self, port_position: RoutingPoint, port_side: RoutingPortSide) -> RoutingPoint:
         """

@@ -15,6 +15,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry impor
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingSegmentObstacle
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingSceneGeometrySnapshot
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import BlockItem
+from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import EditorGraphicsCommonFeatures
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import GenericBlockItem
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import MeasurementsItem
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics import PairedItem
@@ -124,6 +125,7 @@ class QtRoutingSceneGeometryAdapter:
             destination_owner=destination_owner,
             other_blocks=tuple(other_blocks),
             other_connection_segments=tuple(other_connection_segments),
+            grid_spacing=self._resolve_grid_spacing(port=source_port),
         )
 
     def capture_connection_geometry(
@@ -189,8 +191,24 @@ class QtRoutingSceneGeometryAdapter:
             destination_owner=destination_owner,
             other_blocks=tuple(other_blocks),
             other_connection_segments=other_connection_segments,
+            grid_spacing=self._resolve_grid_spacing(port=source_port),
         )
         return connection_geometry
+
+    def _resolve_grid_spacing(self, port: PortItem) -> float | None:
+        """
+        Read the grid of the diagram that owns one connection.
+
+        Both endpoints of a connection belong to the same diagram, so either
+        port gives the setting. The routing core receives it as plain data.
+
+        :param port: One endpoint of the connection.
+        :return: Grid spacing, or ``None`` when the grid is disabled.
+        """
+        if port.editor.diagram.grid_enabled:
+            return EditorGraphicsCommonFeatures.GRID_SPACING
+        else:
+            return None
 
     def _build_block_geometry(self, scene_item: QGraphicsItem) -> RoutingBlockGeometry | None:
         """

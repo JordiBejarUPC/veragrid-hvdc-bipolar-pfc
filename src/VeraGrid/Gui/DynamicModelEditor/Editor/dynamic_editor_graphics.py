@@ -503,13 +503,28 @@ def _handle_block_item_change(item: GenericBlockItem | PairedItem | BlockItem
                               | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                               change: QGraphicsItem.GraphicsItemChange,
                               value: object) -> object:
-    """Persist the latest collision-free position reported by Qt.
+    """Snap mouse-driven moves to the grid and persist the latest collision-free position.
 
     :param item: Dynamic block item reporting the change.
     :param change: Qt graphics-item change kind.
-    :param value: Opaque Qt change payload returned unchanged.
-    :return: Original Qt change payload.
+    :param value: Qt change payload; a proposed position may be snapped to the grid.
+    :return: Qt change payload to apply.
     """
+    scene_of_item: QGraphicsScene | None = item.scene()
+    if (change == QGraphicsItem.GraphicsItemChange.ItemPositionChange
+            and isinstance(value, QPointF)
+            and scene_of_item is not None
+            and scene_of_item.mouseGrabberItem() is not None
+            and (scene_of_item.mouseGrabberItem() is item or item.isSelected())
+            and item.editor.diagram.grid_enabled):
+        # Like the schematic editor, a block dragged with the mouse jumps from
+        # grid point to grid point, so its wires preview on the grid too. The
+        # grabber check leaves programmatic moves (loading, creation) untouched;
+        # every selected block of a multi-block drag snaps the same way.
+        value = item.editor.snap_scene_position(value)
+    else:
+        pass
+
     position_was_committed: bool = change in (
         QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged,
         QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged,
@@ -616,9 +631,11 @@ def _finalize_block_drop(item: GenericBlockItem | PairedItem | BlockItem
     else:
         pass
     current_pos: QPointF = QPointF(item.pos())
+    # The released position snaps to the grid before overlap resolution, so
+    # an accepted drop lands on the grid together with its ports.
     corrected_pos: QPointF = _resolve_non_overlapping_position(
         item=item,
-        proposed_pos=current_pos,
+        proposed_pos=item.editor.snap_scene_position(current_pos),
         reference_pos=reference_pos,
         block_margin=block_margin,
         connection_margin=connection_margin,
@@ -643,6 +660,18 @@ def _complete_block_drag(item: GenericBlockItem | PairedItem | BlockItem
     """
     try:
         drag_start_position: QPointF = item.editor.get_block_routing_drag_start_position(item=item)
+
+        if item.editor.diagram.grid_enabled:
+            # Lay the ports out again so they also follow the grid: a block laid
+            # out before the grid was enabled keeps its old port offsets
+            # otherwise. This must precede the finalization below, because the
+            # layout refreshes the wires as drag previews.
+            if isinstance(item, PairedItem):
+                item._position_name_and_ports()
+            else:
+                item.update_ports()
+        else:
+            pass
 
         # Discard preview geometry before collision resolution. The block's
         # committed position and the committed routes must be evaluated as one
@@ -700,6 +729,7 @@ class EditorGraphicsDefaultsDark:
     BLOCK_COMPACT_PORT_ROW_HEIGHT: float = 14.0
     BLOCK_COMPACT_PORT_SECTION_PADDING: float = 6.0
     PORT_ITEM_COLOR: QColor = QColor("#e1f7ff")
+    GRID_DOT_COLOR: QColor = QColor(225, 247, 255, 90)
     VALIDATION_HICHLIGHTED_BORDER = QColor("#b42318")
 
 
@@ -726,6 +756,7 @@ class EditorGraphicsDefaultsLight:
     BLOCK_COMPACT_PORT_ROW_HEIGHT: float = 14.0
     BLOCK_COMPACT_PORT_SECTION_PADDING: float = 6.0
     PORT_ITEM_COLOR: QColor = QColor("#03384f")
+    GRID_DOT_COLOR: QColor = QColor(170, 170, 170, 180)
     VALIDATION_HICHLIGHTED_BORDER = QColor("#b42318")
 
 
@@ -743,6 +774,9 @@ class EditorGraphicsCommonFeatures:
     BLOCK_HEADER_HEIGHT: float = 30.0
     BLOCK_PORT_ROW_HEIGHT: float = 20.0
     BLOCK_PORT_SECTION_PADDING: float = 10.0
+    # The grid is not configurable: its spacing comes from the port layout.
+    # Half a port row lets ports, which sit on full or half rows, land on it.
+    GRID_SPACING: float = BLOCK_PORT_ROW_HEIGHT / 2.0
     BLOCK_MIN_WIDTH: float = 160.0
     BLOCK_MIN_HEIGHT: float = 70.0
     BLOCK_COMPACT_MIN_WIDTH: float = 100.0
@@ -1103,6 +1137,29 @@ class PortItem(QAbstractGraphicsShapeItem):
             return True
         else:
             return False
+
+    def set_block_position(self, x_pos: float, y_pos: float) -> None:
+        """Place the port in its block's coordinates, on the diagram grid when enabled.
+
+        Only the coordinate along the block edge snaps, so the port never leaves
+        the edge: ``y`` for side ports and ``x`` for the rotated top and bottom
+        ports. With the block itself on the grid the port lands on a grid line,
+        which keeps the wire leaving it, and the router elbows on that wire,
+        on the grid as well.
+
+        :param x_pos: Requested x in the block's coordinates.
+        :param y_pos: Requested y in the block's coordinates.
+        :return: None.
+        """
+        if self.editor.diagram.grid_enabled:
+            spacing: float = EditorGraphicsCommonFeatures.GRID_SPACING
+            if self.rotation() == 0.0:
+                y_pos = round(y_pos / spacing) * spacing
+            else:
+                x_pos = round(x_pos / spacing) * spacing
+        else:
+            pass
+        self.setPos(x_pos, y_pos)
 
     def update_port_visibility(self) -> None:
         """Hide connected inputs and keep outputs available for more connections.
@@ -1551,15 +1608,30 @@ class ConnectionItem(QGraphicsPathItem):
                     engine_delta_x: float = 0.0
                     engine_delta_y: float = 0.0
 
-                    if abs(segment_end.x() - segment_start.x()) < 1.0:
-                        engine_delta_x = new_pos_for_engine.x() - self._drag_start_scene_pos.x()
-                    else:
-                        pass
+                    if self.editor.diagram.grid_enabled:
+                        # With the grid the segment follows the pointer snapped
+                        # to the grid, measured from the segment itself: small
+                        # incremental deltas would otherwise round to zero.
+                        snapped_pos: QPointF = self.editor.snap_scene_position(new_pos_for_engine)
+                        if abs(segment_end.x() - segment_start.x()) < 1.0:
+                            engine_delta_x = snapped_pos.x() - segment_start.x()
+                        else:
+                            pass
 
-                    if abs(segment_end.y() - segment_start.y()) < 1.0:
-                        engine_delta_y = new_pos_for_engine.y() - self._drag_start_scene_pos.y()
+                        if abs(segment_end.y() - segment_start.y()) < 1.0:
+                            engine_delta_y = snapped_pos.y() - segment_start.y()
+                        else:
+                            pass
                     else:
-                        pass
+                        if abs(segment_end.x() - segment_start.x()) < 1.0:
+                            engine_delta_x = new_pos_for_engine.x() - self._drag_start_scene_pos.x()
+                        else:
+                            pass
+
+                        if abs(segment_end.y() - segment_start.y()) < 1.0:
+                            engine_delta_y = new_pos_for_engine.y() - self._drag_start_scene_pos.y()
+                        else:
+                            pass
 
                     if self.editor.move_connection_segment_with_routing_graph(
                             self,
@@ -2311,10 +2383,10 @@ class GenericBlockItem(QGraphicsRectItem):
         port: PortItem
         for i, port in enumerate(self.inputs):
             spacing = self.rect().height() / (len(self.inputs) + 1)
-            port.setPos(0, spacing * (i + 1))
+            port.set_block_position(0, spacing * (i + 1))
         for i, port in enumerate(self.outputs):
             spacing = self.rect().height() / (len(self.outputs) + 1)
-            port.setPos(self.rect().width(), spacing * (i + 1))
+            port.set_block_position(self.rect().width(), spacing * (i + 1))
 
         label_item: QGraphicsTextItem
         for i, label_item in enumerate(self.input_labels):
@@ -2536,7 +2608,7 @@ class PairedItem(QGraphicsPolygonItem):
         if self.is_signal_in:
             if self.inputs:
                 port = self.inputs[0]
-                port.setPos(0.0, half)
+                port.set_block_position(0.0, half)
             else:
                 pass
             body_left = tip
@@ -2544,7 +2616,7 @@ class PairedItem(QGraphicsPolygonItem):
         else:
             if self.outputs:
                 port = self.outputs[0]
-                port.setPos(w, half)
+                port.set_block_position(w, half)
             else:
                 pass
             body_left = notch
@@ -3089,11 +3161,11 @@ class BlockItem(QGraphicsRectItem):
         port: PortItem
         for i, port in enumerate(self.inputs):
             input_spacing = block_height / (len(self.inputs) + 1)
-            port.setPos(0, input_spacing * (i + 1))
+            port.set_block_position(0, input_spacing * (i + 1))
 
         for i, port in enumerate(self.outputs):
             output_spacing = block_height / (len(self.outputs) + 1)
-            port.setPos(self.rect().width(), output_spacing * (i + 1))
+            port.set_block_position(self.rect().width(), output_spacing * (i + 1))
 
         label_item: QGraphicsTextItem
         for i, label_item in enumerate(self.input_labels):
@@ -3568,11 +3640,11 @@ class MeasurementsItem(QGraphicsRectItem):
         port: PortItem
         for i, port in enumerate(self.inputs):
             input_spacing = block_height / (len(self.inputs) + 1)
-            port.setPos(0, input_spacing * (i + 1))
+            port.set_block_position(0, input_spacing * (i + 1))
 
         for i, port in enumerate(self.outputs):
             output_spacing = block_height / (len(self.outputs) + 1)
-            port.setPos(self.rect().width(), output_spacing * (i + 1))
+            port.set_block_position(self.rect().width(), output_spacing * (i + 1))
 
         label_item: QGraphicsTextItem
         for i, label_item in enumerate(self.input_labels):
@@ -4583,18 +4655,18 @@ class UnOpItem(BlockItem):
         center_y = rect.height() / 2.0
 
         if self.inputs:
-            self.inputs[0].setPos(0.0, center_y)
+            self.inputs[0].set_block_position(0.0, center_y)
         else:
             pass
         for port in self.inputs[1:]:
-            port.setPos(0.0, center_y)
+            port.set_block_position(0.0, center_y)
 
         if self.outputs:
-            self.outputs[0].setPos(rect.width(), center_y)
+            self.outputs[0].set_block_position(rect.width(), center_y)
         else:
             pass
         for port in self.outputs[1:]:
-            port.setPos(rect.width(), center_y)
+            port.set_block_position(rect.width(), center_y)
 
         port_collection: List[PortItem]
         for port_collection in (self.inputs, self.outputs):
@@ -4902,25 +4974,25 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
 
         if n_inputs == 1:
             self.inputs[0].setRotation(0)
-            self.inputs[0].setPos(left, cy)
+            self.inputs[0].set_block_position(left, cy)
         elif n_inputs == 2:
             self.inputs[0].setRotation(90)
-            self.inputs[0].setPos(cx, top)
+            self.inputs[0].set_block_position(cx, top)
             self.inputs[1].setRotation(0)
-            self.inputs[1].setPos(left, cy)
+            self.inputs[1].set_block_position(left, cy)
         elif n_inputs == 3:
             self.inputs[0].setRotation(90)
-            self.inputs[0].setPos(cx, top)
+            self.inputs[0].set_block_position(cx, top)
             self.inputs[1].setRotation(0)
-            self.inputs[1].setPos(left, cy)
+            self.inputs[1].set_block_position(left, cy)
             self.inputs[2].setRotation(-90)
-            self.inputs[2].setPos(cx, bottom)
+            self.inputs[2].set_block_position(cx, bottom)
         else:
             pass
 
         for i, port in enumerate(self.outputs):
             port.setRotation(0)
-            port.setPos(right, cy)
+            port.set_block_position(right, cy)
 
         for i, label in enumerate(self.input_labels):
             if i < len(self._input_signs):
@@ -5248,11 +5320,11 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
             # body so the port ordinates still match a generic peer block.
             spacing: float = canonical_port_grid_height / float(n_inputs + 1)
             port.setRotation(0)
-            port.setPos(0, port_grid_top + spacing * float(i + 1))
+            port.set_block_position(0, port_grid_top + spacing * float(i + 1))
 
         for i, port in enumerate(self.outputs):
             port.setRotation(0)
-            port.setPos(w, h / 2)
+            port.set_block_position(w, h / 2)
 
         for i, label in enumerate(self.input_labels):
             if i < len(self._input_signs):
@@ -5629,6 +5701,51 @@ class DiagramScene(QGraphicsScene):
         # collection of Python-defined QGraphicsItem subclasses while their
         # native counterparts are still expected to be visible in the scene.
         self._block_items_by_uid: Dict[int, QGraphicsItem] = dict()
+
+    def drawBackground(self, painter: QPainter, rect: QtCore.QRectF) -> None:
+        """Draw the diagram grid, when enabled, over the exposed part of the scene.
+
+        Only the exposed rectangle is painted, so the grid costs nothing outside
+        the viewport. When zoomed out the drawn spacing doubles until dots are
+        at least 8 px apart on screen; snapping keeps the configured spacing.
+
+        :param painter: Scene painter.
+        :param rect: Exposed scene rectangle.
+        :return: None.
+        """
+        super().drawBackground(painter, rect)
+        if self.editor is not None and self.editor.diagram.grid_enabled:
+            spacing: float = EditorGraphicsCommonFeatures.GRID_SPACING
+            level: float = QtWidgets.QStyleOptionGraphicsItem.levelOfDetailFromTransform(painter.worldTransform())
+            if level > 0.0:
+                # Thin the drawn grid so dots never merge into a solid tone.
+                while spacing * level < 8.0:
+                    spacing *= 2.0
+
+                # Grid indices whose points fall inside the exposed rectangle.
+                first_x: int = math.ceil(rect.left() / spacing)
+                last_x: int = math.floor(rect.right() / spacing)
+                first_y: int = math.ceil(rect.top() / spacing)
+                last_y: int = math.floor(rect.bottom() / spacing)
+                points: List[QPointF] = list()
+                x_index: int
+                y_index: int
+                for x_index in range(first_x, last_x + 1):
+                    for y_index in range(first_y, last_y + 1):
+                        points.append(QPointF(x_index * spacing, y_index * spacing))
+
+                # A cosmetic pen keeps every dot the same size at any zoom.
+                painter.save()
+                pen: QPen = QPen(self.editor.colors_palet.GRID_DOT_COLOR)
+                pen.setCosmetic(True)
+                pen.setWidth(2)
+                painter.setPen(pen)
+                painter.drawPoints(points)
+                painter.restore()
+            else:
+                pass
+        else:
+            pass
 
     def add_block_item(self, block_uid: int, item: QGraphicsItem) -> None:
         """Add one root block item and retain its Python wrapper.

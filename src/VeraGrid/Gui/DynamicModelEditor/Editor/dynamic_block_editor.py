@@ -2317,6 +2317,37 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.ui.action_delete_all.triggered.connect(self.delete_all_blocks_with_confirmation)
         self.ui.actionValidate.triggered.connect(self.show_model_consistency_validation)
 
+        # The grid switch acts on this editor's diagram, like the schematic
+        # editor: the checkable action shows the grid and enables snapping, and
+        # its state is persisted in the diagram.
+        self.ui.action_grid.setChecked(self.diagram.grid_enabled)
+        self.ui.action_grid.toggled.connect(self.set_grid_enabled)
+
+    def set_grid_enabled(self, enabled: bool) -> None:
+        """Show or hide the grid of this diagram and enable or disable snapping.
+
+        Like the schematic editor, nothing already placed moves: blocks, ports
+        and wires snap the next time they are edited.
+
+        :param enabled: Whether the grid is shown and snapping is active.
+        :return: None.
+        """
+        self.diagram.grid_enabled = enabled
+        self.scene.update()
+
+    def snap_scene_position(self, position: QtCore.QPointF) -> QtCore.QPointF:
+        """Apply this diagram's optional grid to a scene coordinate.
+
+        :param position: Requested position in scene coordinates.
+        :return: Grid position, or the original position when the grid is disabled.
+        """
+        if self.diagram.grid_enabled:
+            spacing: float = graph.EditorGraphicsCommonFeatures.GRID_SPACING
+            return QtCore.QPointF(round(position.x() / spacing) * spacing,
+                                  round(position.y() / spacing) * spacing)
+        else:
+            return position
+
 
     def _ensure_loaded_interface_projection(self) -> None:
         """Complete the visible boundary of a persisted non-empty block diagram.
