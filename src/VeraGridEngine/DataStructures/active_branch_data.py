@@ -250,7 +250,7 @@ class ActiveBranchData:
 
         :return:
         """
-        return self.tap_module * np.exp(1.0j * self.tap_angle)
+        return np.asarray(self.tap_module * np.exp(1.0j * self.tap_angle), dtype=np.complex128)
 
     def compare(self, other: "ActiveBranchData", tol: float, logger: Logger) -> None:
         """

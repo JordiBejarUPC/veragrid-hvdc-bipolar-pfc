@@ -12,12 +12,12 @@ from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negativ
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.enumerations import EngineType, BusMode, BranchImpedanceMode
-from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.basic_structures import Logger, StrVec
 
 
 def PackDf(data: np.ndarray,
-           columns: Sequence,
-           index: Sequence,
+           columns: Sequence[str] | StrVec,
+           index: Sequence[str] | StrVec,
            enumerate_index: bool = True,
            enumerate_cols: bool = False) -> pd.DataFrame:
     """
@@ -29,9 +29,11 @@ def PackDf(data: np.ndarray,
     :param enumerate_cols:
     :return: DataFrame
     """
+    col_labels: list[str] = [str(c) for c in columns]
+    idx_labels: list[str] = [str(r) for r in index]
     return pd.DataFrame(data=data,
-                        columns=[f"{i}:{val}" for i, val in enumerate(columns)] if enumerate_cols else columns,
-                        index=[f"{i}:{val}" for i, val in enumerate(index)] if enumerate_index else index
+                        columns=[f"{i}:{val}" for i, val in enumerate(col_labels)] if enumerate_cols else col_labels,
+                        index=[f"{i}:{val}" for i, val in enumerate(idx_labels)] if enumerate_index else idx_labels
                         )
 
 
@@ -154,13 +156,13 @@ class CompiledArraysModule:
             nc = compile_numerical_circuit_at(self.grid, scn_idx=scn_idx)
             self.islands = nc.split_into_islands()
 
-    def get_structure(self, idx: int, structure_type: str) -> pd.DataFrame:
+    def get_structure(self, island_idx: int, structure_type: str) -> pd.DataFrame:
         """
         Get a DataFrame with the input.
         :param: structure_type: String representing structure type
         :return: pandas DataFrame
         """
-        island = self.islands[idx]
+        island = self.islands[island_idx]
 
         Sbus = island.get_power_injections_pu()
         idx = island.get_simulation_indices(Sbus=Sbus)
@@ -335,7 +337,7 @@ class CompiledArraysModule:
                 data = adm.B1.toarray()
                 names = island.bus_data.names[idx.pq]
             else:
-                data = adm.B1[np.ix_(idx.pq, idx.pq)].toarray()
+                data = adm.B1[idx.pq, :][:, idx.pq].toarray()
                 names = island.bus_data.names[idx.pq]
 
             df = PackDf(
@@ -351,7 +353,7 @@ class CompiledArraysModule:
                 data = adm.B2.toarray()
                 names = island.bus_data.names[idx.pq]
             else:
-                data = adm.B2[np.ix_(idx.pq, idx.pq)].toarray()
+                data = adm.B2[idx.pq, :][:, idx.pq].toarray()
                 names = island.bus_data.names[idx.pq]
 
             df = PackDf(
@@ -526,86 +528,86 @@ class CompiledArraysModule:
 
         elif structure_type == 'idx_dPf':
             df = PackDf(
-                data=formulation.idx_dPf.astype(int).astype(str),
+                data=formulation.k_cbr_pf.astype(int).astype(str),
                 columns=['idx_dPf'],
-                index=island.passive_branch_data.names[formulation.idx_dPf],
+                index=island.passive_branch_data.names[formulation.k_cbr_pf],
             )
 
         elif structure_type == 'idx_dQf':
             df = PackDf(
-                data=formulation.idx_dQf.astype(int).astype(str),
+                data=formulation.k_cbr_qf.astype(int).astype(str),
                 columns=['idx_dQf'],
-                index=island.passive_branch_data.names[formulation.idx_dQf],
+                index=island.passive_branch_data.names[formulation.k_cbr_qf],
             )
 
         elif structure_type == 'idx_dPt':
             df = PackDf(
-                data=formulation.idx_dPt.astype(int).astype(str),
+                data=formulation.k_cbr_pt.astype(int).astype(str),
                 columns=['idx_dPt'],
-                index=island.passive_branch_data.names[formulation.idx_dPt],
+                index=island.passive_branch_data.names[formulation.k_cbr_pt],
             )
 
         elif structure_type == 'idx_dQt':
             df = PackDf(
-                data=formulation.idx_dQt.astype(int).astype(str),
+                data=formulation.k_cbr_qt.astype(int).astype(str),
                 columns=['idx_dQt'],
-                index=island.passive_branch_data.names[formulation.idx_dQt],
+                index=island.passive_branch_data.names[formulation.k_cbr_qt],
             )
 
         elif structure_type == 'idx_dVa':
             df = PackDf(
-                data=formulation.idx_dVa.astype(int).astype(str),
+                data=formulation.i_u_va.astype(int).astype(str),
                 columns=['idx_dVa'],
-                index=island.bus_data.names[formulation.idx_dVa],
+                index=island.bus_data.names[formulation.i_u_va],
             )
 
         elif structure_type == 'idx_dVm':
             df = PackDf(
-                data=formulation.idx_dVm.astype(int).astype(str),
+                data=formulation.i_u_vm.astype(int).astype(str),
                 columns=['idx_dVm'],
-                index=island.bus_data.names[formulation.idx_dVm],
+                index=island.bus_data.names[formulation.i_u_vm],
             )
 
         elif structure_type == 'idx_dm':
             df = PackDf(
-                data=formulation.idx_dm.astype(int).astype(str),
+                data=formulation.u_cbr_m.astype(int).astype(str),
                 columns=['idx_dm'],
-                index=island.passive_branch_data.names[formulation.idx_dm],
+                index=island.passive_branch_data.names[formulation.u_cbr_m],
             )
 
         elif structure_type == 'idx_dtau':
             df = PackDf(
-                data=formulation.idx_dtau.astype(int).astype(str),
+                data=formulation.u_cbr_tau.astype(int).astype(str),
                 columns=['idx_dtau'],
-                index=island.passive_branch_data.names[formulation.idx_dtau],
+                index=island.passive_branch_data.names[formulation.u_cbr_tau],
             )
 
         elif structure_type == 'Pf_set':
             df = PackDf(
-                data=island.active_branch_data.Pset[formulation.idx_dPf],
+                data=island.active_branch_data.Pset[formulation.k_cbr_pf],
                 columns=['Pf_set'],
-                index=island.passive_branch_data.names[formulation.idx_dPf],
+                index=island.passive_branch_data.names[formulation.k_cbr_pf],
             )
 
         elif structure_type == 'Pt_set':
             df = PackDf(
-                data=island.active_branch_data.Pset[formulation.idx_dPt],
+                data=island.active_branch_data.Pset[formulation.k_cbr_pt],
                 columns=['Pt_set'],
-                index=island.passive_branch_data.names[formulation.idx_dPt],
+                index=island.passive_branch_data.names[formulation.k_cbr_pt],
             )
 
         elif structure_type == 'Qf_set':
             df = PackDf(
-                data=island.active_branch_data.Qset[formulation.idx_dQf],
+                data=island.active_branch_data.Qset[formulation.k_cbr_qf],
                 columns=['Qf_set'],
-                index=island.passive_branch_data.names[formulation.idx_dQf],
+                index=island.passive_branch_data.names[formulation.k_cbr_qf],
             )
 
         elif structure_type == 'Qt_set':
             df = PackDf(
-                data=island.active_branch_data.Qset[formulation.idx_dQt],
+                data=island.active_branch_data.Qset[formulation.k_cbr_qt],
                 columns=['Qt_set'],
-                index=island.passive_branch_data.names[formulation.idx_dQt],
+                index=island.passive_branch_data.names[formulation.k_cbr_qt],
             )
 
         else:
@@ -629,7 +631,7 @@ class CompiledArraysModule:
                 for category, elms_in_category in self.available_structures.items():
                     for elm_type in elms_in_category:
                         name = f"{category}_{elm_type}@{c}"
-                        df = self.get_structure(idx=c, structure_type=elm_type).astype(str)
+                        df = self.get_structure(island_idx=c, structure_type=elm_type).astype(str)
 
                         if isinstance(df, pd.DataFrame):
                             df.to_excel(excel_writer=writer,

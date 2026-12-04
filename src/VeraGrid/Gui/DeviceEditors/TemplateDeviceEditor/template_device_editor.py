@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import sys
-from enum import EnumMeta
-from typing import Any, Sequence
+from enum import Enum, EnumMeta
+from typing import Any, Sequence, cast
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from VeraGrid.Gui.associations_model import AssociationsModel
@@ -25,17 +25,25 @@ from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap
 from VeraGrid.Gui.toast_widget import ToastManager
 import VeraGrid.Gui.gui_functions as gf
 from VeraGridEngine.Devices.Branches.line import Line
-from VeraGridEngine.Devices.Associations.association import Associations
-from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp
+from VeraGridEngine.Devices.Associations.association import Associations, ASSOCIATION_TYPES
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp, GCPROP_TYPES
 from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
-from VeraGridEngine.Devices.Profiles import AnyProfile
+from VeraGridEngine.Devices.Profiles import (
+    AnyProfile,
+    ProfileBool,
+    ProfileDevice,
+    ProfileEnum,
+    ProfileFloat,
+    ProfileInt,
+)
 from VeraGridEngine.Devices.Profiles.scenario import StochasticScenario
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import DeviceType, PrpCat, GeneratorControlMode, SubObjectType
 
 
 
-def parse_profile_cell_value(value: Any, tpe: type) -> tuple[bool, object]:
+def parse_profile_cell_value(value: Any, tpe: GCPROP_TYPES) -> tuple[bool, object]:
     """
     Parse an edited profile cell value according to the profile data type.
 
@@ -107,7 +115,13 @@ class MultiFormatProfilesTableModel(QtCore.QAbstractTableModel):
         self.profile_properties: list[GCProp] = profile_properties
         self.time_labels: list[str] = time_labels
         self.scn_idx: int = scn_idx
-        self._profiles: list[AnyProfile] = [self.device.get_profile_by_prop(prop=prop) for prop in self.profile_properties]
+        self._profiles: list[AnyProfile] = list()
+        for prop in self.profile_properties:
+            prof: AnyProfile | None = self.device.get_profile_by_prop(prop=prop)
+            if prof is not None:
+                self._profiles.append(prof)
+            else:
+                pass
 
         # Keep all profile columns aligned to the same number of time rows.
         self._normalize_profile_lengths()
@@ -178,7 +192,18 @@ class MultiFormatProfilesTableModel(QtCore.QAbstractTableModel):
                     parsed_value: object
                     ok, parsed_value = parse_profile_cell_value(value=value, tpe=prop.tpe)
                     if ok:
-                        profile[row_index, self.scn_idx] = parsed_value
+                        if isinstance(profile, ProfileFloat) and isinstance(parsed_value, (int, float)):
+                            profile[row_index, self.scn_idx] = float(parsed_value)
+                        elif isinstance(profile, ProfileInt) and isinstance(parsed_value, int):
+                            profile[row_index, self.scn_idx] = parsed_value
+                        elif isinstance(profile, ProfileBool) and isinstance(parsed_value, bool):
+                            profile[row_index, self.scn_idx] = parsed_value
+                        elif isinstance(profile, ProfileDevice) and (parsed_value is None or isinstance(parsed_value, (EditableDevice, str))):
+                            profile[row_index, self.scn_idx] = parsed_value
+                        elif isinstance(profile, ProfileEnum) and (parsed_value is None or isinstance(parsed_value, Enum)):
+                            profile[row_index, self.scn_idx] = parsed_value
+                        else:
+                            return False
                         self.dataChanged.emit(index, index, [int(QtCore.Qt.ItemDataRole.DisplayRole)])
                         return True
                     else:
@@ -234,7 +259,7 @@ class MultiFormatProfilesTableModel(QtCore.QAbstractTableModel):
         else:
             return None
 
-    def get_column_type(self, column_index: int) -> type:
+    def get_column_type(self, column_index: int) -> GCPROP_TYPES:
         """
         Get the declared property type of one profile column.
 
@@ -280,15 +305,15 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self)
         self.api_object: EditableDevice = api_object
         self.circuit: MultiCircuit = circuit
-        self.delegate_dictionary: dict[object, list[object]] = self._build_delegate_dictionary()
+        self.delegate_dictionary: dict[DeviceType, list[ALL_DEV_TYPES]] = self._build_delegate_dictionary()
 
         # Load UI from Qt Designer definition.
         self.ui = Ui_TemplateDeviceEditorDialog()
         self.ui.setupUi(self)
-        self._replace_profiles_table_view()
+        replaced_profiles_view: SpreadsheetTableView | None = self._replace_profiles_table_view()
         self.setWindowTitle(self.tr("Device editor"))
         self.toast_manager: ToastManager = ToastManager(parent=self, position_top=False)
-        self._open_plot_dialogs: list[QtWidgets.QDialog] = list()
+        self._open_plot_dialogs: list[PlotDialogue] = list()
 
         prop_filter_mdl = gf.ComboModel(
             icon_enum_values=[
@@ -330,7 +355,9 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         self.profiles_paste_button: QtWidgets.QPushButton = self.ui.profiles_paste_button
         self.profiles_plot_selected_button: QtWidgets.QPushButton = self.ui.profiles_plot_selected_button
         self.scenario_combo_box: QtWidgets.QComboBox = self.ui.scenarioComboBox
-        self.profiles_table_view: SpreadsheetTableView = self.ui.profiles_table_view
+        self.profiles_table_view: QtWidgets.QTableView | SpreadsheetTableView = (
+            replaced_profiles_view if replaced_profiles_view is not None else self.ui.profiles_table_view
+        )
 
         self.associations_tab: QtWidgets.QWidget = self.ui.associations_tab
         self.associations_layout: QtWidgets.QVBoxLayout = self.ui.associations_layout
@@ -418,14 +445,14 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         self._update_time_label(slider_index=self.time_step_slider.value())
         self.refresh_associations_table()
 
-    def _replace_profiles_table_view(self) -> None:
+    def _replace_profiles_table_view(self) -> SpreadsheetTableView | None:
         """
         Replace the generated profile table with the reusable spreadsheet view.
         """
         old_table_view: QtWidgets.QTableView = self.ui.profiles_table_view
         parent_widget: QtWidgets.QWidget | None = old_table_view.parentWidget()
         if parent_widget is None:
-            return
+            return None
 
         new_table_view: SpreadsheetTableView = SpreadsheetTableView(parent_widget)
         new_table_view.setObjectName(old_table_view.objectName())
@@ -443,6 +470,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         old_table_view.hide()
         old_table_view.deleteLater()
         self.ui.profiles_table_view = new_table_view
+        return new_table_view
 
     def show_toast(self, message: str, duration: int = 2000) -> None:
         """
@@ -516,7 +544,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         else:
             pass
 
-    def _build_delegate_dictionary(self) -> dict[DeviceType, list[object]]:
+    def _build_delegate_dictionary(self) -> dict[DeviceType, list[ALL_DEV_TYPES]]:
         """
         Build the dictionary used by foreign-key delegates in ``ObjectsModel``.
 
@@ -631,7 +659,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         Apply the edited admittance matrices back to the API object.
         """
         if len(self.admittance_matrix_properties) > 0 and self.admittance_matrix_widget is not None:
-            edited_values: dict[str, object] = self.admittance_matrix_widget.get_admittance_matrices()
+            edited_values = self.admittance_matrix_widget.get_admittance_matrices()
             prop: GCProp
             for prop in self.admittance_matrix_properties:
                 if prop.name in edited_values:
@@ -673,7 +701,10 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         else:
             pass
 
-        self.api_object.fill_3_phase_from_sequence()
+        if isinstance(self.api_object, (Line, ShuntParent)):
+            self.api_object.fill_3_phase_from_sequence()
+        else:
+            pass
 
         for prop in self.admittance_matrix_properties:
             if prop.name in phase_state_by_property:
@@ -914,7 +945,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         else:
             return None
 
-    def _get_associated_objects_for_property(self, prop: GCProp) -> list[object]:
+    def _get_associated_objects_for_property(self, prop: GCProp) -> list[ASSOCIATION_TYPES]:
         """
         Resolve the available associated objects for one association property.
 
@@ -924,7 +955,11 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         if self.circuit is not None:
             associations_obj: object = self.api_object.get_snapshot_value(prop=prop)
             if isinstance(associations_obj, Associations):
-                return list(self.circuit.get_elements_by_type(device_type=associations_obj.device_type))
+                raw_items = self.circuit.get_elements_by_type(device_type=associations_obj.device_type)
+                if isinstance(raw_items, list):
+                    return [item for item in raw_items if isinstance(item, ASSOCIATION_TYPES)]
+                else:
+                    return list()
             else:
                 return list()
         else:
@@ -947,7 +982,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
 
         if selected_prop is not None:
             self.associations_units_value_label.setText(selected_prop.units)
-            associated_objects: list[object] = self._get_associated_objects_for_property(prop=selected_prop)
+            associated_objects: list[ASSOCIATION_TYPES] = self._get_associated_objects_for_property(prop=selected_prop)
             if len(associated_objects) > 0:
                 self.associations_model = AssociationsModel(
                     objects=[self.api_object],
@@ -985,10 +1020,13 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         else:
             max_profile_size: int = 0
             for prop in self.profile_properties:
-                profile: AnyProfile = self.api_object.get_profile_by_prop(prop=prop)
-                profile_size: int = profile.size()
-                if profile_size > max_profile_size:
-                    max_profile_size = profile_size
+                profile: AnyProfile | None = self.api_object.get_profile_by_prop(prop=prop)
+                if profile is not None:
+                    profile_size: int = profile.size()
+                    if profile_size > max_profile_size:
+                        max_profile_size = profile_size
+                    else:
+                        pass
                 else:
                     pass
             return max_profile_size
@@ -1060,15 +1098,15 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
                 complex_delegate: ComplexDelegate = ComplexDelegate(self.profiles_table_view)
                 self.profiles_table_view.setItemDelegateForColumn(column_index, complex_delegate)
             elif isinstance(prop.tpe, EnumMeta):
-                enum_objects: list[object] = list(prop.tpe)
-                enum_names: list[str] = [enum_obj.value for enum_obj in enum_objects]
+                enum_objects: list[Enum] = list(prop.tpe)
+                enum_names: list[str] = [str(enum_obj.value) for enum_obj in enum_objects]
                 enum_delegate: ComboDelegate = ComboDelegate(self.profiles_table_view, enum_objects, enum_names)
                 self.profiles_table_view.setItemDelegateForColumn(column_index, enum_delegate)
             else:
-                delegate_objects: list[object] | None = self._get_profile_delegate_objects(prop=prop)
+                delegate_objects: list[ALL_DEV_TYPES] | None = self._get_profile_delegate_objects(prop=prop)
                 if delegate_objects is not None:
                     names: list[str] = ["None"] + [obj.name for obj in delegate_objects]
-                    objects: list[object | None] = [None] + delegate_objects
+                    objects: list[ALL_DEV_TYPES | None] = [None] + delegate_objects
                     fk_delegate: ComboDelegate = ComboDelegate(
                         parent=self.profiles_table_view,
                         objects=objects,
@@ -1076,21 +1114,16 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
                     )
                     self.profiles_table_view.setItemDelegateForColumn(column_index, fk_delegate)
                 else:
-                    self.profiles_table_view.setItemDelegateForColumn(column_index, None)
+                    self.profiles_table_view.setItemDelegateForColumn(column_index, cast(QtWidgets.QAbstractItemDelegate, None))
 
-    def _get_profile_delegate_objects(self, prop: GCProp) -> list[object] | None:
+    def _get_profile_delegate_objects(self, prop: GCProp) -> list[ALL_DEV_TYPES] | None:
         """
         Return the object list used by one profile foreign-key delegate.
 
         Resolution order mirrors ``ObjectsModel``:
         ``(prop.name, prop.tpe)`` -> ``prop.name`` -> ``prop.tpe``.
         """
-        specific_key: tuple[str, type] = (prop.name, prop.tpe)
-        if specific_key in self.delegate_dictionary:
-            return self.delegate_dictionary[specific_key]
-        elif prop.name in self.delegate_dictionary:
-            return self.delegate_dictionary[prop.name]
-        elif prop.tpe in self.delegate_dictionary:
+        if isinstance(prop.tpe, DeviceType) and prop.tpe in self.delegate_dictionary:
             return self.delegate_dictionary[prop.tpe]
         else:
             return None
@@ -1099,7 +1132,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         """
         Copy the selected profile range to the clipboard.
         """
-        if self.profiles_table_view.copy_selection_to_clipboard():
+        if isinstance(self.profiles_table_view, SpreadsheetTableView) and self.profiles_table_view.copy_selection_to_clipboard():
             self.show_info_toast("Copied!")
         else:
             self.show_warning_toast("Select profile cells before copying")
@@ -1108,6 +1141,10 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
         """
         Paste tabular clipboard data into profile cells.
         """
+        if not isinstance(self.profiles_table_view, SpreadsheetTableView):
+            return
+        else:
+            pass
         pasted_cells: int
         failed_cells: int
         pasted_cells, failed_cells = self.profiles_table_view.paste_from_clipboard()
@@ -1144,17 +1181,20 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
             if column_index < len(self.profile_properties):
                 prop: GCProp = self.profile_properties[column_index]
                 if prop.tpe is bool or prop.tpe is int or prop.tpe is float:
-                    profile: AnyProfile = self.api_object.get_profile_by_prop(prop=prop)
-                    profile_array: np.ndarray = np.asarray(profile.toarray(), dtype=float)
-                    if profile_array.ndim > 1:
-                        profile_values: np.ndarray = profile_array[:, self.get_time_series_scn_idx()]
+                    profile: AnyProfile | None = self.api_object.get_profile_by_prop(prop=prop)
+                    if profile is not None:
+                        profile_array: np.ndarray = np.asarray(profile.toarray(), dtype=float)
+                        if profile_array.ndim > 1:
+                            profile_values: np.ndarray = profile_array[:, self.get_time_series_scn_idx()]
+                        else:
+                            profile_values = profile_array
+                        unit_label: str = prop.units if prop.units != "" else "(unitless)"
+                        if unit_label in grouped_series:
+                            grouped_series[unit_label].append((prop.name, profile_values))
+                        else:
+                            grouped_series[unit_label] = [(prop.name, profile_values)]
                     else:
-                        profile_values = profile_array
-                    unit_label: str = prop.units if prop.units != "" else "(unitless)"
-                    if unit_label in grouped_series:
-                        grouped_series[unit_label].append((prop.name, profile_values))
-                    else:
-                        grouped_series[unit_label] = [(prop.name, profile_values)]
+                        pass
                 else:
                     skipped_columns.append(prop.name)
             else:
@@ -1314,7 +1354,7 @@ if __name__ == "__main__":
     circuit_demo: MultiCircuit = MultiCircuit(name="Template device editor demo", Sbase=100.0, fbase=50.0)
     circuit_demo.create_profiles(steps=24, step_length=1, step_unit="h")
 
-    bus_demo: Bus = Bus(name="Bus demo", Vnom=132.0)
+    bus_demo: Bus = Bus(name="Bus demo", Vnom=132)
     circuit_demo.add_bus(obj=bus_demo)
 
     generator_demo: Generator = Generator(

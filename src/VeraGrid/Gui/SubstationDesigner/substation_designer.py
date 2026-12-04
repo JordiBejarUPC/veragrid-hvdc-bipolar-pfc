@@ -134,7 +134,7 @@ class SubstationDesigner(QtWidgets.QDialog):
         Get the list of voltage levels
         :return:
         """
-        return self.mdl.objects
+        return [obj for obj in self.mdl.objects if isinstance(obj, VoltageLevelTemplate)]
 
     def get_latitude(self):
         return self.ui.latdoubleSpinBox.value()

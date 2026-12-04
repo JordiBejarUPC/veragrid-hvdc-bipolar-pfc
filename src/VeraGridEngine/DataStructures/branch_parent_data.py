@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 from VeraGridEngine.basic_structures import Vec, IntVec, StrVec, BoolVec, Logger
-from typing import List, Tuple, Set
+from typing import List, Self, Tuple, Set
 from VeraGridEngine.Utils.compare import compare_arr
 
 
@@ -157,7 +157,7 @@ class BranchParentData:
         return self.nelm
 
     def slice(self, elm_idx: IntVec, bus_idx: IntVec, bus_map: IntVec,
-              logger: Logger | None) -> Tuple["BranchParentData", IntVec]:
+              logger: Logger | None) -> Tuple[Self, IntVec]:
         """
         Slice branch data by given indices
         :param elm_idx: array of branch indices
@@ -215,13 +215,13 @@ class BranchParentData:
 
         return data, bus_map
 
-    def copy(self) -> "BranchParentData":
+    def copy(self) -> Self:
         """
         Get a deep copy of this object
         :return: new BranchData instance
         """
 
-        data: BranchParentData = self.__class__(nelm=self.nelm, nbus=self.nbus)
+        data: Self = self.__class__(nelm=self.nelm, nbus=self.nbus)
 
         data.names = self.names.copy()
         data.idtag = self.idtag.copy()

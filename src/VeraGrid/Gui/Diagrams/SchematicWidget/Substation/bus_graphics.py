@@ -60,6 +60,7 @@ from VeraGridEngine.Devices.Events.short_cirtcuit_event import ShortCircuitEvent
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 INJECTION_GRAPHICS = Union[
     BatteryGraphicItem,
@@ -116,7 +117,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
     """
 
     def __init__(self,
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  bus: Bus ,
                  parent=None,
                  h: float = 40,

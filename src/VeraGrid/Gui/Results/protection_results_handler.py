@@ -81,8 +81,9 @@ class ProtectionResultsHandler:
         if plot_layout is not None:
             while plot_layout.count():
                 item: QtWidgets.QLayoutItem | None = plot_layout.takeAt(0)
-                if item is not None and item.widget() is not None:
-                    item.widget().deleteLater()
+                item_widget: QtWidgets.QWidget | None = item.widget() if item is not None else None
+                if item_widget is not None:
+                    item_widget.deleteLater()
                 else:
                     pass
             self.plot = ProtectionResultsPlot(plot_layout.parentWidget(), circuit)
@@ -205,16 +206,16 @@ class ProtectionResultsHandler:
                 self.show_case(case_index)
             elif result_type == 'participants' and isinstance(self.results, ProtectionSequenceResults):
                 rows: np.ndarray = np.flatnonzero(self.results.participant_case_indices == case_index)
-                self.show_properties(['Protection device'], [[self.device_name(self.results.participant_device_idtags[row])] for row in rows])
+                self.show_properties(['Protection device'], [[self.device_name(str(self.results.participant_device_idtags[row]))] for row in rows])
             elif result_type == 'targets' and isinstance(self.results, ProtectionSequenceResults):
                 rows = np.flatnonzero(self.results.event_case_indices == case_index)
                 target_rows: list[list[str]] = list()
                 for position, row in enumerate(rows):
                     selected_targets: np.ndarray = np.flatnonzero(self.results.target_event_indices == row)
                     for target_index in selected_targets:
-                        target_rows.append([str(position + 1), self.results.target_values[target_index]])
+                        target_rows.append([str(position + 1), str(self.results.target_values[target_index])])
                     if not len(self.results.target_event_indices) and row < len(self.results.event_targets):
-                        for target in self.results.event_targets[row].split(', '):
+                        for target in str(self.results.event_targets[row]).split(', '):
                             if target:
                                 target_rows.append([str(position + 1), target])
                             else:
@@ -227,22 +228,22 @@ class ProtectionResultsHandler:
                 values: list[list[str]] = list()
                 for row in rows:
                     if row < len(self.results.event_actions):
-                        action: str = self.results.event_actions[row]
+                        action: str = str(self.results.event_actions[row])
                     else:
-                        label: str = self.results.labels[row]
+                        label: str = str(self.results.labels[row])
                         case_prefix: str = f'{self.results.case_names[case_index]} ({self.results.case_idtags[case_index][:8]}) | '
                         if label.startswith(case_prefix):
                             label = label[len(case_prefix):]
                         else:
                             pass
-                        fault_prefix: str = self.results.case_fault_names[case_index] + ' | '
+                        fault_prefix: str = str(self.results.case_fault_names[case_index]) + ' | '
                         if label.startswith(fault_prefix):
                             label = label[len(fault_prefix):]
                         else:
                             pass
                         action = label.split(' | ')[0]
-                    values.append([f'{self.results.times[row]:g}', action, self.device_name(self.results.event_device_idtags[row]),
-                                   self.device_name(self.results.event_switch_idtags[row])])
+                    values.append([f'{self.results.times[row]:g}', action, self.device_name(str(self.results.event_device_idtags[row])),
+                                   self.device_name(str(self.results.event_switch_idtags[row]))])
                 self.show_properties(['Time (s)', 'Action', 'Protection device', 'Switch'], values)
             elif isinstance(result_type, ResultTypes):
                 result_table = self.results.mdl(result_type)
@@ -255,17 +256,17 @@ class ProtectionResultsHandler:
                         rows = np.array([case_index], dtype=int)
                     result_table = result_table.slice_rows(rows)
                     if result_type == ResultTypes.ProtectionSequenceSwitchStates:
-                        result_table.index_c = np.array([self.device_name(self.results.switch_idtags[row]) for row in rows], dtype=str)
+                        result_table.index_c = np.array([self.device_name(str(self.results.switch_idtags[row])) for row in rows], dtype=str)
                     else:
                         result_table.index_c = np.array(['Fault'], dtype=str)
                 elif case_index >= 0 and isinstance(self.results, ProtectionCoordinationResults):
-                    fault_id: str = self.results.case_fault_idtags[case_index]
-                    pair_id: str = self.results.case_pair_idtags[case_index]
+                    fault_id: str = str(self.results.case_fault_idtags[case_index])
+                    pair_id: str = str(self.results.case_pair_idtags[case_index])
                     if result_type == ResultTypes.ProtectionFusePhaseReport:
                         matches: np.ndarray = np.flatnonzero((self.results.fault_idtags == fault_id) & (self.results.pair_idtags == pair_id))
                         device_ids: list[str] = list()
                         if len(matches) and len(self.results.primary_device_idtags) == len(self.results.labels):
-                            device_ids = [self.results.primary_device_idtags[matches[0]], self.results.backup_device_idtags[matches[0]]]
+                            device_ids = [str(self.results.primary_device_idtags[matches[0]]), str(self.results.backup_device_idtags[matches[0]])]
                         else:
                             pass
                         if len(self.results.fuse_fault_idtags) == len(self.results.fuse_values):
@@ -273,7 +274,7 @@ class ProtectionResultsHandler:
                         else:
                             rows = np.array([], dtype=int)
                         result_table = result_table.slice_rows(rows)
-                        result_table.index_c = np.array([self.device_name(self.results.fuse_device_idtags[row]) for row in rows], dtype=str)
+                        result_table.index_c = np.array([self.device_name(str(self.results.fuse_device_idtags[row])) for row in rows], dtype=str)
                     elif result_type == ResultTypes.ProtectionFusePairReport:
                         if len(self.results.phase_pair_fault_idtags) == len(self.results.phase_pair_values):
                             rows = np.flatnonzero((self.results.phase_pair_fault_idtags == fault_id) & (self.results.phase_pair_pair_idtags == pair_id))

@@ -8,6 +8,10 @@ from __future__ import annotations
 from enum import Enum
 from typing import Callable, Tuple, Any
 
+from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
+from VeraGridEngine.Devices.Branches.transformer_type import TransformerType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
+from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -174,13 +178,29 @@ class CatalogueAction:
         :return: None
         """
         if self._kind == CatalogueActionKind.AddTransformerType:
-            circuit.add_transformer_type(obj=self._args[0])
+            transformer_obj: object = self._args[0]
+            if isinstance(transformer_obj, TransformerType):
+                circuit.add_transformer_type(obj=transformer_obj)
+            else:
+                pass
         elif self._kind == CatalogueActionKind.AddUndergroundLineType:
-            circuit.add_underground_line(obj=self._args[0])
+            ug_obj: object = self._args[0]
+            if isinstance(ug_obj, UndergroundLineType):
+                circuit.add_underground_line(obj=ug_obj)
+            else:
+                pass
         elif self._kind == CatalogueActionKind.AddWire:
-            circuit.add_wire(obj=self._args[0])
+            wire_obj: object = self._args[0]
+            if isinstance(wire_obj, Wire):
+                circuit.add_wire(obj=wire_obj)
+            else:
+                pass
         elif self._kind == CatalogueActionKind.AddSequenceLineType:
-            circuit.add_sequence_line(obj=self._args[0])
+            seq_obj: object = self._args[0]
+            if isinstance(seq_obj, SequenceLineType):
+                circuit.add_sequence_line(obj=seq_obj)
+            else:
+                pass
         elif self._kind == CatalogueActionKind.AddHarmonicSpectrum:
             spectrum: object = self._args[0]
             if isinstance(spectrum, HarmonicSpectrum):

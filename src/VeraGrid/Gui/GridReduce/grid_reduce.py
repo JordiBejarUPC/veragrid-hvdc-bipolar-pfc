@@ -181,7 +181,7 @@ class GridReduceDialogue(QtWidgets.QDialog):
 
                         elif lin_drv is not None:
                             distribute_slack = lin_drv.options.distribute_slack
-                            scn_idx = lin_drv.scn_idx
+                            scn_idx = 0
 
                         else:
                             distribute_slack = True

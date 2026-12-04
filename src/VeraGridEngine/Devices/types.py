@@ -82,7 +82,8 @@ SUBSTATION_TYPES = Union[
     Substation,
     Bus,
     BusBar,
-    VoltageLevel
+    VoltageLevel,
+    VoltageLevelTemplate
 ]
 
 # MEASUREMENT_TYPES = Union[

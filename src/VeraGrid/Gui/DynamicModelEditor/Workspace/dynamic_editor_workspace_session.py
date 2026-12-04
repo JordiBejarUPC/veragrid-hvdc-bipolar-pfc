@@ -135,14 +135,14 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
         """
         workspaces: List[DynamicEditorWorkspaceWindow] = self.get_open_workspaces()
         workspace: DynamicEditorWorkspaceWindow
-        page: DynamicBlockEditorGUI | DynamicEditorTab | DynamicEventsPage
+        page: DynamicBlockEditorGUI | DynamicEditorTab | DynamicEventsPage | DynamicPlotsPage | DynamicModelComparisonPage
 
         # Reuse the established entry and mode resolver for each page. This
         # keeps device compatibility rules in one place and excludes catalogues
         # owned by any other circuit open in the same GUI process.
         for workspace in workspaces:
             for page in workspace.pages_iter():
-                if isinstance(page, DynamicEventsPage):
+                if isinstance(page, (DynamicEventsPage, DynamicPlotsPage, DynamicModelComparisonPage)):
                     pass
                 else:
                     entry: DynamicEditorEntry | None = _get_page_entry(page=page)
@@ -158,7 +158,7 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
                                 editor = None
 
                         if editor is not None:
-                            templates: List[ALL_DEV_TYPES] = get_templates_for_entry(
+                            templates = get_templates_for_entry(
                                 entry=entry,
                                 mode=mode,
                             )

@@ -63,7 +63,7 @@ class Ui_ProtectionSequenceForm(object):
 
         self.devices = QListWidget(ProtectionSequenceForm)
         self.devices.setObjectName(u"devices")
-        self.devices.setSelectionMode(QAbstractItemView.MultiSelection)
+        self.devices.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
 
         self.verticalLayout.addWidget(self.devices)
 

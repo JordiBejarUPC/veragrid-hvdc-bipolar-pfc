@@ -134,7 +134,7 @@ class ProtectionResultsPlot(QtCore.QObject):
             reference = float(results.plot_curve_voltages[stored_curves[0]])
             for curve_index in stored_curves:
                 points: np.ndarray = np.flatnonzero(results.plot_curve_indices == curve_index)
-                curves.append((results.plot_curve_names[curve_index], bool(results.plot_curve_primary[curve_index]),
+                curves.append((str(results.plot_curve_names[curve_index]), bool(results.plot_curve_primary[curve_index]),
                                results.plot_curve_currents[points], results.plot_curve_times[points]))
             curve_source: str = self.tr('saved study curves')
         else:
@@ -179,11 +179,11 @@ class ProtectionResultsPlot(QtCore.QObject):
             else:
                 pass
             series.setPen(pen)
-            for current, time in zip(curve_currents, curve_times):
-                if np.isfinite(current) and np.isfinite(time) and current > 0.0 and time > 0.0:
-                    series.append(float(current), float(time))
+            for current, curve_time in zip(curve_currents, curve_times):
+                if np.isfinite(current) and np.isfinite(curve_time) and current > 0.0 and curve_time > 0.0:
+                    series.append(float(current), float(curve_time))
                     x_values.append(float(current))
-                    y_values.append(float(time))
+                    y_values.append(float(curve_time))
                 else:
                     pass
             if series.count():
@@ -253,9 +253,9 @@ class ProtectionResultsPlot(QtCore.QObject):
             axis_y.setRange(min(y_values) / 1.5, max(y_values) * 1.5)
             chart.addAxis(axis_x, QtCore.Qt.AlignmentFlag.AlignBottom)
             chart.addAxis(axis_y, QtCore.Qt.AlignmentFlag.AlignLeft)
-            for series in chart.series():
-                series.attachAxis(axis_x)
-                series.attachAxis(axis_y)
+            for chart_series in chart.series():
+                chart_series.attachAxis(axis_x)
+                chart_series.attachAxis(axis_y)
         self.show_chart(chart)
 
     def add_point(self, chart: QChart, label: str, current: float, time: float,
@@ -320,15 +320,15 @@ class ProtectionResultsPlot(QtCore.QObject):
         chart.addSeries(inception)
         for row in rows:
             if row < len(results.event_actions):
-                action: str = results.event_actions[row]
+                action: str = str(results.event_actions[row])
             else:
-                label: str = results.labels[row]
+                label: str = str(results.labels[row])
                 case_prefix: str = f'{results.case_names[case_index]} ({results.case_idtags[case_index][:8]}) | '
                 if label.startswith(case_prefix):
                     label = label[len(case_prefix):]
                 else:
                     pass
-                fault_prefix: str = results.case_fault_names[case_index] + ' | '
+                fault_prefix: str = str(results.case_fault_names[case_index]) + ' | '
                 if label.startswith(fault_prefix):
                     label = label[len(fault_prefix):]
                 else:
@@ -337,7 +337,7 @@ class ProtectionResultsPlot(QtCore.QObject):
             switch_action: bool = action in (RelayTripAction.OPEN.value, RelayTripAction.CLOSE.value,
                                                RelayTripAction.FUSE_A.value, RelayTripAction.FUSE_B.value,
                                                RelayTripAction.FUSE_C.value)
-            device_id: str = results.event_switch_idtags[row] if switch_action else results.event_device_idtags[row]
+            device_id: str = str(results.event_switch_idtags[row] if switch_action else results.event_device_idtags[row])
             if device_id:
                 lane: str = self.name(device_id)
                 lane_key: str = str(device_id)
@@ -366,9 +366,9 @@ class ProtectionResultsPlot(QtCore.QObject):
             point: QtCore.QPointF = QtCore.QPointF(float(results.times[row]), float(lanes[lane_key]) + 0.5)
             series.append(point)
             targets: np.ndarray = np.flatnonzero(results.target_event_indices == row)
-            target_text: str = ', '.join(results.target_values[index] for index in targets)
+            target_text: str = ', '.join(str(results.target_values[index]) for index in targets)
             if not target_text and row < len(results.event_targets):
-                target_text = results.event_targets[row]
+                target_text = str(results.event_targets[row])
             else:
                 pass
             tooltip: str = f'{lane}\n{action}\n{results.times[row]:g} s'
@@ -395,9 +395,9 @@ class ProtectionResultsPlot(QtCore.QObject):
         chart.setTitle(self.tr('Protection operation sequence'))
         chart.addAxis(axis_x, QtCore.Qt.AlignmentFlag.AlignBottom)
         chart.addAxis(axis_y, QtCore.Qt.AlignmentFlag.AlignLeft)
-        for series in chart.series():
-            series.attachAxis(axis_x)
-            series.attachAxis(axis_y)
+        for chart_series in chart.series():
+            chart_series.attachAxis(axis_x)
+            chart_series.attachAxis(axis_y)
         self.show_chart(chart)
 
     @QtCore.Slot(QtCore.QPointF, bool)

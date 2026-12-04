@@ -541,7 +541,7 @@ def ptdf_reduction(grid: MultiCircuit,
 
     if grid.has_time_series:
         lin_ts = LinearAnalysisTs(grid=grid, scn_idx=0, compute_multi_contingencies=False)
-        Pbus0_ts = grid.get_Pbus_prof(apply_active=True)
+        Pbus0_ts = grid.get_Pbus_prof(scn_idx=0, apply_active=True)
         Flows0_ts = lin_ts.get_flows_ts(P=Pbus0_ts)
     else:
         Flows0_ts = None
@@ -572,7 +572,7 @@ def ptdf_reduction(grid: MultiCircuit,
                                                                    reduced_nc=nc2,
                                                                    original_flows_ts=Flows0_ts)
         Pbus3_ts = lin_ts2.get_reverse_injections_ts(flows_ts=Flows0_ts_reduced_order)
-        Pbus2_ts = grid.get_Pbus_prof(apply_active=True)
+        Pbus2_ts = grid.get_Pbus_prof(scn_idx=0, apply_active=True)
         dPbus_ts = Pbus2_ts - Pbus3_ts
     else:
         dPbus_ts = None
@@ -1165,12 +1165,15 @@ def ptdf_reduction_projected(grid: MultiCircuit,
         P_load_to_add = dP_load[i] - extra_load
 
         # Time series profiles of the devices to add, including the per-step deficit
-        if dPbus_gen_ts is not None:
+        if dPbus_gen_ts is not None and dPbus_gen_srap_ts is not None and dPbus_load_ts is not None:
             gen_prof = -dPbus_gen_ts[:, i]
             gen_srap_prof = -dPbus_gen_srap_ts[:, i]
             load_prof = dPbus_load_ts[:, i]
 
-            if alloc and denom > 0:
+            if (alloc and denom > 0
+                    and APgen_no_srap_ts is not None
+                    and APgen_yes_srap_ts is not None
+                    and APload_ts is not None):
                 gen_prof = gen_prof + APgen_no_srap_ts / denom
                 gen_srap_prof = gen_srap_prof + APgen_yes_srap_ts / denom
                 load_prof = load_prof - APload_ts / denom

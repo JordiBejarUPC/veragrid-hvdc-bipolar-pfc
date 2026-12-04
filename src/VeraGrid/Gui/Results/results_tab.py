@@ -33,6 +33,7 @@ from VeraGridEngine.Simulations.Rms.rms_results import RmsResults
 from VeraGridEngine.Simulations.EMT.emt_results import EmtResults
 from VeraGridEngine.Devices.Events.dynamic_plot_entry import DynamicPlotEntry
 from VeraGridEngine.Simulations.results_table import ResultsTable
+from VeraGridEngine.Simulations.results_template import ResultsTemplate
 
 
 if TYPE_CHECKING:
@@ -220,19 +221,23 @@ class ResultsTabWidget(QtWidgets.QWidget):
         """
         current: QtCore.QModelIndex = self.ui.results_treeView.currentIndex()
         model = self.ui.results_treeView.model()
-        if (index.isValid() and current.isValid() and model is not None
+        if (index.isValid() and current.isValid() and isinstance(model, QtGui.QStandardItemModel)
                 and self.main_gui.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run
                 and self.get_results_tree_study_type(model.itemFromIndex(current)) == SimulationTypes.ProtectionSequence_run):
             self.results_tree_view_click(current)
         else:
             pass
 
-    def results_tree_view_click(self, index: QtGui.QStandardItem):
+    def results_tree_view_click(self, index: QtCore.QModelIndex):
         """
         Display the simulation results on the result's table
         :param index: Clicked Tree index
         """
         tree_mdl = self.ui.results_treeView.model()
+        if not isinstance(tree_mdl, QtGui.QStandardItemModel):
+            return
+        else:
+            pass
         item = tree_mdl.itemFromIndex(index)
         study_type: SimulationTypes | None = self.get_results_tree_study_type(item=item)
 
@@ -260,7 +265,10 @@ class ResultsTabWidget(QtWidgets.QWidget):
             self.ui.resultsLogsTreeView.expandAll()
 
             # set the report
-            self.ui.resultsReportTextEdit.setText(driver.results.report_text)
+            if isinstance(driver.results, ResultsTemplate):
+                self.ui.resultsReportTextEdit.setText(driver.results.report_text)
+            else:
+                self.ui.resultsReportTextEdit.setText("")
 
             # The protection workspace follows the selected study and is rebuilt for new results.
             protection_tab_index: int = self.ui.resultsTabWidget.indexOf(self.ui.protectionResultsTab)
@@ -282,7 +290,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                 self.ui.protectionResultsTableView.setModel(None)
 
             # set the dynamics model handler
-            if driver.tpe == SimulationTypes.RmsDynamic_run:
+            if driver.tpe == SimulationTypes.RmsDynamic_run and isinstance(driver.results, (RmsResults, EmtResults)):
                 self.dynamic_results_handler = self.get_or_create_dynamic_results_handler(
                     study_type=study_type,
                     results=driver.results
@@ -297,7 +305,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                 self.ui.resultsTabWidget.setCurrentIndex(dynamics_tab_index)
 
 
-            elif driver.tpe == SimulationTypes.EmtDynamic_run:
+            elif driver.tpe == SimulationTypes.EmtDynamic_run and isinstance(driver.results, (RmsResults, EmtResults)):
 
                 self.dynamic_results_handler = self.get_or_create_dynamic_results_handler(
                     study_type=study_type,
@@ -321,12 +329,12 @@ class ResultsTabWidget(QtWidgets.QWidget):
                     pass
 
             result_type: ResultTypes | None = self.get_results_tree_result_type(item=item)
-            if result_type is not None:
+            if result_type is not None and self.main_gui.available_results_dict is not None:
                 study_results = self.main_gui.available_results_dict.get(study_type, None)
 
                 if study_results is not None:
 
-                    study_result_type: ResultTypes = study_results.get(result_type, None)
+                    study_result_type: ResultTypes | None = study_results.get(result_type, None)
 
                     if study_result_type is not None:
 
@@ -360,12 +368,16 @@ class ResultsTabWidget(QtWidgets.QWidget):
                                 pass
 
                             # pass the matching list of devices to the ResultsModel and ResultsTable for filtering
-                            self.results_mdl.table.set_col_devices(
-                                devices_list=self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.cols_device_type)
-                            )
-                            self.results_mdl.table.set_idx_devices(
-                                devices_list=self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.idx_device_type)
-                            )
+                            col_devices = self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.cols_device_type)
+                            if isinstance(col_devices, list):
+                                self.results_mdl.table.set_col_devices(devices_list=col_devices)
+                            else:
+                                pass
+                            idx_devices = self.main_gui.circuit.get_elements_by_type(self.results_mdl.table.idx_device_type)
+                            if isinstance(idx_devices, list):
+                                self.results_mdl.table.set_idx_devices(devices_list=idx_devices)
+                            else:
+                                pass
 
                             if self.ui.results_traspose_checkBox.isChecked():
                                 self.results_mdl.transpose()
@@ -968,7 +980,8 @@ class ResultsTabWidget(QtWidgets.QWidget):
 
         :return: None.
         """
-        mdl: ResultsModel | None = self.ui.resultsTableView.model()
+        raw_mdl = self.ui.resultsTableView.model()
+        mdl: ResultsModel | None = raw_mdl if isinstance(raw_mdl, ResultsModel) else None
 
         if mdl is not None:
 
@@ -1465,7 +1478,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                                 x_values=finite_real_values[stable_values],
                                 y_values=finite_imaginary_values[stable_values],
                                 color="#0f766e",
-                                point_tooltips=tooltip_array[stable_values],
+                                point_tooltips=tooltip_array[stable_values].tolist(),
                             )
                         else:
                             pass
@@ -1475,7 +1488,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                                 x_values=finite_real_values[unstable_values],
                                 y_values=finite_imaginary_values[unstable_values],
                                 color="#dc2626",
-                                point_tooltips=tooltip_array[unstable_values],
+                                point_tooltips=tooltip_array[unstable_values].tolist(),
                             )
                         else:
                             pass
@@ -1554,7 +1567,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
                 else:
                     chart = plot_dialogue.add_tab(title=mode_title)
                 mode_values: np.ndarray = np.asarray(table.data_c[state_indices, mode_index], dtype=complex)
-                finite_values: np.ndarray = np.isfinite(mode_values.real) & np.isfinite(mode_values.imag)
+                finite_values: np.ndarray = np.isfinite(np.real(mode_values)) & np.isfinite(np.imag(mode_values))
                 chart.clear()
                 chart.set_equal_axis_scale(enabled=True)
                 chart.add_line_series(
@@ -1604,8 +1617,8 @@ class ResultsTabWidget(QtWidgets.QWidget):
                             )
                             chart.add_line_series(
                                 name=state_name,
-                                x_values=arrow_points.real,
-                                y_values=arrow_points.imag,
+                                x_values=np.real(arrow_points),
+                                y_values=np.imag(arrow_points),
                                 color=state_color,
                             )
                         else:
@@ -1635,7 +1648,8 @@ class ResultsTabWidget(QtWidgets.QWidget):
         """
         Save the data displayed at the results as excel
         """
-        mdl: ResultsModel = self.ui.resultsTableView.model()
+        raw_mdl = self.ui.resultsTableView.model()
+        mdl: ResultsModel | None = raw_mdl if isinstance(raw_mdl, ResultsModel) else None
 
         if mdl is not None:
             file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self.main_gui, self.tr("Export results"), '',
@@ -1665,7 +1679,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
         Copy the current displayed profiles to the clipboard
         """
         mdl = self.ui.resultsTableView.model()
-        if mdl is not None:
+        if isinstance(mdl, ResultsModel):
             mdl.copy_to_clipboard()
             self.main_gui.show_info_toast(self.tr("Copied!"))
         else:
@@ -1677,7 +1691,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
         Copy the current displayed profiles to the clipboard
         """
         mdl = self.ui.resultsTableView.model()
-        if mdl is not None:
+        if isinstance(mdl, ResultsModel):
             mdl.copy_numpy_to_clipboard()
             self.main_gui.show_info_toast(self.tr("Copied!"))
         else:
@@ -1721,6 +1735,10 @@ class ResultsTabWidget(QtWidgets.QWidget):
         idx = self.ui.results_treeView.selectedIndexes()
         if len(idx) > 0:
             tree_mdl = self.ui.results_treeView.model()
+            if not isinstance(tree_mdl, QtGui.QStandardItemModel):
+                return
+            else:
+                pass
             item = tree_mdl.itemFromIndex(idx[0])
             study_type: SimulationTypes | None = self.get_results_tree_study_type(item=item)
 
@@ -1819,7 +1837,7 @@ class ResultsTabWidget(QtWidgets.QWidget):
         file, filter_ = QtWidgets.QFileDialog.getSaveFileName(self.main_gui, self.tr("Export logs"), '',
                                                               filter=self.tr("CSV (*.csv);;Excel files (*.xlsx)"), )
 
-        if file != '':
+        if file != '' and self.current_results_logger is not None:
             if 'xlsx' in filter_:
                 f = file
                 if not f.endswith('.xlsx'):

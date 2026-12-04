@@ -195,10 +195,9 @@ class HeaderViewWithWordWrap(QtWidgets.QHeaderView):
         super().__init__(QtCore.Qt.Orientation.Horizontal, parent)
 
         # Get the table view (assumes the header's parent is a QTableView)
-        self.tableView: QtWidgets.QTableView = self.parentWidget()
-
-        if isinstance(self.tableView, QtWidgets.QTableView):
-
+        parent_widget: QtWidgets.QWidget | None = self.parentWidget()
+        if isinstance(parent_widget, QtWidgets.QTableView):
+            self.tableView: QtWidgets.QTableView = parent_widget
             self.setSectionsClickable(True)  # Enable section clickability
             self.setHighlightSections(True)  # Ensure visual feedback when sections are clicked
 
@@ -206,9 +205,9 @@ class HeaderViewWithWordWrap(QtWidgets.QHeaderView):
             self.sectionClicked.connect(self.select_column)
             self.sectionDoubleClicked.connect(self.sort_column)
         else:
-            raise Exception("The parent is not a QTableView :(" + str(type(self.tableView)) + ")")
+            raise Exception("The parent is not a QTableView :(" + str(type(parent_widget)) + ")")
 
-    def _realModel(self) -> WrappableTableModel:
+    def _realModel(self) -> QtCore.QAbstractItemModel | None:
         """
         Return the source model used for header text wrapping.
 
@@ -266,16 +265,16 @@ class HeaderViewWithWordWrap(QtWidgets.QHeaderView):
         :param logicalIndex:
         :return:
         """
-        mdl: WrappableTableModel | None = self._realModel()
+        mdl: QtCore.QAbstractItemModel | None = self._realModel()
         if mdl is not None:
             is_valid_section: bool = 0 <= logicalIndex < mdl.columnCount()
         else:
-            is_valid_section: bool = False
+            is_valid_section = False
 
         if mdl is not None and is_valid_section:
-            headerText = mdl.headerData(section=logicalIndex,
-                                        orientation=self.orientation(),
-                                        role=QtCore.Qt.ItemDataRole.DisplayRole)
+            headerText = mdl.headerData(logicalIndex,
+                                        self.orientation(),
+                                        QtCore.Qt.ItemDataRole.DisplayRole)
             if headerText is not None:
                 option = QtWidgets.QStyleOptionHeader()
                 self.initStyleOption(option)
@@ -303,8 +302,8 @@ class HeaderViewWithWordWrap(QtWidgets.QHeaderView):
         :param logicalIndex:
         :return:
         """
-        mdl: WrappableTableModel = self._realModel()  # assign with typing
-        if mdl:
+        mdl: QtCore.QAbstractItemModel | None = self._realModel()  # assign with typing
+        if isinstance(mdl, WrappableTableModel):
             painter.save()
             mdl.hide_headers()
             super().paintSection(painter, rect, logicalIndex)

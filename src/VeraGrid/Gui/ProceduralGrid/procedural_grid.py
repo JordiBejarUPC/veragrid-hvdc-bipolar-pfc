@@ -8,6 +8,7 @@ import numpy as np
 import networkx as nx
 from PySide6 import QtWidgets, QtCore, QtGui
 
+from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import SubstationGraphicItem
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 from VeraGridEngine.Utils.GeographicalMethods.haversine_distance import haversine_distance
@@ -245,8 +246,14 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         """
         known_voltages = set()
         for branch in self.app.circuit.get_branches(add_vsc=True, add_hvdc=True, add_switch=True):
-            known_voltages.add(branch.bus_from.Vnom)
-            known_voltages.add(branch.bus_to.Vnom)
+            if branch.bus_from is not None:
+                known_voltages.add(branch.bus_from.Vnom)
+            else:
+                pass
+            if branch.bus_to is not None:
+                known_voltages.add(branch.bus_to.Vnom)
+            else:
+                pass
 
         offenders = []
         for sg in substations:
@@ -500,7 +507,7 @@ class ProceduralGridWindow(QtWidgets.QDialog):
         for map_widget in self.app.diagrams_tab.diagram_widgets_list:
             if isinstance(map_widget, GridMapWidget):
                 for bus in engine.get_new_buses():
-                    if map_widget.graphics_manager.query(elm=bus.substation) is None:
+                    if bus.substation is not None and map_widget.graphics_manager.query(elm=bus.substation) is None:
                         map_widget.add_api_substation(api_object=bus.substation,
                                                       lat=bus.latitude,
                                                       lon=bus.longitude)
@@ -786,13 +793,13 @@ class ProceduralGridWindow(QtWidgets.QDialog):
                 # lines first, since they are attached to the substations graphics
                 for line in alternative.get_new_lines():
                     graphic = map_widget.graphics_manager.query(elm=line)
-                    if graphic is not None:
+                    if isinstance(graphic, MapLineContainer):
                         map_widget.remove_element(device=line, graphic_object=graphic, delete_from_db=False)
                     else:
                         pass
                 for substation in alternative.get_substations():
                     graphic = map_widget.graphics_manager.query(elm=substation)
-                    if graphic is not None:
+                    if isinstance(graphic, SubstationGraphicItem):
                         map_widget.remove_element(device=substation, graphic_object=graphic, delete_from_db=False)
                     else:
                         pass
@@ -869,9 +876,12 @@ class ProceduralGridWindow(QtWidgets.QDialog):
                         pass
             else:
                 pass
-            self.app.diagrams_tab.remove_diagram_widget_and_diagram(diagram_widget=self._shown_diagram_widget)
+            if self._shown_diagram_widget is not None:
+                self.app.diagrams_tab.remove_diagram_widget_and_diagram(diagram_widget=self._shown_diagram_widget)
+            else:
+                pass
             self._shown_diagram_widget = None
-            if is_dialog_available(displayed_widget):
+            if displayed_widget is not None and is_dialog_available(displayed_widget):
                 self.app.diagrams_tab.set_diagram_widget(widget=displayed_widget)
             else:
                 pass

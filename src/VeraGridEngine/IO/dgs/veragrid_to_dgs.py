@@ -479,6 +479,7 @@ def circuit_to_dgs(
             fold_id=net.ID,
             sbase_mva=float(grid.Sbase),
             t=export_t_idx,
+            scn_idx=scn_idx,
         )
         dgs_grid.elmsinds.append(element)
         dgs_grid.add_element_cubicles(

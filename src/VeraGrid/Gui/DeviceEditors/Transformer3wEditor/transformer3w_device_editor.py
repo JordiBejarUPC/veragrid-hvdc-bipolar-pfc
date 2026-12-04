@@ -152,9 +152,9 @@ if __name__ == "__main__":
 
     # Build one minimal circuit context so delegates and profile logic can be inspected.
     circuit_demo: MultiCircuit = MultiCircuit(name="Transformer 3W editor demo", Sbase=100.0, fbase=50.0)
-    bus_1_demo: Bus = Bus(name="HV bus", Vnom=132.0)
-    bus_2_demo: Bus = Bus(name="MV bus", Vnom=33.0)
-    bus_3_demo: Bus = Bus(name="LV bus", Vnom=11.0)
+    bus_1_demo: Bus = Bus(name="HV bus", Vnom=132)
+    bus_2_demo: Bus = Bus(name="MV bus", Vnom=33)
+    bus_3_demo: Bus = Bus(name="LV bus", Vnom=11)
     circuit_demo.add_bus(obj=bus_1_demo)
     circuit_demo.add_bus(obj=bus_2_demo)
     circuit_demo.add_bus(obj=bus_3_demo)

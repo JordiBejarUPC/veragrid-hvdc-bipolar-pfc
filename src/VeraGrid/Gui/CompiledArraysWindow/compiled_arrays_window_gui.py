@@ -8,7 +8,7 @@ import os
 from typing import TYPE_CHECKING
 
 import numpy as np
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_window import Ui_CompiledArraysWindow
@@ -131,6 +131,10 @@ class CompiledArraysWindow(QtWidgets.QDialog):
             self.main_gui.show_warning_toast('Calculate islands first!')
             return
         tree_model = self.ui.simulationDataStructuresTreeView.model()
+        if not isinstance(tree_model, QtGui.QStandardItemModel):
+            return
+        else:
+            pass
         item = tree_model.itemFromIndex(index)
         path: list[str] = gf.get_tree_item_path(item)
         island_index: int = self.ui.simulation_data_island_comboBox.currentIndex()
@@ -172,7 +176,7 @@ class CompiledArraysWindow(QtWidgets.QDialog):
         if isinstance(model, PandasModel):
             data: np.ndarray = np.asarray(model.data_c)
             dialog: PlotDialogue = PlotDialogue(title=self.tr('Array plot'), parent=self)
-            values: np.ndarray = np.asarray(data.real if model.is_complex() else data, dtype=float).reshape(-1)
+            values: np.ndarray = np.asarray(np.real(data) if model.is_complex() else data, dtype=float).reshape(-1)
             dialog.chart.add_scatter_series(name=self.tr('Array values'), x_values=np.arange(len(values)), y_values=values, color='#2563eb')
             self.main_gui.register_open_plot_dialog(dialog)
             dialog.show()

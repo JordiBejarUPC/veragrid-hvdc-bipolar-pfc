@@ -24,6 +24,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 
 class TransformerNWGraphicItem(GenericDiagramWidget, QGraphicsRectItem):
@@ -31,7 +32,7 @@ class TransformerNWGraphicItem(GenericDiagramWidget, QGraphicsRectItem):
     Graphic representation of an N-winding transformer around a central star bus.
     """
 
-    def __init__(self, editor: SchematicWidget,
+    def __init__(self, editor: SchematicWidget | OperatorSchematic,
                  elm: TransformerNW,
                  pos: QPoint = None,
                  parent=None,

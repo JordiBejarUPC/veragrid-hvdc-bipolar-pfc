@@ -31,6 +31,7 @@ class LLMProviderProtocol(Protocol):
         tool_specs: list[ToolSpec],
     ) -> LLMResponse:
         """Run one provider completion."""
+        ...
 
     def complete_with_callback(
         self,
@@ -41,6 +42,7 @@ class LLMProviderProtocol(Protocol):
         cancellation_check: Optional[Callable[[], bool]] = None,
     ) -> LLMResponse:
         """Run one provider completion and emit text deltas when supported."""
+        ...
 
 
 class HTTPClient:

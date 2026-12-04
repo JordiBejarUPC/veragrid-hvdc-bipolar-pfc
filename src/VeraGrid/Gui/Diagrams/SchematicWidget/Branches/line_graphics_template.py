@@ -33,6 +33,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import Flui
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 from VeraGrid.Gui.messages import yes_no_question, warning_msg
 from VeraGrid.Gui.gui_functions import add_menu_entry, add_sub_menu, translate_context_menu_text
@@ -1320,7 +1321,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
     def __init__(self,
                  from_port: Union[BarTerminalItem, RoundTerminalItem],
                  to_port: Union[BarTerminalItem, RoundTerminalItem, None],
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  width=5,
                  api_object: Union[Line, Transformer2W, VSC, UPFC, HvdcLine, DcLine, FluidPath, None] = None,
                  arrow_size=10,

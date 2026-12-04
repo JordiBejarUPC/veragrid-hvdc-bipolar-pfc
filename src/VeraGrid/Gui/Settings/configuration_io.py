@@ -106,8 +106,9 @@ def gui_struct_to_data(
     """
     for key, value in struct_.items():
         if isinstance(value, dict):
-            data_[key] = dict()
-            gui_struct_to_data(data_[key], value)
+            sub_data: Dict[str, Union[float, int, str, bool, Dict[str, Any]]] = dict()
+            data_[key] = sub_data
+            gui_struct_to_data(sub_data, value)
         elif isinstance(value, QtWidgets.QComboBox):
             data_[key] = get_combo_box_config_value(value)
         elif isinstance(value, QtWidgets.QDoubleSpinBox):
@@ -147,9 +148,15 @@ def config_data_to_struct(
             elif isinstance(object_to_set, QtWidgets.QComboBox):
                 set_combo_box_config_value(object_to_set, val)
             elif isinstance(object_to_set, QtWidgets.QDoubleSpinBox):
-                object_to_set.setValue(float(val))
+                if isinstance(val, (int, float, str)):
+                    object_to_set.setValue(float(val))
+                else:
+                    pass
             elif isinstance(object_to_set, QtWidgets.QSpinBox):
-                object_to_set.setValue(int(val))
+                if isinstance(val, (int, float, str)):
+                    object_to_set.setValue(int(val))
+                else:
+                    pass
             elif isinstance(object_to_set, QtWidgets.QCheckBox):
                 object_to_set.setChecked(bool(val))
             elif isinstance(object_to_set, QtWidgets.QRadioButton):

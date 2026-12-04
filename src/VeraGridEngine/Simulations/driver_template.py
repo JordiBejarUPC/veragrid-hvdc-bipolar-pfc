@@ -6,7 +6,7 @@
 from __future__ import annotations
 import time
 import numpy as np
-from typing import Any, Union, TYPE_CHECKING
+from typing import Any, Protocol, Union, TYPE_CHECKING
 from VeraGridEngine.basic_structures import IntVec, Vec
 from VeraGridEngine.basic_structures import Logger, Mat
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
@@ -15,6 +15,21 @@ from VeraGridEngine.Simulations.results_template import ResultsTemplate
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
+
+
+class _SignalLike(Protocol):
+    """
+    Protocol for Qt signals and engine DummySignal placeholders.
+    """
+
+    def emit(self, val: Union[str, float] = '') -> None:
+        """
+        Emit a progress value or text message.
+
+        :param val: Progress percentage or status message.
+        :return: None.
+        """
+        ...
 
 
 class DummySignal:
@@ -154,8 +169,8 @@ class DriverTemplate:
         :param grid: MultiCircuit instance
         :param engine: EngineType
         """
-        self.progress_signal = DummySignal()
-        self.progress_text = DummySignal(str)
+        self.progress_signal: _SignalLike = DummySignal()
+        self.progress_text: _SignalLike = DummySignal(str)
 
         self.grid: MultiCircuit = grid
 
@@ -165,7 +180,7 @@ class DriverTemplate:
 
         self.elapsed = 0
 
-        self.logger = Logger()
+        self.logger: Logger = Logger()
 
         self.__cancel__ = False
 

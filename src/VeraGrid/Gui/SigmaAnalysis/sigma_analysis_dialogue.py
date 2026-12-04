@@ -246,8 +246,8 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
             plot_widget: GraphsWidget = self.ui.plotwidget
             dark_theme: bool = plot_widget.palette().color(QtGui.QPalette.ColorRole.Window).lightness() < 128
             plot_widget.apply_theme(dark=dark_theme)
-            sigma_x: np.ndarray = np.asarray(self.results.sigma_re, dtype=float)
-            sigma_y: np.ndarray = np.asarray(self.results.sigma_im, dtype=float)
+            sigma_x: np.ndarray = np.asarray(results.sigma_re, dtype=float)
+            sigma_y: np.ndarray = np.asarray(results.sigma_im, dtype=float)
             if len(sigma_x) > 0:
                 boundary_max: float = float(np.max(sigma_x)) + 0.1
             else:
@@ -259,7 +259,7 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
                 boundary_color: str = "#d8e3ee"
             else:
                 boundary_color = "#102235"
-            plot_color: str = "#00a884" if self.results.converged else "#ef6c45"
+            plot_color: str = "#00a884" if results.converged else "#ef6c45"
             if len(bus_names) == len(sigma_x):
                 sigma_tooltips: list[str] | None = list()
                 bus_index: int
@@ -297,10 +297,14 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
             plot_widget.redraw()
 
             n: int = len(bus_names)
-            self.mdl = ResultsModel(self.results.mdl(result_type=ResultTypes.SigmaPlusDistances,
-                                                     indices=np.arange(n),
-                                                     names=bus_names))
-            self.ui.tableView.setModel(self.mdl)
+            mdl_table = results.mdl(result_type=ResultTypes.SigmaPlusDistances,
+                                    indices=np.arange(n),
+                                    names=bus_names)
+            if mdl_table is not None:
+                self.mdl = ResultsModel(mdl_table)
+                self.ui.tableView.setModel(self.mdl)
+            else:
+                self.mdl = None
         else:
             self.mdl = None
 
@@ -393,13 +397,13 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
             )
 
             if file != '':
-                if 'xlsx' in filter:
+                if 'xlsx' in selected_filter:
                     f = file
                     if not f.endswith('.xlsx'):
                         f += '.xlsx'
                     self.mdl.save_to_excel(f)
                     print('Saved!')
-                if 'csv' in filter:
+                if 'csv' in selected_filter:
                     f = file
                     if not f.endswith('.csv'):
                         f += '.csv'
@@ -410,6 +414,6 @@ class SigmaAnalysisGUI(QtWidgets.QMainWindow):
 if __name__ == "__main__":
     app = QtWidgets.QApplication(sys.argv)
     window = SigmaAnalysisGUI(scn_idx=0)
-    window.resize(1.61 * 700.0, 600.0)  # golden ratio
+    window.resize(int(1.61 * 700.0), 600)  # golden ratio
     window.show()
     sys.exit(app.exec())

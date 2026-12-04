@@ -26,7 +26,9 @@ import numpy as np
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+    from VeraGridEngine.Devices.Substation.bus import Bus
 
 
 class QueryIntent(Enum):
@@ -1119,7 +1121,7 @@ def build_holistic_overview_lines(
     app: "VeraGridMainGUI",
     drivers: list[Any],
     selected_devices: list[Any],
-    selected_bus_tuples: list[tuple[int, Any, object | None]],
+    selected_bus_tuples: list[tuple[int, Bus, BusGraphicItem | None]],
 ) -> list[str]:
     """
     Build a merged overview of the loaded model, session, and study-result state.
@@ -1251,7 +1253,7 @@ def build_runtime_knowledge_snapshot(app: "VeraGridMainGUI") -> RuntimeKnowledge
     """
     records: list[RuntimeKnowledgeRecord] = list()
     selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
-    selected_bus_tuples: list[tuple[int, Any, object | None]] = app.diagrams_tab.get_diagram_selected_buses()
+    selected_bus_tuples: list[tuple[int, Bus, BusGraphicItem | None]] = app.diagrams_tab.get_diagram_selected_buses()
     buses: list[Any] = list(app.circuit.get_buses())
     lines: list[Any] = list(app.circuit.get_lines())
     loads: list[Any] = list(app.circuit.get_loads())
@@ -1557,9 +1559,9 @@ def build_retrieved_context_text(
             lines.append("Live runtime references:")
             index = 0
             while index < len(runtime_hits):
-                hit = runtime_hits[index]
-                lines.append(f"- {hit.record.title} [{hit.record.category}]")
-                lines.append(f"  excerpt: {hit.excerpt}")
+                runtime_hit: RuntimeRetrievalHit = runtime_hits[index]
+                lines.append(f"- {runtime_hit.record.title} [{runtime_hit.record.category}]")
+                lines.append(f"  excerpt: {runtime_hit.excerpt}")
                 index += 1
     else:
         pass

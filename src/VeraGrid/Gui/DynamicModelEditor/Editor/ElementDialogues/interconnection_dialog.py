@@ -123,8 +123,8 @@ class InterconnectionDialog(QtWidgets.QDialog):
         result: list[Var] = list()
         index: int
         for index in range(self._tree.topLevelItemCount()):
-            row: QtWidgets.QTreeWidgetItem = self._tree.topLevelItem(index)
-            if row.checkState(0) == QtCore.Qt.CheckState.Checked:
+            row: QtWidgets.QTreeWidgetItem | None = self._tree.topLevelItem(index)
+            if row is not None and row.checkState(0) == QtCore.Qt.CheckState.Checked:
                 choice_index: int = row.data(0, QtCore.Qt.ItemDataRole.UserRole)
                 result.append(self._choices[choice_index])
             else:

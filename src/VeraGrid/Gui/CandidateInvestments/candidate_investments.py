@@ -19,6 +19,7 @@ from VeraGridEngine.Simulations.InvestmentsEvaluation.CandidateGeneration.candid
     ReinforcementCandidate,
 )
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 from VeraGrid.Gui.general_dialogues import LogsDialogue
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
@@ -186,7 +187,7 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
             return
 
         logger = Logger()
-        new_devices: List[dev.EditableDevice] = list()
+        new_devices: List[dev.Line | dev.ControllableShunt | dev.StaticGenerator | dev.Battery] = list()
 
         for candidate in self._candidates:
             group = dev.InvestmentsGroup(idtag=None,
@@ -217,7 +218,10 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
 
         self.close()
 
-    def _draw_new_devices(self, new_devices: List[dev.EditableDevice]) -> None:
+    def _draw_new_devices(
+            self,
+            new_devices: List[dev.Line | dev.ControllableShunt | dev.StaticGenerator | dev.Battery],
+    ) -> None:
         """
         Draw newly created devices on the currently selected diagram widget, if any. A new line
         connects two existing buses and uses the line-drawing path; an injection device (shunt
@@ -242,13 +246,15 @@ class CandidateInvestmentsWindow(QtWidgets.QDialog):
                     pass  # already drawn
                 elif isinstance(device, dev.Line):
                     diagram.add_api_line(branch=device)
-                else:
+                elif device.bus is not None:
                     # Injection device: attach to its host bus's existing graphic item, if drawn.
                     bus_graphic = diagram.graphics_manager.query(elm=device.bus)
-                    if bus_graphic is not None:
+                    if isinstance(bus_graphic, BusGraphicItem):
                         bus_graphic.add_object(api_obj=device)
                     else:
                         pass  # host bus not on this diagram; nothing to attach to
+                else:
+                    pass
         elif isinstance(diagram, GridMapWidget):
             for device in new_devices:
                 if diagram.graphics_manager.query(elm=device) is not None:

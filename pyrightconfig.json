@@ -6,7 +6,9 @@
   "exclude": [
     "**/ThirdParty/**",
     "**/dist/**",
-    "**/__pycache__"
+    "**/__pycache__",
+    "**/*_ui.py",
+    "**/*_rc.py"
   ],
   "extraPaths": [
     "src"

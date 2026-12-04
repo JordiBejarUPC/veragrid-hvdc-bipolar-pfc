@@ -25,6 +25,12 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 
 
+class _WorkspaceWindowUi(Ui_DynamicEditorWorkspaceWindow):
+    """Typed UI container exposing dynamically attached workspace tabs."""
+
+    editorTabs: DetachableEditorTabWidget
+
+
 class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
     """
     Tabbed workspace hosting one or more dynamic editor pages.
@@ -57,7 +63,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         self._accepts_new_pages: bool = True
         self._current_circuit: MultiCircuit | None = None
         self._prepared_to_delete: bool = False
-        self.ui: Ui_DynamicEditorWorkspaceWindow = Ui_DynamicEditorWorkspaceWindow()
+        self.ui: _WorkspaceWindowUi = _WorkspaceWindowUi()
         self.ui.setupUi(self)
 
         # Replace the workspace-owned search/tree pair with the shared dynamic
@@ -411,7 +417,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
             pass
         return entry.available_modes
 
-    def _open_tree_entry(self, index: QtCore.QModelIndex, mode: DynamicSimulationMode) -> DynamicBlockEditorGUI | None:
+    def _open_tree_entry(self, index: QtCore.QModelIndex, mode: DynamicSimulationMode) -> DynamicEditorTab | None:
         """
         Open one tree entry in the requested dynamic mode.
 
@@ -460,12 +466,12 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         :param content_type: Model or events content selected by the user.
         :return: None.
         """
-        valid_request: bool = (
+        if (
             isinstance(entry, DynamicEditorEntry)
             and isinstance(mode, DynamicSimulationMode)
             and isinstance(content_type, DynamicEditorContentType)
-        )
-        if valid_request and content_type == DynamicEditorContentType.MODEL:
+            and content_type == DynamicEditorContentType.MODEL
+        ):
             self.open_entry(entry, preferred_mode=mode, target_workspace=self)
         else:
             pass

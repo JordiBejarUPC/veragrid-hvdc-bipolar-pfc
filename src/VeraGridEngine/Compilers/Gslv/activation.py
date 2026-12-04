@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
-from typing import Tuple
+from typing import TYPE_CHECKING, Tuple
 import os.path
 import shutil
 import packaging.version as pkg
@@ -39,6 +39,11 @@ GSLV_UNAVAILABLE_REASON: str = ""
 #     import highspy as _highspy_loaded_before_pygslv
 # except ImportError:
 #     _highspy_loaded_before_pygslv = None
+
+if TYPE_CHECKING:
+    import pygslv as pg
+else:
+    pg = None  # initialized below when pygslv is installed and licensed
 
 try:
     import pygslv as pg
@@ -170,7 +175,7 @@ except ModuleNotFoundError as error:
 except (ImportError, AttributeError, OSError, RuntimeError, pkg.InvalidVersion) as error:
     GSLV_UNAVAILABLE_REASON = f"pygslv {GSLV_VERSION or 'unknown version'} could not initialize: {error}"
 
-if not GSLV_AVAILABLE:
+if not GSLV_AVAILABLE and not TYPE_CHECKING:
     # Clear partially built mappings as well as the module to prevent accidental dispatch.
     pg = None
     build_status_dict = dict()

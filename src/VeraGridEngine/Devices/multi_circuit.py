@@ -237,7 +237,7 @@ def _get_element_lookup_key(elm: ALL_DEV_TYPES, use_secondary_key: bool) -> str:
 
 
 def rebind_imported_device_references(elm_to_add: ALL_DEV_TYPES,
-                                      main_elements_dict_by_type: Dict[object, Dict[str, object]],
+                                      main_elements_dict_by_type: Dict[DeviceType, Dict[str, ALL_DEV_TYPES]],
                                       use_secondary_key: bool) -> None:
     """
     Rebind one imported device to canonical main-grid dependency objects.
@@ -4472,7 +4472,7 @@ class MultiCircuit(Assets):
     def assign_grid(self,
                     t: int,
                     grid_to_add: MultiCircuit,
-                    main_elements_dict_by_type: Dict[object, Dict[str, object]],
+                    main_elements_dict_by_type: Dict[DeviceType, Dict[str, ALL_DEV_TYPES]],
                     use_secondary_key: bool,
                     logger: Logger,
                     scn_idx: int) -> None:

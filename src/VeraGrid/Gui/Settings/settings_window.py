@@ -1300,7 +1300,7 @@ class SettingsWindow(QMainWindow):
         :return: Configured SmallSignalStabilityEmtOptions.
         """
         return sim.SmallSignalStabilityEmtOptions(
-            k=self.emt_small_signal_ui.emt_small_signal_modes_number_spinBox.value(),
+            k=int(self.emt_small_signal_ui.emt_small_signal_modes_number_spinBox.value()),
             target_period=self.emt_small_signal_ui.emt_sss_target_period_spinBox.value(),
             ss_assessment_time=self.emt_small_signal_ui.emt_ss_assessment_time_spinBox.value(),
             build_type=self.emt_small_signal_ui.emt_sss_build_type_comboBox.currentData(),
@@ -1728,7 +1728,11 @@ class SettingsWindow(QMainWindow):
 
     def set_snapshot_datetime(self, value: datetime | QtCore.QDateTime) -> None:
         """Set the snapshot date-time editor value on the General settings page."""
-        self.general_ui.snapshot_dateTimeEdit.setDateTime(value)
+        if isinstance(value, datetime):
+            qt_value = QtCore.QDateTime(value.year, value.month, value.day, value.hour, value.minute, value.second)
+        else:
+            qt_value = value
+        self.general_ui.snapshot_dateTimeEdit.setDateTime(qt_value)
 
     def get_save_results_in_file(self) -> bool:
         """Return whether simulation results should be saved in ``.veragrid`` files."""
@@ -1787,7 +1791,7 @@ class SettingsWindow(QMainWindow):
         """Return checked device type names in the grid reduction list."""
         model = self.grid_reduction_ui.removeByTypeListView.model()
         selected: List[str] = list()
-        if model is not None:
+        if isinstance(model, QtGui.QStandardItemModel):
             row: int
             for row in range(model.rowCount()):
                 item = model.item(row)
@@ -1927,7 +1931,7 @@ class SettingsWindow(QMainWindow):
         to_idx: List[int] = list()
         from_model = self.transfer_ui.fromListView.model()
         to_model = self.transfer_ui.toListView.model()
-        if from_model is not None:
+        if isinstance(from_model, QtGui.QStandardItemModel):
             r: int
             for r in range(from_model.rowCount()):
                 item = from_model.item(r)
@@ -1937,7 +1941,7 @@ class SettingsWindow(QMainWindow):
                     pass
         else:
             pass
-        if to_model is not None:
+        if isinstance(to_model, QtGui.QStandardItemModel):
             r2: int
             for r2 in range(to_model.rowCount()):
                 item2 = to_model.item(r2)

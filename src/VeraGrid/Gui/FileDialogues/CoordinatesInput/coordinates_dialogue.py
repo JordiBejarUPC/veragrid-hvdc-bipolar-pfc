@@ -5,7 +5,7 @@
 import os
 import pandas as pd
 from PySide6 import QtGui, QtCore, QtWidgets
-from typing import List, Tuple, Union
+from typing import List, Sequence, Tuple, Union
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_input_gui import Ui_Dialog
 from VeraGrid.Gui.FileDialogues.ProfilesInput.excel_dialog import ExcelDialog
 from VeraGrid.Gui.general_dialogues import LogsDialogue
@@ -52,7 +52,7 @@ def find_duplicates(arr: List[str]) -> Tuple[List[str], List[str]]:
     return list(seen), list(duplicates)
 
 
-def get_matching_key(value: object) -> Union[str, None]:
+def get_matching_key(value: str | int | float | bool | pd.Timestamp | None) -> Union[str, None]:
     """
     Convert an imported name/code cell into a matching key.
 
@@ -74,7 +74,7 @@ class CoordinatesInputAssociation:
     """
     Association
     """
-    def __init__(self, name, code, x=0, y=0, latitude=0, longitude=0):
+    def __init__(self, name: str, code: str, x: float = 0.0, y: float = 0.0, latitude: float = 0.0, longitude: float = 0.0) -> None:
         """
 
         :param name:
@@ -227,7 +227,7 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
         self.original_data_frame: pd.DataFrame | None = None
 
         # initialize the objectives list
-        self.objects: List[Bus | Substation | InjectionParent] = list()
+        self.objects: Sequence[Bus | Substation | InjectionParent] = list()
 
         self.associations = CoordinatesInputAssociations()
 
@@ -593,7 +593,7 @@ class CoordinatesInputGUI(QtWidgets.QDialog):
 #     app = QtWidgets.QApplication(sys.argv)
 #
 #     class TestObj:
-#         def __init__(self, name, code, x=0, y=0, latitude=0, longitude=0):
+#         def __init__(self, name: str, code: str, x: float = 0.0, y: float = 0.0, latitude: float = 0.0, longitude: float = 0.0) -> None:
 #             self.name = name
 #             self.code = code
 #             self.x = x

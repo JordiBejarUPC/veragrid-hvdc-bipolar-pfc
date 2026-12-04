@@ -70,7 +70,7 @@ class ImpedanceTripletList:
         """
         self.__list.append(imp)
 
-    def to_list(self) -> List[ImpedanceTripletList]:
+    def to_list(self) -> List[List[int | float]]:
         """
 
         :return:

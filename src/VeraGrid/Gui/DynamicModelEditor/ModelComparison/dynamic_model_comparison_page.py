@@ -562,7 +562,7 @@ class DynamicModelComparisonPage(QtWidgets.QWidget):
         self.ui.comparisonTableView.closePersistentEditor(self.ui.comparisonTableView.currentIndex())
         self._dispose_table_models()
         self.ui.modelsTreeView.setModel(None)
-        self._tree_proxy.setSourceModel(None)
+        self._tree_proxy.setSourceModel(QtGui.QStandardItemModel())
         self._table_menu.clear()
         self._tree_proxy.setParent(None)
         self._tree_proxy.deleteLater()

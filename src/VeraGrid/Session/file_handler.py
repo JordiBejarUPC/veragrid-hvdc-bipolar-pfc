@@ -29,7 +29,7 @@ class FileOpenThread(QThread):
     def __init__(self,
                  file_name: Union[str, List[str]],
                  previous_circuit: Union[MultiCircuit, None] = None,
-                 options: FileOpenOptions = None):
+                 options: Union[FileOpenOptions, None] = None):
         """
         Constructor
         :param file_name: file name (s)
@@ -59,7 +59,7 @@ class FileOpenThread(QThread):
 
         self.__cancel__ = False
 
-    def get_session_tree(self) -> Dict[str, Union[SimulationSession]]:
+    def get_session_tree(self) -> Dict[str, SimulationSession]:
         """
         Get the session tree structure from a VeraGrid file
         :return:

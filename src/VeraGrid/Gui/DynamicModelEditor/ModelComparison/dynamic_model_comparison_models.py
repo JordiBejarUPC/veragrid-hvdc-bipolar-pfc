@@ -157,7 +157,7 @@ class DynamicModelComparisonGroup:
             device_type: DeviceType,
             records: List[ComparisonDeviceRecord],
             template: RmsModelTemplate | EmtModelTemplate | None,
-            variable_alignment: Dict[int, List[int]],
+            variable_alignment: Dict[int, Dict[int, List[int]]] | Dict[int, List[int]],
             generated_name: str,
     ) -> None:
         """Initialize one selectable comparison group.
@@ -172,7 +172,7 @@ class DynamicModelComparisonGroup:
         self.device_type: DeviceType = device_type
         self.records: List[ComparisonDeviceRecord] = records
         self.template: RmsModelTemplate | EmtModelTemplate | None = template
-        self.variable_alignment: Dict[int, List[int]] = variable_alignment
+        self.variable_alignment: Dict[int, Dict[int, List[int]]] | Dict[int, List[int]] = variable_alignment
         self.generated_name: str = generated_name
         self._saved_name: str = self._resolve_persisted_name()
         self._pending_name: str = self._saved_name
@@ -259,9 +259,9 @@ class DynamicModelComparisonGroup:
         if member_index == 0:
             return reference_uid
         else:
-            equivalent_uids: List[int] | None = self.variable_alignment.get(reference_uid, None)
+            equivalent_uids: List[int] | Dict[int, List[int]] | None = self.variable_alignment.get(reference_uid, None)
         equivalent_index: int = member_index - 1
-        if equivalent_uids is not None and equivalent_index < len(equivalent_uids):
+        if isinstance(equivalent_uids, list) and equivalent_index < len(equivalent_uids):
             return equivalent_uids[equivalent_index]
         else:
             return None
@@ -388,7 +388,7 @@ def build_model_comparison_groups(
         else:
             blocks: List[Block] = list(record.block for record in structural_records)
             model_classes: Dict[int, List[int]]
-            variable_alignment: Dict[int, List[int]]
+            variable_alignment: Dict[int, Dict[int, List[int]]] | Dict[int, List[int]]
             model_classes, variable_alignment = compare_n_blocks_structurally(blocks=blocks)
             records_by_uid: Dict[int, ComparisonDeviceRecord] = dict()
             record: ComparisonDeviceRecord

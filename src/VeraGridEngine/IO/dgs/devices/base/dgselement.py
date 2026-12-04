@@ -41,7 +41,7 @@ class DGSElement:
             raise TypeError(f"{cls.__name__}: DGS field {prop.name} has no declared attribute")
 
     @classmethod
-    def parse_line(cls, line: str, header_map: dict[str, int]) -> "BlkSlot":
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "DGSElement":
         """
         Parse a DGS data line using a header-derived column map.
 

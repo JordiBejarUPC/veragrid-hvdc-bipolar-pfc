@@ -19,7 +19,7 @@ import os
 import re
 import time
 from enum import Enum
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Optional, Sequence, TYPE_CHECKING
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -45,15 +45,22 @@ from VeraGrid.AI import VeraGridContext
 from VeraGrid.AI import build_default_tool_registry
 from VeraGrid.AI import sanitize_visible_assistant_text
 from VeraGrid.Gui.AiAgent.ai_chat_gui import Ui_AiChatDialog
-from VeraGrid.Gui.Analysis.object_plot_analysis import GridErrorLog
+from VeraGrid.Gui.Analysis.object_plot_analysis import FIXABLE_ERROR_TYPES, GridErrorLog
 from VeraGrid.Gui.Analysis.object_plot_analysis import grid_analysis
+from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.AI.retrieval import ProgramKnowledgeIndex
 from VeraGrid.AI.retrieval import RuntimeKnowledgeSnapshot
+from VeraGrid.AI.retrieval import RuntimeRetrievalHit
 from VeraGrid.AI.retrieval import build_default_knowledge_package_name
 from VeraGrid.AI.retrieval import build_retrieved_context_text
 from VeraGrid.AI.retrieval import build_runtime_knowledge_snapshot
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_results import PowerFlowTimeSeriesResults
+from VeraGridEngine.Simulations.results_template import ResultsTemplate
+from VeraGridEngine.Simulations.types import RESULTS_OBJECTS
 from VeraGridEngine.enumerations import SimulationTypes
 
 if TYPE_CHECKING:
@@ -405,7 +412,7 @@ class RuntimeSnapshotSearchTool:
         query_text: str
         category_text: Optional[str] = None
         limit_value: int = 6
-        hits: list[object]
+        hits: list[RuntimeRetrievalHit]
         items: list[dict[str, object]] = list()
         index: int = 0
 
@@ -524,13 +531,13 @@ class RuntimeSnapshotRecordTool:
             )
 
 
-def build_default_grid_analysis_parameters() -> dict[str, object]:
+def build_default_grid_analysis_parameters() -> dict[str, bool | float]:
     """
     Build the default grid-analysis parameters used by the AI diagnostics tool.
 
     :returns: Grid-analysis parameter dictionary.
     """
-    parameters: dict[str, object] = dict()
+    parameters: dict[str, bool | float] = dict()
 
     parameters["analyze_ts"] = True
     parameters["imbalance_threshold"] = 0.02
@@ -568,12 +575,14 @@ def build_grid_error_log_entries(error_log: GridErrorLog) -> list[dict[str, obje
                 severity_text: str = severity_value.value
             else:
                 severity_text = str(severity_value)
+            elem_idx_obj: object = entry[2]
+            elem_idx: int = int(elem_idx_obj) if isinstance(elem_idx_obj, (int, float, str)) else 0
             entries.append(
                 {
                     "message": str(message_text),
                     "object_type": str(entry[0]),
                     "element_name": str(entry[1]),
-                    "element_index": int(entry[2]),
+                    "element_index": elem_idx,
                     "severity": severity_text,
                     "property_name": str(entry[4]),
                     "lower": str(entry[5]),
@@ -599,9 +608,9 @@ def build_grid_analysis_payload_from_app(
     :param max_issue_count: Maximum issue entries to include in the payload.
     :returns: Grid-diagnostic payload.
     """
-    parameters: dict[str, object] = build_default_grid_analysis_parameters()
+    parameters: dict[str, bool | float] = build_default_grid_analysis_parameters()
     logger: GridErrorLog = GridErrorLog()
-    fixable_errors: list[object]
+    fixable_errors: list[FIXABLE_ERROR_TYPES]
     issue_entries: list[dict[str, object]]
     severity_counts: dict[str, int] = dict()
     message_counts: dict[str, int] = dict()
@@ -3929,8 +3938,8 @@ def build_selected_element_labels_from_app(app: "VeraGridMainGUI") -> list[str]:
     :param app: VeraGrid main window.
     :returns: Selected-element labels.
     """
-    selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
-    selected_buses: list[tuple[int, Any, object | None]] = app.diagrams_tab.get_diagram_selected_buses()
+    selected_devices: list[ALL_DEV_TYPES] = app.diagrams_tab.get_selected_devices()
+    selected_buses: list[tuple[int, Bus, BusGraphicItem | None]] = app.diagrams_tab.get_diagram_selected_buses()
     labels: list[str] = list()
     index: int = 0
 
@@ -4369,7 +4378,7 @@ def summarize_power_flow_time_series_results(
     return summary
 
 
-def build_logger_summary_payload(logger_obj: object | None) -> dict[str, object]:
+def build_logger_summary_payload(logger_obj: Logger | None) -> dict[str, object]:
     """
     Build a compact logger payload from a VeraGrid driver logger.
 
@@ -4389,7 +4398,7 @@ def build_logger_summary_payload(logger_obj: object | None) -> dict[str, object]
     return payload
 
 
-def build_results_payload(results_obj: object | None) -> dict[str, object]:
+def build_results_payload(results_obj: RESULTS_OBJECTS | None) -> dict[str, object]:
     """
     Build a compact payload for one VeraGrid results object.
 
@@ -4412,14 +4421,18 @@ def build_results_payload(results_obj: object | None) -> dict[str, object]:
         payload["has_results"] = True
         payload["result_class"] = results_obj.__class__.__name__
 
-    try:
-        available_result_tree_obj = results_obj.get_name_tree()
-    except Exception:
-        available_result_tree_obj = dict()
+    if isinstance(results_obj, ResultsTemplate):
+        try:
+            available_result_tree_obj = results_obj.get_name_tree()
+        except Exception:
+            available_result_tree_obj = dict()
 
-    try:
-        result_type_dict_obj = results_obj.get_name_to_results_type_dict()
-    except Exception:
+        try:
+            result_type_dict_obj = results_obj.get_name_to_results_type_dict()
+        except Exception:
+            result_type_dict_obj = dict()
+    else:
+        available_result_tree_obj = dict()
         result_type_dict_obj = dict()
 
     payload["available_result_tree"] = sanitize_runtime_json_value(available_result_tree_obj)
@@ -4443,9 +4456,12 @@ def build_results_payload(results_obj: object | None) -> dict[str, object]:
     else:
         pass
 
-    try:
-        result_dict_obj = results_obj.get_dict()
-    except Exception:
+    if isinstance(results_obj, ResultsTemplate):
+        try:
+            result_dict_obj = results_obj.get_dict()
+        except Exception:
+            result_dict_obj = dict()
+    else:
         result_dict_obj = dict()
 
     if isinstance(result_dict_obj, dict):
@@ -4593,8 +4609,8 @@ def build_study_status_payloads_from_app(
 
 def build_model_summary_payload_from_app(
     app: "VeraGridMainGUI",
-    selected_devices: list[Any],
-    selected_bus_tuples: list[tuple[int, Any, object | None]],
+    selected_devices: Sequence[ALL_DEV_TYPES],
+    selected_bus_tuples: Sequence[tuple[int, Bus, BusGraphicItem | None]],
     runtime_snapshot: RuntimeKnowledgeSnapshot,
 ) -> dict[str, object]:
     """
@@ -4653,8 +4669,8 @@ def build_live_tool_registry_from_app(app: "VeraGridMainGUI") -> ToolRegistry:
         require_destructive=False,
     )
     registry: ToolRegistry = ToolRegistry(approval_policy=approval_policy)
-    selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
-    selected_bus_tuples: list[tuple[int, Any, object | None]] = app.diagrams_tab.get_diagram_selected_buses()
+    selected_devices: list[ALL_DEV_TYPES] = app.diagrams_tab.get_selected_devices()
+    selected_bus_tuples: list[tuple[int, Bus, BusGraphicItem | None]] = app.diagrams_tab.get_diagram_selected_buses()
     selected_device_records: list[dict[str, object]] = list()
     selected_bus_records: list[dict[str, object]] = list()
     selected_bus_idtags: set[str] = set()
@@ -5048,8 +5064,9 @@ class AiChatDialogue(QtWidgets.QDialog):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.ui.conversation_text_browser.setOpenExternalLinks(False)
         self.ui.message_plain_text_edit.installEventFilter(self)
-        if self.ui.local_model_combo_box.lineEdit() is not None:
-            self.ui.local_model_combo_box.lineEdit().setPlaceholderText(self.tr("Pick or type an Ollama model"))
+        local_model_line_edit: QtWidgets.QLineEdit | None = self.ui.local_model_combo_box.lineEdit()
+        if local_model_line_edit is not None:
+            local_model_line_edit.setPlaceholderText(self.tr("Pick or type an Ollama model"))
         else:
             pass
         self.ui.ollama_status_value_label.setText(self.tr("Checking automatically when the chat opens."))
@@ -5109,7 +5126,7 @@ class AiChatDialogue(QtWidgets.QDialog):
         self._waiting_animation_timer.setInterval(140)
         self._waiting_animation_timer.timeout.connect(self._advance_waiting_animation)
         self._stream_update_timer.timeout.connect(self._flush_pending_stream_text_delta)
-        qt_application: Optional[QtWidgets.QApplication] = QtWidgets.QApplication.instance()
+        qt_application: Optional[QtCore.QCoreApplication] = QtWidgets.QApplication.instance()
         if qt_application is None:
             pass
         else:
@@ -5128,8 +5145,8 @@ class AiChatDialogue(QtWidgets.QDialog):
         self._refresh_pending_approval_widgets()
         self._render_transcript()
 
-        self.ui.splitter.setStretchFactor(0, 0.99)
-        self.ui.splitter.setStretchFactor(1, 0.01)
+        self.ui.splitter.setStretchFactor(0, 99)
+        self.ui.splitter.setStretchFactor(1, 1)
 
     def _configure_transcript_browser(self) -> None:
         """
@@ -5505,10 +5522,11 @@ class AiChatDialogue(QtWidgets.QDialog):
         self.ui.local_timeout_label.setEnabled(True)
         self.ui.local_timeout_double_spin_box.setEnabled(True)
         self.ui.local_refresh_models_button.setToolTip(self.tr("Query Ollama for models."))
-        if self.ui.local_model_combo_box.lineEdit() is None:
+        local_model_line_edit: QtWidgets.QLineEdit | None = self.ui.local_model_combo_box.lineEdit()
+        if local_model_line_edit is None:
             pass
         else:
-            self.ui.local_model_combo_box.lineEdit().setPlaceholderText(
+            local_model_line_edit.setPlaceholderText(
                 self.tr("Ollama reports installed models automatically")
             )
 
@@ -7107,10 +7125,10 @@ def run_ai_chat_dialogue() -> int:
     :returns: Qt application exit code.
     """
     app: QtWidgets.QApplication
-    existing_app: Optional[QtWidgets.QApplication] = QtWidgets.QApplication.instance()
+    existing_app: Optional[QtCore.QCoreApplication] = QtWidgets.QApplication.instance()
 
     # Reuse an existing QApplication when launched from an interactive session.
-    if existing_app is None:
+    if not isinstance(existing_app, QtWidgets.QApplication):
         app = QtWidgets.QApplication(list())
     else:
         app = existing_app

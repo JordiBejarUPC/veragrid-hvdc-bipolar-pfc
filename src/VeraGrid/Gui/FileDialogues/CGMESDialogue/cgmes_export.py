@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
 import VeraGrid.Session.file_handler as filedrv
@@ -276,7 +276,11 @@ class CgmesExportDialogue(QtWidgets.QDialog):
         """
         export_mode: CgmesExportMode = self.get_selected_export_mode()
         cgmes_version: CGMESVersions = self.ui.cgmes_version_comboBox.currentData()
-        cgmes_profiles_txt: list[str] = gf.get_checked_values(mdl=self.ui.cgmes_profiles_listView.model())
+        profiles_model: QtCore.QAbstractItemModel | None = self.ui.cgmes_profiles_listView.model()
+        if isinstance(profiles_model, QtGui.QStandardItemModel):
+            cgmes_profiles_txt: list[str] = gf.get_checked_values(mdl=profiles_model)
+        else:
+            cgmes_profiles_txt = list()
         cgmes_profiles: list[CgmesProfileType] = [self.cgmes_profiles_dict[e] for e in cgmes_profiles_txt]
         cgmes_one_file_per_profile: bool = self.ui.cgmes_single_profile_per_file_checkBox.isChecked()
         cgmes_map_areas_like_raw: bool = self.ui.cgmes_map_regions_like_raw_checkBox.isChecked()

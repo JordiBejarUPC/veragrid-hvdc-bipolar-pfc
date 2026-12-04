@@ -614,7 +614,7 @@ class VeraGridMainGUI(QMainWindow):
 
         # toast manager
         self.toast_manager = ToastManager(parent=self, position_top=False)
-        self._open_plot_dialogs: List[QtWidgets.QDialog] = list()
+        self._open_plot_dialogs: List[QtWidgets.QDialog | QtWidgets.QMainWindow] = list()
 
         # threads ------------------------------------------------------------------------------------------------------
         self.open_file_thread_object = None
@@ -982,7 +982,7 @@ class VeraGridMainGUI(QMainWindow):
         else:
             self.settings_window.set_file_info_text("")
 
-    def register_open_plot_dialog(self, dialog: QtWidgets.QDialog) -> None:
+    def register_open_plot_dialog(self, dialog: QtWidgets.QDialog | QtWidgets.QMainWindow) -> None:
         """
         Track one open plot dialog and clean up its reference upon destruction.
 

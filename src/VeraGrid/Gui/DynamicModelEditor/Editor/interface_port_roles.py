@@ -238,7 +238,7 @@ def migrate_legacy_block_port_nodes(owner: Block) -> int:
         if node_block_type == BlockType.INPUT_CONN or node_block_type == BlockType.OUTPUT_CONN:
             is_input: bool = node_block_type == BlockType.INPUT_CONN
             shell: Block | None = _find_direct_child(owner, node_key, node)
-            if is_block_port_shell(shell, is_input=is_input):
+            if shell is not None and is_block_port_shell(shell, is_input=is_input):
                 if is_input:
                     exposed: Var = shell.out_vars[0]
                     belongs_to_owner: bool = _contains_variable(owner.in_vars, exposed)

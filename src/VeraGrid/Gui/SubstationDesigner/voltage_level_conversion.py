@@ -65,7 +65,7 @@ class SpinBoxDelegate(QStyledItemDelegate):
 class ComboBoxDelegate(QStyledItemDelegate):
     """Delegate for restricted values (Posición, Barra)."""
 
-    def __init__(self, items: List[str], parent: QTableWidget = None) -> None:
+    def __init__(self, items: List[str], parent: QTableWidget | None = None) -> None:
         super().__init__(parent)
         self.items = items
 

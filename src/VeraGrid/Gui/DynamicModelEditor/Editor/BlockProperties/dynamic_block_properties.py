@@ -2401,7 +2401,7 @@ def remove_block_symbol(block: Block, variable: Var) -> None:
         mapping.pop(variable, None)
 
     external_key: object
-    external_keys_to_remove: List[object] = list()
+    external_keys_to_remove: List[VarPowerFlowReferenceType] = list()
     for external_key, mapped_variable in block.external_mapping.items():
         if mapped_variable is variable:
             external_keys_to_remove.append(external_key)
@@ -3419,8 +3419,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._qt_completer.setMaxVisibleItems(12)
         self._completion_model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self)
         self._qt_completer.setModel(self._completion_model)
-        self._qt_completer.activated[QtCore.QModelIndex].connect(
-            self._insert_completion
+        self._qt_completer.activated.connect(
+            self._on_completer_activated
         )
         self._completion_entries: List[DaeCompletionEntry] = list()
         self._last_completion_prefix: str = ""
@@ -3430,8 +3430,12 @@ class DaeCodeEditor(BasePythonCodeEditor):
         # that accepting a completion is independent of mouse interaction.
         self.installEventFilter(self)
         self.viewport().installEventFilter(self)
-        self._qt_completer.popup().installEventFilter(self)
-        self._qt_completer.popup().viewport().installEventFilter(self)
+        initial_popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if initial_popup is not None:
+            initial_popup.installEventFilter(self)
+            initial_popup.viewport().installEventFilter(self)
+        else:
+            pass
         self._completion_shortcut: QtGui.QShortcut = QtGui.QShortcut(
             QtGui.QKeySequence("Ctrl+Space"),
             self,
@@ -3459,26 +3463,28 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._highlighter.setDocument(None)
         completer: QtWidgets.QCompleter | None = self._qt_completer
         if completer is not None:
-            popup: QtWidgets.QAbstractItemView = completer.popup()
-            popup_viewport: QtWidgets.QWidget = popup.viewport()
-
+            popup: QtWidgets.QAbstractItemView | None = completer.popup()
             # Remove the Python event filter before detaching the completer.
             # The popup may otherwise receive a queued Qt event after this
             # editor's native object has already been released.
             self.removeEventFilter(self)
             self.viewport().removeEventFilter(self)
-            popup.removeEventFilter(self)
-            popup_viewport.removeEventFilter(self)
-            popup.hide()
+            if popup is not None:
+                popup_viewport: QtWidgets.QWidget = popup.viewport()
+                popup.removeEventFilter(self)
+                popup_viewport.removeEventFilter(self)
+                popup.hide()
+            else:
+                pass
 
             try:
-                completer.activated[QtCore.QModelIndex].disconnect(
-                    self._insert_completion
+                completer.activated.disconnect(
+                    self._on_completer_activated
                 )
             except (RuntimeError, TypeError):
                 pass
-            completer.setWidget(None)
-            completer.setModel(None)
+            completer.setModel(QtGui.QStandardItemModel())
+            completer.deleteLater()
             self._qt_completer = None
         else:
             pass
@@ -3626,8 +3632,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
             return
         else:
             pass
-        popup: QtWidgets.QAbstractItemView = completer.popup()
-        popup_visible: bool = popup.isVisible()
+        popup: QtWidgets.QAbstractItemView | None = completer.popup()
+        popup_visible: bool = popup is not None and popup.isVisible()
         pressed_key: int = event.key()
         pressed_text: str = event.text()
         completion_keys: tuple[QtCore.Qt.Key, ...] = (
@@ -3719,11 +3725,10 @@ class DaeCodeEditor(BasePythonCodeEditor):
             return BasePythonCodeEditor.eventFilter(self, watched, event)
         else:
             pass
-        popup: QtWidgets.QAbstractItemView = completer.popup()
+        popup: QtWidgets.QAbstractItemView | None = completer.popup()
         completion_target: bool = (
             watched is self
-            or watched is popup
-            or watched is popup.viewport()
+            or (popup is not None and (watched is popup or watched is popup.viewport()))
         )
         completion_accept_keys: tuple[QtCore.Qt.Key, ...] = (
             QtCore.Qt.Key.Key_Tab,
@@ -3732,6 +3737,7 @@ class DaeCodeEditor(BasePythonCodeEditor):
         )
         consumes_completion_key: bool = (
             completion_target
+            and popup is not None
             and popup.isVisible()
             and event.type() == QtCore.QEvent.Type.KeyPress
             and isinstance(event, QtGui.QKeyEvent)
@@ -3847,7 +3853,15 @@ class DaeCodeEditor(BasePythonCodeEditor):
         self._completion_entries = entries
         self._last_completion_prefix = prefix
         self._completion_model.clear()
-        popup: QtWidgets.QAbstractItemView = self._qt_completer.popup()
+        if self._qt_completer is None:
+            return
+        else:
+            pass
+        popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if popup is None:
+            return
+        else:
+            pass
         entry_index: int
         entry: DaeCompletionEntry
         for entry_index, entry in enumerate(entries):
@@ -3877,7 +3891,15 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: Whether a valid completion entry was inserted.
         """
-        popup: QtWidgets.QAbstractItemView = self._qt_completer.popup()
+        if self._qt_completer is None:
+            return False
+        else:
+            pass
+        popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+        if popup is None:
+            return False
+        else:
+            pass
         completion_index: QtCore.QModelIndex = popup.currentIndex()
         completion_model: QtCore.QAbstractItemModel | None = popup.model()
         if (not completion_index.isValid()
@@ -3894,6 +3916,22 @@ class DaeCodeEditor(BasePythonCodeEditor):
             self._hide_completion_popup()
             result = False
         return result
+
+    @QtCore.Slot(str)
+    def _on_completer_activated(self, _text: str) -> None:
+        """Handle completer activation by inserting the active popup index.
+
+        :param _text: Activated completion text.
+        :return: None.
+        """
+        if self._qt_completer is not None:
+            popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+            if popup is not None and popup.currentIndex().isValid():
+                self._insert_completion(popup.currentIndex())
+            else:
+                self._insert_completion(self._qt_completer.currentIndex())
+        else:
+            pass
 
     @QtCore.Slot(QtCore.QModelIndex)
     def _insert_completion(self, completion_index: QtCore.QModelIndex) -> None:
@@ -3956,7 +3994,14 @@ class DaeCodeEditor(BasePythonCodeEditor):
 
         :return: None.
         """
-        self._qt_completer.popup().hide()
+        if self._qt_completer is not None:
+            popup: QtWidgets.QAbstractItemView | None = self._qt_completer.popup()
+            if popup is not None:
+                popup.hide()
+            else:
+                pass
+        else:
+            pass
         self._completion_entries.clear()
         self._last_completion_prefix = ""
 
@@ -4146,7 +4191,7 @@ def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
     child: Block
     variable: Var
     for child in block.get_all_blocks():
-        variable_groups: tuple[Sequence[Var], ...] = (
+        variable_groups: tuple[Sequence[Var | None], ...] = (
             child.algebraic_vars,
             child.state_vars,
             child.diff_vars,
@@ -4163,11 +4208,12 @@ def build_block_symbol_namespace(block: Block) -> Dict[str, Expr]:
             tuple(child.external_mapping.values()),
             tuple(child.api_obj_mapping.values()),
         )
-        group: Sequence[Var]
+        group: Sequence[Var | None]
+        group_variable: Var | None
         for group in variable_groups:
-            for variable in group:
-                if isinstance(variable, Var):
-                    namespace[variable.name] = variable
+            for group_variable in group:
+                if isinstance(group_variable, Var):
+                    namespace[group_variable.name] = group_variable
                 else:
                     pass
 
@@ -4540,7 +4586,8 @@ def insert_source_before_section_closing_line(
         raise ValueError(f"Section '{section_name}' must be a list or dictionary")
     else:
         source_lines: List[str] = code.splitlines()
-        closing_line_index: int = int(assignment.value.end_lineno) - 1
+        end_lineno: int = assignment.value.end_lineno if assignment.value.end_lineno is not None else assignment.value.lineno
+        closing_line_index: int = int(end_lineno) - 1
     insertion_index: int
     for insertion_index in range(len(insertion_lines)):
         source_lines.insert(
@@ -4596,7 +4643,9 @@ def remove_source_dictionary_entries(code: str,
         removable: bool = isinstance(key_node, ast.Name) and key_node.id in requested_names
         if removable and key_node is not None:
             entry_start: int = line_offsets[int(key_node.lineno) - 1] + int(key_node.col_offset)
-            entry_end: int = line_offsets[int(value_node.end_lineno) - 1] + int(value_node.end_col_offset)
+            val_end_lineno: int = value_node.end_lineno if value_node.end_lineno is not None else value_node.lineno
+            val_end_col: int = value_node.end_col_offset if value_node.end_col_offset is not None else value_node.col_offset
+            entry_end: int = line_offsets[int(val_end_lineno) - 1] + int(val_end_col)
 
             # Include indentation when an entry owns its complete source line.
             entry_line_start: int = line_offsets[int(key_node.lineno) - 1]
@@ -4682,7 +4731,8 @@ def synchronize_retained_mode_source(
 
     source_lines: List[str] = code.splitlines()
     first_line_index: int = int(assignment.lineno) - 1
-    final_line_index: int = int(assignment.end_lineno)
+    end_lineno_assign: int = assignment.end_lineno if assignment.end_lineno is not None else assignment.lineno
+    final_line_index: int = int(end_lineno_assign)
     source_lines[first_line_index:final_line_index] = replacement_lines
     return "\n".join(source_lines)
 
@@ -5868,7 +5918,8 @@ class BlockPropertyTreeModel(QtGui.QStandardItemModel):
         else:
             stored: object = super().data(index.siblingAtColumn(0), Qt.ItemDataRole.UserRole)
         if isinstance(stored, QtCore.QPersistentModelIndex) and stored.isValid():
-            return QtCore.QModelIndex(stored)
+            stored_model = stored.model()
+            return stored_model.index(stored.row(), stored.column(), stored.parent()) if stored_model is not None else QtCore.QModelIndex()
         else:
             return QtCore.QModelIndex()
 
@@ -6473,7 +6524,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self.ui.dae_editor_layout.removeWidget(self._dae_editor)
             self._dae_editor.deleteLater()
             self.ui.property_tree.closePersistentEditor(self.ui.property_tree.currentIndex())
-            self.ui.property_tree.setItemDelegateForColumn(2, None)
+            self.ui.property_tree.setItemDelegateForColumn(2, QtWidgets.QStyledItemDelegate(self.ui.property_tree))
             self.ui.property_tree.setModel(None)
             # The legacy Designer page is no longer model-backed. It remains in
             # the main UI only until the final form cleanup in implementation
@@ -7142,19 +7193,20 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         selected_keys: set[tuple[int, str]] = set()
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            old_root: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            child_index: int
-            for child_index in range(old_root.childCount()):
-                old_child: QtWidgets.QTreeWidgetItem = old_root.child(child_index)
-                if old_child.checkState(0) == Qt.CheckState.Checked:
-                    selected_owner: object = old_child.data(0, Qt.ItemDataRole.UserRole + 2)
-                    section_value: object = old_child.data(0, Qt.ItemDataRole.UserRole + 1)
-                    if isinstance(selected_owner, Block) and isinstance(section_value, str):
-                        selected_keys.add((selected_owner.uid, section_value))
-                    else:
-                        pass
-                else:
-                    pass
+            old_root: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if old_root is not None:
+                child_index: int
+                for child_index in range(old_root.childCount()):
+                    old_child: QtWidgets.QTreeWidgetItem = old_root.child(child_index)
+                    if old_child.checkState(0) == Qt.CheckState.Checked:
+                        selected_owner: object = old_child.data(0, Qt.ItemDataRole.UserRole + 2)
+                        section_value: object = old_child.data(0, Qt.ItemDataRole.UserRole + 1)
+                        if isinstance(selected_owner, Block) and isinstance(section_value, str):
+                            selected_keys.add((selected_owner.uid, section_value))
+                        else:
+                            pass
+            else:
+                pass
 
         # Rebuilding creates and checks several items. Suppress intermediate
         # change notifications so the source view is regenerated once from the
@@ -7314,9 +7366,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         previous_signal_state: bool = self.ui.latex_selection_tree.blockSignals(True)
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Checked)
-            self._synchronize_latex_block_check_state(root_item)
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Checked)
+                self._synchronize_latex_block_check_state(root_item)
+            else:
+                pass
         self.ui.latex_selection_tree.blockSignals(previous_signal_state)
         self.refresh_latex_source_preview()
 
@@ -7330,9 +7385,12 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         previous_signal_state: bool = self.ui.latex_selection_tree.blockSignals(True)
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Unchecked)
-            self._synchronize_latex_block_check_state(root_item)
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                self._set_latex_block_sections_check_state(root_item, Qt.CheckState.Unchecked)
+                self._synchronize_latex_block_check_state(root_item)
+            else:
+                pass
         self.ui.latex_selection_tree.blockSignals(previous_signal_state)
         self.refresh_latex_source_preview()
 
@@ -7361,23 +7419,26 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         entries: List[EquationExportEntry] = list()
         root_index: int
         for root_index in range(self.ui.latex_selection_tree.topLevelItemCount()):
-            root_item: QtWidgets.QTreeWidgetItem = self.ui.latex_selection_tree.topLevelItem(root_index)
-            child_index: int
-            for child_index in range(root_item.childCount()):
-                child_item: QtWidgets.QTreeWidgetItem = root_item.child(child_index)
-                if child_item.checkState(0) == Qt.CheckState.Checked:
-                    buffer_value: object = child_item.data(0, Qt.ItemDataRole.UserRole)
-                    section_value: object = child_item.data(0, Qt.ItemDataRole.UserRole + 1)
-                    if isinstance(buffer_value, int) and isinstance(section_value, str):
-                        buffer: BlockCodeBuffer = self._equation_buffers[buffer_value]
-                        owner_block: Block = buffer.get_block()
-                        draft: BlockEquationDraft = drafts[buffer_value]
-                        section: EquationExportSection = EquationExportSection(section_value)
-                        entries.extend(self._build_section_entries(owner_block, section, draft))
+            root_item: QtWidgets.QTreeWidgetItem | None = self.ui.latex_selection_tree.topLevelItem(root_index)
+            if root_item is not None:
+                child_index: int
+                for child_index in range(root_item.childCount()):
+                    child_item: QtWidgets.QTreeWidgetItem = root_item.child(child_index)
+                    if child_item.checkState(0) == Qt.CheckState.Checked:
+                        buffer_value: object = child_item.data(0, Qt.ItemDataRole.UserRole)
+                        section_value: object = child_item.data(0, Qt.ItemDataRole.UserRole + 1)
+                        if isinstance(buffer_value, int) and isinstance(section_value, str):
+                            buffer: BlockCodeBuffer = self._equation_buffers[buffer_value]
+                            owner_block: Block = buffer.get_block()
+                            draft: BlockEquationDraft = drafts[buffer_value]
+                            section: EquationExportSection = EquationExportSection(section_value)
+                            entries.extend(self._build_section_entries(owner_block, section, draft))
+                        else:
+                            pass
                     else:
                         pass
-                else:
-                    pass
+            else:
+                pass
         return entries
 
     def _build_section_entries(self,
@@ -8237,7 +8298,7 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                 draft_variable: Var | None = draft_row.get_variable()
             else:
                 draft_variable = None
-            if draft_variable is not None:
+            if draft_row is not None and draft_variable is not None:
                 old_names_by_row.append((draft_row, draft_variable.name))
             else:
                 pass

@@ -597,13 +597,21 @@ class JMartiLineEmtDialog(QtWidgets.QDialog):
 
         for key_name, widget in self._float_inputs.items():
             if key_name in config:
-                widget.setValue(float(config[key_name]))
+                raw_float = config[key_name]
+                if isinstance(raw_float, (int, float, str)):
+                    widget.setValue(float(raw_float))
+                else:
+                    pass
             else:
                 pass
 
         for key_name, widget in self._int_inputs.items():
             if key_name in config:
-                widget.setValue(int(config[key_name]))
+                raw_int = config[key_name]
+                if isinstance(raw_int, (int, float, str)):
+                    widget.setValue(int(raw_int))
+                else:
+                    pass
             else:
                 pass
 
@@ -628,7 +636,11 @@ class JMartiLineEmtDialog(QtWidgets.QDialog):
             pass
 
         if "import_line_length_m" in config:
-            self._import_length_spin.setValue(float(config["import_line_length_m"]))
+            raw_len = config["import_line_length_m"]
+            if isinstance(raw_len, (int, float, str)):
+                self._import_length_spin.setValue(float(raw_len))
+            else:
+                pass
         else:
             pass
 

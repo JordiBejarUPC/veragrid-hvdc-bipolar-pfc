@@ -92,7 +92,7 @@ def DynamicTapLoadBuild(vfactory: VarFactory, name: str = "", Pl0=1.0, Ql0=0.1) 
     }
     templ.block = Block(
         state_eqs=[
-            -Kd * m + Ki(inputs[0] / m - vfactory.add_const(1) + Kd / Ki * V0)
+            -Kd * m + Ki * (inputs[0] / m - vfactory.add_const(1) + Kd / Ki * V0)
         ],
         state_vars=[m],
         algebraic_eqs=[

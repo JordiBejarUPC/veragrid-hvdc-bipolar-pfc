@@ -280,7 +280,7 @@ class LoadData:
         Get effective constant-power load (excluding exponential loads).
         :return: Complex load array in MVA.
         """
-        return self.S * (self.active & (~self.is_exponential)).astype(int)
+        return np.asarray(self.S * (self.active & (~self.is_exponential)).astype(int), dtype=np.complex128)
 
     def get_exponential_power_injections_per_bus(self, Vm: Vec) -> CxVec:
         """
@@ -329,7 +329,8 @@ class LoadData:
         if len(self.zip_load_idx) == 0:
             return np.zeros(self.nbus, dtype=complex)
         else:
-            return -tp.sum_per_bus_cx(self.nbus, self.bus_idx[self.zip_load_idx], self.S[self.zip_load_idx])
+            return -tp.sum_per_bus_cx(self.nbus, self.bus_idx[self.zip_load_idx],
+                                      np.asarray(self.S[self.zip_load_idx], dtype=np.complex128))
 
     def get_static_generator_injections_per_bus(self) -> CxVec:
         """
@@ -387,14 +388,16 @@ class LoadData:
         Get current Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.I * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.I * self.active.astype(int), dtype=np.complex128))
 
     def get_admittance_injections_per_bus(self) -> CxVec:
         """
         Get admittance Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.Y * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.Y * self.active.astype(int), dtype=np.complex128))
 
     def __len__(self) -> int:
         return self.nelm

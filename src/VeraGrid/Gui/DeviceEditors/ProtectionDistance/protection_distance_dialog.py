@@ -197,9 +197,9 @@ class ProtectionDistanceDialog(QtWidgets.QDialog):
         x_axis.setRange(minimum_x - x_padding, maximum_x + x_padding)
         chart.addAxis(r_axis, QtCore.Qt.AlignmentFlag.AlignBottom)
         chart.addAxis(x_axis, QtCore.Qt.AlignmentFlag.AlignLeft)
-        for series in chart.series():
-            series.attachAxis(r_axis)
-            series.attachAxis(x_axis)
+        for chart_series in chart.series():
+            chart_series.attachAxis(r_axis)
+            chart_series.attachAxis(x_axis)
         view: QChartView = ImpedanceChartView(chart, r_axis, x_axis, self)
         view.setToolTip(self.ui.fault_filter.toolTip())
         view.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)

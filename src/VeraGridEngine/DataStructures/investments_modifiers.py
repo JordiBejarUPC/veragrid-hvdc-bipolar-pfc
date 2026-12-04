@@ -37,7 +37,7 @@ class GroupActiveModifiers:
         self.start_t: IntVec = start_t
         self.active: BoolVec = active
 
-    def apply(self, target_active: BoolVec, t_idx: int | None) -> None:
+    def apply(self, target_active: BoolVec | IntVec, t_idx: int | None) -> None:
         """
         Apply active-state overrides to a DataStructure active array in place.
 

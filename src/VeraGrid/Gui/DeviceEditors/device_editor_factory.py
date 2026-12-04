@@ -29,6 +29,7 @@ from VeraGrid.Gui.DeviceEditors.Transformer3wEditor.transformer3w_device_editor 
 from VeraGrid.Gui.DeviceEditors.TransformerNWEditor.transformer_nw_device_editor import TransformerNWDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.TransformerEditor.transformer_device_editor import TransformerDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.VscEditor.vsc_device_editor import VscDeviceEditorDialog
+import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType
 
@@ -49,43 +50,41 @@ def build_device_editor_dialog(api_object: ALL_DEV_TYPES,
     :return: Configured dialog instance.
     """
     # Route devices through their wrapper dialogs so specialized tabs stay available.
-    if api_object.device_type == DeviceType.FuseDevice:
+    if isinstance(api_object, dev.FuseDevice):
         return FuseDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.RecloserDevice):
+    elif isinstance(api_object, (dev.OvercurrentRelayDevice, dev.RecloserDevice)):
         return RelayDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.ControllableShuntDevice:
+    elif isinstance(api_object, dev.ControllableShunt):
         return ControllableShuntDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.DCLineDevice:
+    elif isinstance(api_object, dev.DcLine):
         return DcLineDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.GeneratorDevice:
+    elif isinstance(api_object, (dev.Generator, dev.Battery)):
         return GeneratorEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.BatteryDevice:
-        return GeneratorEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.LineDevice:
+    elif isinstance(api_object, dev.Line):
         return LineDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.LoadDevice:
+    elif isinstance(api_object, dev.Load):
         return LoadDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.Transformer2WDevice:
+    elif isinstance(api_object, dev.Transformer2W):
         return TransformerDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.Transformer3WDevice:
+    elif isinstance(api_object, dev.Transformer3W):
         return Transformer3WDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.TransformerNwDevice:
+    elif isinstance(api_object, dev.TransformerNW):
         return TransformerNWDeviceEditorDialog(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.VscDevice:
+    elif isinstance(api_object, dev.VSC) and main_gui is not None:
         return VscDeviceEditorDialog(api_object=api_object, circuit=circuit, main_gui=main_gui)
-    elif api_object.device_type == DeviceType.StatcomDevice:
+    elif isinstance(api_object, dev.STATCOM):
         return StatcomDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.SvcDevice:
+    elif isinstance(api_object, dev.SVC):
         return SvcDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.SynchronousCompensatorDevice:
+    elif isinstance(api_object, dev.SynchronousCompensator):
         return SynchronousCompensatorDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.TcscDevice:
+    elif isinstance(api_object, dev.TCSC):
         return TcscDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.SsscDevice:
+    elif isinstance(api_object, dev.SSSC):
         return SsscDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.IpfcDevice:
+    elif isinstance(api_object, dev.IPFC):
         return IpfcDeviceEditor(api_object=api_object, circuit=circuit)
-    elif api_object.device_type == DeviceType.UpfcDevice:
+    elif isinstance(api_object, dev.UPFC):
         return UpfcDeviceEditor(api_object=api_object, circuit=circuit)
     else:
         return TemplateDeviceEditor(api_object=api_object, circuit=circuit)

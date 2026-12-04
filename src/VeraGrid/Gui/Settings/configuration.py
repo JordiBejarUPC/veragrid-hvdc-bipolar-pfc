@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from enum import Enum
 from functools import partial
 from typing import Dict, TYPE_CHECKING, Union, Any
@@ -124,8 +125,9 @@ def gui_struct_to_data(data_: Dict[str, Union[float, int, str, bool, Dict[str, U
     """
     for key, value in struct_.items():
         if isinstance(value, dict):
-            data_[key] = dict()
-            gui_struct_to_data(data_[key], value)
+            sub_data: Dict[str, Union[float, int, str, bool, Dict[str, Any]]] = dict()
+            data_[key] = sub_data
+            gui_struct_to_data(sub_data, value)
         elif isinstance(value, QtWidgets.QComboBox):
             data_[key] = get_combo_box_config_value(value)
         elif isinstance(value, QtWidgets.QDoubleSpinBox):
@@ -165,7 +167,10 @@ def config_data_to_struct(data_: Dict[str, Union[Dict[str, Any], str, Any]],
             # print("config debug:", key, corresponding_data)
 
             if isinstance(object_to_set, dict):
-                config_data_to_struct(corresponding_data, object_to_set)
+                if isinstance(corresponding_data, dict):
+                    config_data_to_struct(corresponding_data, object_to_set)
+                else:
+                    pass
 
             elif isinstance(object_to_set, QtWidgets.QComboBox):
                 set_combo_box_config_value(combo_box=object_to_set, value=corresponding_data)
@@ -331,8 +336,10 @@ class ConfigurationMain(QtCore.QObject):
         :param _checked: Checkbox state provided by the Qt signal when available.
         :return: None.
         """
-        custom_colors = {"primary": "#00aa88ff",
-                         "primary>list.selectionBackground": "#00aa88be"}
+        custom_colors: dict[str, str | dict[str, str]] = {
+            "primary": "#00aa88ff",
+            "primary>list.selectionBackground": "#00aa88be",
+        }
 
         if _checked is None:
             dark_theme: bool = self.main.settings_window.is_dark_mode_checked()
@@ -484,7 +491,10 @@ class ConfigurationMain(QtCore.QObject):
         """
         date_time_value = self.main.settings_window.general_ui.snapshot_dateTimeEdit.dateTime().toPython()
 
-        self.main.circuit.snapshot_time = date_time_value
+        if isinstance(date_time_value, datetime):
+            self.main.circuit.snapshot_time = date_time_value
+        else:
+            pass
 
     def add_plugins(self):
         """

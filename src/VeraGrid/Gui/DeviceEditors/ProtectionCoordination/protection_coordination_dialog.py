@@ -67,10 +67,13 @@ class ProtectionCoordinationDialog(QtWidgets.QDialog):
         self.ui.distance_plot_button.clicked.connect(self.plot_distance_pair)
         self.pair_list: QtWidgets.QListWidget = self.ui.pair_list
         if self.circuit is not None:
-            stored: list[ProtectionCoordinationPair] = self.circuit.get_elements_by_type(
-                DeviceType.ProtectionCoordinationPairDevice)
+            stored: list[ProtectionCoordinationPair] = [
+                elm for elm in self.circuit.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)
+                if isinstance(elm, ProtectionCoordinationPair)
+            ]
             for source in stored:
                 if (source.active and source.primary in relays and source.backup in relays
+                        and source.primary is not None and source.backup is not None
                         and source.primary is not source.backup and source.primary.active and source.backup.active):
                     pair: CoordinationPair = CoordinationPair(source.primary, source.backup, source.minimum_margin)
                     self.pairs.append(pair)
@@ -261,14 +264,17 @@ class ProtectionCoordinationDialog(QtWidgets.QDialog):
                         self.circuit.add_element(source)
                     else:
                         source = self.sources[index]
-                        if (source.primary is not None and source.backup is not None
-                                and source.name == f'{source.primary.name} → {source.backup.name}'):
-                            source.name = f'{pair.primary.name} → {pair.backup.name}'
+                        if source is not None:
+                            if (source.primary is not None and source.backup is not None
+                                    and source.name == f'{source.primary.name} → {source.backup.name}'):
+                                source.name = f'{pair.primary.name} → {pair.backup.name}'
+                            else:
+                                pass
+                            source.primary = pair.primary
+                            source.backup = pair.backup
+                            source.minimum_margin = pair.minimum_margin
                         else:
                             pass
-                        source.primary = pair.primary
-                        source.backup = pair.backup
-                        source.minimum_margin = pair.minimum_margin
             else:
                 pass
             self.accept()

@@ -140,7 +140,7 @@ def has_network_ports(block: Block) -> bool:
     return False
 
 
-def _expression_uses_variable(expression: Expr | Comparison | float | int, variable: Var) -> bool:
+def _expression_uses_variable(expression: Expr | Comparison | float | int | complex, variable: Var) -> bool:
     """Return whether one symbolic expression references a variable.
 
     :param expression: Expression, comparison or plain number.

@@ -122,7 +122,11 @@ class ProtectionVoltageCurveDialog(QtWidgets.QDialog):
                 if voltage is not None and time is not None:
                     plotted_time = time + device.breaker_time if clearing else time
                     marker: QScatterSeries = QScatterSeries()
-                    marker.setName(f'{short_circuit.grid.short_circuit_event[index].name} | {device.name} {stage}')
+                    fault_name: str = (
+                        short_circuit.grid.short_circuit_event[index].name
+                        if short_circuit is not None and short_circuit.grid is not None else ""
+                    )
+                    marker.setName(f'{fault_name} | {device.name} {stage}')
                     marker.setMarkerSize(10.0)
                     marker.append(voltage, plotted_time)
                     self.chart.addSeries(marker)
@@ -138,9 +142,9 @@ class ProtectionVoltageCurveDialog(QtWidgets.QDialog):
         self.time_axis.setRange(0.0, maximum_time * 1.1 if maximum_time > 0.0 else 1.0)
         self.chart.addAxis(self.voltage_axis, QtCore.Qt.AlignmentFlag.AlignBottom)
         self.chart.addAxis(self.time_axis, QtCore.Qt.AlignmentFlag.AlignLeft)
-        for series in self.chart.series():
-            series.attachAxis(self.voltage_axis)
-            series.attachAxis(self.time_axis)
+        for chart_series in self.chart.series():
+            chart_series.attachAxis(self.voltage_axis)
+            chart_series.attachAxis(self.time_axis)
         view: QChartView = ProtectionChartView(self.chart, self)
         view.setToolTip(self.ui.fault_filter.toolTip())
         view.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
@@ -148,7 +152,7 @@ class ProtectionVoltageCurveDialog(QtWidgets.QDialog):
         layout: QtWidgets.QVBoxLayout = self.ui.content_layout
         self.fault_filter: QtWidgets.QComboBox = self.ui.fault_filter
         self.fault_filter.addItem(self.tr('All fault markers'), -1)
-        if short_circuit is not None:
+        if short_circuit is not None and short_circuit.grid is not None:
             for index, fault in enumerate(short_circuit.grid.short_circuit_event):
                 self.fault_filter.addItem(f'{fault.name} ({fault.idtag})', index)
         else:
@@ -214,9 +218,9 @@ class ProtectionVoltageCurveDialog(QtWidgets.QDialog):
         time_axis.setRange(0.0, maximum_time * 1.1 if maximum_time > 0.0 else 1.0)
         self.negative_chart.addAxis(voltage_axis, QtCore.Qt.AlignmentFlag.AlignBottom)
         self.negative_chart.addAxis(time_axis, QtCore.Qt.AlignmentFlag.AlignLeft)
-        for series in self.negative_chart.series():
-            series.attachAxis(voltage_axis)
-            series.attachAxis(time_axis)
+        for chart_series in self.negative_chart.series():
+            chart_series.attachAxis(voltage_axis)
+            chart_series.attachAxis(time_axis)
         view: QChartView = ProtectionChartView(self.negative_chart, self)
         view.setToolTip(self.ui.fault_filter.toolTip())
         view.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)

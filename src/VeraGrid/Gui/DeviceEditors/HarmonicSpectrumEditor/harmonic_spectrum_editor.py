@@ -32,6 +32,10 @@ class SpectrumNumberItem(QtWidgets.QTableWidgetItem):
         :return: None.
         """
         if role in (QtCore.Qt.ItemDataRole.EditRole, QtCore.Qt.ItemDataRole.DisplayRole):
+            if not isinstance(value, (int, float, str)):
+                return
+            else:
+                pass
             try:
                 number: float = float(value)
             except (ValueError, TypeError, OverflowError):
