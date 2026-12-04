@@ -701,6 +701,19 @@ class VeraGridMainGUI(QMainWindow):
         self.database_tab: DataBaseTabWidget = DataBaseTabWidget(main_gui=self, parent=self)
         self.diagrams_tab: DiagramsTabWidget = DiagramsTabWidget(main_gui=self, parent=self)
         self.results_tab: ResultsTabWidget = ResultsTabWidget(main_gui=self, parent=self)
+        self.settings_window: SettingsWindow = SettingsWindow(main_gui=self, parent=self)
+        self.scripting_window: ScriptingWindow = ScriptingWindow(app=self, parent=self)
+        self.scripting_window.setFont(self.font())
+        self.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
+            self.scripting_window.recolour_script_editors
+        )
+        self.scripting_window.recolour_script_editors(self.settings_window.is_dark_mode_checked())
+        self.dynamic_editor_workspace: DynamicEditorWorkspaceWindow = DynamicEditorWorkspaceWindow(
+            session=self.dynamic_editor_workspace_session,
+            parent=self,
+            persistent_tab=True,
+        )
+        self.dynamic_editor_workspace.set_tree_visible(True)
 
         self.window_manager.register_tab(
             widget=self.diagrams_tab,
@@ -713,13 +726,27 @@ class VeraGridMainGUI(QMainWindow):
             icon=QtGui.QIcon(":/Icons/icons/data.png"),
         )
         self.window_manager.register_tab(
+            widget=self.dynamic_editor_workspace,
+            title=self.tr("Dynamic Editor"),
+            icon=QtGui.QIcon(":/Icons/icons/dyn_edit.png"),
+        )
+        self.window_manager.register_tab(
+            widget=self.scripting_window,
+            title=self.tr("Scripting"),
+            icon=QtGui.QIcon(":/Icons/icons/console.png"),
+        )
+        self.window_manager.register_tab(
             widget=self.results_tab,
             title=self.tr("Results"),
             icon=QtGui.QIcon(":/Icons/icons/plot.png"),
         )
+        self.window_manager.register_tab(
+            widget=self.settings_window,
+            title=self.tr("Settings"),
+            icon=QtGui.QIcon(":/Icons/icons/settings.png"),
+        )
 
-        # Pre-load the standalone Settings and Server windows (kept hidden until toggled).
-        self.settings_window: SettingsWindow = SettingsWindow(main_gui=self, parent=self)
+        # Pre-load the standalone Server window (kept hidden until toggled).
         self.server_window: ServerWindow = ServerWindow(main_gui=self, parent=self)
         self.server_main: ServerMain = ServerMain(main=self)
         self.configuration_main: ConfigurationMain = ConfigurationMain(main=self)
@@ -827,7 +854,10 @@ class VeraGridMainGUI(QMainWindow):
             self.results_tab.retranslate_ui()
             self.window_manager.update_tab_title(self.diagrams_tab, self.tr("Grid"))
             self.window_manager.update_tab_title(self.database_tab, self.tr("Data"))
+            self.window_manager.update_tab_title(self.dynamic_editor_workspace, self.tr("Dynamic Editor"))
+            self.window_manager.update_tab_title(self.scripting_window, self.tr("Scripting"))
             self.window_manager.update_tab_title(self.results_tab, self.tr("Results"))
+            self.window_manager.update_tab_title(self.settings_window, self.tr("Settings"))
             self.settings_window.retranslate_ui()
             self.server_window.retranslate_ui()
             restore_action_shortcut_states(self, self._action_shortcut_states)
@@ -1016,6 +1046,22 @@ class VeraGridMainGUI(QMainWindow):
                 cleaned_dialogs.append(dialog_item)
         self._open_plot_dialogs = cleaned_dialogs
 
+    def _focus_main_tab(self, widget: QtWidgets.QWidget) -> None:
+        """
+        Focus a registered main tab, raising its floating window when detached.
+
+        :param widget: Registered tab widget.
+        :return: None.
+        """
+        if self.window_manager.is_tab_detached(widget):
+            self.window_manager.detach_tab(widget)
+        else:
+            tab_index: int = self.ui.mainTabWidget.indexOf(widget)
+            if tab_index >= 0:
+                self.ui.mainTabWidget.setCurrentIndex(tab_index)
+            else:
+                pass
+
     def create_dynamic_editor_workspace(self, show_tree: bool = False) -> DynamicEditorWorkspaceWindow:
         """
         Create one dynamic-editor workspace owned by this main GUI.
@@ -1056,9 +1102,14 @@ class VeraGridMainGUI(QMainWindow):
             else self.dynamic_editor_workspace_session.get_last_active_workspace()
         )
         if workspace is None:
-            workspace = self.create_dynamic_editor_workspace(show_tree=show_tree)
+            workspace = self.dynamic_editor_workspace
         else:
-            workspace.set_tree_visible(show_tree)
+            pass
+
+        workspace.set_tree_visible(show_tree)
+        if workspace is self.dynamic_editor_workspace:
+            self._focus_main_tab(workspace)
+        else:
             workspace.show()
             workspace.raise_()
             workspace.activateWindow()
@@ -1091,9 +1142,14 @@ class VeraGridMainGUI(QMainWindow):
         else:
             pass
         if workspace is None:
-            workspace = self.create_dynamic_editor_workspace(show_tree=show_tree)
+            workspace = self.dynamic_editor_workspace
         else:
-            workspace.set_tree_visible(visible=show_tree)
+            pass
+
+        workspace.set_tree_visible(visible=show_tree)
+        if workspace is self.dynamic_editor_workspace:
+            self._focus_main_tab(workspace)
+        else:
             workspace.show()
             workspace.raise_()
             workspace.activateWindow()
@@ -1830,9 +1886,14 @@ class VeraGridMainGUI(QMainWindow):
             self.dynamic_editor_workspace_session.get_last_active_workspace()
         )
         if workspace is None:
-            workspace = self.create_dynamic_editor_workspace(show_tree=True)
+            workspace = self.dynamic_editor_workspace
         else:
-            workspace.set_tree_visible(True)
+            pass
+
+        workspace.set_tree_visible(True)
+        if workspace is self.dynamic_editor_workspace:
+            self._focus_main_tab(workspace)
+        else:
             workspace.show()
             workspace.raise_()
             workspace.activateWindow()
@@ -4042,43 +4103,37 @@ class VeraGridMainGUI(QMainWindow):
             )
 
     def show_scripting_window(self) -> None:
-        """Open or raise the managed scripting window.
+        """Focus the detachable Scripting tab, raising its floating window if detached.
 
         :return: None.
         """
-        window: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("scripting")
-        if window is None:
-            scripting_window: ScriptingWindow = ScriptingWindow(app=self, parent=self)
-            scripting_window.setFont(self.font())
-            if self.isVisible():
-                scripting_window.resize(self.ui.mainTabWidget.currentWidget().size())
-            else:
-                pass
-            self.settings_window.general_ui.dark_mode_checkBox.toggled.connect(
-                scripting_window.recolour_script_editors
-            )
-            scripting_window.recolour_script_editors(self.settings_window.is_dark_mode_checked())
-            window = scripting_window
-        else:
-            pass
-        self.window_manager.show(win=window, key="scripting", delete_on_close=False)
+        self._focus_main_tab(self.scripting_window)
 
     @QtCore.Slot(bool)
     def set_settings_window_visible(self, is_visible: bool) -> None:
         """
-        Show or hide the pre-loaded SettingsWindow from its toolbar/menu toggle action.
+        Focus or leave the detachable Settings tab from its toolbar/menu toggle action.
 
         :param is_visible: Target visibility state.
         :return: None.
         """
         if is_visible:
-            self.show_dialogue(
-                win=self.settings_window,
-                key='settings',
-                delete_on_close=False,
-            )
+            if self.window_manager.is_tab_detached(self.settings_window):
+                self.window_manager.detach_tab(self.settings_window)
+            else:
+                tab_index: int = self.ui.mainTabWidget.indexOf(self.settings_window)
+                if tab_index >= 0:
+                    self.ui.mainTabWidget.setCurrentIndex(tab_index)
+                else:
+                    pass
         else:
-            self.settings_window.hide()
+            if self.window_manager.is_tab_detached(self.settings_window):
+                self.window_manager.reattach_tab(self.settings_window)
+                self.ui.mainTabWidget.setCurrentWidget(self.diagrams_tab)
+            elif self.ui.mainTabWidget.currentWidget() is self.settings_window:
+                self.ui.mainTabWidget.setCurrentWidget(self.diagrams_tab)
+            else:
+                self.set_settings_action_checked(is_checked=False)
 
     @QtCore.Slot(bool)
     def set_server_window_visible(self, is_visible: bool) -> None:

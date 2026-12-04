@@ -27,19 +27,19 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
-class ScriptingWindow(QtWidgets.QMainWindow):
-    """Window containing the script editor and console."""
+class ScriptingWindow(QtWidgets.QWidget):
+    """Detachable tab widget containing the script editor and console."""
 
     def __init__(self, app: VeraGridMainGUI, parent: QtWidgets.QWidget | None = None) -> None:
-        """Build the scripting window for an application.
+        """Build the scripting widget for an application.
 
         :param app: Application exposed to scripts, providing the current circuit.
         :param parent: Optional parent widget.
         :return: None.
         """
 
-        # create main window
-        QtWidgets.QMainWindow.__init__(self, parent)
+        # create widget
+        QtWidgets.QWidget.__init__(self, parent)
         self.app: VeraGridMainGUI = app
         self.ui: Ui_ScriptingWindow = Ui_ScriptingWindow()
         self.ui.setupUi(self)

@@ -16,9 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QHeaderView,
-    QMainWindow, QScrollArea, QSizePolicy, QSplitter,
-    QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
-    QWidget)
+    QScrollArea, QSizePolicy, QSplitter, QStackedWidget,
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_SettingsWindow(object):
@@ -29,11 +28,9 @@ class Ui_SettingsWindow(object):
         icon = QIcon()
         icon.addFile(u":/Icons/icons/settings.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         SettingsWindow.setWindowIcon(icon)
-        self.centralwidget = QWidget(SettingsWindow)
-        self.centralwidget.setObjectName(u"centralwidget")
-        self.horizontalLayout = QHBoxLayout(self.centralwidget)
+        self.horizontalLayout = QHBoxLayout(SettingsWindow)
         self.horizontalLayout.setObjectName(u"horizontalLayout")
-        self.settingsSplitter = QSplitter(self.centralwidget)
+        self.settingsSplitter = QSplitter(SettingsWindow)
         self.settingsSplitter.setObjectName(u"settingsSplitter")
         self.settingsSplitter.setOrientation(Qt.Orientation.Horizontal)
         self.settingsTreeWidget = QTreeWidget(self.settingsSplitter)
@@ -64,7 +61,6 @@ class Ui_SettingsWindow(object):
 
         self.horizontalLayout.addWidget(self.settingsSplitter)
 
-        SettingsWindow.setCentralWidget(self.centralwidget)
 
         self.retranslateUi(SettingsWindow)
 

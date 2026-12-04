@@ -40,6 +40,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         "__session",
         "_accepts_new_pages",
         "_current_circuit",
+        "_persistent_tab",
         "_prepared_to_delete",
         "device_tree_widget",
         "ui",
@@ -50,18 +51,22 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
             self,
             session: DynamicEditorWorkspaceSession,
             parent: QtWidgets.QWidget | None = None,
+            persistent_tab: bool = False,
     ) -> None:
         """
         Initialize one dynamic-editor workspace window.
 
         :param session: Shared workspace session.
         :param parent: Optional Qt parent widget.
+        :param persistent_tab: When True, keep the workspace alive across project replacements
+            and main-tab detach/reattach cycles instead of deleting on close.
         :return: None.
         """
         super().__init__(parent)
         self.__session: DynamicEditorWorkspaceSession = session
         self._accepts_new_pages: bool = True
         self._current_circuit: MultiCircuit | None = None
+        self._persistent_tab: bool = persistent_tab
         self._prepared_to_delete: bool = False
         self.ui: _WorkspaceWindowUi = _WorkspaceWindowUi()
         self.ui.setupUi(self)
@@ -95,7 +100,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         self.editor_tabs.tabDragStarted.connect(self._on_tab_drag_started)
         self.editor_tabs.detachRequested.connect(self._on_tab_detach_requested)
         self.editor_tabs.reattachRequested.connect(self._on_tab_reattach_requested)
-        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, not self._persistent_tab)
         self.session.register_workspace(self)
         self._refresh_window_title()
 
@@ -968,6 +973,21 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
 
         :return: None.
         """
+        if self._persistent_tab:
+            self._dispose_all_pages()
+            self._current_circuit = None
+            self.device_tree_widget.set_circuit(None)
+            self.ui.actionRMS_Events.setEnabled(False)
+            self.ui.actionEMT_Events.setEnabled(False)
+            self.ui.actionRMS_Plots.setEnabled(False)
+            self.ui.actionEMT_Plots.setEnabled(False)
+            self.ui.actionRMS_Compare.setEnabled(False)
+            self.ui.actionEMT_Compare.setEnabled(False)
+            self._refresh_window_title()
+            return
+        else:
+            pass
+
         self.prepare_to_delete()
 
         # With no pages left, the regular close event can unregister and delete
@@ -981,6 +1001,23 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         :param event: Qt close event.
         :return: None.
         """
+        if self._persistent_tab:
+            if not self._prepared_to_delete:
+                pages_to_close_tab: list[DynamicBlockEditorGUI | DynamicEditorTab | DynamicEventsPage | DynamicPlotsPage | DynamicModelComparisonPage] = list(self.pages_iter())
+                if not self.session.can_close_pages(pages=pages_to_close_tab, parent=self):
+                    event.ignore()
+                    return
+                else:
+                    pass
+                self.prepare_to_delete()
+            else:
+                pass
+            self.session.unregister_workspace(self)
+            event.accept()
+            return
+        else:
+            pass
+
         if self._prepared_to_delete:
             pass
         else:

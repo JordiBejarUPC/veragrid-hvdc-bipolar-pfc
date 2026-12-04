@@ -9,7 +9,6 @@ from typing import Any, Callable, Dict, List, TYPE_CHECKING, Tuple, Union
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
-from PySide6.QtWidgets import QMainWindow
 
 import VeraGrid.Gui.gui_functions as gf
 import VeraGridEngine.Simulations as sim
@@ -112,22 +111,22 @@ def get_valid_controls_start_tolerance_index(
         return controls_start_tolerance_idx
 
 
-class SettingsWindow(QMainWindow):
+class SettingsWindow(QtWidgets.QWidget):
     """
-    Standalone window hosting all VeraGrid simulation and application settings pages.
+    Detachable main tab widget hosting all VeraGrid simulation and application settings pages.
     """
 
     def __init__(self,
                  main_gui: VeraGridMainGUI | None = None,
                  parent: QtWidgets.QWidget | None = None) -> None:
         """
-        Initialize the settings window, load all setting page widgets, and keep it hidden.
+        Initialize the settings widget, load all setting page widgets, and bind tree navigation.
 
         :param main_gui: Main VeraGrid window used for action sync and callbacks.
         :param parent: Optional Qt parent widget.
         :return: None.
         """
-        QMainWindow.__init__(self, parent)
+        QtWidgets.QWidget.__init__(self, parent)
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.ui: Ui_SettingsWindow = Ui_SettingsWindow()
         self.ui.setupUi(self)
@@ -831,12 +830,12 @@ class SettingsWindow(QMainWindow):
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
         """
-        Synchronize the main toolbar action state when the settings window becomes visible.
+        Synchronize the main toolbar action state when the settings tab becomes visible.
 
         :param event: Qt show event.
         :return: None.
         """
-        QMainWindow.showEvent(self, event)
+        QtWidgets.QWidget.showEvent(self, event)
         total_width: int = self.ui.settingsSplitter.width()
         if total_width > 0:
             tree_width: int = max(180, total_width // 4)
@@ -854,7 +853,7 @@ class SettingsWindow(QMainWindow):
 
     def hideEvent(self, event: QtGui.QHideEvent) -> None:
         """
-        Synchronize the main toolbar action state when the settings window is hidden.
+        Synchronize the main toolbar action state when the settings tab is hidden.
 
         :param event: Qt hide event.
         :return: None.
@@ -863,19 +862,16 @@ class SettingsWindow(QMainWindow):
             self._main_gui.set_settings_action_checked(is_checked=False)
         else:
             pass
-        QMainWindow.hideEvent(self, event)
+        QtWidgets.QWidget.hideEvent(self, event)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         """
-        Hide the pre-loaded settings window instead of destroying its widgets on user close.
+        Forward close events to QtWidgets.QWidget when closed directly.
 
         :param event: Qt close event.
         :return: None.
         """
-        # Keep the pre-loaded window alive (WA_DeleteOnClose=False) while accepting close
-        # so WindowManager.close_all() can close the main application cleanly.
-        self.hide()
-        event.accept()
+        QtWidgets.QWidget.closeEvent(self, event)
 
     def retranslate_ui(self) -> None:
         """

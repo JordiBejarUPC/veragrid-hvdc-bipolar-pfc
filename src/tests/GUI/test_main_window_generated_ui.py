@@ -82,52 +82,50 @@ def build_main_window() -> Tuple[QtWidgets.QMainWindow, Ui_mainWindow]:
 
 
 def test_scripting_window_lifecycle(qt_app: QtWidgets.QApplication) -> None:
-    """Open, reuse, close and reopen the managed scripting window.
+    """Focus, detach, reattach, and reuse the detachable Scripting tab.
 
     :param qt_app: Shared Qt application.
     :return: None.
     """
-    main: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
-    main.ui = Ui_mainWindow()
-    main.ui.setupUi(main)
-    main.window_manager = WindowManager(main_window=main)
-    main.settings_window = SettingsWindow(main_gui=main, parent=main)
-    main.circuit = object()
-    assert main.ui.actionScripting in main.ui.toolBar.actions()
-    assert main.ui.actionScripting in main.ui.menuUtils.actions()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    try:
+        assert gui.ui.actionScripting in gui.ui.toolBar.actions()
+        assert gui.ui.actionScripting in gui.ui.menuUtils.actions()
+        assert isinstance(gui.scripting_window, ScriptingWindow)
+        assert gui.ui.mainTabWidget.indexOf(gui.scripting_window) == 3
+        assert gui.scripting_window.font() == gui.font()
 
-    VeraGridMainGUI.show_scripting_window(main)
-    first: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
-    assert isinstance(first, ScriptingWindow)
-    assert first.font() == main.font()
-    console: QtWidgets.QWidget = first.console
-    editor: QtWidgets.QWidget = first.code_editor
-    model: QtCore.QObject = first.python_fs_model
-    first.code_editor.setPlainText("preserved script")
-    VeraGridMainGUI.show_scripting_window(main)
-    assert main.window_manager.get("scripting") is first
-    assert first.close()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
-    qt_app.processEvents()
-    assert isValid(first)
-    assert not first.isVisible()
-    assert main.window_manager.get("scripting") is first
+        console: QtWidgets.QWidget = gui.scripting_window.console
+        editor: QtWidgets.QWidget = gui.scripting_window.code_editor
+        model: QtCore.QObject = gui.scripting_window.python_fs_model
+        gui.scripting_window.code_editor.setPlainText("preserved script")
 
-    VeraGridMainGUI.show_scripting_window(main)
-    second: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
-    assert isinstance(second, ScriptingWindow)
-    assert second is first
-    assert second.isVisible()
-    assert first.code_editor.toPlainText() == "preserved script"
-    assert main.window_manager.close_all()
-    assert isValid(first)
-    main.deleteLater()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
-    qt_app.processEvents()
-    assert not isValid(second)
-    assert not isValid(console)
-    assert not isValid(editor)
-    assert not isValid(model)
+        gui.show_scripting_window()
+        qt_app.processEvents()
+        assert gui.ui.mainTabWidget.currentWidget() is gui.scripting_window
+
+        floating = gui.window_manager.detach_tab(gui.scripting_window)
+        qt_app.processEvents()
+        assert floating is not None
+        assert floating.isVisible()
+        assert gui.window_manager.is_tab_detached(gui.scripting_window)
+
+        gui.show_scripting_window()
+        qt_app.processEvents()
+        assert floating.isVisible()
+        assert gui.scripting_window.code_editor.toPlainText() == "preserved script"
+
+        floating.close()
+        qt_app.processEvents()
+        assert not gui.window_manager.is_tab_detached(gui.scripting_window)
+        assert gui.ui.mainTabWidget.indexOf(gui.scripting_window) == 3
+        assert gui.scripting_window.code_editor.toPlainText() == "preserved script"
+        assert isValid(console)
+        assert isValid(editor)
+        assert isValid(model)
+    finally:
+        gui.close()
+        gui.deleteLater()
 
 
 def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_app: object) -> None:
@@ -165,12 +163,17 @@ def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_ap
 
 
 def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QApplication) -> None:
-    """Verify SettingsWindow and ServerWindow are pre-loaded hidden and toggle cleanly."""
+    """Verify Settings tab and ServerWindow initialize cleanly and toggle via toolbar actions."""
     gui: VeraGridMainGUI = VeraGridMainGUI()
     try:
-        # Both windows are pre-loaded on startup, but hidden.
+        gui.show()
+        qt_app.processEvents()
+
+        # Settings is registered at index 5 (not active on startup); ServerWindow is pre-loaded hidden.
         assert isinstance(gui.settings_window, SettingsWindow)
         assert isinstance(gui.server_window, ServerWindow)
+        assert gui.ui.mainTabWidget.indexOf(gui.settings_window) == 5
+        assert gui.ui.mainTabWidget.currentWidget() is gui.diagrams_tab
         assert not gui.settings_window.isVisible()
         assert not gui.server_window.isVisible()
 
@@ -180,16 +183,12 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         assert gui.ui.actionSettings.isCheckable()
         assert not gui.ui.actionSettings.isChecked()
 
-        # Toggling the toolbar action shows and hides SettingsWindow.
+        # Toggling the toolbar action switches to the Settings tab and back.
         gui.ui.actionSettings.trigger()
         qt_app.processEvents()
+        assert gui.ui.mainTabWidget.currentWidget() is gui.settings_window
         assert gui.settings_window.isVisible()
         assert gui.ui.actionSettings.isChecked()
-        assert gui.settings_window.ui.settingsTreeWidget.width() <= gui.settings_window.width() / 3 + 1
-        gui.settings_window.resize(520, 420)
-        qt_app.processEvents()
-        assert gui.settings_window.width() <= 540
-        assert gui.settings_window.height() <= 440
 
         # Switching items in the left tree updates the stacked widget, and every item has an icon.
         tree = gui.settings_window.ui.settingsTreeWidget
@@ -210,12 +209,24 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         tree.setCurrentItem(opf_nonlinear_item)
         assert gui.settings_window.ui.settingsStackedWidget.currentWidget() is gui.settings_window.opf_nonlinear_widget
 
-        # Closing SettingsWindow hides it and unchecks the toolbar action without destroying it.
-        gui.settings_window.close()
+        # Toggling actionSettings again leaves the Settings tab and unchecks the toolbar action.
+        gui.ui.actionSettings.trigger()
         qt_app.processEvents()
+        assert gui.ui.mainTabWidget.currentWidget() is gui.diagrams_tab
         assert not gui.settings_window.isVisible()
         assert not gui.ui.actionSettings.isChecked()
         assert gui.get_selected_power_flow_options() is not None
+
+        # Detaching the Settings tab opens it in a floating window; closing reattaches it at index 5.
+        floating_settings = gui.window_manager.detach_tab(gui.settings_window)
+        qt_app.processEvents()
+        assert floating_settings is not None
+        assert floating_settings.isVisible()
+        assert gui.window_manager.is_tab_detached(gui.settings_window)
+        floating_settings.close()
+        qt_app.processEvents()
+        assert not gui.window_manager.is_tab_detached(gui.settings_window)
+        assert gui.ui.mainTabWidget.indexOf(gui.settings_window) == 5
 
         # Toggling actionServer shows and hides ServerWindow.
         gui.ui.actionServer.trigger()
@@ -238,27 +249,38 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
 
 
 def test_main_tabs_independent_and_detach_reattach(qt_app: QtWidgets.QApplication) -> None:
-    """Verify Grid, Data, and Results are independent widgets that detach and reattach cleanly."""
+    """Verify all six main tabs register in order and detach/reattach cleanly."""
     gui: VeraGridMainGUI = VeraGridMainGUI()
     try:
         assert gui.diagrams_tab.main_gui is gui
         assert gui.database_tab.main_gui is gui
         assert gui.results_tab.main_gui is gui
-        assert gui.ui.mainTabWidget.count() == 3
-
-        floating = gui.window_manager.detach_tab(gui.database_tab)
-        qt_app.processEvents()
-        assert floating is not None
-        assert floating.isVisible()
-        assert gui.window_manager.is_tab_detached(gui.database_tab)
-        assert gui.ui.mainTabWidget.count() == 2
-
-        # Closing the floating window reattaches DataBaseTabWidget back into mainTabWidget.
-        floating.close()
-        qt_app.processEvents()
-        assert not gui.window_manager.is_tab_detached(gui.database_tab)
-        assert gui.ui.mainTabWidget.count() == 3
+        assert gui.ui.mainTabWidget.count() == 6
+        assert gui.ui.mainTabWidget.indexOf(gui.diagrams_tab) == 0
         assert gui.ui.mainTabWidget.indexOf(gui.database_tab) == 1
+        assert gui.ui.mainTabWidget.indexOf(gui.dynamic_editor_workspace) == 2
+        assert gui.ui.mainTabWidget.indexOf(gui.scripting_window) == 3
+        assert gui.ui.mainTabWidget.indexOf(gui.results_tab) == 4
+        assert gui.ui.mainTabWidget.indexOf(gui.settings_window) == 5
+
+        for expected_idx, tab_widget in (
+                (1, gui.database_tab),
+                (2, gui.dynamic_editor_workspace),
+                (3, gui.scripting_window),
+                (5, gui.settings_window),
+        ):
+            floating = gui.window_manager.detach_tab(tab_widget)
+            qt_app.processEvents()
+            assert floating is not None
+            assert floating.isVisible()
+            assert gui.window_manager.is_tab_detached(tab_widget)
+            assert gui.ui.mainTabWidget.count() == 5
+
+            floating.close()
+            qt_app.processEvents()
+            assert not gui.window_manager.is_tab_detached(tab_widget)
+            assert gui.ui.mainTabWidget.count() == 6
+            assert gui.ui.mainTabWidget.indexOf(tab_widget) == expected_idx
     finally:
         gui.close()
         gui.deleteLater()

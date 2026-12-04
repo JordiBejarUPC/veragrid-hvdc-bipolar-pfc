@@ -78,10 +78,10 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
 
 NODE_GRAPHIC = Union[
     BusGraphicItem,
-    Transformer3WGraphicItem,
-    TransformerNWGraphicItem,
+    "Transformer3WGraphicItem",
+    "TransformerNWGraphicItem",
     FluidNodeGraphicItem,
-    VscGraphicItem3Term,
+    "VscGraphicItem3Term",
 ]
 
 
