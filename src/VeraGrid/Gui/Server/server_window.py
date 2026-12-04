@@ -27,6 +27,7 @@ class ServerWindow(QMainWindow):
         :return: None.
         """
         QMainWindow.__init__(self, parent)
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.ui: Ui_ServerWindow = Ui_ServerWindow()
         self.ui.setupUi(self)
         self._main_gui: Any = main_gui
@@ -64,9 +65,10 @@ class ServerWindow(QMainWindow):
         :param event: Qt close event.
         :return: None.
         """
-        # Keep the pre-loaded window alive so server configuration and job table stay intact.
-        event.ignore()
+        # Keep the pre-loaded window alive (WA_DeleteOnClose=False) while accepting close
+        # so WindowManager.close_all() can close the main application cleanly.
         self.hide()
+        event.accept()
 
     def retranslate_ui(self) -> None:
         """

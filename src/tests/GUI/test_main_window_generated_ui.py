@@ -226,6 +226,12 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         qt_app.processEvents()
         assert not gui.server_window.isVisible()
         assert not gui.ui.actionServer.isChecked()
+
+        # Re-open both and verify the main window still closes cleanly via WindowManager.close_all().
+        gui.ui.actionSettings.trigger()
+        gui.ui.actionServer.trigger()
+        qt_app.processEvents()
+        assert gui.close()
     finally:
         gui.close()
         gui.deleteLater()
