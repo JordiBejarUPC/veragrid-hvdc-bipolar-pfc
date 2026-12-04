@@ -322,3 +322,40 @@ def test_without_grid_dropped_blocks_keep_their_position(
         assert not _is_on_grid(block_item.pos().y())
     finally:
         _close_editor(editor=editor, qt_app=qt_app)
+
+
+def test_library_blocks_and_all_their_ports_land_on_the_grid(
+        dynamic_editor_qt_application: QtWidgets.QApplication,
+) -> None:
+    """
+    A block placed from the library lands on the grid with every port on a grid point.
+
+    Block sizes are whole grid steps, so ports on the right edge, ports of
+    blocks whose width depends on their labels and the four ports of the round
+    sum all fall on grid points, not only the ports of the left edge.
+
+    :param dynamic_editor_qt_application: Session Qt application of the Dynamic Editor tests.
+    :return: None.
+    """
+    qt_app: QtWidgets.QApplication = dynamic_editor_qt_application
+    editor: DynamicBlockEditorGUI = _build_editor(qt_app=qt_app)
+    try:
+        editor.ui.action_grid.trigger()
+        qt_app.processEvents()
+
+        block_type: BlockType
+        offset: float = 0.0
+        for block_type in (BlockType.GENERIC, BlockType.GAIN, BlockType.SUM, BlockType.PI_CURRENT_CONTROLLER):
+            # The requested position is off the grid on purpose.
+            block_item = editor.create_library_payload_item(
+                payload=block_type, x_pos=103.0 + offset, y_pos=121.0 + offset / 2.0)
+            qt_app.processEvents()
+            assert block_item is not None
+            assert _is_on_grid(block_item.pos().x()) and _is_on_grid(block_item.pos().y())
+            port: graph.PortItem
+            for port in list(block_item.inputs) + list(block_item.outputs):
+                assert _is_on_grid(port.scenePos().x()), (block_type, port.scenePos())
+                assert _is_on_grid(port.scenePos().y()), (block_type, port.scenePos())
+            offset += 250.0
+    finally:
+        _close_editor(editor=editor, qt_app=qt_app)

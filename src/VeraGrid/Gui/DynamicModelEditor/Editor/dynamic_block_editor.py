@@ -1972,6 +1972,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self._prepared_to_delete: bool = False
         self._qt_routing_session: QtRoutingSession = QtRoutingSession()
         self._block_drag_start_positions: Dict[int, QtCore.QPointF] = dict()
+        self._block_drag_start_areas: Dict[int, QtCore.QRectF] = dict()
         self.colors_palet: graph.EditorGraphicsDefaultsDark | graph.EditorGraphicsDefaultsLight = graph.EditorGraphicsDefaultsDark()
         self.current_theme: DynEditorGraphicsModes = current_theme
         self.set_colors_palet()
@@ -4525,6 +4526,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         item_identifier: int = id(item)
         self._block_drag_start_positions[item_identifier] = QtCore.QPointF(item.pos())
+        self._block_drag_start_areas[item_identifier] = self._build_block_move_area(item=item)
         connection_uids: List[int] = list()
         seen_connection_uids: set[int] = set()
         port: graph.PortItem
@@ -4572,11 +4574,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         transaction_succeeded: bool = self._qt_routing_session.finish_drag_transaction(
             commit_requested=commit_requested,
         )
+        start_area: QtCore.QRectF | None = self._block_drag_start_areas.get(item_identifier, None)
         if transaction_succeeded:
-            if start_position is not None:
-                self._simplify_routes_near_block_move(item=item, start_position=start_position)
+            # The block and its wires may have freed the way of other routes
+            # where they were and blocked it where they are now.
+            affected_area: QtCore.QRectF = self._build_block_move_area(item=item)
+            if start_area is not None:
+                affected_area = affected_area.united(start_area)
             else:
                 pass
+            self.simplify_routes_affected_by(affected_area=affected_area)
         elif start_position is not None:
             # Graphs are restored first, then the Qt owner returns to the exact
             # endpoint geometry represented by those committed snapshots.
@@ -4590,55 +4597,60 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             del self._block_drag_start_positions[item_identifier]
         else:
             pass
+        if item_identifier in self._block_drag_start_areas:
+            del self._block_drag_start_areas[item_identifier]
+        else:
+            pass
         return transaction_succeeded
 
-    def _simplify_routes_near_block_move(
+    def _build_block_move_area(
             self,
             item: graph.GenericBlockItem | graph.PairedItem | graph.BlockItem
             | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.MeasurementsItem,
-            start_position: QtCore.QPointF,
-    ) -> None:
-        """Simplify the routes of other blocks that a block move may have freed.
+    ) -> QtCore.QRectF:
+        """Return the area a block occupies together with its wires.
 
-        The block's own wires are already simplified by their endpoint refresh.
-        Other wires may have detoured around the block or around its wires;
-        only those whose extent overlaps the affected area are reconsidered.
-
-        :param item: Block whose drag has just been committed.
-        :param start_position: Block position before the drag.
-        :return: None.
+        :param item: Block whose area is measured.
+        :return: Union of the block and its incident wire bounds.
         """
-        if start_position == item.pos():
-            return
-        else:
-            pass
-
-        # The affected area covers the block at both positions and its wires
-        # at their new place, which run between the two locations.
-        new_rect: QtCore.QRectF = item.sceneBoundingRect()
-        old_rect: QtCore.QRectF = new_rect.translated(start_position - item.pos())
-        affected_area: QtCore.QRectF = new_rect.united(old_rect)
+        area: QtCore.QRectF = QtCore.QRectF(item.sceneBoundingRect())
+        port_collection: List[graph.PortItem]
         port: graph.PortItem
         connection: graph.ConnectionItem
-        port_collection: List[graph.PortItem]
         for port_collection in (item.inputs, item.outputs):
             for port in port_collection:
                 if port.connections is not None:
                     for connection in port.connections:
-                        affected_area = affected_area.united(connection.sceneBoundingRect())
+                        area = area.united(connection.sceneBoundingRect())
                 else:
                     pass
+        return area
 
-        # A wire only reacts along its segments, so a detour that went around
-        # the area would not touch it: the wire's extent is compared instead.
+    def simplify_routes_affected_by(self, affected_area: QtCore.QRectF) -> None:
+        """Simplify every route that a committed move may let simplify.
+
+        Any route of the diagram is reconsidered when the area of the move
+        touches the region where it or a simpler version of it can run: its
+        current extent and both endpoint blocks. Routes far from the move keep
+        the obstacles they had, so they cannot become simpler and are skipped.
+        A route only changes when a newly built one has fewer bends and no
+        more crossings.
+
+        :param affected_area: Scene area covered by the moved objects before and after the move.
+        :return: None.
+        """
+        margin: float = graph.EditorGraphicsCommonFeatures.BLOCK_BLOCK_CLEARANCE
         scene_item: QtWidgets.QGraphicsItem
-        for scene_item in self.scene.items(affected_area, QtCore.Qt.ItemSelectionMode.IntersectsItemBoundingRect):
+        for scene_item in self.scene.items():
             if (isinstance(scene_item, graph.ConnectionItem)
                     and isinstance(scene_item.source_port, graph.PortItem)
                     and isinstance(scene_item.target_port, graph.PortItem)
-                    and scene_item.source_port.subsystem is not item
-                    and scene_item.target_port.subsystem is not item
-                    and self.supports_routing_graph_connection(scene_item)):
+                    and self.supports_routing_graph_connection(scene_item)
+                    and scene_item.sceneBoundingRect()
+                    .united(scene_item.source_port.subsystem.sceneBoundingRect())
+                    .united(scene_item.target_port.subsystem.sceneBoundingRect())
+                    .adjusted(-margin, -margin, margin, margin)
+                    .intersects(affected_area)):
                 if self._qt_routing_session.simplify_connection_graph(
                         connection_uid=scene_item.con_uid,
                         source_port=scene_item.source_port,
@@ -7526,6 +7538,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: Target scene y coordinate.
         :return: Diagram item created from the library payload, or ``None`` when unsupported.
         """
+        # A block placed by the user lands on the grid, like a dragged one.
+        grid_position: QtCore.QPointF = self.snap_scene_position(QtCore.QPointF(x_pos, y_pos))
+        x_pos = grid_position.x()
+        y_pos = grid_position.y()
         if isinstance(payload, IntegratorPresetDescriptor):
             return self.create_item_using_integrator_preset(
                 preset=payload,
@@ -8865,14 +8881,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return False
 
-    def finalize_connection_routing_graph_drag(self, item: graph.ConnectionItem) -> bool:
+    def finalize_connection_routing_graph_drag(self,
+                                               item: graph.ConnectionItem,
+                                               previous_bounds: QtCore.QRectF | None) -> bool:
         """
         Finalize one routing-engine-managed drag by refreshing the connection path.
 
         :param item: Connection item to refresh.
+        :param previous_bounds: Scene bounds of the wire before the drag, if known.
         :return: ``True`` when the new engine handled the refresh.
         """
-        return self.sync_connection_with_routing_graph(item)
+        handled: bool = self.sync_connection_with_routing_graph(item)
+        # The moved segment may have freed the way of other wires, or left its
+        # own wire with a detour that is no longer needed.
+        affected_area: QtCore.QRectF = QtCore.QRectF(item.sceneBoundingRect())
+        if previous_bounds is not None:
+            affected_area = affected_area.united(previous_bounds)
+        else:
+            pass
+        self.simplify_routes_affected_by(affected_area=affected_area)
+        return handled
 
     def get_connection_routing_graph_segments(self, item: graph.ConnectionItem) -> List[Tuple[int, QPointF, QPointF]]:
         """

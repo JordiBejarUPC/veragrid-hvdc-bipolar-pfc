@@ -544,11 +544,23 @@ class QtRoutingSession:
 
         source_snapshot: QtRoutingPortSnapshot = build_qt_routing_port_snapshot(source_port)
         destination_snapshot: QtRoutingPortSnapshot = build_qt_routing_port_snapshot(destination_port)
-        if self._graph_matches_port_snapshots(
+        if not self._graph_matches_port_snapshots(
                 routing_graph=routing_graph,
                 source_snapshot=source_snapshot,
                 destination_snapshot=destination_snapshot,
         ):
+            # A route out of step with its ports belongs to the endpoint refresh.
+            return False
+        elif not self._route_has_spare_bends(
+                routing_graph=routing_graph,
+                source_snapshot=source_snapshot,
+                destination_snapshot=destination_snapshot,
+        ):
+            # Most routes are already as simple as their ports allow. Skipping
+            # them avoids the obstacle-aware search, which dominates the cost
+            # of simplifying every route of a large diagram.
+            return False
+        else:
             return self._adopt_simpler_new_route(
                 routing_graph=routing_graph,
                 source_snapshot=source_snapshot,
@@ -559,9 +571,39 @@ class QtRoutingSession:
                     destination_port=destination_port,
                 ),
             )
+
+    def _route_has_spare_bends(
+            self,
+            routing_graph: RoutingGraph,
+            source_snapshot: QtRoutingPortSnapshot,
+            destination_snapshot: QtRoutingPortSnapshot,
+    ) -> bool:
+        """
+        Return whether one route bends more than the same connection with no obstacles.
+
+        The route built without obstacles is the simplest shape the router
+        produces for these two ports, so a route with no more bends than that
+        one cannot be simplified and needs no obstacle-aware search.
+
+        :param routing_graph: Registered route synchronized with its ports.
+        :param source_snapshot: Current source port snapshot.
+        :param destination_snapshot: Current destination port snapshot.
+        :return: ``True`` when the route has more bends than the obstacle-free route.
+        """
+        free_route_builder: RouteBuilder = RouteBuilder(
+            source_position=source_snapshot.get_position(),
+            destination_position=destination_snapshot.get_position(),
+            source_port_side=source_snapshot.get_port_side(),
+            destination_port_side=destination_snapshot.get_port_side(),
+            connection_geometry=None,
+        )
+        try:
+            free_graph: RoutingGraph = free_route_builder.build()
+        except ValueError:
+            # Without a reference shape the route stays a candidate.
+            return True
         else:
-            # A route out of step with its ports belongs to the endpoint refresh.
-            return False
+            return routing_graph.count_bends() > free_graph.count_bends()
 
     def _rebuild_connection_graph_for_ports(
             self,

@@ -151,23 +151,7 @@ class AutomaticRouteBuilder:
         if candidate_crossing_count > current_crossing_count:
             return False
         else:
-            return self._count_route_bends(graph=candidate_graph) < self._count_route_bends(graph=self._graph)
-
-    def _count_route_bends(self, graph: RoutingGraph) -> int:
-        """
-        Count the visible direction changes of one route.
-
-        Stubs, continuations and other collinear nodes are graph nodes but not
-        visible bends, so they are removed before counting.
-
-        :param graph: Route to inspect.
-        :return: Number of real orthogonal bends.
-        """
-        route_points: list[RoutingPoint] = list()
-        route_node: RoutingNode
-        for route_node in graph.get_ordered_nodes():
-            route_points.append(route_node.get_position())
-        return max(0, len(self._compress_collinear_points(path_points=route_points)) - 2)
+            return candidate_graph.count_bends() < self._graph.count_bends()
 
     def _build_progressive_replacement_intervals(
             self,

@@ -662,18 +662,6 @@ def _complete_block_drag(item: GenericBlockItem | PairedItem | BlockItem
     try:
         drag_start_position: QPointF = item.editor.get_block_routing_drag_start_position(item=item)
 
-        if item.editor.diagram.grid_enabled:
-            # Lay the ports out again so they also follow the grid: a block laid
-            # out before the grid was enabled keeps its old port offsets
-            # otherwise. This must precede the finalization below, because the
-            # layout refreshes the wires as drag previews.
-            if isinstance(item, PairedItem):
-                item._position_name_and_ports()
-            else:
-                item.update_ports()
-        else:
-            pass
-
         # Discard preview geometry before collision resolution. The block's
         # committed position and the committed routes must be evaluated as one
         # coherent snapshot rather than against temporary automatic paths.
@@ -797,6 +785,26 @@ class EditorGraphicsCommonFeatures:
     PARAMETER_EDITABLE_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 501
     LIBRARY_SEARCH_TEXT_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 502
     BLOCK_SEARCH_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 503
+
+
+def fit_block_size_to_grid(width: float, height: float) -> tuple[float, float]:
+    """Round block dimensions up so the block edges and its centre fall on the grid.
+
+    The width becomes a whole number of grid steps, so the ports on the right
+    edge share the grid columns of the left edge. The height becomes a whole
+    number of port rows (two grid steps), so a single centred side port also
+    lands on a grid row. The grid is fixed by the port rows, so every block
+    follows this rule whether or not the grid is displayed.
+
+    :param width: Width required by the block content.
+    :param height: Height required by the block content.
+    :return: Grid-compatible ``(width, height)``, never smaller than requested.
+    """
+    width_step: float = EditorGraphicsCommonFeatures.GRID_SPACING
+    height_step: float = 2.0 * EditorGraphicsCommonFeatures.GRID_SPACING
+    # The small tolerance keeps exact multiples unchanged despite float noise.
+    return (math.ceil(width / width_step - 1e-9) * width_step,
+            math.ceil(height / height_step - 1e-9) * height_step)
 
 
 class BlockPositionChangedCallback:
@@ -1161,26 +1169,25 @@ class PortItem(QAbstractGraphicsShapeItem):
             return False
 
     def set_block_position(self, x_pos: float, y_pos: float) -> None:
-        """Place the port in its block's coordinates, on the diagram grid when enabled.
+        """Place the port in its block's coordinates, on a grid line of the block.
 
         Only the coordinate along the block edge snaps, so the port never leaves
         the edge: ``y`` for side ports and ``x`` for the rotated top and bottom
-        ports. With the block itself on the grid the port lands on a grid line,
+        ports. Block sizes are whole grid steps, so the edges are grid lines
+        too. With the block itself on the grid the port lands on a grid point,
         which keeps the wire leaving it, and the router elbows on that wire,
-        on the grid as well.
+        on the grid as well. The layout does not depend on whether the grid is
+        displayed, so enabling it never resizes or relays out a block.
 
         :param x_pos: Requested x in the block's coordinates.
         :param y_pos: Requested y in the block's coordinates.
         :return: None.
         """
-        if self.editor.diagram.grid_enabled:
-            spacing: float = EditorGraphicsCommonFeatures.GRID_SPACING
-            if self.rotation() == 0.0:
-                y_pos = round(y_pos / spacing) * spacing
-            else:
-                x_pos = round(x_pos / spacing) * spacing
+        spacing: float = EditorGraphicsCommonFeatures.GRID_SPACING
+        if self.rotation() == 0.0:
+            y_pos = round(y_pos / spacing) * spacing
         else:
-            pass
+            x_pos = round(x_pos / spacing) * spacing
         self.setPos(x_pos, y_pos)
 
     def update_port_visibility(self) -> None:
@@ -1348,6 +1355,9 @@ class ConnectionItem(QGraphicsPathItem):
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
         self._dragging_segment: int = -1
         self._drag_start_scene_pos: QPointF | None = None
+        # Area the wire covered before a segment drag, used to find the other
+        # routes that the drag may let simplify.
+        self._drag_start_bounds: QtCore.QRectF | None = None
         self._manual_block_drag_active: bool = False
         self.update_path()
 
@@ -1618,6 +1628,7 @@ class ConnectionItem(QGraphicsPathItem):
             del is_horizontal
             self._dragging_segment = seg_idx
             self._drag_start_scene_pos = QPointF(scene_pos)
+            self._drag_start_bounds = QtCore.QRectF(self.sceneBoundingRect())
             event.accept()
             return
         else:
@@ -1730,8 +1741,10 @@ class ConnectionItem(QGraphicsPathItem):
         if self._dragging_segment >= 0:
             self._dragging_segment = -1
             self._drag_start_scene_pos = None
+            previous_bounds: QtCore.QRectF | None = self._drag_start_bounds
+            self._drag_start_bounds = None
             if self._uses_routing_graph() and self.editor is not None:
-                if self.editor.finalize_connection_routing_graph_drag(self):
+                if self.editor.finalize_connection_routing_graph_drag(self, previous_bounds=previous_bounds):
                     event.accept()
                     return
                 else:
@@ -2253,7 +2266,10 @@ class GenericBlockItem(QGraphicsRectItem):
         min_width: float
         min_height: float
         min_width, min_height = self.get_minimum_block_size()
-        QGraphicsRectItem.setRect(self, 0, 0, max(width, min_width), max(height, min_height))
+        grid_width: float
+        grid_height: float
+        grid_width, grid_height = fit_block_size_to_grid(width=max(width, min_width), height=max(height, min_height))
+        QGraphicsRectItem.setRect(self, 0, 0, grid_width, grid_height)
         self.update_ports()
         self.update_handle_position()
         self.update_name_position()
@@ -2373,7 +2389,10 @@ class GenericBlockItem(QGraphicsRectItem):
         min_width: float
         min_height: float
         min_width, min_height = self.get_minimum_block_size()
-        QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
+        grid_width: float
+        grid_height: float
+        grid_width, grid_height = fit_block_size_to_grid(width=min_width, height=min_height)
+        QGraphicsRectItem.setRect(self, 0, 0, grid_width, grid_height)
         self.update_ports()
         self.update_handle_position()
         self.update_name_position()
@@ -2532,7 +2551,7 @@ class PairedItem(QGraphicsPolygonItem):
     __slots__ = ()
 
     _LABEL_W: float = 70.0
-    _LABEL_H: float = 28.0
+    _LABEL_H: float = 40.0
     _NOTCH_DEPTH: float = 6.0
     _TIP_BASE: float = 20.0
 
@@ -3083,7 +3102,10 @@ class BlockItem(QGraphicsRectItem):
         min_width: float
         min_height: float
         min_width, min_height = self.get_minimum_block_size()
-        QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
+        grid_width: float
+        grid_height: float
+        grid_width, grid_height = fit_block_size_to_grid(width=min_width, height=min_height)
+        QGraphicsRectItem.setRect(self, 0, 0, grid_width, grid_height)
         self.update_ports()
         # self.update_handle_position()
         self._center_name()
@@ -3549,7 +3571,10 @@ class MeasurementsItem(QGraphicsRectItem):
         min_width: float
         min_height: float
         min_width, min_height = self.get_minimum_block_size()
-        QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
+        grid_width: float
+        grid_height: float
+        grid_width, grid_height = fit_block_size_to_grid(width=min_width, height=min_height)
+        QGraphicsRectItem.setRect(self, 0, 0, grid_width, grid_height)
         self.update_ports()
         # self.update_handle_position()
         self._center_center_label()
@@ -4624,7 +4649,7 @@ class UnOpItem(BlockItem):
 
     __slots__ = ()
 
-    SIZE: float = 38.0
+    SIZE: float = 40.0
     RADIUS: float = 4.0
 
     _SYMBOL_TEXT: Dict[BlockType, str] = dict(((BlockType.CONST, "k"), (BlockType.ABS, "|x|"), (BlockType.POWER, "x^y"), (BlockType.SIN, "sin"), (BlockType.COS, "cos"), (BlockType.TAN, "tan"), (BlockType.EXP, "exp"), (BlockType.LOG, "ln"), (BlockType.LOG10, "log"), (BlockType.SQRT, "√"), (BlockType.ASIN, "asin"), (BlockType.ACOS, "acos"), (BlockType.ATAN, "atan"), (BlockType.SINH, "sinh"), (BlockType.COSH, "cosh"), (BlockType.TANH, "tanh"), (BlockType.REAL, "Re"), (BlockType.IMAG, "Im"), (BlockType.CONJ, "z*"), (BlockType.ANGLE, "∠"),))
@@ -4814,7 +4839,9 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
-        size = 35.0
+        # A diameter of two port rows puts the four ports, at the centre
+        # height and width, on the grid when the centre is on it.
+        size = 2.0 * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT
         super().__init__(-size / 2, -size / 2, size, size)
         self.block_type: BlockType = block_type
         self.subsys: Block = subsys
@@ -5179,6 +5206,7 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         # Arithmetic blocks may need extra room for their operator labels, but
         # they must never be shorter than the canonical multi-port grid.
         height: float = max(60.0, float(n_inputs) * 28.0, canonical_port_grid_height)
+        width, height = fit_block_size_to_grid(width=width, height=height)
         super().__init__(0, 0, width, height)
         self.block_type: BlockType = block_type
         self.subsys: Block = subsys
