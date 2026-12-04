@@ -846,22 +846,14 @@ class SettingsWindow(QtWidgets.QWidget):
             self.ui.settingsSplitter.setSizes([tree_width, max(1, total_width - tree_width)])
         else:
             pass
-        if self._main_gui is not None and isinstance(self._main_gui, QtWidgets.QMainWindow):
-            self._main_gui.set_settings_action_checked(is_checked=True)
-        else:
-            pass
 
     def hideEvent(self, event: QtGui.QHideEvent) -> None:
         """
-        Synchronize the main toolbar action state when the settings tab is hidden.
+        Handle Qt hide events for the settings widget.
 
         :param event: Qt hide event.
         :return: None.
         """
-        if self._main_gui is not None and isinstance(self._main_gui, QtWidgets.QMainWindow):
-            self._main_gui.set_settings_action_checked(is_checked=False)
-        else:
-            pass
         QtWidgets.QWidget.hideEvent(self, event)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:

@@ -3,12 +3,12 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
-from typing import Union, List, TYPE_CHECKING, Callable
+from typing import Union, List, TYPE_CHECKING, Callable, TypeGuard
 import VeraGrid.ThirdParty.darkdetect as darkdetect
 from PySide6.QtCore import Qt, QPointF, QLineF, QCoreApplication
 from PySide6.QtWidgets import (QApplication, QGraphicsLineItem, QGraphicsItem, QGraphicsPolygonItem,
                                QGraphicsItemGroup, QGraphicsRectItem, QGraphicsEllipseItem, QGraphicsTextItem,
-                               QGraphicsPathItem)
+                               QGraphicsPathItem, QGraphicsView)
 from PySide6.QtGui import QColor, QPen, QPolygon, QPolygonF, QPainterPath, QBrush, QPalette
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
@@ -19,6 +19,16 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
     from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
+
+
+def is_schematic_widget(editor: Union[SchematicWidget, OperatorSchematic, None]) -> TypeGuard[SchematicWidget]:
+    """
+    Return whether ``editor`` is a full SchematicWidget rather than OperatorSchematic.
+
+    :param editor: Diagram editor instance or None.
+    :return: True when ``editor`` is a SchematicWidget.
+    """
+    return editor is not None and not isinstance(editor, QGraphicsView)
 
 try:
     IS_DARK = darkdetect.theme() == "Dark"
@@ -556,7 +566,7 @@ class InjectionSymbolBase(QGraphicsItemGroup):
         if fill_item and isinstance(item, (QGraphicsRectItem,
                                            QGraphicsEllipseItem,
                                            QGraphicsPolygonItem,
-                                           QGraphicsPathItem)):
+                                           QGraphicsPathItem, QGraphicsView)):
             self._fill_items.append(item)
         else:
             pass

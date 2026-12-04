@@ -381,7 +381,6 @@ QProgressBar::chunk{
     </property>
     <addaction name="actionai_chat" />
     <addaction name="actionOperator_View" />
-    <addaction name="actionShow_dynamic_models_editor" />
     <addaction name="actionAdd_custom_catalogue" />
     <addaction name="actionCompiled_arrays" />
     <addaction name="actionLaunch_data_analysis_tool" />
@@ -392,9 +391,7 @@ QProgressBar::chunk{
     <addaction name="actionCandidate_investment_generator" />
     <addaction name="actionGrid_reduction" />
     <addaction name="actionConnect_islands" />
-    <addaction name="actionScripting" />
     <addaction name="actionServer" />
-    <addaction name="actionSettings" />
    </widget>
    <addaction name="menuProject" />
    <addaction name="menuActions" />
@@ -459,24 +456,9 @@ QProgressBar::chunk{
    <addaction name="actionEdit_simulation_time_limits" />
    <addaction name="actionactivate_time_series" />
    <addaction name="separator" />
-   <addaction name="actionShow_dynamic_models_editor" />
    <addaction name="actionLaunch_data_analysis_tool" />
    <addaction name="actionAdd_default_catalogue" />
-   <addaction name="actionScripting" />
-   <addaction name="actionSettings" />
   </widget>
-  <action name="actionScripting">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/console.png</normaloff>:/Icons/icons/console.png</iconset>
-   </property>
-   <property name="text">
-    <string>Scripting</string>
-   </property>
-   <property name="toolTip">
-    <string>Open scripting window</string>
-   </property>
-  </action>
   <action name="actionOpen_file">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -2001,18 +1983,6 @@ QProgressBar::chunk{
     <string>Veragrid Scenario</string>
    </property>
   </action>
-  <action name="actionShow_dynamic_models_editor">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/dyn_edit.png</normaloff>:/Icons/icons/dyn_edit.png</iconset>
-   </property>
-   <property name="text">
-    <string>Dynamic models editor</string>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
   <action name="actionClear_cache">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
@@ -2062,22 +2032,6 @@ QProgressBar::chunk{
    </property>
    <property name="font">
     <font />
-   </property>
-  </action>
-  <action name="actionSettings">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/settings.png</normaloff>
-    </iconset>
-   </property>
-   <property name="text">
-    <string>Settings</string>
-   </property>
-   <property name="toolTip">
-    <string>Show or hide settings window</string>
    </property>
   </action>
   <action name="actionServer">

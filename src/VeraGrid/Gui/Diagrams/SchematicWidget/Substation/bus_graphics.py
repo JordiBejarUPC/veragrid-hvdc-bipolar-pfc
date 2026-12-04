@@ -18,7 +18,8 @@ from VeraGrid.Gui.gui_functions import add_menu_entry, translate_context_menu_te
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitSelector
 from VeraGrid.Gui.Diagrams.generic_graphics import (GenericDiagramWidget, ACTIVE, DEACTIVATED,
-                                                    FONT_SCALE, TRANSPARENT, DraggableLabelItem)
+                                                    FONT_SCALE, TRANSPARENT, DraggableLabelItem,
+                                                    is_schematic_widget)
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, HandleItem, RoundTerminalItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.load_graphics import LoadGraphicItem, Load
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.generator_graphics import GeneratorGraphicItem, Generator
@@ -438,7 +439,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         """
         Delete the big marker
         """
-        if self.big_marker is not None and isinstance(self._schematic_editor, SchematicWidget):
+        if self.big_marker is not None and is_schematic_widget(self._schematic_editor):
             self._schematic_editor._remove_from_scene(self.big_marker)
             self.big_marker = None
         else:
@@ -534,7 +535,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         # update editor diagram position
         if self._schematic_editor.is_loading_diagram():
             pass
-        elif isinstance(self._schematic_editor, SchematicWidget):
+        elif is_schematic_widget(self._schematic_editor):
             self._schematic_editor.update_diagram_element(device=self.api_object,
                                                           x=self.pos().x(),
                                                           y=self.pos().y(),
@@ -658,7 +659,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.r = normalized_angle
         self.apply_rotation_state(refresh_geometry=True)
 
-        if persist and isinstance(self._schematic_editor, SchematicWidget):
+        if persist and is_schematic_widget(self._schematic_editor):
             self._schematic_editor.update_diagram_element(device=self._bus,
                                                           x=self.pos().x(),
                                                           y=self.pos().y(),
@@ -884,7 +885,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         @param event:
         @return:
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             selected_groups: int = sum(1 for graphic in self._schematic_editor._group_graphics.values()
                                        if graphic.isVisible() and graphic.isSelected())
             if self.isSelected() and len(self._schematic_editor.get_selected_buses()) + selected_groups >= 2:
@@ -1032,7 +1033,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         """
         Assign the snapshot rate to the profile
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.set_active_status_to_profile(self.api_object)
         else:
             pass
@@ -1042,7 +1043,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         Remove this element
         @return:
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             deleted, delete_from_db_final = self._schematic_editor.delete_with_dialogue(selected=[self], delete_from_db=False)
             if deleted:
                 self._terminal.clear()
@@ -1069,7 +1070,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         """
         Open the voltage level conversion wizard
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.convert_busbar_to_voltage_level(bus_graphics=self)
         else:
             pass
@@ -1079,7 +1080,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         Transform this bus into a grid of buses to be able to compute the bus currents
         and delete this bus afterward
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.transform_busbar_to_connectivity_grid(bus_graphics=self)
         else:
             pass
@@ -1088,7 +1089,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         """
         Expands the diagram from this bus
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.expand_diagram_from_bus(root_bus=self.api_object)
         else:
             pass
@@ -1127,7 +1128,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                 ok = yes_no_question(self.tr('Do you want to update the time series active status accordingly?'),
                                      self.tr('Update time series active status'))
 
-                if ok and isinstance(self._schematic_editor, SchematicWidget):
+                if ok and is_schematic_widget(self._schematic_editor):
                     # change the bus state (time series)
                     self._schematic_editor.set_active_status_to_profile(self.api_object, override_question=True)
 
@@ -1186,7 +1187,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         Plot profiles
         """
         # get the index of this object
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             i = self._schematic_editor.circuit.get_buses().index(self._bus)
             self._schematic_editor.plot_bus(i, self._bus)
         else:
@@ -1201,7 +1202,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         if (
             event.button() == Qt.MouseButton.LeftButton
             and self._bus.device_type == DeviceType.BusDevice
-            and isinstance(self._schematic_editor, SchematicWidget)
+            and is_schematic_widget(self._schematic_editor)
         ):
             self._schematic_editor.set_editor_model(api_object=self._bus)
         else:

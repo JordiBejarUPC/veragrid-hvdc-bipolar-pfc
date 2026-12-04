@@ -459,7 +459,6 @@ class VeraGridMainGUI(QMainWindow):
         # Buttons
         self.results_tab.ui.diskSessionsTreeView.customContextMenuRequested.connect(self.show_disk_sessions_context_menu)
         self.results_tab.ui.diskSessionsTreeView.setContextMenuPolicy(QtGui.Qt.ContextMenuPolicy.CustomContextMenu)
-        self.ui.actionScripting.triggered.connect(self.show_scripting_window)
         if translation_controller is not None:
             self.configuration_main.set_translation_controller(translation_controller)
         else:
@@ -494,7 +493,6 @@ class VeraGridMainGUI(QMainWindow):
         # global delete function
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
-        self.ui.actionSettings.toggled.connect(self.set_settings_window_visible)
         self.ui.actionServer.toggled.connect(self.set_server_window_visible)
 
     def _init_simulations(self) -> None:
@@ -714,6 +712,7 @@ class VeraGridMainGUI(QMainWindow):
             persistent_tab=True,
         )
         self.dynamic_editor_workspace.set_tree_visible(True)
+        self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
 
         self.window_manager.register_tab(
             widget=self.diagrams_tab,
@@ -764,8 +763,8 @@ class VeraGridMainGUI(QMainWindow):
         self.ui.actionAbout.triggered.connect(self.about_box)
         self.ui.actionAuto_rate_branches.triggered.connect(self.auto_rate_branches)
         self.ui.actionDetect_transformers.triggered.connect(self.detect_transformers)
+        self.ui.mainTabWidget.currentChanged.connect(self._on_main_tab_changed)
 
-        self.ui.actionShow_dynamic_models_editor.triggered.connect(self.display_dynamic_models_editor)
         self.ui.actionOnline_documentation.triggered.connect(self.show_online_docs)
         self.ui.actionCommunity_chat.triggered.connect(self.show_online_chat)
         self.ui.actionReport_a_bug.triggered.connect(self.report_a_bug)
@@ -792,17 +791,17 @@ class VeraGridMainGUI(QMainWindow):
         self.settings_window.transfer_ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.settings_window.general_ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
 
-    def set_settings_action_checked(self, is_checked: bool) -> None:
+    def _on_main_tab_changed(self, _index: int) -> None:
         """
-        Synchronize the Settings toolbar/menu action with the SettingsWindow visibility.
+        Keep the Dynamic Editor workspace tree synced with the active circuit when selected.
 
-        :param is_checked: Whether the SettingsWindow is visible.
+        :param _index: Newly selected main tab index.
         :return: None.
         """
-        action = self.ui.actionSettings
-        signals_were_blocked: bool = action.blockSignals(True)
-        action.setChecked(is_checked)
-        action.blockSignals(signals_were_blocked)
+        if self.ui.mainTabWidget.currentWidget() is self.dynamic_editor_workspace:
+            self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
+        else:
+            pass
 
     def set_server_window_action_checked(self, is_checked: bool) -> None:
         """
@@ -4108,32 +4107,6 @@ class VeraGridMainGUI(QMainWindow):
         :return: None.
         """
         self._focus_main_tab(self.scripting_window)
-
-    @QtCore.Slot(bool)
-    def set_settings_window_visible(self, is_visible: bool) -> None:
-        """
-        Focus or leave the detachable Settings tab from its toolbar/menu toggle action.
-
-        :param is_visible: Target visibility state.
-        :return: None.
-        """
-        if is_visible:
-            if self.window_manager.is_tab_detached(self.settings_window):
-                self.window_manager.detach_tab(self.settings_window)
-            else:
-                tab_index: int = self.ui.mainTabWidget.indexOf(self.settings_window)
-                if tab_index >= 0:
-                    self.ui.mainTabWidget.setCurrentIndex(tab_index)
-                else:
-                    pass
-        else:
-            if self.window_manager.is_tab_detached(self.settings_window):
-                self.window_manager.reattach_tab(self.settings_window)
-                self.ui.mainTabWidget.setCurrentWidget(self.diagrams_tab)
-            elif self.ui.mainTabWidget.currentWidget() is self.settings_window:
-                self.ui.mainTabWidget.setCurrentWidget(self.diagrams_tab)
-            else:
-                self.set_settings_action_checked(is_checked=False)
 
     @QtCore.Slot(bool)
     def set_server_window_visible(self, is_visible: bool) -> None:

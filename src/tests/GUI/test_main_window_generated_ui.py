@@ -89,8 +89,9 @@ def test_scripting_window_lifecycle(qt_app: QtWidgets.QApplication) -> None:
     """
     gui: VeraGridMainGUI = VeraGridMainGUI()
     try:
-        assert gui.ui.actionScripting in gui.ui.toolBar.actions()
-        assert gui.ui.actionScripting in gui.ui.menuUtils.actions()
+        assert not hasattr(gui.ui, "actionScripting")
+        assert not hasattr(gui.ui, "actionSettings")
+        assert not hasattr(gui.ui, "actionShow_dynamic_models_editor")
         assert isinstance(gui.scripting_window, ScriptingWindow)
         assert gui.ui.mainTabWidget.indexOf(gui.scripting_window) == 3
         assert gui.scripting_window.font() == gui.font()
@@ -163,7 +164,7 @@ def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_ap
 
 
 def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QApplication) -> None:
-    """Verify Settings tab and ServerWindow initialize cleanly and toggle via toolbar actions."""
+    """Verify Settings tab and ServerWindow initialize cleanly and ServerWindow toggles via toolbar action."""
     gui: VeraGridMainGUI = VeraGridMainGUI()
     try:
         gui.show()
@@ -177,18 +178,11 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         assert not gui.settings_window.isVisible()
         assert not gui.server_window.isVisible()
 
-        # actionSettings is checkable and placed at the end of the main toolbar.
-        toolbar_actions = gui.ui.toolBar.actions()
-        assert toolbar_actions[-1] is gui.ui.actionSettings
-        assert gui.ui.actionSettings.isCheckable()
-        assert not gui.ui.actionSettings.isChecked()
-
-        # Toggling the toolbar action switches to the Settings tab and back.
-        gui.ui.actionSettings.trigger()
+        # Switching to the Settings tab makes it visible.
+        gui.ui.mainTabWidget.setCurrentWidget(gui.settings_window)
         qt_app.processEvents()
         assert gui.ui.mainTabWidget.currentWidget() is gui.settings_window
         assert gui.settings_window.isVisible()
-        assert gui.ui.actionSettings.isChecked()
 
         # Switching items in the left tree updates the stacked widget, and every item has an icon.
         tree = gui.settings_window.ui.settingsTreeWidget
@@ -209,12 +203,11 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         tree.setCurrentItem(opf_nonlinear_item)
         assert gui.settings_window.ui.settingsStackedWidget.currentWidget() is gui.settings_window.opf_nonlinear_widget
 
-        # Toggling actionSettings again leaves the Settings tab and unchecks the toolbar action.
-        gui.ui.actionSettings.trigger()
+        # Switching back to Grid hides the Settings tab without destroying it.
+        gui.ui.mainTabWidget.setCurrentWidget(gui.diagrams_tab)
         qt_app.processEvents()
         assert gui.ui.mainTabWidget.currentWidget() is gui.diagrams_tab
         assert not gui.settings_window.isVisible()
-        assert not gui.ui.actionSettings.isChecked()
         assert gui.get_selected_power_flow_options() is not None
 
         # Detaching the Settings tab opens it in a floating window; closing reattaches it at index 5.
@@ -238,8 +231,7 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         assert not gui.server_window.isVisible()
         assert not gui.ui.actionServer.isChecked()
 
-        # Re-open both and verify the main window still closes cleanly via WindowManager.close_all().
-        gui.ui.actionSettings.trigger()
+        # Re-open ServerWindow and verify the main window still closes cleanly via WindowManager.close_all().
         gui.ui.actionServer.trigger()
         qt_app.processEvents()
         assert gui.close()

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QGraphicsLineItem, QGraphicsRectItem, QGraphicsPo
                                QGraphicsPathItem, QGraphicsSceneContextMenuEvent,
                                QStyleOptionGraphicsItem, QWidget, QMenu, QInputDialog)
 from VeraGrid.Gui.Diagrams.generic_graphics import (ACTIVE, DEACTIVATED, OTHER, GenericDiagramWidget, TRANSPARENT,
-                                                    WHITE, DraggableLabelItem)
+                                                    WHITE, DraggableLabelItem, is_schematic_widget)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.route_geometry import (merge_route_with_endpoints,
                                                                            move_polyline_route_segment,
                                                                            move_polyline_route_vertex,
@@ -1032,7 +1032,7 @@ class RouteSegmentHandleItem(QGraphicsEllipseItem):
             super().mouseMoveEvent(event)
         else:
             delta = event.scenePos() - self._drag_origin_scene_pos
-            if isinstance(self.parent_branch.editor, SchematicWidget):
+            if is_schematic_widget(self.parent_branch.editor):
                 delta = self.parent_branch.editor.snap_route_segment_delta(self._drag_origin_route_points,
                                                                             self.segment_index, delta)
             else:
@@ -1100,7 +1100,7 @@ class RouteVertexHandleItem(QGraphicsRectItem):
         """
         snapped_pos: QPointF = (
             self.parent_branch.editor.snap_scene_position(event.scenePos())
-            if isinstance(self.parent_branch.editor, SchematicWidget)
+            if is_schematic_widget(self.parent_branch.editor)
             else event.scenePos()
         )
         self.parent_branch.move_route_vertex(vertex_index=self.vertex_index, scene_pos=snapped_pos)
@@ -1173,7 +1173,7 @@ class EndpointAlignmentHandleItem(QGraphicsEllipseItem):
         """
         snapped_pos: QPointF = (
             self.parent_branch.editor.snap_scene_position(event.scenePos())
-            if isinstance(self.parent_branch.editor, SchematicWidget)
+            if is_schematic_widget(self.parent_branch.editor)
             else event.scenePos()
         )
         self.parent_branch.move_endpoint_alignment(endpoint=self.endpoint, scene_pos=snapped_pos)
@@ -1309,7 +1309,7 @@ class ProtectionMarkerItem(QGraphicsTextItem):
         QGraphicsTextItem.mouseMoveEvent(self, event)
         scene_position: QPointF = (
             self.parent_branch.editor.snap_scene_position(self.scenePos())
-            if isinstance(self.parent_branch.editor, SchematicWidget)
+            if is_schematic_widget(self.parent_branch.editor)
             else self.scenePos()
         )
         self.setPos(self.parent_branch.mapFromScene(scene_position))
@@ -2443,7 +2443,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         :param event:
         :return:
         """
-        if self.api_object is not None and isinstance(self.editor, SchematicWidget):
+        if self.api_object is not None and is_schematic_widget(self.editor):
             self.editor.set_editor_model(api_object=self.api_object)
         else:
             pass
@@ -2803,7 +2803,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                     pass
             target = (
                 self.editor.graphics_manager.query(device.breaker)
-                if device.breaker is not None and isinstance(self.editor, SchematicWidget)
+                if device.breaker is not None and is_schematic_widget(self.editor)
                 else None
             )
             marker.set_target(target if isinstance(target, LineGraphicTemplateItem) else None)
@@ -2978,7 +2978,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         Remove this object in the diagram
         @return:
         """
-        if isinstance(self.editor, SchematicWidget):
+        if is_schematic_widget(self.editor):
             self.editor._remove_from_scene(self)
         else:
             pass
@@ -2988,7 +2988,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         Remove this object in the diagram and the API
         @return:
         """
-        if isinstance(self.editor, SchematicWidget):
+        if is_schematic_widget(self.editor):
             deleted, delete_from_db_final = self.editor.delete_with_dialogue(selected=[self], delete_from_db=False)
         else:
             pass
@@ -3008,7 +3008,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                 ok = yes_no_question(self.tr('Do you want to update the time series active status accordingly?'),
                                      self.tr('Update time series active status'))
 
-                if ok and isinstance(self._schematic_editor, SchematicWidget):
+                if ok and is_schematic_widget(self._schematic_editor):
                     # change the bus state (time series)
                     self._schematic_editor.set_active_status_to_profile(self.api_object, override_question=True)
                 else:
@@ -3067,7 +3067,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         # get the index of this object
         if (
-            isinstance(self._schematic_editor, SchematicWidget)
+            is_schematic_widget(self._schematic_editor)
             and isinstance(self.api_object, (Line, DcLine, Transformer2W, VSC, UPFC))
         ):
             i = self._schematic_editor.circuit.get_branches().index(self.api_object)
@@ -3139,7 +3139,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         self.pos2 = endpos
         if self.editor.is_loading_diagram():
             pass
-        elif isinstance(self.editor, SchematicWidget) and self.editor.is_batch_refreshing_branches():
+        elif is_schematic_widget(self.editor) and self.editor.is_batch_refreshing_branches():
             pass
         else:
             self.redraw()
@@ -3153,7 +3153,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         self.pos1 = pos1
         if self.editor.is_loading_diagram():
             pass
-        elif isinstance(self.editor, SchematicWidget) and self.editor.is_batch_refreshing_branches():
+        elif is_schematic_widget(self.editor) and self.editor.is_batch_refreshing_branches():
             pass
         else:
             self.redraw()
@@ -3307,7 +3307,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         Assign the snapshot rate to the profile
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.set_rate_to_profile(self.api_object)
         else:
             pass
@@ -3316,7 +3316,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         Assign the snapshot rate to the profile
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.set_active_status_to_profile(self.api_object)
         else:
             pass
@@ -3372,7 +3372,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         change the from or to bus of the nbranch with another selected bus
         """
-        if isinstance(self._schematic_editor, SchematicWidget):
+        if is_schematic_widget(self._schematic_editor):
             self._schematic_editor.change_bus(line_graphics=self)
         else:
             pass
