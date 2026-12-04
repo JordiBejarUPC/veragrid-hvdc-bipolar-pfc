@@ -11,7 +11,7 @@ from typing import Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QBrush, QPainter, QPainterPath, QPen, QAction, QPolygonF
+from PySide6.QtGui import QColor, QBrush, QPainter, QPainterPath, QPainterPathStroker, QPen, QAction, QPolygonF
 from PySide6.QtWidgets import QAbstractGraphicsShapeItem, QApplication, QColorDialog, QGraphicsEllipseItem, \
     QGraphicsItem, \
     QGraphicsPathItem, QGraphicsPolygonItem, QGraphicsRectItem, QGraphicsScene, \
@@ -37,7 +37,6 @@ from VeraGridEngine.enumerations import (
     IntegratorResetMode,
     IntegratorSaturationMode,
     IntegratorScalingMode,
-    RoutingAxis,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp
@@ -559,24 +558,6 @@ def _handle_block_item_change(item: GenericBlockItem | PairedItem | BlockItem
     return value
 
 
-def _derive_rendered_segment_axis(segment_entry: Tuple[int, QPointF, QPointF]) -> RoutingAxis | None:
-    """Return the orientation of one rendered route segment.
-
-    :param segment_entry: Tuple ``(segment_id, start_point, end_point)``.
-    :return: Segment axis, or ``None`` for a degenerate or diagonal segment.
-    """
-    start_point: QPointF = segment_entry[1]
-    end_point: QPointF = segment_entry[2]
-    horizontal: bool = abs(end_point.y() - start_point.y()) < 1.0
-    vertical: bool = abs(end_point.x() - start_point.x()) < 1.0
-    if horizontal and not vertical:
-        return RoutingAxis.HORIZONTAL
-    elif vertical and not horizontal:
-        return RoutingAxis.VERTICAL
-    else:
-        return None
-
-
 def _refresh_block_item_connections(item: GenericBlockItem | PairedItem | BlockItem
                                     | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem) -> None:
     """Recompute every graphical connection attached to one block.
@@ -799,6 +780,8 @@ class EditorGraphicsCommonFeatures:
     GRID_SPACING: float = BLOCK_PORT_ROW_HEIGHT / 2.0
     # Distance, in screen pixels, at which a free input attracts a new wire.
     PORT_ATTRACTION_RADIUS: float = 20.0
+    # Distance, in scene units, at which a wire reacts to the pointer.
+    WIRE_HIT_TOLERANCE: float = 12.0
     BLOCK_MIN_WIDTH: float = 160.0
     BLOCK_MIN_HEIGHT: float = 70.0
     BLOCK_COMPACT_MIN_WIDTH: float = 100.0
@@ -1481,7 +1464,7 @@ class ConnectionItem(QGraphicsPathItem):
     def find_segment_at_scene_position(
             self,
             pos: QPointF,
-            threshold: float = 12.0,
+            threshold: float = EditorGraphicsCommonFeatures.WIRE_HIT_TOLERANCE,
             editable_only: bool = True,
     ) -> tuple[int, bool]:
         """
@@ -1537,24 +1520,9 @@ class ConnectionItem(QGraphicsPathItem):
                 else:
                     pass
 
-                # A segment slides only together with its two end elbows, so
-                # both neighbours must be perpendicular to it. A segment that
-                # continues a stub, or any other collinear neighbour, cannot
-                # move without tearing the route and is not offered at all.
                 interior_segment_index: int
                 for interior_segment_index in range(2, len(ordered_segments) - 2):
-                    segment_axis: RoutingAxis | None = _derive_rendered_segment_axis(
-                        segment_entry=ordered_segments[interior_segment_index])
-                    previous_axis: RoutingAxis | None = _derive_rendered_segment_axis(
-                        segment_entry=ordered_segments[interior_segment_index - 1])
-                    next_axis: RoutingAxis | None = _derive_rendered_segment_axis(
-                        segment_entry=ordered_segments[interior_segment_index + 1])
-                    if (segment_axis is not None
-                            and previous_axis != segment_axis
-                            and next_axis != segment_axis):
-                        editable_segment_indices.append(interior_segment_index)
-                    else:
-                        pass
+                    editable_segment_indices.append(interior_segment_index)
             else:
                 pass
         else:
@@ -1567,43 +1535,64 @@ class ConnectionItem(QGraphicsPathItem):
         else:
             pass
 
-        # The nearest segment wins, not the first one in route order: next to
-        # a short segment the tolerance band of its neighbour also covers the
-        # pointer, and that neighbour may be one that cannot move.
-        best_segment_index: int = -1
-        best_is_horizontal: bool = False
-        best_distance_squared: float = 0.0
         segment_index = 0
         for segment_index in editable_segment_indices:
             segment_entry: Tuple[int, QPointF, QPointF] = ordered_segments[segment_index]
             start_point: QPointF = segment_entry[1]
             end_point: QPointF = segment_entry[2]
+            delta_y: float = abs(end_point.y() - start_point.y())
+            delta_x: float = abs(end_point.x() - start_point.x())
 
-            # Distance from the pointer to the segment's bounding box, per axis.
-            # For orthogonal segments this is the distance to the segment.
-            outside_x: float = max(min(start_point.x(), end_point.x()) - pos.x(),
-                                   0.0,
-                                   pos.x() - max(start_point.x(), end_point.x()))
-            outside_y: float = max(min(start_point.y(), end_point.y()) - pos.y(),
-                                   0.0,
-                                   pos.y() - max(start_point.y(), end_point.y()))
-            distance_squared: float = outside_x * outside_x + outside_y * outside_y
-            if outside_x <= threshold and outside_y <= threshold:
-                if best_segment_index < 0 or distance_squared < best_distance_squared:
-                    best_segment_index = segment_index
-                    best_is_horizontal = abs(end_point.y() - start_point.y()) < 1.0
-                    best_distance_squared = distance_squared
+            if delta_y < 1.0:
+                if start_point.y() - threshold <= pos.y() <= start_point.y() + threshold:
+                    if min(start_point.x(), end_point.x()) - threshold <= pos.x() <= max(start_point.x(), end_point.x()) + threshold:
+                        return segment_index, True
+                    else:
+                        pass
+                else:
+                    pass
+            elif delta_x < 1.0:
+                if start_point.x() - threshold <= pos.x() <= start_point.x() + threshold:
+                    if min(start_point.y(), end_point.y()) - threshold <= pos.y() <= max(start_point.y(), end_point.y()) + threshold:
+                        return segment_index, False
+                    else:
+                        pass
                 else:
                     pass
             else:
-                pass
+                minimum_x: float = min(start_point.x(), end_point.x()) - threshold
+                maximum_x: float = max(start_point.x(), end_point.x()) + threshold
+                minimum_y: float = min(start_point.y(), end_point.y()) - threshold
+                maximum_y: float = max(start_point.y(), end_point.y()) + threshold
+                if minimum_x <= pos.x() <= maximum_x and minimum_y <= pos.y() <= maximum_y:
+                    return segment_index, False
+                else:
+                    pass
 
-        if best_segment_index >= 0:
-            return best_segment_index, best_is_horizontal
-        else:
-            return -1, False
+        return -1, False
 
-    def _segment_hit_test(self, pos: QPointF, threshold: float = 12.0) -> tuple:
+    def shape(self) -> QPainterPath:
+        """Return the area where the wire reacts to the pointer: a band along its segments.
+
+        The default shape of an open path also contains the polygon that closes
+        it, so a bent wire would capture clicks over the whole area between its
+        segments and steal them from other wires below.
+
+        :return: Band of the hit tolerance around every segment.
+        """
+        stroker: QPainterPathStroker = QPainterPathStroker()
+        stroker.setWidth(2.0 * EditorGraphicsCommonFeatures.WIRE_HIT_TOLERANCE)
+        return stroker.createStroke(self.path())
+
+    def boundingRect(self) -> QtCore.QRectF:
+        """Return a rectangle that contains the whole interaction band of the wire.
+
+        :return: Path bounds enlarged by the hit tolerance.
+        """
+        tolerance: float = EditorGraphicsCommonFeatures.WIRE_HIT_TOLERANCE
+        return super().boundingRect().adjusted(-tolerance, -tolerance, tolerance, tolerance)
+
+    def _segment_hit_test(self, pos: QPointF, threshold: float = EditorGraphicsCommonFeatures.WIRE_HIT_TOLERANCE) -> tuple:
         """
         Return the editable segment under one scene position.
 

@@ -4569,20 +4569,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         item_identifier: int = id(item)
         start_position: QtCore.QPointF | None = self._block_drag_start_positions.get(item_identifier, None)
-        rollback_expected: bool = (
-            not commit_requested
-            or not self._qt_routing_session.is_drag_transaction_synchronized()
-        )
-        if rollback_expected and start_position is not None:
-            # The block returns to its origin while the transaction is still
-            # open. Moving it refreshes its wires against the ports' previous
-            # position, so those refreshes must happen before the rollback,
-            # which then discards them by restoring the committed graphs.
-            item.setPos(QtCore.QPointF(start_position))
-            item._last_valid_pos = QtCore.QPointF(start_position)
-        else:
-            pass
-
         transaction_succeeded: bool = self._qt_routing_session.finish_drag_transaction(
             commit_requested=commit_requested,
         )
@@ -4592,7 +4578,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
         elif start_position is not None:
-            # The restored graphs match the block, already back at its origin.
+            # Graphs are restored first, then the Qt owner returns to the exact
+            # endpoint geometry represented by those committed snapshots.
+            item.setPos(QtCore.QPointF(start_position))
+            item._last_valid_pos = QtCore.QPointF(start_position)
             self._render_committed_block_routes(item=item)
         else:
             pass
@@ -4613,7 +4602,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         The block's own wires are already simplified by their endpoint refresh.
         Other wires may have detoured around the block or around its wires;
-        only those passing through the affected area are reconsidered.
+        only those whose extent overlaps the affected area are reconsidered.
 
         :param item: Block whose drag has just been committed.
         :param start_position: Block position before the drag.
@@ -4640,8 +4629,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
 
+        # A wire only reacts along its segments, so a detour that went around
+        # the area would not touch it: the wire's extent is compared instead.
         scene_item: QtWidgets.QGraphicsItem
-        for scene_item in self.scene.items(affected_area):
+        for scene_item in self.scene.items(affected_area, QtCore.Qt.ItemSelectionMode.IntersectsItemBoundingRect):
             if (isinstance(scene_item, graph.ConnectionItem)
                     and isinstance(scene_item.source_port, graph.PortItem)
                     and isinstance(scene_item.target_port, graph.PortItem)

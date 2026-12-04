@@ -83,13 +83,6 @@ class QtRoutingSession:
             else:
                 pass
 
-    def is_drag_transaction_synchronized(self) -> bool:
-        """Return whether every definitive synchronization of the active drag succeeded.
-
-        :return: ``True`` when committing the active drag would succeed.
-        """
-        return len(self._drag_failed_connection_uids) == 0
-
     def finish_drag_transaction(self, commit_requested: bool = True) -> bool:
         """Commit or roll back every graph participating in the active drag.
 
