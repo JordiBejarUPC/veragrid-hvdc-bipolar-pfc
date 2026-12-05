@@ -189,6 +189,31 @@ def _refresh_any_pf_control(nc: NumericalCircuit) -> None:
         nc.active_branch_data.any_pf_control = False
 
 
+def _apply_three_phase_load_shedding(nc: NumericalCircuit, shedding: np.ndarray) -> None:
+    """Distribute an active-power shedding order across positive phase demands.
+
+    :param nc: Compiled three-phase circuit.
+    :param shedding: Device-ordered active-power reductions in MW.
+    :return: None.
+    """
+    n_loads: int = len(shedding)
+    star: np.ndarray = nc.load_data.S3_star[:4 * n_loads].reshape(n_loads, 4)
+    delta: np.ndarray = nc.load_data.S3_delta[:4 * n_loads].reshape(n_loads, 4)
+    floating: np.ndarray = nc.load_data.S3_floatingstar[:4 * n_loads].reshape(n_loads, 4)
+    star_weight: np.ndarray = np.maximum(star[:, 1:].real, 0.0)
+    delta_weight: np.ndarray = np.maximum(delta[:, 1:].real, 0.0)
+    floating_weight: np.ndarray = np.maximum(floating[:, 1:].real, 0.0)
+    total: np.ndarray = (star_weight.sum(axis=1) + delta_weight.sum(axis=1)
+                         + floating_weight.sum(axis=1))
+    factor: np.ndarray = np.divide(shedding, total, out=np.zeros_like(total), where=total > 0.0)
+    reduction: np.ndarray = star_weight * factor[:, None]
+    neutral: np.ndarray = star[:, 0] != 0.0
+    star[:, 1:].real -= reduction
+    star[:, 0] += np.where(neutral, reduction.sum(axis=1), 0.0)
+    delta[:, 1:].real -= delta_weight * factor[:, None]
+    floating[:, 1:].real -= floating_weight * factor[:, None]
+
+
 def apply_opf_arrays_to_nc(
     opf_results: OpfResultTypes,
     nc: NumericalCircuit,
@@ -206,10 +231,15 @@ def apply_opf_arrays_to_nc(
     n_loads: int = load_shed.shape[-1] if load_shed.size > 0 else 0
     if n_loads > 0:
         if load_shed.ndim == 1:
-            nc.load_data.S[:n_loads] -= load_shed
+            selected_shedding: np.ndarray = load_shed
         elif load_shed.ndim == 2:
             row_l: int = get_opf_time_index(opf_results, t_idx, load_shed.shape[0])
-            nc.load_data.S[:n_loads] -= load_shed[row_l, :]
+            selected_shedding = load_shed[row_l, :]
+        else:
+            raise ValueError("OPF load shedding has an invalid shape")
+        nc.load_data.S[:n_loads] -= selected_shedding
+        if nc.load_data.fixed_voltage is not None and np.any(selected_shedding):
+            _apply_three_phase_load_shedding(nc, selected_shedding)
         else:
             pass
     else:
@@ -239,10 +269,21 @@ def apply_opf_arrays_to_nc(
     if nc.active_branch_data.nelm > 0:
         tap_angle: np.ndarray = opf_results.tap_angle
         if tap_angle.ndim == 1:
-            nc.active_branch_data.tap_angle[:] = tap_angle
+            selected_angle: np.ndarray = tap_angle
         else:
             row_t: int = get_opf_time_index(opf_results, t_idx, tap_angle.shape[0])
-            nc.active_branch_data.tap_angle[:] = tap_angle[row_t, :]
+            selected_angle = tap_angle[row_t, :]
+        if nc.load_data.fixed_voltage is not None:
+            difference: np.ndarray = selected_angle - nc.active_branch_data.tap_angle
+            if np.any(difference):
+                rotation: np.ndarray = np.repeat(np.exp(1j * difference), 4)[:, None]
+                nc.passive_branch_data.Yft3 *= rotation
+                nc.passive_branch_data.Ytf3 *= np.conj(rotation)
+            else:
+                pass
+        else:
+            pass
+        nc.active_branch_data.tap_angle[:] = selected_angle
         nc.active_branch_data.tap_phase_control_mode[:] = TapPhaseControl.fixed.idx()
         nc.active_branch_data.tap_module_control_mode[:] = TapModuleControl.fixed.idx()
     else:

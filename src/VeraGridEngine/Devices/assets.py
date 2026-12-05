@@ -697,6 +697,7 @@ class Assets:
                 dev.IPFC(),
                 dev.STATCOM(),
                 dev.SVC(),
+                dev.SynchronousCompensator(),
                 dev.Switch()
             ],
             "Fluid": [

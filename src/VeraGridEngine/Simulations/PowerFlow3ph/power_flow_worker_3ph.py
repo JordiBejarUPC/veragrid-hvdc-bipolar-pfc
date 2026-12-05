@@ -206,7 +206,8 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
                                                 Qmax=Qmax,
                                                 nc=island,
                                                 options=options,
-                                                logger=logger)
+                                                logger=logger,
+                                                additional_Sbus=Shvdc[1::4])
 
                 solution = levenberg_marquardt_fx(problem=problem,
                                                   tol=options.tolerance,
@@ -222,7 +223,8 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
                                                 Qmax=Qmax,
                                                 nc=island,
                                                 options=options,
-                                                logger=logger)
+                                                logger=logger,
+                                                additional_Sbus=Shvdc[1::4])
 
                 solution = newton_raphson_fx(problem=problem,
                                              tol=options.tolerance,
@@ -239,7 +241,8 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
                                                 Qmax=Qmax,
                                                 nc=island,
                                                 options=options,
-                                                logger=logger)
+                                                logger=logger,
+                                                additional_Sbus=Shvdc[1::4])
 
                 solution = powell_fx(problem=problem,
                                      tol=options.tolerance,
@@ -407,8 +410,8 @@ def __multi_island_pf_nc_limited_support_3ph(nc: NumericalCircuit,
                 results=solution,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
-                hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.converter_data.original_idx
+                hvdc_idx=np.zeros(0, dtype=int),
+                vsc_idx=np.zeros(0, dtype=int)
             )
             if solution.generator_q_total is not None:
                 results.gen_q_total[island.generator_data.original_idx] = solution.generator_q_total
@@ -422,13 +425,13 @@ def __multi_island_pf_nc_limited_support_3ph(nc: NumericalCircuit,
     # Compile HVDC results (available for the complete grid since HVDC line as
     # formulated are split objects
     # Pt is the "generation" at the sending point
-    results.Pf_hvdc_A = - Pf_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
-    results.Pf_hvdc_B = - Pf_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
-    results.Pf_hvdc_C = - Pf_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
+    results.Pf_hvdc_A = - Pf_hvdc * nc.Sbase / 3.0
+    results.Pf_hvdc_B = - Pf_hvdc * nc.Sbase / 3.0
+    results.Pf_hvdc_C = - Pf_hvdc * nc.Sbase / 3.0
 
-    results.Pt_hvdc_A = - Pt_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
-    results.Pt_hvdc_B = - Pt_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
-    results.Pt_hvdc_C = - Pt_hvdc * nc.Sbase  # we change the sign to keep the sign convention with AC lines
+    results.Pt_hvdc_A = - Pt_hvdc * nc.Sbase / 3.0
+    results.Pt_hvdc_B = - Pt_hvdc * nc.Sbase / 3.0
+    results.Pt_hvdc_C = - Pt_hvdc * nc.Sbase / 3.0
 
     results.loading_hvdc = loading_hvdc
     results.losses_hvdc = Losses_hvdc * nc.Sbase
@@ -499,6 +502,11 @@ def multi_island_pf_nc_3ph(nc: NumericalCircuit,
     """
     if logger is None:
         logger = Logger()
+
+    if np.any(nc.converter_data.active):
+        raise ValueError("Three-phase power flow with active VSC or LCC converters is not implemented")
+    else:
+        pass
 
     results = __multi_island_pf_nc_limited_support_3ph(
         nc=nc,

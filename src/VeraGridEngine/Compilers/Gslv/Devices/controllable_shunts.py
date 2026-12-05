@@ -11,6 +11,7 @@ import numpy as np
 from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import (
     apply_three_phase_shunt_data,
+    apply_three_phase_shunt_profiles,
     fill_profile,
     get_single_three_phase_snapshot_index,
     set_injection_associations,
@@ -98,6 +99,10 @@ def convert_controllable_shunt(elm: ControllableShunt,
         B=elm.B,
         G0=elm.G0,
         B0=elm.B0,
+        gmin=elm.Gmin,
+        gmax=elm.Gmax,
+        bmin=elm.Bmin,
+        bmax=elm.Bmax,
         vset=elm.Vset,
         vmin=elm.Vmin,
         vmax=elm.Vmax,
@@ -131,6 +136,10 @@ def convert_controllable_shunt(elm: ControllableShunt,
             time_index=snapshot_time_index,
             scn_idx=scn_idx,
         )
+        if use_time_series and (n_time != 1 or time_indices is None):
+            apply_three_phase_shunt_profiles(sh, elm, time_indices, n_time, scn_idx)
+        else:
+            pass
     else:
         pass
 

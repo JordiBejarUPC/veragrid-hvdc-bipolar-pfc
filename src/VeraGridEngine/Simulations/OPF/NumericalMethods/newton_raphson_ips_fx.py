@@ -27,7 +27,9 @@ def step_calculation(v: Vec, dv: Vec, tau: float = 0.99995):
     """
     k = np.flatnonzero(dv < 0.0)
     if len(k) > 0:
-        alpha = min([tau * min(v[k] / (-dv[k] + 1e-15)), 1])
+        # The mask guarantees a strictly positive denominator. An additive epsilon
+        # changes the fraction-to-boundary rule and freezes tiny dual multipliers.
+        alpha = min([tau * min(v[k] / (-dv[k])), 1])
     else:
         alpha = 1
 
@@ -738,11 +740,24 @@ def interior_point_solver(problem,
         lam += dlam * alpha_d
         mu += dmu * alpha_d
         # Keep gamma well-defined for formulations with no inequality constraints.
-        gamma = sigma_iter * mu @ z / problem.nineq if problem.nineq > 0 else 0.0
+        complementarity_sum: float = float(mu @ z)
+        state_norm: float = max_abs(x)
+        comp_cond = complementarity_sum / (1.0 + state_norm)
+        if problem.nineq > 0:
+            # Keep the barrier below both existing convergence gates, without driving
+            # the condensed KKT system to machine-singular scales before dual convergence.
+            # Avoid biasing a loosely requested optimum with a coarse central-path target.
+            barrier_accuracy: float = (0.1 * min(tol, np.sqrt(np.finfo(float).eps))
+                                       * min(1.0, (1.0 + state_norm) / problem.nineq))
+            gamma = max(sigma_iter * complementarity_sum / problem.nineq, barrier_accuracy)
+        else:
+            gamma = 0.0
 
+        # A small positive barrier can precede dual convergence; it is not a
+        # numerical failure. Retain finite iterates until the residual gates pass.
         if (not np.all(np.isfinite(x)) or not np.all(np.isfinite(z)) or
                 not np.all(np.isfinite(lam)) or not np.all(np.isfinite(mu)) or
-                gamma < np.finfo(float).eps or gamma > 1.0 / np.finfo(float).eps):
+                gamma < 0.0 or gamma > 1.0 / np.finfo(float).eps):
             break
 
         # Update fobj, g, h, calculate next step.
@@ -755,7 +770,7 @@ def interior_point_solver(problem,
         lx = fx + Hx_t @ mu + Gx_t @ lam
         feas_cond = calc_feas_cond(g=G, h=H, x=x, z=z)
         gradcond = calc_grad_cond(lx=lx, lam=lam, mu=mu)
-        comp_cond = calc_c_cond(mu=mu, z=z, x=x)
+        # Complementarity was evaluated with the same accepted primal/dual state above.
         # Only the damped path uses the MATPOWER-style objective stabilization gate.
         # The historical undamped path must keep its previous convergence behavior.
         if step_control:

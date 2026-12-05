@@ -561,9 +561,14 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.Sbus_B[b_idx] = results.Scalc[i_b]
         self.Sbus_C[b_idx] = results.Scalc[i_c]
 
-        # TODO: taps are 3-phase too
-        # self.tap_module[br_idx] = results.tap_module
-        # self.tap_angle[br_idx] = results.tap_angle
+        if len(results.tap_module) == 4 * len(br_idx):
+            self.tap_module[br_idx] = results.tap_module[1::4]
+            self.tap_angle[br_idx] = results.tap_angle[1::4]
+        elif len(results.tap_module) == len(br_idx):
+            self.tap_module[br_idx] = results.tap_module
+            self.tap_angle[br_idx] = results.tap_angle
+        else:
+            raise ValueError("Three-phase tap result dimensions do not match the branch island")
 
         self.Sf_A[br_idx] = results.Sf[ka]
         self.Sf_B[br_idx] = results.Sf[kb]
@@ -593,32 +598,32 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.losses_C[br_idx] = results.losses[kc]
 
         # Hvdc
-        self.Pf_hvdc_A[hvdc_idx] = results.Sf_hvdc.real[hvdc_a]
-        self.Pf_hvdc_B[hvdc_idx] = results.Sf_hvdc.real[hvdc_b]
-        self.Pf_hvdc_C[hvdc_idx] = results.Sf_hvdc.real[hvdc_c]
-
-        self.Pt_hvdc_A[hvdc_idx] = results.St_hvdc.real[hvdc_a]
-        self.Pt_hvdc_B[hvdc_idx] = results.St_hvdc.real[hvdc_b]
-        self.Pt_hvdc_C[hvdc_idx] = results.St_hvdc.real[hvdc_c]
-
-        self.losses_hvdc[hvdc_idx] = results.losses_hvdc.real
-        self.loading_hvdc[hvdc_idx] = results.loading_hvdc.real
+        if len(hvdc_idx) > 0:
+            self.Pf_hvdc_A[hvdc_idx] = results.Sf_hvdc.real[hvdc_a]
+            self.Pf_hvdc_B[hvdc_idx] = results.Sf_hvdc.real[hvdc_b]
+            self.Pf_hvdc_C[hvdc_idx] = results.Sf_hvdc.real[hvdc_c]
+            self.Pt_hvdc_A[hvdc_idx] = results.St_hvdc.real[hvdc_a]
+            self.Pt_hvdc_B[hvdc_idx] = results.St_hvdc.real[hvdc_b]
+            self.Pt_hvdc_C[hvdc_idx] = results.St_hvdc.real[hvdc_c]
+            self.losses_hvdc[hvdc_idx] = results.losses_hvdc.real
+            self.loading_hvdc[hvdc_idx] = results.loading_hvdc.real
+        else:
+            pass
 
         # VSC
-        self.Pfp_vsc[vsc_idx] = results.Pfp_vsc
-
-        self.St_vsc_A[vsc_idx] = results.St_vsc[vsc_a]
-        self.St_vsc_B[vsc_idx] = results.St_vsc[vsc_b]
-        self.St_vsc_C[vsc_idx] = results.St_vsc[vsc_a]
-
-        self.If_vsc[vsc_idx] = results.If_vsc
-
-        self.It_vsc_A[vsc_idx] = results.It_vsc[vsc_a]
-        self.It_vsc_B[vsc_idx] = results.It_vsc[vsc_b]
-        self.It_vsc_C[vsc_idx] = results.It_vsc[vsc_a]
-
-        self.losses_vsc[vsc_idx] = results.losses_vsc
-        self.loading_vsc[vsc_idx] = results.loading_vsc
+        if len(vsc_idx) > 0:
+            self.Pfp_vsc[vsc_idx] = results.Pfp_vsc
+            self.St_vsc_A[vsc_idx] = results.St_vsc[vsc_a]
+            self.St_vsc_B[vsc_idx] = results.St_vsc[vsc_b]
+            self.St_vsc_C[vsc_idx] = results.St_vsc[vsc_c]
+            self.If_vsc[vsc_idx] = results.If_vsc
+            self.It_vsc_A[vsc_idx] = results.It_vsc[vsc_a]
+            self.It_vsc_B[vsc_idx] = results.It_vsc[vsc_b]
+            self.It_vsc_C[vsc_idx] = results.It_vsc[vsc_c]
+            self.losses_vsc[vsc_idx] = results.losses_vsc
+            self.loading_vsc[vsc_idx] = results.loading_vsc
+        else:
+            pass
 
     def get_report_dataframe(self, island_idx=0):
         """

@@ -19,7 +19,7 @@ from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx impor
     interior_point_solver as interior_point_solver_fx
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_pc import \
     interior_point_solver as interior_point_solver_pc
-from VeraGridEngine.basic_structures import CxVec, IntVec, Logger
+from VeraGridEngine.basic_structures import CxVec, IntVec, Logger, Vec
 from VeraGridEngine.enumerations import AcOpfMode, SolverType
 
 
@@ -103,6 +103,9 @@ def _solve_compiled_islands(
                        nil=len(nc.passive_branch_data.get_monitor_enabled_indices()),
                        nhvdc=nc.nhvdc, ncap=len(capacity_nodes_idx) if capacity_nodes_idx is not None else 0,
                        nvsc=nc.converter_data.nelm)
+    # Keep one active-power result per compiled load-like device. Populate
+    # only islands sent to the optimizer, in their original circuit order.
+    results.load_power = np.zeros(nc.nload, dtype=float)
 
     for i, island in enumerate(compiled_islands):
 
@@ -173,6 +176,17 @@ def _solve_compiled_islands(
         island_res = problem.get_solution(ips_results=ips_results, verbose=opf_options.verbose,
                                           plot_error=plot_error)
 
+        connected_loads: IntVec = np.flatnonzero(island.load_data.bus_idx >= 0)
+        load_voltage: Vec = np.abs(island_res.V[island.load_data.bus_idx[connected_loads]])
+        results.load_power[island.load_data.original_idx[connected_loads]] = (
+            island.load_data.get_effective_load().real[connected_loads]
+            + island.load_data.active[connected_loads] * (
+                island.load_data.is_exponential[connected_loads] * island.load_data.S.real[connected_loads]
+                * np.power(np.maximum(load_voltage, 1e-6), island.load_data.alpha[connected_loads])
+                + island.load_data.Y.real[connected_loads] * load_voltage ** 2
+                + (island_res.V[island.load_data.bus_idx[connected_loads]]
+                   * np.conj(island.load_data.I[connected_loads])).real))
+
         results.merge(other=island_res,
                       bus_idx=island.bus_data.original_idx,
                       br_idx=island.passive_branch_data.original_idx,
@@ -183,6 +197,13 @@ def _solve_compiled_islands(
                       contshunt_idx=island.shunt_data.original_idx[problem.id_sh],
                       acopf_mode=opf_options.acopf_mode,
                       vsc_idx=island.converter_data.original_idx)
+        # Fixed FACTS orders participate in the balance but have no optimizer
+        # variable. Recover them explicitly in the full public shunt ordering.
+        fixed_facts_idx: IntVec = np.flatnonzero(
+            island.shunt_data.active & ~island.shunt_data.is_controlled
+            & (island.shunt_data.is_statcom | island.shunt_data.is_svc
+               | island.shunt_data.is_synchronous_compensator))
+        results.Qsh[island.shunt_data.original_idx[fixed_facts_idx]] = island.shunt_data.qset[fixed_facts_idx]
         if i > 0:
             results.error = max(results.error, island_res.error)
             results.iterations = max(results.iterations, island_res.iterations)
@@ -229,10 +250,13 @@ def run_nonlinear_opf(grid: MultiCircuit,
         nc = numerical_circuit
 
     if (opf_options.ips_init_with_pf
-            and opf_options.acopf_pf_converged
             and opf_options.acopf_S0 is not None
-            and opf_options.acopf_v0 is not None):
-        # pick the passed values
+            and opf_options.acopf_v0 is not None
+            and np.all(np.isfinite(opf_options.acopf_S0))
+            and np.all(np.isfinite(opf_options.acopf_v0))):
+        # A finite, unconverged PF point can still locate the AC/DC solution
+        # basin. The constructor bounds the primal guess; only a converged PF
+        # may enable the separate multiplier bootstrap in the island solver.
         Sbus_pf = opf_options.acopf_S0
         voltage_pf = opf_options.acopf_v0
     else:
