@@ -52,6 +52,7 @@ class CycleBreakingStrategy(Enum):
     """Supported cycle-breaking strategies."""
 
     GREEDY = "GREEDY"
+    DEPTH_FIRST = "DEPTH_FIRST"
     NONE = "NONE"
 
 
@@ -59,7 +60,20 @@ class NodePlacementStrategy(Enum):
     """Supported node-placement strategies."""
 
     BRANDES_KOEPF = "BRANDES_KOEPF"
+    NETWORK_SIMPLEX = "NETWORK_SIMPLEX"
     NONE = "NONE"
+
+
+class LayerConstraint(Enum):
+    """Layer a node is pinned to, read from the ``layer_constraint`` node property.
+
+    ``FIRST`` and ``LAST`` layers are exclusive: they hold only the nodes
+    pinned to them, like the inports and outports of a block diagram.
+    """
+
+    NONE = "NONE"
+    FIRST = "FIRST"
+    LAST = "LAST"
 
 
 class FixedAlignment(Enum):
@@ -318,6 +332,18 @@ def build_default_option_registry() -> dict[str, OptionDefinition]:
     registry["org.vera.sugiyama.spacing.componentComponent"] = OptionDefinition(
         identifier="org.vera.sugiyama.spacing.componentComponent",
         default=40.0,
+        value_type=(int, float),
+        applies_to=("graph",),
+    )
+    registry["org.vera.sugiyama.spacing.edgeEdge"] = OptionDefinition(
+        identifier="org.vera.sugiyama.spacing.edgeEdge",
+        default=10.0,
+        value_type=(int, float),
+        applies_to=("graph",),
+    )
+    registry["org.vera.sugiyama.spacing.edgeNode"] = OptionDefinition(
+        identifier="org.vera.sugiyama.spacing.edgeNode",
+        default=20.0,
         value_type=(int, float),
         applies_to=("graph",),
     )

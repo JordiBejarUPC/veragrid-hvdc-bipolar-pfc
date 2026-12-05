@@ -178,6 +178,17 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
+from VeraGridEngine.Utils.SugiyamaLayered.options import (
+    CycleBreakingStrategy,
+    EdgeRoutingMode,
+    LayerConstraint,
+    LayeringStrategy,
+    LayoutDirection,
+    NodePlacementStrategy,
+    PortConstraint,
+    PortSide,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.auto_layout_geometry import MeasuredBlockGeometry, measure_block_item
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
@@ -2156,94 +2167,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             elif not self.main_block.diagram.node_data:
             # if it's the first time we open this block in the editor
+                input_output_blocks: List[Block] = list()
+                self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
                 if self.main_block.children:
-                    # when we open a model from a template for the first time
-                    input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-                    # Blocks in children --> self.main_block.children
-
-                    layout_graph = self._build_elk_layout_graph(
-                        self.main_block.children,
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                    for child in self.main_block.children:
-                        position = block_positions_dict[child.uid]
-                        item = self.generate_block_item_for_block(child, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[child.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
-
+                    # A model opened from a template for the first time: its children are drawn.
+                    self._lay_out_new_diagram(internal_blocks=self.main_block.children,
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=True)
                 else:
-
-                    input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-
-                    # Main block --> self.main_block
-
-                    layout_graph = self._build_elk_layout_graph(
-                        [self.main_block],
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-
-                    position = block_positions_dict[self.main_block.uid]
-                    item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
-                    blockitems_list.append(item)
-                    items_by_uid[self.main_block.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
+                    # A model without children is drawn as one block.
+                    self._lay_out_new_diagram(internal_blocks=list((self.main_block,)),
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=True)
 
             else:
                 # for emt is necessary to check if bus variables might be different
@@ -2254,47 +2190,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             if not self.main_block.empty() and not self.main_block.diagram.node_data:
                 if self.main_block.children:
-                    # when we open a prebuild model for the first time
+                    # A prebuilt nested model opened for the first time.
                     input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-
                     self.add_connection_blocks(input_output_blocks)
-                    # Blocks in children --> self.main_block.children
-
-                    layout_graph = self._build_elk_layout_graph(
-                        self.main_block.children,
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                    for child in self.main_block.children:
-                        position = block_positions_dict[child.uid]
-                        item = self.generate_block_item_for_block(child, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[child.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
+                    self._lay_out_new_diagram(internal_blocks=self.main_block.children,
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=False)
 
                 elif not self.main_block.children:
                     if block_has_internal_equation_content(self.main_block):
@@ -5841,87 +5742,160 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         caption_height: float = font_metrics.height() + 10.0
         return max(body_width, caption_width), body_height + caption_height
 
+    def _build_layout_node(
+            self,
+            block_model: Block,
+            interface_position: int,
+            measured: MeasuredBlockGeometry | None,
+            uid_in_ports: Dict[int, List[tuple[int, int]]],
+            uid_out_ports: Dict[int, List[tuple[int, int]]],
+            shared_in_refs: Dict[object, List[tuple[int, int]]],
+            shared_out_refs: Dict[object, List[tuple[int, int]]],
+            pf_in_refs: Dict[object, List[tuple[int, int]]],
+            pf_out_refs: Dict[object, List[tuple[int, int]]],
+    ) -> SugiyamaNode:
+        """Build the layout node of one block and index its ports for edge inference.
+
+        :param block_model: Block represented by the node.
+        :param interface_position: Port order of an interface block, ``-1`` for an internal block.
+        :param measured: Measured geometry of the drawn item, ``None`` to estimate it.
+        :param uid_in_ports: Input ports by effective variable uid, filled in place.
+        :param uid_out_ports: Output ports by effective variable uid, filled in place.
+        :param shared_in_refs: Input ports by shared reference, filled in place.
+        :param shared_out_refs: Output ports by shared reference, filled in place.
+        :param pf_in_refs: Input ports by power-flow reference, filled in place.
+        :param pf_out_refs: Output ports by power-flow reference, filled in place.
+        :return: Layout node with its ports.
+        """
+        block_width: float
+        block_height: float
+        if measured is None:
+            block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
+        else:
+            block_width = measured.width
+            block_height = measured.height
+        ports: List[SugiyamaPort] = list()
+        port_index: int
+        in_var: Var
+        for port_index, in_var in enumerate(block_model.in_vars):
+            # Keep every input that shares one effective symbolic identity.
+            # A scalar UID-to-index lookup would discard repeated ports.
+            uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
+            if in_var.shared_ref is not None:
+                shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            if in_var.ref is not None:
+                pf_in_refs.setdefault(in_var.ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            input_properties: Dict[str, object] = dict((("role", "input"), ("port_index", port_index),
+                                                         ("var_uid", in_var.uid), ("var_ref", in_var.ref),
+                                                         ("shared_ref", in_var.shared_ref),))
+            input_offset: float | None = None if measured is None else measured.input_offset(port_index)
+            if input_offset is not None:
+                input_properties["offset_y"] = input_offset
+            else:
+                pass
+            ports.append(SugiyamaPort(identifier=f"{block_model.uid}:in:{port_index}", width=6.0, height=6.0,
+                                      properties=input_properties,
+                                      layout_options=dict((("org.vera.sugiyama.port.side", PortSide.WEST),))))
+        out_var: Var
+        for port_index, out_var in enumerate(block_model.out_vars):
+            # UID equality complements semantic references and restores
+            # graphical edges for aliases already connected in VarFactory.
+            uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
+            if out_var.shared_ref is not None:
+                shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            if out_var.ref is not None:
+                pf_out_refs.setdefault(out_var.ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            output_properties: Dict[str, object] = dict((("role", "output"), ("port_index", port_index),
+                                                          ("var_uid", out_var.uid), ("var_ref", out_var.ref),
+                                                          ("shared_ref", out_var.shared_ref),))
+            output_offset: float | None = None if measured is None else measured.output_offset(port_index)
+            if output_offset is not None:
+                output_properties["offset_y"] = output_offset
+            else:
+                pass
+            ports.append(SugiyamaPort(identifier=f"{block_model.uid}:out:{port_index}", width=6.0, height=6.0,
+                                      properties=output_properties,
+                                      layout_options=dict((("org.vera.sugiyama.port.side", PortSide.EAST),))))
+
+        # Interface wrappers hold only inputs or only outputs; they take the
+        # outer columns in port order. Constants are sources too, but they are
+        # internal blocks and stay next to the block they feed.
+        properties: Dict[str, object] = dict((("name", block_model.name),
+                                              ("kind", self._get_layout_block_kind(block_model)),))
+        if interface_position >= 0 and len(block_model.in_vars) == 0:
+            properties["layer_constraint"] = LayerConstraint.FIRST
+            properties["model_order"] = interface_position
+        elif interface_position >= 0 and len(block_model.out_vars) == 0:
+            properties["layer_constraint"] = LayerConstraint.LAST
+            properties["model_order"] = interface_position
+        else:
+            properties["kind"] = "internal"
+        return SugiyamaNode(identifier=str(block_model.uid), width=block_width, height=block_height, ports=ports,
+                            properties=properties,
+                            layout_options=dict((("org.vera.sugiyama.portConstraints", PortConstraint.FIXED_ORDER),)))
+
     def _build_elk_layout_graph(
             self,
             child_blocks: List[Block],
             input_output_blocks: List[Block],
+            measured_geometry: Dict[int, MeasuredBlockGeometry] | None = None,
     ) -> SugiyamaGraph:
         """Build the layered-layout graph for internal and interface blocks.
 
+        Interface blocks are pinned to the first (inputs) or last (outputs)
+        layer in their port order, like the inports and outports of a block
+        diagram. When the drawn items are measured, nodes and ports carry that
+        exact geometry so the computed straight wires are straight on screen.
+
         :param child_blocks: Internal blocks that own equations or submodels.
-        :param input_output_blocks: Root interface wrapper blocks.
+        :param input_output_blocks: Interface wrapper blocks, in port order.
+        :param measured_geometry: Measured geometry of the drawn items by block uid;
+            ``None`` estimates the size from the symbolic block.
         :return: Sugiyama graph with ports and edges inferred from shared references,
             power-flow references, and effective variable UIDs.
         """
         layout_nodes: List[SugiyamaNode] = list()
         layout_edges: List[SugiyamaEdge] = list()
-        all_blocks: List[Block] = list(child_blocks) + list(input_output_blocks)
         uid_out_ports: Dict[int, List[tuple[int, int]]] = dict()
         uid_in_ports: Dict[int, List[tuple[int, int]]] = dict()
         shared_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         shared_in_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_in_refs: Dict[object, List[tuple[int, int]]] = dict()
+        interface_uids: set[int] = set()
+        interface_block: Block
+        for interface_block in input_output_blocks:
+            interface_uids.add(interface_block.uid)
+        laid_out_uids: set[int] = set()
 
-        for block_model in all_blocks:
-            block_width: float
-            block_height: float
-            block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
-            ports: List[SugiyamaPort] = list()
-            for port_index, in_var in enumerate(block_model.in_vars):
-                # Keep every input that shares one effective symbolic identity.
-                # A scalar UID-to-index lookup would discard repeated ports.
-                uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
-                if in_var.shared_ref is not None:
-                    shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
-                else:
+        block_group: List[Block]
+        block_model: Block
+        for block_group in (child_blocks, input_output_blocks):
+            for block_model in block_group:
+                # A block listed twice is one node; a duplicate would be left unplaced.
+                if block_model.uid in laid_out_uids:
                     pass
-                if in_var.ref is not None:
-                    pf_in_refs.setdefault(in_var.ref, list()).append((block_model.uid, port_index))
                 else:
-                    pass
-                ports.append(
-                    SugiyamaPort(
-                        identifier=f"{block_model.uid}:in:{port_index}",
-                        width=6.0,
-                        height=6.0,
-                        properties=dict((("role", "input"), ("port_index", port_index), ("var_uid", in_var.uid),
-                                         ("var_ref", in_var.ref), ("shared_ref", in_var.shared_ref),)),
-                        layout_options=dict((("org.vera.sugiyama.port.side", "WEST"),)),
-                    )
-                )
-            for port_index, out_var in enumerate(block_model.out_vars):
-                # UID equality complements semantic references and restores
-                # graphical edges for aliases already connected in VarFactory.
-                uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
-                if out_var.shared_ref is not None:
-                    shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
-                else:
-                    pass
-                if out_var.ref is not None:
-                    pf_out_refs.setdefault(out_var.ref, list()).append((block_model.uid, port_index))
-                else:
-                    pass
-                ports.append(
-                    SugiyamaPort(
-                        identifier=f"{block_model.uid}:out:{port_index}",
-                        width=6.0,
-                        height=6.0,
-                        properties=dict((("role", "output"), ("port_index", port_index), ("var_uid", out_var.uid),
-                                         ("var_ref", out_var.ref), ("shared_ref", out_var.shared_ref),)),
-                        layout_options=dict((("org.vera.sugiyama.port.side", "EAST"),)),
-                    )
-                )
-            layout_nodes.append(
-                SugiyamaNode(
-                    identifier=str(block_model.uid),
-                    width=block_width,
-                    height=block_height,
-                    ports=ports,
-                    properties=dict((("name", block_model.name), ("kind", self._get_layout_block_kind(block_model)),)),
-                    layout_options=dict((("org.vera.sugiyama.portConstraints", "FIXED_ORDER"),)),
-                )
-            )
+                    laid_out_uids.add(block_model.uid)
+                    layout_nodes.append(self._build_layout_node(
+                        block_model=block_model,
+                        interface_position=(len(laid_out_uids) if block_model.uid in interface_uids else -1),
+                        measured=None if measured_geometry is None else measured_geometry.get(block_model.uid, None),
+                        uid_in_ports=uid_in_ports,
+                        uid_out_ports=uid_out_ports,
+                        shared_in_refs=shared_in_refs,
+                        shared_out_refs=shared_out_refs,
+                        pf_in_refs=pf_in_refs,
+                        pf_out_refs=pf_out_refs,
+                    ))
         edge_uid: int = 1
         seen_edges: set[tuple[int, int, int, int]] = set()
         identity_targets: set[tuple[int, int]] = set()
@@ -5970,14 +5944,90 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             identifier="dynamic-block-editor",
             children=layout_nodes,
             edges=layout_edges,
-            layout_options=dict((("org.vera.sugiyama.algorithm", "layered"), ("org.vera.sugiyama.direction", "RIGHT"),
-                                 ("org.vera.sugiyama.edgeRouting", "ORTHOGONAL"),
-                                 ("org.vera.sugiyama.layered.layering.strategy", "NETWORK_SIMPLEX"),
-                                 ("org.vera.sugiyama.layered.nodePlacement.strategy", "BRANDES_KOEPF"),
-                                 ("org.vera.sugiyama.spacing.nodeNode", 50.0),
-                                 ("org.vera.sugiyama.spacing.componentComponent", 80.0),
-                                 ("org.vera.sugiyama.layered.spacing.nodeNodeBetweenLayers", 80.0),)),
+            # Signal flow left to right; network simplex for short and straight
+            # wires; feedback detected along the signal flow from the inputs.
+            layout_options=dict((("org.vera.sugiyama.direction", LayoutDirection.RIGHT),
+                                 ("org.vera.sugiyama.edgeRouting", EdgeRoutingMode.ORTHOGONAL),
+                                 ("org.vera.sugiyama.layered.cycleBreaking.strategy",
+                                  CycleBreakingStrategy.DEPTH_FIRST),
+                                 ("org.vera.sugiyama.layered.layering.strategy", LayeringStrategy.NETWORK_SIMPLEX),
+                                 ("org.vera.sugiyama.layered.nodePlacement.strategy",
+                                  NodePlacementStrategy.NETWORK_SIMPLEX),
+                                 ("org.vera.sugiyama.spacing.nodeNode", 30.0),
+                                 ("org.vera.sugiyama.spacing.edgeNode", 20.0),
+                                 ("org.vera.sugiyama.spacing.edgeEdge", 12.0),
+                                 ("org.vera.sugiyama.spacing.componentComponent", 60.0),
+                                 ("org.vera.sugiyama.layered.spacing.nodeNodeBetweenLayers", 60.0),)),
         )
+
+    def _lay_out_new_diagram(self,
+                             internal_blocks: List[Block],
+                             interface_blocks: List[Block],
+                             root_interface: bool) -> None:
+        """Draw a diagram opened for the first time with the automatic layered layout.
+
+        The items are created first so the layout uses the geometry actually
+        drawn (block boxes, captions and port heights); then they are moved to
+        the computed positions and the wires are created between them.
+
+        :param internal_blocks: Blocks of the diagram body.
+        :param interface_blocks: Interface wrapper blocks, in port order.
+        :param root_interface: Whether the interface is the grouped device boundary
+            of a root editor (``True``) or one shell per port of a nested block.
+        :return: None.
+        """
+        interface_uids: set[int] = set()
+        block_model: Block
+        for block_model in interface_blocks:
+            interface_uids.add(block_model.uid)
+
+        # Creating an item registers its block in the diagram body, so the body
+        # is read once, before any item exists, and never holds the interface.
+        body_blocks: List[Block] = list()
+        body_uids: set[int] = set()
+        for block_model in internal_blocks:
+            if block_model.uid in interface_uids or block_model.uid in body_uids:
+                pass
+            else:
+                body_uids.add(block_model.uid)
+                body_blocks.append(block_model)
+
+        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
+        for block_model in body_blocks:
+            items_by_uid[block_model.uid] = self.generate_block_item_for_block(block_model, 0.0, 0.0)
+        for block_model in interface_blocks:
+            if root_interface:
+                items_by_uid[block_model.uid] = self.create_only_measurements_block_item_basic(block_model, 0.0, 0.0)
+            else:
+                items_by_uid[block_model.uid] = self.generate_ext_conn_block_item_for_block(block_model, 0.0, 0.0)
+
+        measured_geometry: Dict[int, MeasuredBlockGeometry] = dict()
+        uid: int
+        item: graph.DynamicBlockGraphicsItem
+        for uid, item in items_by_uid.items():
+            measured_geometry[uid] = measure_block_item(item)
+
+        layout_graph: SugiyamaGraph = self._build_elk_layout_graph(body_blocks, interface_blocks, measured_geometry)
+        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+
+        # The layout places occupied boxes; the item position is the box corner
+        # minus the measured offset of the box from the item origin.
+        node: SugiyamaNode
+        for node in layout_result.graph.children:
+            uid = int(node.identifier)
+            placed_item: graph.DynamicBlockGraphicsItem | None = items_by_uid.get(uid, None)
+            geometry: MeasuredBlockGeometry | None = measured_geometry.get(uid, None)
+            if placed_item is not None and geometry is not None and node.x is not None and node.y is not None:
+                position: QtCore.QPointF = QtCore.QPointF(node.x - geometry.box_left, node.y - geometry.box_top)
+                placed_item.setPos(position)
+                self.on_block_position_changed(uid, position.x(), position.y())
+            else:
+                pass
+
+        if len(items_by_uid) > 0:
+            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+        else:
+            pass
 
     def _connect_items_from_layout(
             self,
