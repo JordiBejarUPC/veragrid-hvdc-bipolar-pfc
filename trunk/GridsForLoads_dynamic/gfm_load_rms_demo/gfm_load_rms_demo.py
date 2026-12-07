@@ -25,6 +25,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import (
+    DynamicEventTransitionType,
     DynamicIntegrationMethod,
     RmsInitializationMethod,
     VarPowerFlowReferenceType,
@@ -237,10 +238,29 @@ def build_case() -> DemoCase:
     external_grid: gce.Generator = gce.Generator(
         name="External ideal voltage source", P=0.0, vset=1.0, Snom=1000.0, freq=50.0,
     )
+    # Operating point of the energized island at t = 0, on the 4 MVA base.
+    # Every dynamic state is initialized explicitly from the power flow and
+    # then held, so the power flow has to describe the operating point that
+    # the controls themselves settle at. Both converters hold 1 pu behind
+    # their virtual impedance and the DC demand command is 0.1 pu; with those
+    # fixed references the island settles at the PCC voltage and at the
+    # GFM-load consumption below (0.1 pu of DC demand plus reactor losses,
+    # and the reactive power exchanged between the two internal voltages; it
+    # is negative because the load converter injects reactive power).
+    # The values were obtained by letting this model settle without events.
+    # They must be recomputed if a control reference or an impedance changes;
+    # a mismatch does not break the simulation, it only makes it start with a
+    # small transient towards the true operating point.
+    island_pcc_voltage: float = 0.9989792068037
+    gfm_load_active_power: float = 0.1004068780774 * grid.Sbase
+    gfm_load_reactive_power: float = -0.0083838002198 * grid.Sbase
     res_device: gce.Generator = gce.Generator(
-        name="Aggregated RES", P=0.40, vset=1.0, Snom=4.0, freq=50.0,
+        name="Aggregated RES", P=gfm_load_active_power, vset=island_pcc_voltage,
+        Snom=4.0, freq=50.0,
     )
-    load_device: gce.Load = gce.Load(name="Grid-forming load", P=0.40, Q=0.0)
+    load_device: gce.Load = gce.Load(
+        name="Grid-forming load", P=gfm_load_active_power, Q=gfm_load_reactive_power,
+    )
     resistor_device: gce.Load = gce.Load(
         name="Parallel resistive disturbance", P=0.0, Q=0.0,
     )
@@ -249,15 +269,12 @@ def build_case() -> DemoCase:
     grid.add_load(bus=load_terminal, api_obj=load_device)
     grid.add_load(bus=load_terminal, api_obj=resistor_device)
 
-    # External-grid Thevenin impedance. The same values are passed to the S0
-    # switch model below, whose closing continuation is referenced to this
-    # line admittance so the line-plus-switch branch keeps the former dynamics.
-    thevenin_resistance: float = 0.01
-    thevenin_reactance: float = 0.10
+    # External-grid Thevenin impedance. It is an ordinary line: the S0 switch
+    # model below is purely resistive and does not depend on these values.
     grid_impedance_device: gce.Line = gce.Line(
         name="External grid Thevenin impedance",
         bus_from=source_bus, bus_to=breaker_grid_side,
-        r=thevenin_resistance, x=thevenin_reactance, b=0.0, rate=100.0,
+        r=0.01, x=0.10, b=0.0, rate=100.0,
     )
     # S0 is open at t=0, as in the complete EMT model. The static power flow
     # therefore sees the island separately; its RES is promoted as reference.
@@ -285,11 +302,7 @@ def build_case() -> DemoCase:
     # The official constant-impedance template exposes P0, Q0 and V0 in that
     # order. Retain the P0 uid directly so events never search by variable name.
     resistor_active_power_parameter: Var = resistor_parameters[0]
-    breaker_model: BreakerRmsModel = get_grid_breaker_rms(
-        grid.var_factory,
-        series_resistance=thevenin_resistance,
-        series_reactance=thevenin_reactance,
-    )
+    breaker_model: BreakerRmsModel = get_grid_breaker_rms(grid.var_factory)
     grid_impedance_model: RmsModelTemplate = get_line_rms_template(
         grid.var_factory, name="External grid Thevenin impedance RMS",
     )
@@ -367,16 +380,32 @@ def add_events(case: DemoCase) -> None:
         # powers use the network-injection sign, hence P0=-0.025 and
         # P_injection=P0*Vm^2. This is an electrical load step rather than a
         # change to the GFM load's internal controlled DC demand.
+        #
+        # The conductance is ramped over 100 ms instead of stepped, for two
+        # reasons. First, the island has no shunt element: every node voltage
+        # is tied to the converter inductor-current states, so a one-step
+        # change of the resistor current forces L*dI/dt through the reactors
+        # within a single 0.25 ms step and prints a one-sample voltage spike
+        # (about -6 % on connection, +6 % on disconnection). That sample is
+        # the sub-millisecond L/R transient of the EMT model, which an RMS
+        # envelope cannot resolve. Second, the island has a damped 10 Hz mode
+        # between the RES PLL in GFL operation and the GFM load. A fast change
+        # excites it fully (RES PLL overshoot of 0.18 Hz with a 5 ms ramp); a
+        # ramp of one period of that mode, about 100 ms, excites it very
+        # little (0.04 Hz). The controls and the mode itself are unchanged:
+        # only the disturbance is applied more gently.
         RmsEvent(name="Connect parallel disturbance resistor",
                  device=case.resistor_device,
                  parameter=case.resistor_active_power_parameter,
-                 time=3.00, value=-0.025,
-                 group=case.events_group, force_step_alignment=True),
+                 time=3.00, end_time=3.10, value=-0.025,
+                 group=case.events_group, force_step_alignment=True,
+                 transition_type=DynamicEventTransitionType.Ramp),
         RmsEvent(name="Disconnect parallel disturbance resistor",
                  device=case.resistor_device,
                  parameter=case.resistor_active_power_parameter,
-                 time=3.40, value=0.0,
-                 group=case.events_group, force_step_alignment=True),
+                 time=3.40, end_time=3.50, value=0.0,
+                 group=case.events_group, force_step_alignment=True,
+                 transition_type=DynamicEventTransitionType.Ramp),
         RmsEvent(name="Enable external-grid synchronization", device=case.load_device,
                  parameter=case.load_model.sync_start, time=4.00, value=1.0,
                  group=case.events_group, force_step_alignment=True),
@@ -393,7 +422,9 @@ def build_power_flow_options() -> gce.PowerFlowOptions:
     """
     return gce.PowerFlowOptions(
         solver_type=gce.SolverType.NR, retry_with_other_methods=True,
-        tolerance=1e-9, max_iter=50, verbose=0, control_q=False,
+        # The dynamic states are initialized from this solution and then held,
+        # so its residual is the initial imbalance of the island.
+        tolerance=1e-12, max_iter=50, verbose=0, control_q=False,
         control_taps_modules=False, control_taps_phase=False,
         control_remote_voltage=False, distributed_slack=False,
         ignore_single_node_islands=False, generate_report=False,
