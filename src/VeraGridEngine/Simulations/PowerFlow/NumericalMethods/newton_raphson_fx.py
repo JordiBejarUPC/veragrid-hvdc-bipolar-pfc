@@ -6,7 +6,8 @@ import time
 import numpy as np
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, spsolve_csc
+# old: from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, spsolve_csc
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, CluLinearSolver, solve_csc_tuple_with_fallback
 from VeraGridEngine.basic_structures import Logger
 
 
@@ -72,6 +73,8 @@ def newton_raphson_fx(problem: PfFormulationTemplate,
         if verbose > 1:
             print("x0:\n", problem.get_x_df(x))
 
+        clu_solver: CluLinearSolver = CluLinearSolver()
+
         while not converged and iteration < max_iter:
 
             # update iteration counter
@@ -103,7 +106,8 @@ def newton_raphson_fx(problem: PfFormulationTemplate,
             try:
 
                 # compute update step: J x Δx = Δg
-                dx, ok = spsolve_csc(J, -f)
+                # old: dx, ok = spsolve_csc(J, -f)
+                dx, ok = solve_csc_tuple_with_fallback(J, -f, clu_solver)
 
             except RuntimeError:
                 logger.add_error(f"Newton-Raphson's Jacobian is singular @iter {iteration}:")

@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import warnings
-from typing import List
+from typing import List, Optional, Tuple
 import numba as nb
 import numpy as np
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 from scipy.sparse.linalg._dsolve._superlu import SuperLU
 from VeraGridEngine.basic_structures import IntVec, Vec, CxVec, Mat, CxMat
+from VeraGridEngine.Utils.Sparse.clu import Factorizer, Options, Status
 from VeraGridEngine.Utils.Sparse.csc_numba import Csc, csc_from_coo, dense_to_csc_numba
 
 # Strict CSC tuple representations: (n_rows, n_cols, indices, indptr, data)
@@ -1050,6 +1051,91 @@ def csc_matvec_ff(A: CscTuple, x: Vec) -> Vec:
 
 
 @nb.njit(cache=True)
+def csc_matvec_transpose_ff(A: CscTuple, x: Vec) -> Vec:
+    """Compute ``A^T @ x`` directly in one pass without transposing ``A``.
+
+    :param A: Real strict CSC tuple ``(n_rows, n_cols, indices, indptr, data)``.
+    :param x: 1D float64 vector of length ``n_rows``.
+    :return: Dense 1D float64 product vector of length ``n_cols``.
+    """
+    n_rows, n_cols, indices, indptr, data = A
+    y: Vec = np.empty(n_cols, dtype=np.float64)
+    for j in range(n_cols):
+        s: float = 0.0
+        for p in range(indptr[j], indptr[j + 1]):
+            s += data[p] * x[indices[p]]
+        y[j] = s
+    return y
+
+
+@nb.njit(cache=True)
+def csc_add_diag_shift_ff(A: CscTuple, mu: float) -> CscTuple:
+    """Return ``A + mu * I`` in a single sorted CSC pass, inserting missing diagonal entries.
+
+    :param A: Square real strict CSC tuple ``(m, n, indices, indptr, data)``.
+    :param mu: Scalar diagonal shift added to every diagonal entry ``(j, j)``.
+    :return: Shifted real strict CSC tuple ``A + mu * I``.
+    """
+    m, n, Ai, Ap, Ax = A
+    max_nnz: int = len(Ax) + n
+    Ci: IntVec = np.empty(max_nnz, dtype=np.int32)
+    Cp: IntVec = np.empty(n + 1, dtype=np.int32)
+    Cx: Vec = np.empty(max_nnz, dtype=np.float64)
+    nz: int = 0
+    for j in range(n):
+        Cp[j] = nz
+        inserted: bool = False
+        for p in range(Ap[j], Ap[j + 1]):
+            r: int = Ai[p]
+            if r == j:
+                Ci[nz] = j
+                Cx[nz] = Ax[p] + mu
+                nz += 1
+                inserted = True
+            elif (not inserted) and (r > j):
+                Ci[nz] = j
+                Cx[nz] = mu
+                nz += 1
+                inserted = True
+                Ci[nz] = r
+                Cx[nz] = Ax[p]
+                nz += 1
+            else:
+                Ci[nz] = r
+                Cx[nz] = Ax[p]
+                nz += 1
+        if not inserted:
+            Ci[nz] = j
+            Cx[nz] = mu
+            nz += 1
+        else:
+            pass
+    Cp[n] = nz
+    return m, n, Ci[:nz], Cp, Cx[:nz]
+
+
+@nb.njit(cache=True)
+def csc_normal_equations_ff(J: CscTuple,
+                            f: Vec,
+                            mu: float,
+                            auto_mu: bool) -> Tuple[CscTuple, float, Vec]:
+    """Assemble Levenberg-Marquardt normal equations ``(J^T J + mu I, mu, J^T f)`` in Numba.
+
+    :param J: Square real strict CSC Jacobian tuple ``(m, n, indices, indptr, data)``.
+    :param f: Residual vector of length ``m``.
+    :param mu: Damping parameter used when ``auto_mu`` is False.
+    :param auto_mu: If True, initialize ``mu = 1e-3 * max(diag(J^T J))``.
+    :return: Tuple ``(sys_mat, mu_out, g)`` where ``sys_mat = J^T J + mu_out I`` and ``g = J^T f``.
+    """
+    Jt: CscTuple = sp_transpose(J)
+    A: CscTuple = csc_multiply_ff(Jt, J)
+    mu_out: float = 1e-3 * csc_get_diag_max(A) if auto_mu else mu
+    sys_mat: CscTuple = csc_add_diag_shift_ff(A, mu_out)
+    g: Vec = csc_matvec_transpose_ff(J, f)
+    return sys_mat, mu_out, g
+
+
+@nb.njit(cache=True)
 def csc_matvec_cx(A: CxCscTuple, x: Vec | CxVec) -> CxVec:
     """
     Complex sparse matrix-vector (or matrix-dense-matrix) multiplication.
@@ -1284,3 +1370,74 @@ class CooAccumulator:
             return cx_triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.complex128))
         else:
             return triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.float64))
+
+
+class CluLinearSolver:
+    """Resident ``CLU_Numba`` linear solver with symbolic factorization recycling for ``CscTuple``."""
+
+    __slots__ = ("_factorizer", "_solution")
+
+    def __init__(self,
+                 pivot_tolerance: float = 0.1,
+                 use_equilibration: bool = True) -> None:
+        """Initialize a resident ``CLU_Numba`` solver for repeated ``CscTuple`` solves.
+
+        :param pivot_tolerance: Threshold pivoting tolerance in ``(0, 1]``.
+        :param use_equilibration: Whether to apply Ruiz equilibration before LU.
+        :return: Nothing.
+        """
+        options: Options = Options(pivot_tolerance=pivot_tolerance)
+        self._factorizer: Factorizer = Factorizer(options=options, use_equilibration=use_equilibration)
+        self._solution: Vec = np.empty(0, dtype=np.float64)
+
+    def solve(self, A: CscTuple, rhs: Vec) -> Tuple[Vec, bool]:
+        """Solve ``A @ x = rhs`` using ``CLU_Numba``, recycling symbolic factorization when possible.
+
+        :param A: Real strict CSC tuple ``(m, n, indices, indptr, data)``.
+        :param rhs: Right-hand side dense float64 vector.
+        :return: Tuple ``(solution, success)``.
+        """
+        m: int
+        n: int
+        indices_raw: IntVec
+        indptr_raw: IntVec
+        data_raw: Vec
+        m, n, indices_raw, indptr_raw, data_raw = A
+        if m != n:
+            return np.empty(0, dtype=np.float64), False
+        else:
+            indptr: IntVec = np.asarray(indptr_raw, dtype=np.int32)
+            indices: IntVec = np.asarray(indices_raw, dtype=np.int32)
+            data: Vec = np.asarray(data_raw, dtype=np.float64)
+            b: Vec = np.asarray(rhs, dtype=np.float64)
+            if self._solution.shape[0] != n:
+                self._solution = np.empty(n, dtype=np.float64)
+            else:
+                pass
+            status: Status = self._factorizer.solve_with_refinement_csc(
+                n, indptr, indices, data, b, self._solution
+            )
+            if status is Status.SUCCESS and np.all(np.isfinite(self._solution)):
+                return self._solution.copy(), True
+            else:
+                return np.empty(0, dtype=np.float64), False
+
+
+def solve_csc_tuple_with_fallback(A: CscTuple,
+                                  rhs: Vec,
+                                  clu_solver: Optional[CluLinearSolver] = None) -> Tuple[Vec, bool]:
+    """Solve ``A @ x = rhs`` with ``CLU_Numba`` first and fall back to SciPy ``SuperLU`` on failure.
+
+    :param A: Real strict CSC tuple ``(m, n, indices, indptr, data)``.
+    :param rhs: Right-hand side dense float64 vector.
+    :param clu_solver: Optional resident ``CluLinearSolver`` for symbolic factorization recycling.
+    :return: Tuple ``(solution, success)``.
+    """
+    solver: CluLinearSolver = CluLinearSolver() if clu_solver is None else clu_solver
+    x: Vec
+    ok: bool
+    x, ok = solver.solve(A, rhs)
+    if ok:
+        return x, True
+    else:
+        return spsolve_csc(A, rhs)

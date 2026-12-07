@@ -4,15 +4,37 @@
 # SPDX-License-Identifier: MPL-2.0
 import time
 from typing import Tuple
+import numba as nb
 import numpy as np
-from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
+# old: from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
+# old: from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import (
+    CscTuple,
+    CluLinearSolver,
+    solve_csc_tuple_with_fallback,
+    csc_matvec_ff,
+    csc_matvec_transpose_ff,
+)
 from VeraGridEngine.basic_structures import Logger, Vec
 from VeraGridEngine.Utils.NumericalMethods.common import norm
 
-linear_solver = get_linear_solver()
+
+@nb.njit(cache=True)
+def powell_steepest_descent_numba(J: CscTuple, g: Vec) -> Tuple[float, Vec]:
+    """Compute Powell's steepest-descent step ``(alpha, -alpha * g)`` in a single Numba pass.
+
+    :param J: Square real strict CSC Jacobian tuple ``(m, n, indices, indptr, data)``.
+    :param g: Gradient vector ``J^T @ f`` of length ``n``.
+    :return: Tuple ``(alpha, hsd)`` where ``alpha = (g @ g) / ((J @ g) @ (J @ g))``.
+    """
+    g_proy: Vec = csc_matvec_ff(J, g)
+    alpha: float = (g @ g) / (g_proy @ g_proy)
+    hsd: Vec = -alpha * g
+    return alpha, hsd
+
+# old: linear_solver = get_linear_solver()
 
 
 def compute_beta(a: Vec, b: Vec, delta: float):
@@ -99,18 +121,20 @@ def powell_fx(problem: PfFormulationTemplate,
 
     else:
 
-        J = mat_to_scipy(problem.Jacobian())
+        # old: J = mat_to_scipy(problem.Jacobian())
+        J: CscTuple = problem.Jacobian()
 
-        if J.shape[0] != J.shape[1]:
+        if J[0] != J[1]:
             logger.add_error("Jacobian not square, check the controls!", "Powell")
             return problem.get_solution(elapsed=time.time() - start, iterations=0)
 
-        if J.shape[0] != len(f):
+        if J[0] != len(f):
             logger.add_error("Jacobian and residuals have different sizes!", "Powell",
-                             value=len(f), expected_value=J.shape[0])
+                             value=len(f), expected_value=J[0])
             return problem.get_solution(elapsed=time.time() - start, iterations=0)
 
-        g = J.T @ f
+        # old: g = J.T @ f
+        g = csc_matvec_transpose_ff(J, f)
 
         iteration = 0
         error_evolution = np.zeros(max_iter + 1)
@@ -121,15 +145,16 @@ def powell_fx(problem: PfFormulationTemplate,
         if verbose > 0:
             print(f'It {iteration}, error {f_error}, converged {converged}, x {x}, dx not computed yet')
 
+        clu_solver: CluLinearSolver = CluLinearSolver()
+
         while not converged and iteration < max_iter:
 
             # update iteration counter
             iteration += 1
 
-            # compute alpha (3.19)
-            g_proy = J @ g
-            alpha = (g @ g) / (g_proy @ g_proy)
-            hsd = -alpha * g
+            # compute alpha and steepest-descent step in one Numba pass (3.19)
+            # old: g_proy = J @ g; alpha = (g @ g) / (g_proy @ g_proy); hsd = -alpha * g
+            alpha, hsd = powell_steepest_descent_numba(J, g)
 
             if verbose > 0:
                 print('-' * 200)
@@ -140,7 +165,13 @@ def powell_fx(problem: PfFormulationTemplate,
             try:
 
                 # compute update step: J x Δx = Δg
-                hgn = linear_solver(J, -f)
+                # old: hgn = linear_solver(J, -f)
+                hgn, ok = solve_csc_tuple_with_fallback(J, -f, clu_solver)
+                if not ok:
+                    logger.add_error(f"Powell's system matrix is singular @iter {iteration}:")
+                    return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
+                else:
+                    pass
 
             except RuntimeError:
                 logger.add_error(f"Powell's system matrix is singular @iter {iteration}:")
@@ -160,19 +191,21 @@ def powell_fx(problem: PfFormulationTemplate,
 
             rho = (f_error - f_error_new) / L0_Lhdl if L0_Lhdl > 0 else -1.0
 
-            if rho > 0.0 or len(f) != J.shape[0]:
-                J = mat_to_scipy(problem.Jacobian())  # compute the Jacobian too
+            if rho > 0.0 or len(f) != J[0]:
+                # old: J = mat_to_scipy(problem.Jacobian())
+                J = problem.Jacobian()  # compute the Jacobian too
 
-                if J.shape[0] != J.shape[1]:
+                if J[0] != J[1]:
                     logger.add_error("Jacobian not square, check the controls!", "Powell")
                     return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
 
-                if J.shape[0] != len(f):
+                if J[0] != len(f):
                     logger.add_error("Jacobian and residuals have different sizes!", "Powell",
-                                     value=len(f), expected_value=J.shape[0])
+                                     value=len(f), expected_value=J[0])
                     return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
 
-                g = J.T @ f
+                # old: g = J.T @ f
+                g = csc_matvec_transpose_ff(J, f)
                 f_error = f_error_new
 
             elif rho > 0.75:

@@ -4,14 +4,20 @@
 # SPDX-License-Identifier: MPL-2.0
 import time
 import numpy as np
-import scipy.sparse as sp
-from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
+# old: import scipy.sparse as sp
+# old: from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
+# old: from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import (
+    CscTuple,
+    CluLinearSolver,
+    solve_csc_tuple_with_fallback,
+    csc_normal_equations_ff,
+)
 from VeraGridEngine.basic_structures import Logger
 
-linear_solver = get_linear_solver()
+# old: linear_solver = get_linear_solver()
 
 
 def levenberg_marquardt_fx(problem: PfFormulationTemplate,
@@ -65,37 +71,30 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
         nu = 2.0
         obj_val_prev = 1e9  # very large number
 
-        J = mat_to_scipy(problem.Jacobian())
+        # old: J = mat_to_scipy(problem.Jacobian())
+        J: CscTuple = problem.Jacobian()
 
-        if J.shape[0] != J.shape[1]:
+        if J[0] != J[1]:
             logger.add_error("Jacobian not square, check the controls!", "Levenberg-Marquadt")
             return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
 
-        elif J.shape[0] != len(f):
+        elif J[0] != len(f):
             logger.add_error("Jacobian and residuals have different sizes!", "Levenberg-Marquadt",
-                             value=len(f), expected_value=J.shape[0])
+                             value=len(f), expected_value=J[0])
             return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
 
-        # system matrix
-        # H1 = H^t
-        Jt = J.T
-
-        # H2 = H1·H
-        A = Jt @ J
-
-        # set first value of mu
-        mu = 1e-3 * A.diagonal().max()
-
-        # compute system matrix A = H^T·H - lambda·I
-        Idn = sp.diags(np.full(J.shape[0], mu))
-        sys_mat = (A + Idn).tocsc()
-
-        # right-hand side
-        # H^t·dz
-        g = Jt @ f
+        # system matrix and gradient: (J^T J + mu I, mu, J^T f) in a single Numba kernel
+        # old: Jt = J.T; A = Jt @ J; mu = 1e-3 * A.diagonal().max()
+        # old: Idn = sp.diags(np.full(J.shape[0], mu)); sys_mat = (A + Idn).tocsc(); g = Jt @ f
+        sys_mat: CscTuple
+        mu: float
+        g: np.ndarray
+        sys_mat, mu, g = csc_normal_equations_ff(J, f, 0.0, True)
 
         # objective function to minimize
         obj_val = 0.5 * f @ f
+
+        clu_solver: CluLinearSolver = CluLinearSolver()
 
         while not converged and iter_ < max_iter:
 
@@ -110,7 +109,13 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
             try:
 
                 # Solve the increment
-                dx = linear_solver(sys_mat, g)
+                # old: dx = linear_solver(sys_mat, g)
+                dx, ok = solve_csc_tuple_with_fallback(sys_mat, g, clu_solver)
+                if not ok:
+                    logger.add_error(f"Levenberg-Marquardt's system matrix is singular @iter {iter_}:")
+                    return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
+                else:
+                    pass
 
             except RuntimeError:
                 logger.add_error(f"Levenberg-Marquardt's system matrix is singular @iter {iter_}:")
@@ -141,30 +146,21 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
                 obj_val = 0.5 * f @ f
 
                 # update Jacobian and system matrix
-                J = mat_to_scipy(problem.Jacobian())
+                # old: J = mat_to_scipy(problem.Jacobian())
+                J = problem.Jacobian()
 
-                if J.shape[0] != J.shape[1]:
+                if J[0] != J[1]:
                     logger.add_error("Jacobian not square, check the controls!", "Levenberg-Marquadt")
                     return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
 
-                elif J.shape[0] != len(f):
+                elif J[0] != len(f):
                     logger.add_error("Jacobian and residuals have different sizes!", "Levenberg-Marquadt",
-                                     value=len(f), expected_value=J.shape[0])
+                                     value=len(f), expected_value=J[0])
                     return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
 
-                # system matrix
-                # H1 = H^t
-                Jt = J.T
-
-                # H2 = H1·H
-                A = Jt @ J
-
-                # compute system matrix sys_mat = A + mu·I
-                Idn = sp.diags(np.full(J.shape[0], mu))
-                sys_mat = (A + Idn).tocsc()
-
-                # update right-hand side
-                g = Jt @ f
+                # update system matrix (J^T J + mu I) and right-hand side (J^T f) in one Numba kernel
+                # old: Jt = J.T; A = Jt @ J; Idn = sp.diags(np.full(J.shape[0], mu)); sys_mat = (A + Idn).tocsc(); g = Jt @ f
+                sys_mat, _, g = csc_normal_equations_ff(J, f, mu, False)
 
             else:
                 mu *= nu
