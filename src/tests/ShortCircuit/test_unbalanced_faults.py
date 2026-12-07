@@ -258,5 +258,82 @@ def test_sequence_fault_current_base_zf_and_unbalanced_phases() -> None:
     assert np.allclose(sc_br_ang1[:, 0], np.angle(sc_ll.results.If1[:, 0], deg=True))
 
 
+def test_peak_re_lost_pv_rf_sweep_and_singular_lg() -> None:
+    """
+    Regression test on Sc_1_Peak_RE_Lost_PV_corregido_v2.veragrid:
+    - 3-phase LLL fault reports non-zero ICurrent/SCpower only at the faulted bus
+    - Varying Rf across 5 orders of magnitude monotonically decreases Ik/Sk and increases V
+    - Unbalanced LG fault with missing zero-sequence impedances logs an error and sets fault_solved=0
+
+    :return: None.
+    """
+    fname: str = os.path.join('data', 'grids', 'Sc_1_Peak_RE_Lost_PV_corregido_v2.veragrid')
+    grid: MultiCircuit = FileOpen(fname).open()
+
+    pf_options: PowerFlowOptions = PowerFlowOptions(control_q=False)
+    pf: PowerFlowDriver = PowerFlowDriver(grid, pf_options)
+    pf.run()
+    assert pf.results.converged
+
+    bus_idx: int = next(i for i, b in enumerate(grid.buses) if b.name == 'B2_1kV')
+    target_bus: Bus = grid.buses[bus_idx]
+    z_base: float = target_bus.Vnom ** 2 / grid.Sbase
+
+    prev_ik: float = float('inf')
+    prev_sk: float = float('inf')
+    prev_v: float = 0.0
+
+    rf_ohm: float
+    for rf_ohm in (0.0001, 0.01, 0.1, 1.0, 10.0):
+        grid.short_circuit_event.clear()
+        grid.add_short_circuit_event(
+            ShortCircuitEvent(
+                device=target_bus,
+                fault_type=FaultType.LLL,
+                method=MethodShortCircuit.sequences,
+                phases=PhasesShortCircuit.abc,
+                r_fault=rf_ohm / z_base,
+                x_fault=0.0,
+            )
+        )
+        sc: ShortCircuitDriver = ShortCircuitDriver(grid, ShortCircuitOptions(), pf_options, pf.results, None)
+        sc.run()
+
+        assert not sc.logger.has_errors(), str(sc.logger)
+        assert sc.results.fault_solved[0] == 1
+        assert int(np.sum(np.abs(sc.results.ICurrent[:, 0]) > 1e-12)) == 1
+        assert int(np.sum(np.abs(sc.results.SCpower[:, 0]) > 1e-12)) == 1
+
+        ik: float = float(abs(sc.results.ICurrent[bus_idx, 0]))
+        sk: float = float(abs(sc.results.SCpower[bus_idx, 0]))
+        v_pu: float = float(abs(sc.results.voltage1[bus_idx, 0]))
+
+        assert ik < prev_ik
+        assert sk < prev_sk
+        assert v_pu > prev_v
+        prev_ik = ik
+        prev_sk = sk
+        prev_v = v_pu
+
+    # Unbalanced LG fault on this grid has singular Y0 (no zero-sequence source impedance)
+    grid.short_circuit_event.clear()
+    grid.add_short_circuit_event(
+        ShortCircuitEvent(
+            device=target_bus,
+            fault_type=FaultType.LG,
+            method=MethodShortCircuit.sequences,
+            phases=PhasesShortCircuit.a,
+            r_fault=0.01 / z_base,
+            x_fault=0.0,
+        )
+    )
+    sc_lg: ShortCircuitDriver = ShortCircuitDriver(grid, ShortCircuitOptions(), pf_options, pf.results, None)
+    sc_lg.run()
+    assert sc_lg.logger.has_errors()
+    assert sc_lg.results.fault_solved[0] == 0
+    assert np.allclose(sc_lg.results.ICurrent[:, 0], 0j)
+    assert np.allclose(sc_lg.results.SCpower[:, 0], 0j)
+
+
 if __name__ == '__main__':
     test_unbalanced_short_circuit()

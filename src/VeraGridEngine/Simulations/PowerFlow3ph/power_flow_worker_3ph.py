@@ -17,7 +17,7 @@ from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3
                                                                                            expand3ph,
                                                                                            expandVoltage3ph)
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledVscAcDc3Ph, CoupledLccAcDc3Ph, DcCurrentBalance3Ph, PfFullAcDc3Ph,
+    DcCurrentBalance3Ph, PfFullAcDc3Ph,
     converter_positive_sequence_currents, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (floating_star_currents,
                                                                                     floating_star_powers)
@@ -524,7 +524,7 @@ def map_original_indices(parent: IntVec, selected: IntVec) -> IntVec:
         return order[position]
 
 
-def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | CoupledLccAcDc3Ph,
+def coupled_acdc_results(nc: NumericalCircuit, problem: PfFullAcDc3Ph,
                          converged: bool, error: float, iterations: int, elapsed: float) -> PowerFlowResults3Ph:
     """Map a solved coupled system to three-phase and DC device results.
 
@@ -539,11 +539,8 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     :param elapsed: Solver time in seconds.
     :return: Three-phase power-flow results in original circuit ordering.
     """
-    if isinstance(problem, CoupledLccAcDc3Ph):
-        base: CoupledVscAcDc3Ph = problem.base
-    else:
-        base = problem
-    ac_nc: NumericalCircuit = base.ac.nc
+    base: PfFullAcDc3Ph = problem
+    ac_nc: NumericalCircuit = base.nc
     results: PowerFlowResults3Ph = PowerFlowResults3Ph(
         n=nc.nbus * 3, m=nc.nbr * 3, n_hvdc=nc.nhvdc, n_vsc=nc.nconv, n_gen=nc.ngen,
         n_batt=nc.nbatt, n_sh=nc.nshunt, n_load=nc.nload, bus_names=nc.bus_data.get_3ph_names(),
@@ -554,7 +551,7 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     ac_bus_indices: IntVec = map_original_indices(nc.bus_data.original_idx, ac_nc.bus_data.original_idx)
     ac_branch_indices: IntVec = map_original_indices(nc.passive_branch_data.original_idx,
                                                       ac_nc.passive_branch_data.original_idx)
-    ac_solution: NumericPowerFlowResults = base.ac.get_solution(elapsed, iterations)
+    ac_solution: NumericPowerFlowResults = base.get_solution(elapsed, iterations)
     results.tap_module[:] = nc.active_branch_data.tap_module
     results.tap_angle[:] = nc.active_branch_data.tap_angle
     results.apply_from_island(ac_solution, ac_bus_indices, ac_branch_indices,
@@ -588,6 +585,12 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     rates: Vec = nc.passive_branch_data.rates[branch]
     results.loading_dc[branch] = np.divide(results.Sf_dc[branch], rates,
                                            out=np.full(len(branch), np.nan), where=rates != 0.0)
+    results.If_A[branch] = current_f
+    results.It_A[branch] = current_t
+    results.Sf_A[branch] = results.Sf_dc[branch]
+    results.St_A[branch] = results.St_dc[branch]
+    results.losses_A[branch] = results.losses_dc[branch]
+    results.loading_A[branch] = results.loading_dc[branch]
     # The converter terminal powers use the balanced solver's entering-current convention.
     cv: IntVec = dc.converter_indices
     positive: IntVec = dc.bus_lookup[nc.converter_data.F[cv]]
@@ -605,8 +608,8 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     np.add.at(dc_bus_power, nc.converter_data.F[cv], results.Pfp_vsc[cv])
     np.add.at(dc_bus_power, negative_bus[has_return], results.Pfn_vsc[cv[has_return]])
     results.Sbus_A[dc.bus_indices] = dc_bus_power[dc.bus_indices]
-    phase_indices: np.ndarray = base.ac.bus_lookup[4 * base.ac_buses[:, None] + np.arange(1, 4)]
-    phase_voltage: np.ndarray = base.ac.V[phase_indices]
+    phase_indices: np.ndarray = base.bus_lookup[4 * base.ac_buses[:, None] + np.arange(1, 4)]
+    phase_voltage: np.ndarray = base.V[phase_indices]
     phase_current: np.ndarray = converter_positive_sequence_currents(
         phase_voltage, base.active_ac + 1j * base.reactive_ac)
     phase_power: np.ndarray = phase_voltage * phase_current.conj() * (nc.Sbase / 3.0)
@@ -616,8 +619,8 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     rate: Vec = nc.converter_data.rates[cv] / nc.Sbase
     results.loading_vsc[cv] = np.divide(np.abs(phase_current[:, 0]), rate,
                                          out=np.full(len(cv), np.nan), where=rate != 0.0)
-    if isinstance(problem, CoupledLccAcDc3Ph):
-        lcc_indices: IntVec = cv[problem.indices]
+    if len(problem.lcc_indices) > 0:
+        lcc_indices: IntVec = cv[problem.lcc_indices]
         results.lcc_firing_angle[lcc_indices] = problem.alpha
         results.lcc_overlap_angle[lcc_indices] = problem.overlap
     else:
@@ -646,13 +649,13 @@ def multi_island_pf_nc_3ph(nc: NumericalCircuit,
         logger = Logger()
 
     if np.any(nc.converter_data.active):
-        if options.solver_type != SolverType.NR:
-            raise ValueError("Coupled three-phase AC/DC currently supports the Newton-Raphson solver")
+        if options.solver_type not in (SolverType.NR, SolverType.LM, SolverType.PowellDogLeg):
+            raise ValueError("Coupled three-phase AC/DC currently supports NR, LM, and PowellDogLeg solvers")
         elif options.distributed_slack:
             raise ValueError("Distributed slack is not yet supported for coupled AC/DC")
         else:
             start: float = perf_counter()
-            coupled: CoupledVscAcDc3Ph | CoupledLccAcDc3Ph = compile_coupled_acdc_3ph(
+            coupled: PfFullAcDc3Ph = compile_coupled_acdc_3ph(
                 nc, options, logger, voltage_guess=V_guess, bus_power=Sbus_input)
             converged, error, iterations = solve_coupled_acdc_3ph(coupled, options, logger)
             results: PowerFlowResults3Ph = coupled_acdc_results(

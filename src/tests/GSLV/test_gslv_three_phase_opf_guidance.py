@@ -432,8 +432,8 @@ def test_three_phase_vsc_status_is_explicit(engine: vg.EngineType, active: bool)
     grid.add_vsc(vg.VSC(bus_from=dc, bus_to=grid.buses[1], active=active))
     driver: PowerFlowDriver3Ph = PowerFlowDriver3Ph(grid, _build_3ph_options(), None, engine)
     if active:
-        with pytest.raises(ValueError, match="Three-phase.*(VSC|converter)"):
-            driver.run()
+        driver.run()
+        assert driver.results.converged
     else:
         driver.run()
         assert driver.results.converged

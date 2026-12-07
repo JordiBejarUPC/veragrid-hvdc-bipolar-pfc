@@ -8,7 +8,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.enumerations import ConverterControlType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledVscAcDc3Ph, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
+    PfFullAcDc3Ph, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 from tests.ThreePhasePowerFlow.test_full_acdc_3ph_coupled_vsc import build_case
 
 
@@ -37,7 +37,7 @@ def test_compile_and_solve_vsc(ac_voltage: bool, zip_load: bool) -> None:
     assert expected.converged
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     problem = compile_coupled_acdc_3ph(nc, options, Logger())
-    assert isinstance(problem, CoupledVscAcDc3Ph)
+    assert isinstance(problem, PfFullAcDc3Ph)
     converged, error, iterations = solve_coupled_acdc_3ph(problem, options, Logger())
     assert converged and error < 1e-9 and iterations > 0
     np.testing.assert_allclose(problem.voltage_dc, expected.voltage[problem.dc.bus_indices].real, atol=2e-7)
@@ -67,7 +67,7 @@ def test_reactive_droop_coupled_jacobian(saturated: bool) -> None:
                                                          retry_with_other_methods=False)
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     problem = compile_coupled_acdc_3ph(nc, options, Logger())
-    assert isinstance(problem, CoupledVscAcDc3Ph)
+    assert isinstance(problem, PfFullAcDc3Ph)
     if saturated:
         problem.q_droop_vmax[0] = 0.95
     else:
@@ -78,7 +78,7 @@ def test_reactive_droop_coupled_jacobian(saturated: bool) -> None:
     for column in range(len(x)):
         dx: np.ndarray = np.zeros_like(x)
         dx[column] = 1e-6
-        numeric[:, column] = (problem.update(x + dx) - problem.update(x - dx)) / 2e-6
+        numeric[:, column] = (problem.eval_residual(x + dx) - problem.eval_residual(x - dx)) / 2e-6
     np.testing.assert_allclose(analytic, numeric, atol=2e-6)
 
 
@@ -97,7 +97,7 @@ def test_dc_power_droop_coupled_jacobian(negative: bool, saturated: bool) -> Non
                           control2_val_min=-100.0, control2_val_max=100.0))
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     problem = compile_coupled_acdc_3ph(nc, gce.PowerFlowOptions(), Logger())
-    assert isinstance(problem, CoupledVscAcDc3Ph)
+    assert isinstance(problem, PfFullAcDc3Ph)
     if negative:
         problem.voltage_dc[:] = -1.0
     else:
@@ -112,7 +112,7 @@ def test_dc_power_droop_coupled_jacobian(negative: bool, saturated: bool) -> Non
     for column in range(len(x)):
         dx: np.ndarray = np.zeros_like(x)
         dx[column] = 1e-6
-        numeric[:, column] = (problem.update(x + dx) - problem.update(x - dx)) / 2e-6
+        numeric[:, column] = (problem.eval_residual(x + dx) - problem.eval_residual(x - dx)) / 2e-6
     np.testing.assert_allclose(analytic, numeric, atol=2e-6)
 
 
@@ -130,12 +130,12 @@ def test_vsc_current_limit_coupled_jacobian(limit_active: bool) -> None:
     grid.add_vsc(second)
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     problem = compile_coupled_acdc_3ph(nc, gce.PowerFlowOptions(), Logger())
-    assert isinstance(problem, CoupledVscAcDc3Ph)
+    assert isinstance(problem, PfFullAcDc3Ph)
     x: np.ndarray = problem.var2x()
     analytic: np.ndarray = problem.jacobian(x).toarray()
     numeric: np.ndarray = np.empty_like(analytic)
     for column in range(len(x)):
         dx: np.ndarray = np.zeros_like(x)
         dx[column] = 1e-6
-        numeric[:, column] = (problem.update(x + dx) - problem.update(x - dx)) / 2e-6
+        numeric[:, column] = (problem.eval_residual(x + dx) - problem.eval_residual(x - dx)) / 2e-6
     np.testing.assert_allclose(analytic, numeric, atol=2e-6)

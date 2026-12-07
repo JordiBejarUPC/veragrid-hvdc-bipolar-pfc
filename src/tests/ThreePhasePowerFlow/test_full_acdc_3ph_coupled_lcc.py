@@ -10,7 +10,7 @@ from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.enumerations import LccControlType, LccOperatingMode, LccPole
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledLccAcDc3Ph, CoupledVscAcDc3Ph, DcCurrentBalance3Ph, PfFullAcDc3Ph, expand3ph, expandVoltage3ph,
+    DcCurrentBalance3Ph, PfFullAcDc3Ph, expand3ph, expandVoltage3ph,
     compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 
 
@@ -51,32 +51,32 @@ def test_two_station_lcc_link(pole: LccPole, unbalanced: bool) -> None:
         options=options, logger=Logger(), converter_buses=np.array([0, 1]))
     dc: DcCurrentBalance3Ph = DcCurrentBalance3Ph(nc)
     sign: float = 1.0 if pole == LccPole.Positive else -1.0
-    base: CoupledVscAcDc3Ph = CoupledVscAcDc3Ph(
-        ac=ac, dc=dc, ac_buses=np.array([0, 1]), dc_free=np.array([0, 1]),
+    ac.configure_coupled_dc(
+        dc=dc, ac_buses=np.array([0, 1]), dc_free=np.array([0, 1]),
         voltage_dc=np.full(2, sign), power_dc=np.zeros(2), current_dc=np.zeros(2),
         reactive_ac=np.array([0.6, 0.6]), loss_constant=np.zeros(2), loss_linear=np.zeros(2),
         loss_quadratic=np.zeros(2), voltage_control=np.zeros(2, dtype=bool), control_target=np.zeros(2),
-        converter_current=sign * np.array([-2.0, 2.0]), active_ac=np.array([2.0, -2.0]))
-    coupled: CoupledLccAcDc3Ph = CoupledLccAcDc3Ph(base, nc)
+        converter_current=sign * np.array([-2.0, 2.0]), active_ac=np.array([2.0, -2.0]), full_nc=nc)
+    coupled: PfFullAcDc3Ph = ac
     x: np.ndarray = coupled.var2x()
     analytic: np.ndarray = coupled.jacobian(x).toarray()
     finite: np.ndarray = np.empty_like(analytic)
     for column in range(len(x)):
         dx: np.ndarray = np.zeros_like(x)
         dx[column] = 1e-6
-        finite[:, column] = (coupled.update(x + dx) - coupled.update(x - dx)) / 2e-6
+        finite[:, column] = (coupled.eval_residual(x + dx) - coupled.eval_residual(x - dx)) / 2e-6
     np.testing.assert_allclose(analytic, finite, atol=2e-6)
     for iteration in range(25):
-        residual: np.ndarray = coupled.update(x)
+        residual: np.ndarray = coupled.eval_residual(x)
         if np.max(np.abs(residual)) < 1e-9:
             break
         else:
             x -= spsolve(coupled.jacobian(x), residual)
-    assert np.max(np.abs(coupled.update(x))) < 1e-8
+    assert np.max(np.abs(coupled.eval_residual(x))) < 1e-8
     if not unbalanced:
-        np.testing.assert_allclose(base.voltage_dc, positive.voltage[dc.bus_indices].real, atol=2e-7)
-        np.testing.assert_allclose(base.active_ac, positive.St_vsc.real / nc.Sbase, atol=2e-7)
-        np.testing.assert_allclose(base.reactive_ac, positive.St_vsc.imag / nc.Sbase, atol=2e-7)
+        np.testing.assert_allclose(coupled.voltage_dc, positive.voltage[dc.bus_indices].real, atol=2e-7)
+        np.testing.assert_allclose(coupled.active_ac, positive.St_vsc.real / nc.Sbase, atol=2e-7)
+        np.testing.assert_allclose(coupled.reactive_ac, positive.St_vsc.imag / nc.Sbase, atol=2e-7)
     else:
         phases: np.ndarray = ac.bus_lookup[4 + np.arange(1, 4)]
         assert abs(abs(ac.V[phases[0]]) - abs(ac.V[phases[1]])) > 1e-5
@@ -106,16 +106,16 @@ def test_compile_lcc_link(pole: LccPole) -> None:
     assert expected.converged
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     coupled = compile_coupled_acdc_3ph(nc, options, Logger())
-    assert isinstance(coupled, CoupledLccAcDc3Ph)
+    assert isinstance(coupled, PfFullAcDc3Ph)
     converged, error, iterations = solve_coupled_acdc_3ph(coupled, options, Logger())
     assert converged and error < 1e-9 and iterations > 0
-    np.testing.assert_allclose(coupled.base.voltage_dc, expected.voltage[coupled.base.dc.bus_indices].real, atol=2e-7)
-    np.testing.assert_allclose(coupled.base.active_ac, expected.St_vsc.real / nc.Sbase, atol=2e-7)
+    np.testing.assert_allclose(coupled.voltage_dc, expected.voltage[coupled.dc.bus_indices].real, atol=2e-7)
+    np.testing.assert_allclose(coupled.active_ac, expected.St_vsc.real / nc.Sbase, atol=2e-7)
     driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
     driver.run()
     assert driver.results.converged
-    np.testing.assert_allclose(driver.results.voltage_dc[coupled.base.dc.bus_indices],
-                               expected.voltage[coupled.base.dc.bus_indices].real, atol=2e-7)
+    np.testing.assert_allclose(driver.results.voltage_dc[coupled.dc.bus_indices],
+                               expected.voltage[coupled.dc.bus_indices].real, atol=2e-7)
     np.testing.assert_allclose(driver.results.St_vsc_A + driver.results.St_vsc_B + driver.results.St_vsc_C,
                                expected.St_vsc, atol=2e-5)
 
@@ -182,7 +182,7 @@ def test_lcc_margin_exhaustion_transfers_voltage_control_3ph(pole: LccPole, cont
     assert expected.converged
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, use_stored_guess=True, fill_three_phase=True)
     coupled = compile_coupled_acdc_3ph(nc, options, Logger())
-    assert isinstance(coupled, CoupledLccAcDc3Ph)
+    assert isinstance(coupled, PfFullAcDc3Ph)
     converged, error, _ = solve_coupled_acdc_3ph(coupled, options, Logger())
     assert converged and error < 1e-8
     assert coupled.margin_source[1] == 0
@@ -193,7 +193,7 @@ def test_lcc_margin_exhaustion_transfers_voltage_control_3ph(pole: LccPole, cont
     for column in range(len(x)):
         dx: np.ndarray = np.zeros_like(x)
         dx[column] = 1e-6
-        finite[:, column] = (coupled.update(x + dx) - coupled.update(x - dx)) / 2e-6
+        finite[:, column] = (coupled.eval_residual(x + dx) - coupled.eval_residual(x - dx)) / 2e-6
     np.testing.assert_allclose(analytic, finite, atol=2e-5, rtol=1e-5)
     driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
     driver.run()
