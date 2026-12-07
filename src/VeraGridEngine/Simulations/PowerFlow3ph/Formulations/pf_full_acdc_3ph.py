@@ -264,177 +264,245 @@ def lcc_bridge_equations(voltage_ac: Vec, voltage_positive: Vec, voltage_return:
     return np.column_stack((bridge, commutation, reactive)), derivative
 
 
-class DcCurrentBalance3Ph:
-    """Vectorized DC network current balance in signed bus-voltage coordinates.
+@nb.njit(cache=True)
+def _dc_power_and_exp_current_nb(voltage: Vec,
+                                 power_injection: Vec,
+                                 exp_bus_local: IntVec,
+                                 exp_power: Vec,
+                                 exp_alpha: Vec) -> Tuple[Vec, Vec]:
+    """Compute constant-power and exponential DC load currents in one pass.
 
-    This block owns only DC nodal equations. Grounding and voltage-control
-    equations are selected by the enclosing coupled formulation, which must
-    also check every physical KCL row after applying a coordinate reference.
+    :param voltage: Signed DC bus voltages in per unit.
+    :param power_injection: Constant-power injections on the system base.
+    :param exp_bus_local: Local DC bus indices for exponential loads.
+    :param exp_power: Signed exponential-load powers in system per unit.
+    :param exp_alpha: Voltage exponents for exponential DC loads.
+    :return: Constant-power current array and exponential-load current array.
     """
+    n: int = len(voltage)
+    power_current: Vec = np.zeros(n, dtype=np.float64)
+    exp_current: Vec = np.zeros(n, dtype=np.float64)
+    for i in range(n):
+        v: float = voltage[i]
+        if v != 0.0:
+            power_current[i] = power_injection[i] / v
+        else:
+            pass
+    for k in range(len(exp_bus_local)):
+        bus: int = exp_bus_local[k]
+        v_exp: float = voltage[bus]
+        vm: float = abs(v_exp)
+        if vm < 1e-6:
+            vm = 1e-6
+        else:
+            pass
+        exp_current[bus] += exp_power[k] * (vm ** exp_alpha[k]) / v_exp
+    return power_current, exp_current
 
-    __slots__ = ("bus_indices", "bus_lookup", "branch_indices", "converter_indices",
-                 "conductance", "converter_incidence", "positive_terminals",
-                 "exp_bus_local", "exp_power", "exp_alpha")
 
-    def __init__(self, nc: NumericalCircuit) -> None:
-        """Compile active DC branches and converter poles into sparse matrices.
+@nb.njit(cache=True)
+def _dc_voltage_diag_nb(voltage: Vec,
+                        power_injection: Vec,
+                        exp_bus_local: IntVec,
+                        exp_power: Vec,
+                        exp_alpha: Vec) -> Vec:
+    """Compute the DC KCL diagonal Jacobian contribution from power and exponential loads.
 
-        :param nc: Compiled circuit, in its current island ordering.
-        :raises ValueError: If active DC topology or electrical data is invalid.
-        """
-        buses: IntVec = np.flatnonzero(nc.bus_data.is_dc & (nc.bus_data.active != 0))
-        lookup: IntVec = np.full(nc.nbus, -1, dtype=int)
-        lookup[buses] = np.arange(len(buses))
-        branch = nc.passive_branch_data
-        indices: IntVec = np.flatnonzero(branch.active & (branch.dc != 0))
-        if (np.any(branch.F[indices] < 0) or np.any(branch.F[indices] >= nc.nbus)
-                or np.any(branch.T[indices] < 0) or np.any(branch.T[indices] >= nc.nbus)):
-            raise ValueError("DC branch terminal index is out of range")
+    :param voltage: Signed DC bus voltages in per unit.
+    :param power_injection: Constant-power injections on the system base.
+    :param exp_bus_local: Local DC bus indices for exponential loads.
+    :param exp_power: Signed exponential-load powers in system per unit.
+    :param exp_alpha: Voltage exponents for exponential DC loads.
+    :return: Diagonal derivative vector.
+    """
+    n: int = len(voltage)
+    diagonal: Vec = np.zeros(n, dtype=np.float64)
+    for i in range(n):
+        v: float = voltage[i]
+        if v != 0.0:
+            diagonal[i] = power_injection[i] / (v * v)
         else:
             pass
-        f: IntVec = lookup[branch.F[indices]]
-        t: IntVec = lookup[branch.T[indices]]
-        resistance: Vec = branch.R[indices]
-        tap_f: Vec = branch.virtual_tap_f[indices] * nc.active_branch_data.tap_module[indices]
-        tap_t: Vec = branch.virtual_tap_t[indices]
-        if (np.any(f < 0) or np.any(t < 0) or np.any(~np.isfinite(resistance))
-                or np.any(resistance <= 0.0) or np.any(~np.isfinite(tap_f))
-                or np.any(~np.isfinite(tap_t)) or np.any(tap_f <= 0.0) or np.any(tap_t <= 0.0)
-                or np.any(branch.X[indices] != 0.0) or np.any(branch.B[indices] != 0.0)
-                or np.any(nc.active_branch_data.tap_angle[indices] != 0.0)):
-            raise ValueError("Invalid DC branch terminals, impedance, or tap")
+    for k in range(len(exp_bus_local)):
+        bus: int = exp_bus_local[k]
+        v_exp: float = voltage[bus]
+        vm_raw: float = abs(v_exp)
+        if vm_raw > 1e-6:
+            vm: float = vm_raw
+            active_exp: float = exp_alpha[k] - 1.0
         else:
-            pass
-        shunt: CxVec = nc.get_Yshunt_bus_pu()[buses]
-        if np.any(~np.isfinite(shunt)) or np.any(shunt.imag != 0.0):
-            raise ValueError("DC bus shunt admittance must be finite and real")
-        else:
-            pass
-        series: Vec = 1.0 / resistance
-        half_shunt: Vec = branch.G[indices] / 2.0
-        if np.any(~np.isfinite(half_shunt)):
-            raise ValueError("DC branch shunt conductance must be finite")
-        else:
-            pass
-        diagonal: IntVec = np.arange(len(buses))
-        rows: IntVec = np.concatenate((f, f, t, t, diagonal))
-        cols: IntVec = np.concatenate((f, t, f, t, diagonal))
-        values: Vec = np.concatenate(((series + half_shunt) / tap_f ** 2,
-                                       -series / (tap_f * tap_t), -series / (tap_f * tap_t),
-                                       (series + half_shunt) / tap_t ** 2, shunt.real))
-        self.conductance: csc_matrix = csc_matrix((values, (rows, cols)), shape=(len(buses), len(buses)))
-        converters = nc.converter_data
-        converter_indices: IntVec = np.flatnonzero(converters.active)
-        positive_buses: IntVec = converters.F[converter_indices]
-        if np.any(positive_buses < 0) or np.any(positive_buses >= nc.nbus):
-            raise ValueError("Converter positive DC terminal index is out of range")
-        else:
-            pass
-        positive: IntVec = lookup[positive_buses]
-        negative_buses: IntVec = converters.F_dcn[converter_indices]
-        has_return: BoolVec = negative_buses >= 0
-        if (np.any(positive < 0) or np.any(negative_buses < -1)
-                or np.any(negative_buses[has_return] >= len(lookup))):
-            raise ValueError("Converter DC terminal is not an active DC bus")
-        else:
-            pass
-        negative: IntVec = lookup[negative_buses[has_return]]
-        if np.any(negative < 0):
-            raise ValueError("Converter return terminal is not an active DC bus")
-        else:
-            pass
-        columns: IntVec = np.arange(len(converter_indices))
-        self.converter_incidence: csc_matrix = csc_matrix(
-            (np.concatenate((np.ones(len(columns)), -np.ones(len(negative)))),
-             (np.concatenate((positive, negative)), np.concatenate((columns, columns[has_return])))),
-            shape=(len(buses), len(columns)))
-        self.bus_indices: IntVec = buses
-        self.bus_lookup: IntVec = lookup
-        self.branch_indices: IntVec = indices
-        self.converter_indices: IntVec = converter_indices
-        self.positive_terminals: IntVec = positive
-        exp_idx: IntVec = nc.load_data.exp_load_idx
-        exp_dc_mask: BoolVec = nc.bus_data.is_dc[nc.load_data.bus_idx[exp_idx]]
-        exp_dc: IntVec = exp_idx[exp_dc_mask]
-        self.exp_bus_local: IntVec = lookup[nc.load_data.bus_idx[exp_dc]]
-        if np.any(self.exp_bus_local < 0):
-            raise ValueError("Exponential DC load bus is not an active DC bus")
-        else:
-            pass
-        self.exp_power: Vec = -nc.load_data.S.real[exp_dc] / nc.Sbase
-        self.exp_alpha: Vec = nc.load_data.alpha[exp_dc]
+            vm = 1e-6
+            active_exp = -1.0
+        diagonal[bus] += -exp_power[k] * active_exp * (vm ** exp_alpha[k]) / (v_exp * v_exp)
+    return diagonal
 
-    def residual(self, voltage: Vec, power_injection: Vec, current_injection: Vec,
-                 converter_current: Vec) -> Vec:
-        """Evaluate physical DC KCL with signed injections and voltage.
 
-        :param voltage: Signed DC bus voltages in per unit.
-        :param power_injection: Constant-power injections on the system base.
-        :param current_injection: Fixed signed current injections in per unit.
-        :param converter_current: Converter positive-pole currents leaving the DC bus in per unit.
-        :return: Current leaving each DC bus minus current injected at that bus.
-        :raises ValueError: If vector sizes or constant-power voltages are invalid.
-        """
-        n: int = len(self.bus_indices)
-        if (voltage.shape != (n,) or power_injection.shape != (n,) or current_injection.shape != (n,)
-                or converter_current.shape != (len(self.converter_indices),)):
-            raise ValueError("DC current balance vector shapes do not match compiled topology")
-        else:
-            pass
-        if (np.any(~np.isfinite(voltage)) or np.any(~np.isfinite(power_injection))
-                or np.any(~np.isfinite(current_injection)) or np.any(~np.isfinite(converter_current))
-                or np.any((voltage == 0.0) & (power_injection != 0.0))):
-            raise ValueError("DC current balance received nonfinite data or power at zero voltage")
-        else:
-            pass
-        power_current: Vec = np.zeros(n)
-        np.divide(power_injection, voltage, out=power_current, where=voltage != 0.0)
-        exp_current: Vec = np.zeros(n)
-        if len(self.exp_bus_local) > 0:
-            v_exp: Vec = voltage[self.exp_bus_local]
-            if np.any(v_exp == 0.0):
-                raise ValueError("DC current balance received exponential load at zero voltage")
-            else:
-                pass
-            vm_exp: Vec = np.maximum(np.abs(v_exp), 1e-6)
-            i_exp: Vec = self.exp_power * np.power(vm_exp, self.exp_alpha) / v_exp
-            exp_current = np.bincount(self.exp_bus_local, weights=i_exp, minlength=n)
-        else:
-            pass
-        return (self.conductance @ voltage - current_injection - power_current - exp_current
-                + self.converter_incidence @ converter_current)
+def compile_dc_balance_3ph(
+    nc: NumericalCircuit,
+) -> Tuple[IntVec, IntVec, IntVec, IntVec, csc_matrix, csc_matrix, IntVec, IntVec, Vec, Vec]:
+    """Compile active DC branches, converter poles, and exponential loads into sparse matrices.
 
-    def voltage_jacobian(self, voltage: Vec, power_injection: Vec) -> csc_matrix:
-        """Return the DC KCL derivative with respect to signed bus voltages.
+    :param nc: Compiled circuit in its current island ordering.
+    :return: Tuple of ``(bus_indices, bus_lookup, branch_indices, converter_indices, conductance,
+             converter_incidence, positive_terminals, exp_bus_local, exp_power, exp_alpha)``.
+    :raises ValueError: If active DC topology or electrical data is invalid.
+    """
+    buses: IntVec = np.flatnonzero(nc.bus_data.is_dc & (nc.bus_data.active != 0))
+    lookup: IntVec = np.full(nc.nbus, -1, dtype=int)
+    lookup[buses] = np.arange(len(buses))
+    branch = nc.passive_branch_data
+    indices: IntVec = np.flatnonzero(branch.active & (branch.dc != 0))
+    if (np.any(branch.F[indices] < 0) or np.any(branch.F[indices] >= nc.nbus)
+            or np.any(branch.T[indices] < 0) or np.any(branch.T[indices] >= nc.nbus)):
+        raise ValueError("DC branch terminal index is out of range")
+    else:
+        pass
+    f: IntVec = lookup[branch.F[indices]]
+    t: IntVec = lookup[branch.T[indices]]
+    resistance: Vec = branch.R[indices]
+    tap_f: Vec = branch.virtual_tap_f[indices] * nc.active_branch_data.tap_module[indices]
+    tap_t: Vec = branch.virtual_tap_t[indices]
+    if (np.any(f < 0) or np.any(t < 0) or np.any(~np.isfinite(resistance))
+            or np.any(resistance <= 0.0) or np.any(~np.isfinite(tap_f))
+            or np.any(~np.isfinite(tap_t)) or np.any(tap_f <= 0.0) or np.any(tap_t <= 0.0)
+            or np.any(branch.X[indices] != 0.0) or np.any(branch.B[indices] != 0.0)
+            or np.any(nc.active_branch_data.tap_angle[indices] != 0.0)):
+        raise ValueError("Invalid DC branch terminals, impedance, or tap")
+    else:
+        pass
+    shunt: CxVec = nc.get_Yshunt_bus_pu()[buses]
+    if np.any(~np.isfinite(shunt)) or np.any(shunt.imag != 0.0):
+        raise ValueError("DC bus shunt admittance must be finite and real")
+    else:
+        pass
+    series: Vec = 1.0 / resistance
+    half_shunt: Vec = branch.G[indices] / 2.0
+    if np.any(~np.isfinite(half_shunt)):
+        raise ValueError("DC branch shunt conductance must be finite")
+    else:
+        pass
+    diagonal: IntVec = np.arange(len(buses))
+    rows: IntVec = np.concatenate((f, f, t, t, diagonal))
+    cols: IntVec = np.concatenate((f, t, f, t, diagonal))
+    values: Vec = np.concatenate(((series + half_shunt) / tap_f ** 2,
+                                   -series / (tap_f * tap_t), -series / (tap_f * tap_t),
+                                   (series + half_shunt) / tap_t ** 2, shunt.real))
+    conductance: csc_matrix = csc_matrix((values, (rows, cols)), shape=(len(buses), len(buses)))
+    converters = nc.converter_data
+    converter_indices: IntVec = np.flatnonzero(converters.active)
+    positive_buses: IntVec = converters.F[converter_indices]
+    if np.any(positive_buses < 0) or np.any(positive_buses >= nc.nbus):
+        raise ValueError("Converter positive DC terminal index is out of range")
+    else:
+        pass
+    positive: IntVec = lookup[positive_buses]
+    negative_buses: IntVec = converters.F_dcn[converter_indices]
+    has_return: BoolVec = negative_buses >= 0
+    if (np.any(positive < 0) or np.any(negative_buses < -1)
+            or np.any(negative_buses[has_return] >= len(lookup))):
+        raise ValueError("Converter DC terminal is not an active DC bus")
+    else:
+        pass
+    negative: IntVec = lookup[negative_buses[has_return]]
+    if np.any(negative < 0):
+        raise ValueError("Converter return terminal is not an active DC bus")
+    else:
+        pass
+    columns: IntVec = np.arange(len(converter_indices))
+    converter_incidence: csc_matrix = csc_matrix(
+        (np.concatenate((np.ones(len(columns)), -np.ones(len(negative)))),
+         (np.concatenate((positive, negative)), np.concatenate((columns, columns[has_return])))),
+        shape=(len(buses), len(columns)))
+    exp_idx: IntVec = nc.load_data.exp_load_idx
+    exp_dc_mask: BoolVec = nc.bus_data.is_dc[nc.load_data.bus_idx[exp_idx]]
+    exp_dc: IntVec = exp_idx[exp_dc_mask]
+    exp_bus_local: IntVec = lookup[nc.load_data.bus_idx[exp_dc]]
+    if np.any(exp_bus_local < 0):
+        raise ValueError("Exponential DC load bus is not an active DC bus")
+    else:
+        pass
+    exp_power: Vec = -nc.load_data.S.real[exp_dc] / nc.Sbase
+    exp_alpha: Vec = nc.load_data.alpha[exp_dc]
+    return (buses, lookup, indices, converter_indices, conductance, converter_incidence,
+            positive, exp_bus_local, exp_power, exp_alpha)
 
-        :param voltage: Signed DC bus voltages in per unit.
-        :param power_injection: Constant-power injections on the system base.
-        :return: Sparse CSC derivative matrix.
-        :raises ValueError: If vector sizes or constant-power voltages are invalid.
-        """
-        n: int = len(self.bus_indices)
-        if (voltage.shape != (n,) or power_injection.shape != (n,)
-                or np.any(~np.isfinite(voltage)) or np.any(~np.isfinite(power_injection))
-                or np.any((voltage == 0.0) & (power_injection != 0.0))):
-            raise ValueError("Invalid DC voltage or power in Jacobian")
-        else:
-            pass
-        diagonal: Vec = np.zeros(n)
-        np.divide(power_injection, voltage ** 2, out=diagonal, where=voltage != 0.0)
-        if len(self.exp_bus_local) > 0:
-            v_exp: Vec = voltage[self.exp_bus_local]
-            if np.any(v_exp == 0.0):
-                raise ValueError("Invalid DC voltage for exponential load in Jacobian")
-            else:
-                pass
-            vm_raw: Vec = np.abs(v_exp)
-            vm_exp: Vec = np.maximum(vm_raw, 1e-6)
-            active_exp: Vec = np.where(vm_raw > 1e-6, self.exp_alpha - 1.0, -1.0)
-            d_exp: Vec = -self.exp_power * active_exp * np.power(vm_exp, self.exp_alpha) / (v_exp ** 2)
-            diagonal += np.bincount(self.exp_bus_local, weights=d_exp, minlength=n)
-        else:
-            pass
-        return (self.conductance + diags(diagonal, format='csc')).tocsc()
+
+def dc_balance_residual(conductance: csc_matrix,
+                        converter_incidence: csc_matrix,
+                        exp_bus_local: IntVec,
+                        exp_power: Vec,
+                        exp_alpha: Vec,
+                        voltage: Vec,
+                        power_injection: Vec,
+                        current_injection: Vec,
+                        converter_current: Vec) -> Vec:
+    """Evaluate physical DC KCL with signed injections and voltage.
+
+    :param conductance: Compiled DC bus conductance matrix.
+    :param converter_incidence: Sparse bus-by-converter pole incidence matrix.
+    :param exp_bus_local: Local DC bus indices for exponential loads.
+    :param exp_power: Signed exponential-load powers in system per unit.
+    :param exp_alpha: Voltage exponents for exponential DC loads.
+    :param voltage: Signed DC bus voltages in per unit.
+    :param power_injection: Constant-power injections on the system base.
+    :param current_injection: Fixed signed current injections in per unit.
+    :param converter_current: Converter positive-pole currents leaving the DC bus in per unit.
+    :return: Current leaving each DC bus minus current injected at that bus.
+    :raises ValueError: If vector sizes or constant-power voltages are invalid.
+    """
+    n: int = conductance.shape[0]
+    n_conv: int = converter_incidence.shape[1]
+    if (voltage.shape != (n,) or power_injection.shape != (n,) or current_injection.shape != (n,)
+            or converter_current.shape != (n_conv,)):
+        raise ValueError("DC current balance vector shapes do not match compiled topology")
+    else:
+        pass
+    if (np.any(~np.isfinite(voltage)) or np.any(~np.isfinite(power_injection))
+            or np.any(~np.isfinite(current_injection)) or np.any(~np.isfinite(converter_current))
+            or np.any((voltage == 0.0) & (power_injection != 0.0))):
+        raise ValueError("DC current balance received nonfinite data or power at zero voltage")
+    else:
+        pass
+    if len(exp_bus_local) > 0 and np.any(voltage[exp_bus_local] == 0.0):
+        raise ValueError("DC current balance received exponential load at zero voltage")
+    else:
+        pass
+    power_current, exp_current = _dc_power_and_exp_current_nb(
+        voltage, power_injection, exp_bus_local, exp_power, exp_alpha)
+    return (conductance @ voltage - current_injection - power_current - exp_current
+            + converter_incidence @ converter_current)
+
+
+def dc_balance_voltage_jacobian(conductance: csc_matrix,
+                                exp_bus_local: IntVec,
+                                exp_power: Vec,
+                                exp_alpha: Vec,
+                                voltage: Vec,
+                                power_injection: Vec) -> csc_matrix:
+    """Return the DC KCL derivative with respect to signed bus voltages.
+
+    :param conductance: Compiled DC bus conductance matrix.
+    :param exp_bus_local: Local DC bus indices for exponential loads.
+    :param exp_power: Signed exponential-load powers in system per unit.
+    :param exp_alpha: Voltage exponents for exponential DC loads.
+    :param voltage: Signed DC bus voltages in per unit.
+    :param power_injection: Constant-power injections on the system base.
+    :return: Sparse CSC derivative matrix.
+    :raises ValueError: If vector sizes or constant-power voltages are invalid.
+    """
+    n: int = conductance.shape[0]
+    if (voltage.shape != (n,) or power_injection.shape != (n,)
+            or np.any(~np.isfinite(voltage)) or np.any(~np.isfinite(power_injection))
+            or np.any((voltage == 0.0) & (power_injection != 0.0))):
+        raise ValueError("Invalid DC voltage or power in Jacobian")
+    else:
+        pass
+    if len(exp_bus_local) > 0 and np.any(voltage[exp_bus_local] == 0.0):
+        raise ValueError("Invalid DC voltage for exponential load in Jacobian")
+    else:
+        pass
+    diagonal: Vec = _dc_voltage_diag_nb(voltage, power_injection, exp_bus_local, exp_power, exp_alpha)
+    return (conductance + diags(diagonal, format='csc')).tocsc()
 
 
 @nb.njit(cache=True)
@@ -3925,7 +3993,16 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         "facts_ipfc_is_master",
         "facts_ipfc_master_pos",
         "coupled_enabled",
-        "dc",
+        "dc_bus_indices",
+        "dc_bus_lookup",
+        "dc_branch_indices",
+        "dc_converter_indices",
+        "dc_conductance",
+        "dc_converter_incidence",
+        "dc_positive_terminals",
+        "dc_exp_bus_local",
+        "dc_exp_power",
+        "dc_exp_alpha",
         "ac_buses",
         "dc_free",
         "voltage_dc",
@@ -4205,7 +4282,16 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         )
         # Passive islands can be fully reconstructed without a Newton step.
         self.coupled_enabled: bool = False
-        self.dc: DcCurrentBalance3Ph | None = None
+        self.dc_bus_indices: IntVec = np.zeros(0, dtype=int)
+        self.dc_bus_lookup: IntVec = np.zeros(0, dtype=int)
+        self.dc_branch_indices: IntVec = np.zeros(0, dtype=int)
+        self.dc_converter_indices: IntVec = np.zeros(0, dtype=int)
+        self.dc_conductance: csc_matrix = csc_matrix((0, 0), dtype=float)
+        self.dc_converter_incidence: csc_matrix = csc_matrix((0, 0), dtype=float)
+        self.dc_positive_terminals: IntVec = np.zeros(0, dtype=int)
+        self.dc_exp_bus_local: IntVec = np.zeros(0, dtype=int)
+        self.dc_exp_power: Vec = np.zeros(0, dtype=float)
+        self.dc_exp_alpha: Vec = np.zeros(0, dtype=float)
         self.coupled_nc: NumericalCircuit | None = None
         self.coupled_logger: Logger = logger
         self.lcc_indices: IntVec = np.zeros(0, dtype=int)
@@ -6283,7 +6369,11 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             pass
 
 
-    def configure_coupled_dc(self, dc: DcCurrentBalance3Ph, ac_buses: IntVec,
+    def configure_coupled_dc(self, dc_bus_indices: IntVec, dc_bus_lookup: IntVec, dc_branch_indices: IntVec,
+                             dc_converter_indices: IntVec, dc_conductance: csc_matrix,
+                             dc_converter_incidence: csc_matrix, dc_positive_terminals: IntVec,
+                             dc_exp_bus_local: IntVec, dc_exp_power: Vec, dc_exp_alpha: Vec,
+                             ac_buses: IntVec,
                  dc_free: IntVec, voltage_dc: Vec, power_dc: Vec, current_dc: Vec,
                  reactive_ac: Vec, loss_constant: Vec, loss_linear: Vec, loss_quadratic: Vec,
                  voltage_control: BoolVec, control_target: Vec, converter_current: Vec,
@@ -6319,8 +6409,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         :param dc_power_control: Select pole-to-return DC power instead of AC P or DC voltage.
         :raises ValueError: If indices or dimensions do not match the two networks.
         """
-        n: int = len(dc.converter_indices)
-        n_dc: int = len(dc.bus_indices)
+        n: int = len(dc_converter_indices)
+        n_dc: int = len(dc_bus_indices)
         vectors: Tuple[Vec, ...] = (reactive_ac, loss_constant, loss_linear, loss_quadratic,
                                      control_target, converter_current, active_ac)
         if (ac_buses.shape != (n,) or voltage_control.shape != (n,)
@@ -6460,7 +6550,16 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         self.ac_voltage_control: BoolVec = ac_voltage_control.copy()
         self.reactive_target: Vec = reactive_target.copy()
         self.coupled_enabled: bool = True
-        self.dc: DcCurrentBalance3Ph = dc
+        self.dc_bus_indices = dc_bus_indices
+        self.dc_bus_lookup = dc_bus_lookup
+        self.dc_branch_indices = dc_branch_indices
+        self.dc_converter_indices = dc_converter_indices
+        self.dc_conductance = dc_conductance
+        self.dc_converter_incidence = dc_converter_incidence
+        self.dc_positive_terminals = dc_positive_terminals
+        self.dc_exp_bus_local = dc_exp_bus_local
+        self.dc_exp_power = dc_exp_power
+        self.dc_exp_alpha = dc_exp_alpha
         self.ac_buses: IntVec = ac_buses.copy()
         self.dc_free: IntVec = dc_free.copy()
         self.voltage_dc: Vec = voltage_dc.copy()
@@ -6513,7 +6612,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         self.lcc_i0: CxVec = np.zeros(0, dtype=complex)
         self.lcc_y0: CxVec = np.zeros(0, dtype=complex)
         self.lcc_shunt: CxVec = np.zeros(0, dtype=complex)
-        if full_nc is not None and np.any(full_nc.converter_data.lcc_mode[dc.converter_indices] != 0):
+        if full_nc is not None and np.any(full_nc.converter_data.lcc_mode[dc_converter_indices] != 0):
             self._init_lcc(full_nc)
         else:
             pass
@@ -6521,17 +6620,17 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
     def _init_lcc(self, nc: NumericalCircuit) -> None:
         """Initialize LCC bridge, control-group, and tap-state arrays."""
         data = nc.converter_data
-        active: IntVec = self.dc.converter_indices
+        active: IntVec = self.dc_converter_indices
         self.lcc_indices = np.flatnonzero(data.lcc_mode[active] != 0)
         self.station_indices = active[self.lcc_indices]
         idx: IntVec = self.station_indices
         self.station_to_row = np.full(data.nelm, -1, dtype=int)
         self.station_to_row[idx] = np.arange(len(idx))
-        self.positive = self.dc.bus_lookup[data.F[idx]]
+        self.positive = self.dc_bus_lookup[data.F[idx]]
         returns: IntVec = data.F_dcn[idx]
         self.has_return = returns >= 0
         self.negative = np.zeros(len(idx), dtype=int)
-        self.negative[self.has_return] = self.dc.bus_lookup[returns[self.has_return]]
+        self.negative[self.has_return] = self.dc_bus_lookup[returns[self.has_return]]
         self.positive_base = nc.bus_data.Vnom[data.F[idx]]
         self.return_base = np.zeros(len(idx))
         self.return_base[self.has_return] = nc.bus_data.Vnom[returns[self.has_return]]
@@ -6666,17 +6765,19 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             pass
         self.set_converter_injections(self.ac_buses, -self.active_ac - 1j * self.reactive_ac)
         _, _, _, ac_residual = self._ac_update(x[:n_ac], update_controls=False)
-        dc_residual: Vec = self.dc.residual(self.voltage_dc, self.power_dc, self.current_dc,
-                                            self.converter_current)
+        dc_residual: Vec = dc_balance_residual(
+            self.dc_conductance, self.dc_converter_incidence, self.dc_exp_bus_local,
+            self.dc_exp_power, self.dc_exp_alpha, self.voltage_dc, self.power_dc,
+            self.current_dc, self.converter_current)
         phases: np.ndarray = self.bus_lookup[4 * self.ac_buses[:, None] + np.arange(1, 4)]
         rotation: CxVec = np.exp(-2j * np.pi / 3.0 * np.arange(3))
         voltage_ac: Vec = np.abs(self.V[phases] @ rotation.conj() / 3.0)
-        voltage_pole: Vec = np.asarray(self.dc.converter_incidence.T @ self.voltage_dc).ravel()
+        voltage_pole: Vec = np.asarray(self.dc_converter_incidence.T @ self.voltage_dc).ravel()
         balance, _ = vsc_power_balance(voltage_ac, voltage_pole, np.zeros(n), self.converter_current,
                                       self.active_ac, self.reactive_ac, self.loss_constant,
                                       self.loss_linear, self.loss_quadratic)
         controlled_power: Vec = np.where(self.dc_power_control, voltage_pole * self.converter_current, self.active_ac)
-        pole_sign: Vec = np.where(self.voltage_dc[self.dc.positive_terminals] > 0.0, 1.0, -1.0)
+        pole_sign: Vec = np.where(self.voltage_dc[self.dc_positive_terminals] > 0.0, 1.0, -1.0)
         droop_voltage: Vec = np.clip(pole_sign * voltage_pole, self.pdc_droop_vmin, self.pdc_droop_vmax)
         droop_power: Vec = np.clip(self.control_target + self.pdc_droop_slope
                                    * (droop_voltage - self.pdc_droop_vset),
@@ -6794,7 +6895,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         rotation: CxVec = np.exp(-2j * np.pi / 3.0 * np.arange(3))
         u1: CxVec = phase_voltage @ rotation.conj() / 3.0
         vm: Vec = np.abs(u1)
-        pole_voltage: Vec = np.asarray(self.dc.converter_incidence.T @ self.voltage_dc).ravel()
+        pole_voltage: Vec = np.asarray(self.dc_converter_incidence.T @ self.voltage_dc).ravel()
         _, local = vsc_power_balance(vm, pole_voltage, np.zeros(n), self.converter_current,
                                      self.active_ac, self.reactive_ac, self.loss_constant,
                                      self.loss_linear, self.loss_quadratic)
@@ -6814,13 +6915,15 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         u1_jacobian: csc_matrix = csc_matrix((voltage_values[valid], (rows[valid], columns[valid])),
                                              shape=(n, n_ac))
         ac_balance: csc_matrix = diags(local[:, 0], format="csc") @ u1_jacobian
-        incidence: csc_matrix = self.dc.converter_incidence
+        incidence: csc_matrix = self.dc_converter_incidence
         converter_columns: csc_matrix = -self.converter_power_jacobian(self.V)
         ac_power: csc_matrix = converter_columns[:, :n]
         ac_reactive: csc_matrix = converter_columns[:, n:]
-        dc_voltage: csc_matrix = self.dc.voltage_jacobian(self.voltage_dc, self.power_dc)[self.dc_free, :][:, self.dc_free]
+        dc_voltage: csc_matrix = dc_balance_voltage_jacobian(
+            self.dc_conductance, self.dc_exp_bus_local, self.dc_exp_power,
+            self.dc_exp_alpha, self.voltage_dc, self.power_dc)[self.dc_free, :][:, self.dc_free]
         balance_voltage: csc_matrix = diags(-self.converter_current, format='csc') @ incidence.T[:, self.dc_free]
-        pole_sign: Vec = np.where(self.voltage_dc[self.dc.positive_terminals] > 0.0, 1.0, -1.0)
+        pole_sign: Vec = np.where(self.voltage_dc[self.dc_positive_terminals] > 0.0, 1.0, -1.0)
         measured: Vec = pole_sign * pole_voltage
         droop_voltage: Vec = np.clip(measured, self.pdc_droop_vmin, self.pdc_droop_vmax)
         raw_droop: Vec = self.control_target + self.pdc_droop_slope * (droop_voltage - self.pdc_droop_vset)
@@ -7016,7 +7119,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         # Build scalar equivalent voltage/current arrays matching discrete_controls contracts.
         vm_eq: Vec = np.ones(self.coupled_nc.nbus)
         va_eq: Vec = np.zeros(self.coupled_nc.nbus)
-        dc_buses: IntVec = self.dc.bus_indices
+        dc_buses: IntVec = self.dc_bus_indices
         vdc: Vec = self.voltage_dc
         vm_eq[dc_buses] = np.abs(vdc)
         va_eq[dc_buses] = np.where(vdc < 0.0, np.pi, 0.0)
@@ -7024,7 +7127,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         rotation: CxVec = np.exp(-2j * np.pi / 3.0 * np.arange(3))
         vm_eq[data.T[idx]] = np.abs(self.V[phases] @ rotation.conj() / 3.0)
         current_eq: Vec = np.zeros(self.coupled_nc.nconv)
-        current_eq[self.dc.converter_indices] = self.converter_current
+        current_eq[self.dc_converter_indices] = self.converter_current
 
         # 1. Coordinated DC undervoltage switching (DcPower -> DcCurrent) within each control group.
         changed_uv: BoolVec = switch_lcc_power_orders(
@@ -7180,8 +7283,10 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
         raise ValueError("Legacy HVDC links are not yet supported in coupled three-phase power flow")
     else:
         pass
-    dc: DcCurrentBalance3Ph = DcCurrentBalance3Ph(nc)
-    indices: IntVec = dc.converter_indices
+    (dc_bus_indices, dc_bus_lookup, dc_branch_indices, dc_converter_indices,
+     dc_conductance, dc_converter_incidence, dc_positive_terminals,
+     dc_exp_bus_local, dc_exp_power, dc_exp_alpha) = compile_dc_balance_3ph(nc)
+    indices: IntVec = dc_converter_indices
     data = nc.converter_data
     n: int = len(indices)
     if n == 0:
@@ -7263,7 +7368,7 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
         raise ValueError("Remote or susceptance-based VSC controls are not yet supported")
     else:
         pass
-    dc_buses: IntVec = dc.bus_indices
+    dc_buses: IntVec = dc_bus_indices
     power: CxVec = selected_power[dc_buses]
     fixed_current: CxVec = nc.get_current_injections_pu()[dc_buses]
     admittance: CxVec = nc.get_admittance_injections_pu()[dc_buses]
@@ -7271,14 +7376,14 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
         raise ValueError("Reactive power, current, or admittance is not supported on DC buses")
     else:
         pass
-    dc.conductance = (dc.conductance - diags(admittance.real, format='csc')).tocsc()
+    dc_conductance = (dc_conductance - diags(admittance.real, format='csc')).tocsc()
     voltage_dc: Vec = (nc.bus_data.Vbus[dc_buses].real.copy() if voltage_guess is None
                        else voltage_guess[dc_buses].real.copy())
     if not options.use_stored_guess and voltage_guess is None:
         voltage_dc[:] = 1.0
         lcc: IntVec = indices[~is_vsc]
-        negative: IntVec = dc.bus_lookup[data.F[lcc[data.lcc_pole[lcc] < 0]]]
-        positive: IntVec = dc.bus_lookup[data.F[lcc[data.lcc_pole[lcc] > 0]]]
+        negative: IntVec = dc_bus_lookup[data.F[lcc[data.lcc_pole[lcc] < 0]]]
+        positive: IntVec = dc_bus_lookup[data.F[lcc[data.lcc_pole[lcc] > 0]]]
         if np.intersect1d(negative, positive).size:
             raise ValueError("LCC stations specify incompatible polarities at one DC bus")
         else:
@@ -7291,7 +7396,7 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
     dc_free: IntVec = np.flatnonzero(~nc.bus_data.is_grounded[dc_buses])
     initial_current: Vec = np.full(n, -0.1)
     initial_current[~is_vsc] = -0.1 * data.lcc_mode[indices[~is_vsc]] * data.lcc_pole[indices[~is_vsc]]
-    positive_voltage: Vec = np.asarray(dc.converter_incidence.T @ voltage_dc).ravel()
+    positive_voltage: Vec = np.asarray(dc_converter_incidence.T @ voltage_dc).ravel()
     active_initial: Vec = -positive_voltage * initial_current
     reactive_initial: Vec = np.where((ac_q | ac_droop) & is_vsc, ac_target, 0.1)
     droop_first: BoolVec = c1 == ConverterControlType.Q_droop.idx()
@@ -7321,7 +7426,11 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
     pdc_pmin: Vec = np.where(pdc_first, data.control1_val_min[indices], data.control2_val_min[indices]) / nc.Sbase
     pdc_pmax: Vec = np.where(pdc_first, data.control1_val_max[indices], data.control2_val_max[indices]) / nc.Sbase
     ac.configure_coupled_dc(
-        dc=dc, ac_buses=converter_ac, dc_free=dc_free, voltage_dc=voltage_dc,
+        dc_bus_indices=dc_bus_indices, dc_bus_lookup=dc_bus_lookup, dc_branch_indices=dc_branch_indices,
+        dc_converter_indices=dc_converter_indices, dc_conductance=dc_conductance,
+        dc_converter_incidence=dc_converter_incidence, dc_positive_terminals=dc_positive_terminals,
+        dc_exp_bus_local=dc_exp_bus_local, dc_exp_power=dc_exp_power, dc_exp_alpha=dc_exp_alpha,
+        ac_buses=converter_ac, dc_free=dc_free, voltage_dc=voltage_dc,
         power_dc=power.real, current_dc=fixed_current.real, reactive_ac=reactive_initial,
         loss_constant=data.alpha1[indices], loss_linear=data.alpha2[indices], loss_quadratic=data.alpha3[indices],
         voltage_control=dc_v & is_vsc, dc_power_control=(dc_p | dc_droop) & is_vsc, control_target=active_target,

@@ -5191,6 +5191,8 @@ class AiChatDialogue(QtWidgets.QDialog):
         ):
             self._configure_transcript_browser()
             self._render_transcript()
+        elif event.type() == QtCore.QEvent.Type.LanguageChange:
+            self.ui.retranslateUi(self)
         else:
             pass
 

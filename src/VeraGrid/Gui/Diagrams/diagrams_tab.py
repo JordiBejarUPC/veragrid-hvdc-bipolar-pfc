@@ -325,6 +325,9 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         :return: None.
         """
         self.ui.retranslateUi(self)
+        diagram_widget: SchematicWidget | GridMapWidget
+        for diagram_widget in self.diagram_widgets_list:
+            diagram_widget.refresh_runtime_translations()
 
     def shutdown_tile_sources(self) -> bool:
         """

@@ -40,7 +40,7 @@ def test_compile_and_solve_vsc(ac_voltage: bool, zip_load: bool) -> None:
     assert isinstance(problem, PfFullAcDc3Ph)
     converged, error, iterations = solve_coupled_acdc_3ph(problem, options, Logger())
     assert converged and error < 1e-9 and iterations > 0
-    np.testing.assert_allclose(problem.voltage_dc, expected.voltage[problem.dc.bus_indices].real, atol=2e-7)
+    np.testing.assert_allclose(problem.voltage_dc, expected.voltage[problem.dc_bus_indices].real, atol=2e-7)
     np.testing.assert_allclose(problem.active_ac, expected.St_vsc.real / nc.Sbase, atol=2e-7)
     np.testing.assert_allclose(problem.reactive_ac, expected.St_vsc.imag / nc.Sbase, atol=2e-7)
 

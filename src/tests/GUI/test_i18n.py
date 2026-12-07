@@ -669,3 +669,77 @@ def test_translation_updater_finishes_non_empty_unfinished_entries(tmp_path: Pat
     assert replaced_count == 1
     assert "<translation>Aceptar</translation>" in contents
     assert '<translation type="unfinished"></translation>' in contents
+
+
+def test_settings_language_change_retranslates_main_and_managed_windows(
+    qt_app: object,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Changing the language in Settings must trigger MainWindow.retranslate_ui()
+    and retranslate all tabs and managed windows referenced by VeraGridMainGUI.
+    """
+    from VeraGrid.Gui.AboutDialogue.about_dialogue import AboutDialogueGuiGUI
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
+    translator: ApplicationTranslator = ApplicationTranslator(qt_app)
+    translator.set_language(ApplicationLanguage.ENGLISH)
+
+    main_win: VeraGridMainGUI = VeraGridMainGUI(translation_controller=translator)
+    monkeypatch.setattr(main_win.configuration_main, "save_gui_config", lambda: None)
+
+    about_win: AboutDialogueGuiGUI = AboutDialogueGuiGUI(parent=main_win)
+    main_win.show_dialogue(win=about_win, key="about")
+
+    es_index: int = main_win.configuration_main.language_combo_box.findData(ApplicationLanguage.SPANISH)
+    assert es_index >= 0
+
+    main_win.configuration_main.language_combo_box.setCurrentIndex(es_index)
+    qt_app.processEvents()
+
+    expected_about_title: str = get_ts_translation(ApplicationLanguage.SPANISH, "AboutDialog", "About VeraGrid")
+    expected_project_menu: str = get_ts_translation(ApplicationLanguage.SPANISH, "mainWindow", "File")
+    expected_scripting_title: str = get_ts_translation(ApplicationLanguage.SPANISH, "ScriptingWindow", "Scripting")
+    expected_settings_tab: str = get_ts_translation(ApplicationLanguage.SPANISH, "VeraGridMainGUI", "Settings")
+    expected_grid_tab: str = get_ts_translation(ApplicationLanguage.SPANISH, "VeraGridMainGUI", "Grid")
+    expected_data_tab: str = get_ts_translation(ApplicationLanguage.SPANISH, "VeraGridMainGUI", "Data")
+    expected_results_tab: str = get_ts_translation(ApplicationLanguage.SPANISH, "VeraGridMainGUI", "Results")
+    expected_pf_tree: str = get_ts_translation(ApplicationLanguage.SPANISH, "SettingsWindow", "Power Flow")
+    expected_pf_heading: str = get_ts_translation(ApplicationLanguage.SPANISH, "PowerFlowSettingsWidget", "Power flow")
+
+    assert expected_about_title != ""
+    assert expected_project_menu != ""
+    assert expected_scripting_title != ""
+    assert expected_settings_tab != ""
+    assert expected_grid_tab != ""
+    assert expected_data_tab != ""
+    assert expected_results_tab != ""
+    assert expected_pf_tree != ""
+    assert expected_pf_heading != ""
+    assert main_win.ui.menuProject.title() == expected_project_menu
+    assert main_win.scripting_window.windowTitle() == expected_scripting_title
+    assert about_win.windowTitle() == expected_about_title
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.settings_window)) == expected_settings_tab
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.diagrams_tab)) == expected_grid_tab
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.database_tab)) == expected_data_tab
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.results_tab)) == expected_results_tab
+    assert main_win.settings_window.ui.settingsTreeWidget.topLevelItem(1).text(0) == expected_pf_tree
+    assert main_win.settings_window.power_flow_ui.label_17.text() == expected_pf_heading
+
+    en_index: int = main_win.configuration_main.language_combo_box.findData(ApplicationLanguage.ENGLISH)
+    assert en_index >= 0
+
+    main_win.configuration_main.language_combo_box.setCurrentIndex(en_index)
+    qt_app.processEvents()
+
+    assert main_win.ui.menuProject.title() == "File"
+    assert main_win.scripting_window.windowTitle() == "Scripting"
+    assert about_win.windowTitle() == "About VeraGrid"
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.settings_window)) == "Settings"
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.diagrams_tab)) == "Grid"
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.database_tab)) == "Data"
+    assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.results_tab)) == "Results"
+    assert main_win.settings_window.ui.settingsTreeWidget.topLevelItem(1).text(0) == "Power Flow"
+    assert main_win.settings_window.power_flow_ui.label_17.text() == "Power flow"
+
+    main_win.close()

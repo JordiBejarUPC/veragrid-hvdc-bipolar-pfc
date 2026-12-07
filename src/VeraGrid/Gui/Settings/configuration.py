@@ -303,6 +303,7 @@ class ConfigurationMain(QtCore.QObject):
         if self.translation_controller is not None:
             selected_language: ApplicationLanguage = self.get_selected_language()
             self.translation_controller.set_language(selected_language)
+            self.main.retranslate_ui()
             self.save_gui_config()
         else:
             pass

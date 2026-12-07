@@ -10,7 +10,7 @@ from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.enumerations import LccControlType, LccOperatingMode, LccPole
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    DcCurrentBalance3Ph, PfFullAcDc3Ph, expand3ph, expandVoltage3ph,
+    PfFullAcDc3Ph, compile_dc_balance_3ph, expand3ph, expandVoltage3ph,
     compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 
 
@@ -49,10 +49,16 @@ def test_two_station_lcc_link(pole: LccPole, unbalanced: bool) -> None:
     ac: PfFullAcDc3Ph = PfFullAcDc3Ph(V0=expandVoltage3ph(ac_nc.bus_data.Vbus),
         S0=expand3ph(ac_nc.get_power_injections_pu()), Qmin=qmin, Qmax=qmax, nc=ac_nc,
         options=options, logger=Logger(), converter_buses=np.array([0, 1]))
-    dc: DcCurrentBalance3Ph = DcCurrentBalance3Ph(nc)
+    (dc_bus_indices, dc_bus_lookup, dc_branch_indices, dc_converter_indices,
+     dc_conductance, dc_converter_incidence, dc_positive_terminals,
+     dc_exp_bus_local, dc_exp_power, dc_exp_alpha) = compile_dc_balance_3ph(nc)
     sign: float = 1.0 if pole == LccPole.Positive else -1.0
     ac.configure_coupled_dc(
-        dc=dc, ac_buses=np.array([0, 1]), dc_free=np.array([0, 1]),
+        dc_bus_indices=dc_bus_indices, dc_bus_lookup=dc_bus_lookup, dc_branch_indices=dc_branch_indices,
+        dc_converter_indices=dc_converter_indices, dc_conductance=dc_conductance,
+        dc_converter_incidence=dc_converter_incidence, dc_positive_terminals=dc_positive_terminals,
+        dc_exp_bus_local=dc_exp_bus_local, dc_exp_power=dc_exp_power, dc_exp_alpha=dc_exp_alpha,
+        ac_buses=np.array([0, 1]), dc_free=np.array([0, 1]),
         voltage_dc=np.full(2, sign), power_dc=np.zeros(2), current_dc=np.zeros(2),
         reactive_ac=np.array([0.6, 0.6]), loss_constant=np.zeros(2), loss_linear=np.zeros(2),
         loss_quadratic=np.zeros(2), voltage_control=np.zeros(2, dtype=bool), control_target=np.zeros(2),
@@ -74,7 +80,7 @@ def test_two_station_lcc_link(pole: LccPole, unbalanced: bool) -> None:
             x -= spsolve(coupled.jacobian(x), residual)
     assert np.max(np.abs(coupled.eval_residual(x))) < 1e-8
     if not unbalanced:
-        np.testing.assert_allclose(coupled.voltage_dc, positive.voltage[dc.bus_indices].real, atol=2e-7)
+        np.testing.assert_allclose(coupled.voltage_dc, positive.voltage[dc_bus_indices].real, atol=2e-7)
         np.testing.assert_allclose(coupled.active_ac, positive.St_vsc.real / nc.Sbase, atol=2e-7)
         np.testing.assert_allclose(coupled.reactive_ac, positive.St_vsc.imag / nc.Sbase, atol=2e-7)
     else:
@@ -109,13 +115,13 @@ def test_compile_lcc_link(pole: LccPole) -> None:
     assert isinstance(coupled, PfFullAcDc3Ph)
     converged, error, iterations = solve_coupled_acdc_3ph(coupled, options, Logger())
     assert converged and error < 1e-9 and iterations > 0
-    np.testing.assert_allclose(coupled.voltage_dc, expected.voltage[coupled.dc.bus_indices].real, atol=2e-7)
+    np.testing.assert_allclose(coupled.voltage_dc, expected.voltage[coupled.dc_bus_indices].real, atol=2e-7)
     np.testing.assert_allclose(coupled.active_ac, expected.St_vsc.real / nc.Sbase, atol=2e-7)
     driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
     driver.run()
     assert driver.results.converged
-    np.testing.assert_allclose(driver.results.voltage_dc[coupled.dc.bus_indices],
-                               expected.voltage[coupled.dc.bus_indices].real, atol=2e-7)
+    np.testing.assert_allclose(driver.results.voltage_dc[coupled.dc_bus_indices],
+                               expected.voltage[coupled.dc_bus_indices].real, atol=2e-7)
     np.testing.assert_allclose(driver.results.St_vsc_A + driver.results.St_vsc_B + driver.results.St_vsc_C,
                                expected.St_vsc, atol=2e-5)
 

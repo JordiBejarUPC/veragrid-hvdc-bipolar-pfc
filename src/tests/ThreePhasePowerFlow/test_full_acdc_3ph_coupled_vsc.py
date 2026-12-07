@@ -10,7 +10,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.enumerations import ConverterControlType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    DcCurrentBalance3Ph, PfFullAcDc3Ph, expand3ph, expandVoltage3ph)
+    PfFullAcDc3Ph, compile_dc_balance_3ph, expand3ph, expandVoltage3ph)
 
 
 def build_case() -> gce.MultiCircuit:
@@ -63,10 +63,16 @@ def test_coupled_vsc_balanced_parity_and_full_jacobian(unbalanced: bool, ac_volt
     ac: PfFullAcDc3Ph = PfFullAcDc3Ph(
         V0=expandVoltage3ph(ac_nc.bus_data.Vbus), S0=expand3ph(ac_nc.get_power_injections_pu()),
         Qmin=qmin, Qmax=qmax, nc=ac_nc, options=options, logger=Logger(), converter_buses=np.array([1]))
-    dc: DcCurrentBalance3Ph = DcCurrentBalance3Ph(nc)
+    (dc_bus_indices, dc_bus_lookup, dc_branch_indices, dc_converter_indices,
+     dc_conductance, dc_converter_incidence, dc_positive_terminals,
+     dc_exp_bus_local, dc_exp_power, dc_exp_alpha) = compile_dc_balance_3ph(nc)
     ac.configure_coupled_dc(
-        dc=dc, ac_buses=np.array([1]), dc_free=np.array([0, 1]),
-        voltage_dc=np.ones(2), power_dc=nc.get_power_injections_pu()[dc.bus_indices].real,
+        dc_bus_indices=dc_bus_indices, dc_bus_lookup=dc_bus_lookup, dc_branch_indices=dc_branch_indices,
+        dc_converter_indices=dc_converter_indices, dc_conductance=dc_conductance,
+        dc_converter_incidence=dc_converter_incidence, dc_positive_terminals=dc_positive_terminals,
+        dc_exp_bus_local=dc_exp_bus_local, dc_exp_power=dc_exp_power, dc_exp_alpha=dc_exp_alpha,
+        ac_buses=np.array([1]), dc_free=np.array([0, 1]),
+        voltage_dc=np.ones(2), power_dc=nc.get_power_injections_pu()[dc_bus_indices].real,
         current_dc=np.zeros(2), reactive_ac=np.zeros(1), loss_constant=nc.converter_data.alpha1.copy(),
         loss_linear=nc.converter_data.alpha2.copy(), loss_quadratic=nc.converter_data.alpha3.copy(),
         voltage_control=np.ones(1, dtype=bool), control_target=np.ones(1),
@@ -94,7 +100,7 @@ def test_coupled_vsc_balanced_parity_and_full_jacobian(unbalanced: bool, ac_volt
     phase_a: np.ndarray = full_voltage[ac.bus_lookup_full[4 * np.arange(ac_nc.nbus) + 1]]
     if not unbalanced:
         np.testing.assert_allclose(phase_a, positive.voltage[:2], atol=2e-7)
-        np.testing.assert_allclose(coupled.voltage_dc, positive.voltage[dc.bus_indices].real, atol=2e-7)
+        np.testing.assert_allclose(coupled.voltage_dc, positive.voltage[dc_bus_indices].real, atol=2e-7)
         np.testing.assert_allclose(coupled.active_ac, positive.St_vsc.real / nc.Sbase, atol=2e-7)
         np.testing.assert_allclose(coupled.reactive_ac, positive.St_vsc.imag / nc.Sbase, atol=2e-7)
     else:
@@ -113,10 +119,16 @@ def test_dc_power_control_derivative_and_solution() -> None:
     ac: PfFullAcDc3Ph = PfFullAcDc3Ph(
         V0=expandVoltage3ph(ac_nc.bus_data.Vbus), S0=expand3ph(ac_nc.get_power_injections_pu()),
         Qmin=qmin, Qmax=qmax, nc=ac_nc, options=options, logger=Logger(), converter_buses=np.array([1]))
-    dc: DcCurrentBalance3Ph = DcCurrentBalance3Ph(nc)
+    (dc_bus_indices, dc_bus_lookup, dc_branch_indices, dc_converter_indices,
+     dc_conductance, dc_converter_incidence, dc_positive_terminals,
+     dc_exp_bus_local, dc_exp_power, dc_exp_alpha) = compile_dc_balance_3ph(nc)
     ac.configure_coupled_dc(
-        dc=dc, ac_buses=np.array([1]), dc_free=np.array([1]), voltage_dc=np.ones(2),
-        power_dc=nc.get_power_injections_pu()[dc.bus_indices].real, current_dc=np.zeros(2),
+        dc_bus_indices=dc_bus_indices, dc_bus_lookup=dc_bus_lookup, dc_branch_indices=dc_branch_indices,
+        dc_converter_indices=dc_converter_indices, dc_conductance=dc_conductance,
+        dc_converter_incidence=dc_converter_incidence, dc_positive_terminals=dc_positive_terminals,
+        dc_exp_bus_local=dc_exp_bus_local, dc_exp_power=dc_exp_power, dc_exp_alpha=dc_exp_alpha,
+        ac_buses=np.array([1]), dc_free=np.array([1]), voltage_dc=np.ones(2),
+        power_dc=nc.get_power_injections_pu()[dc_bus_indices].real, current_dc=np.zeros(2),
         reactive_ac=np.zeros(1), loss_constant=nc.converter_data.alpha1.copy(),
         loss_linear=nc.converter_data.alpha2.copy(), loss_quadratic=nc.converter_data.alpha3.copy(),
         voltage_control=np.zeros(1, dtype=bool), dc_power_control=np.ones(1, dtype=bool),
