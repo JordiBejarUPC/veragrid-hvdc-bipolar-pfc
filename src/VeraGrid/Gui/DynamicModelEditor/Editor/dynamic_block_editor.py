@@ -5468,9 +5468,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         The item is the one the scene rebuild draws for the persisted node, so
         the automatic layout measures and places the very geometry that stays
         on screen.
-        item.setPos(QtCore.QPointF(x_pos, y_pos))
-        item.recolour()
-        self._add_scene_block_item(block_uid=block_model.uid, item=item)
 
         :param block_model: Single-variable port shell.
         :param x_pos: Pre-computed x position (Sugiyama layout).
