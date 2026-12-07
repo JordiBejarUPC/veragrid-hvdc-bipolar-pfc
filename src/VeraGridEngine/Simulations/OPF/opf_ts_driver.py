@@ -79,7 +79,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         self.results: OptimalPowerFlowTimeSeriesResults = OptimalPowerFlowTimeSeriesResults(
             bus_names=self.grid.get_bus_names(),
             branch_names=self.grid.get_branch_names(add_hvdc=False, add_vsc=False, add_switch=True),
-            load_names=self.grid.get_load_names(),
+            load_names=(self.grid.get_load_names() if self.options.solver == SolverType.GREEDY_DISPATCH_OPF
+                        else self.grid.get_load_like_devices_names()),
             generator_names=self.grid.get_generator_names(),
             battery_names=self.grid.get_battery_names(),
             shunt_like_names=self.grid.get_shunt_like_devices_names(),
@@ -485,6 +486,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.results.voltage[it, :] = res.V
             self.results.Sbus[it, :] = res.S * Sbase
             self.results.bus_shadow_prices[it, :] = res.lam_p
+            self.results.load_power[it, :] = res.load_power
             # self.results.load_shedding = npa_res.load_shedding[0, :]
             # self.results.battery_power = npa_res.battery_p[0, :]
             # self.results.battery_energy = npa_res.battery_energy[0, :]
@@ -503,7 +505,10 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
             self.results.hvdc_Pf[it, :] = res.hvdc_Pf
             self.results.hvdc_loading[it, :] = res.hvdc_loading
+            self.results.vsc_Pf[it, :] = res.vsc_Pf * Sbase
+            self.results.vsc_loading[it, :] = res.vsc_loading
             self.results.converged[it] = res.converged
+            self.results.error_values[it] = res.error
 
             if not res.converged:
                 self.logger.add_error('Nonlinear OPF did not converge',
@@ -568,6 +573,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             self.results.voltage[result_idx, :] = res.V
             self.results.Sbus[result_idx, :] = res.S * Sbase
             self.results.bus_shadow_prices[result_idx, :] = res.lam_p
+            self.results.load_power[result_idx, :] = res.load_power
             # self.results.load_shedding = npa_res.load_shedding[0, :]
             # self.results.battery_power = npa_res.battery_p[0, :]
             # self.results.battery_energy = npa_res.battery_energy[0, :]
@@ -586,7 +592,10 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
             self.results.hvdc_Pf[result_idx, :] = res.hvdc_Pf
             self.results.hvdc_loading[result_idx, :] = res.hvdc_loading
+            self.results.vsc_Pf[result_idx, :] = res.vsc_Pf * Sbase
+            self.results.vsc_loading[result_idx, :] = res.vsc_loading
             self.results.converged[result_idx] = res.converged
+            self.results.error_values[result_idx] = res.error
 
             if not res.converged:
                 self.logger.add_error('Nonlinear OPF did not converge',
@@ -788,9 +797,9 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 self.engine = EngineType.VeraGrid
                 self.logger.add_warning(f'GSLV unavailable: {GSLV_UNAVAILABLE_REASON}; falling back to VeraGrid')
             else:
-                if self.options.solver != SolverType.LINEAR_OPF:
+                if self.options.solver not in (SolverType.LINEAR_OPF, SolverType.NONLINEAR_OPF):
                     self.engine = EngineType.VeraGrid
-                    self.logger.add_warning('GSLV OPF time series only supports LINEAR_OPF, falling back to VeraGrid')
+                    self.logger.add_warning('GSLV OPF time series requires linear or nonlinear OPF; falling back to VeraGrid')
                 else:
                     pass
         else:
@@ -821,8 +830,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 # GSLV returns compact result matrices for the requested time window.
                 source_time_indices = result_time_indices
 
-            if self.options.solver == SolverType.LINEAR_OPF:
-                self.report_text('Running Linear OPF with GSLV...')
+            if self.options.solver in (SolverType.LINEAR_OPF, SolverType.NONLINEAR_OPF):
+                self.report_text('Running OPF with GSLV...')
 
                 gslv_res = gslv_opf(circuit=self.grid,
                                     opf_options=self.options,
@@ -832,7 +841,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                                     scn_idx=self.scn_idx)
 
                 self.results.voltage[result_time_indices, :] = gslv_res.voltage[source_time_indices, :]
-                self.results.Sbus[result_time_indices, :] = gslv_res.Sbus[source_time_indices, :].real
+                self.results.Sbus[result_time_indices, :] = gslv_res.Sbus[source_time_indices, :]
                 self.results.bus_shadow_prices[result_time_indices, :] = gslv_res.bus_shadow_prices[
                     source_time_indices, :
                 ]
@@ -878,8 +887,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                     source_time_indices, :
                 ]
 
-                self.results.Sf[result_time_indices, :] = gslv_res.Sf[source_time_indices, :].real
-                self.results.St[result_time_indices, :] = gslv_res.St[source_time_indices, :].real
+                self.results.Sf[result_time_indices, :] = gslv_res.Sf[source_time_indices, :]
+                self.results.St[result_time_indices, :] = gslv_res.St[source_time_indices, :]
                 self.results.loading[result_time_indices, :] = gslv_res.loading[source_time_indices, :].real
                 self.results.losses[result_time_indices, :] = gslv_res.losses[source_time_indices, :]
                 self.results.tap_angle[result_time_indices, :] = gslv_res.tap_angle[source_time_indices, :]
@@ -939,6 +948,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                     self.results.power_by_technology[result_time_indices, :] = 0.0
 
                 self.results.converged[result_time_indices] = gslv_res.converged[source_time_indices]
+                self.results.error_values[result_time_indices] = gslv_res.error_values[source_time_indices]
 
         else:
             if self.options.time_grouping == TimeGrouping.NoGrouping:

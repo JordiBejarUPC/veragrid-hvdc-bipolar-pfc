@@ -2130,7 +2130,7 @@ def _add_parallel_impedance_branch(
     return consumption, consumption_init
 
 
-def _add_series_impedance_branch(
+def add_series_impedance_branch(
     vf: VarFactory,
     block: Block,
     branch_name: str,
@@ -2616,7 +2616,7 @@ def get_load_constant_impedance_emt_template(
                 capacitance=capacitance_var, parallel_resistance=parallel_resistance_var, omega=omega,
             )
         elif topology == RlcTopology.Series:
-            consumption, consumption_init = _add_series_impedance_branch(
+            consumption, consumption_init = add_series_impedance_branch(
                 vf=vf, block=block, branch_name=branch_name, branch_voltage=voltage_var,
                 branch_derivative=derivative_var, resistance=resistance_var, inductance=inductance_var,
                 capacitance=capacitance_var, omega=omega, energized=energized,

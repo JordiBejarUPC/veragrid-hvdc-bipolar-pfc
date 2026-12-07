@@ -27,7 +27,7 @@ class LayoutSettingsWindow(QDialog):
         self.ui: Ui_LayoutSettingsWindow = Ui_LayoutSettingsWindow()
         self.ui.setupUi(self)
         self.ui.layout_algorithm_comboBox.setModel(
-            gf.ComboModel(text_items=[(name, name) for name in editor.gui.layout_algorithms_dict.keys()])
+            gf.ComboModel(text_items=[(name, name) for name in editor.gui.diagrams_tab.layout_algorithms_dict.keys()])
         )
         self.ui.layout_algorithm_comboBox.setCurrentIndex(
             self.ui.layout_algorithm_comboBox.findData('power_system_layout')

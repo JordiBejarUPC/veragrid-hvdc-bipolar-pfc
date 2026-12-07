@@ -177,7 +177,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         :param acopf_mode:
         :param acopf_S0: Sbus initial solution
         :param acopf_v0: Voltage initial solution
-        :param acopf_pf_converged: Whether the PF state used as ACOPF seed actually converged
+        :param acopf_pf_converged: Whether the PF seed converged; finite failed-PF guesses may initialize
+            bounded primal variables, but only a converged PF enables the AC/DC multiplier bootstrap.
         """
         OptionsTemplate.__init__(self, name="Optimal power flow options")
 

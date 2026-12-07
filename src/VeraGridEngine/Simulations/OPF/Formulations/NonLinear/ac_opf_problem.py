@@ -17,7 +17,7 @@ from VeraGridEngine.Compilers.circuit_to_data import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_power, polar_to_rect)
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
 from VeraGridEngine.enumerations import AcOpfMode, TapPhaseControl, TapModuleControl, ShuntControlMode
-from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, Logger, csr_matrix, csc_matrix
+from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, BoolVec, Logger, csr_matrix, csc_matrix
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import get_Sf, get_St
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import IpsSolution
 
@@ -37,6 +37,7 @@ class NonlinearOPFResults:
     Qg: Vec = None
     Qsh: Vec = None
     Pcost: Vec = None
+    load_power: Vec = None  # Solved load-like real power in MW, in circuit order.
     tap_module: Vec = None
     tap_phase: Vec = None
     hvdc_Pf: Vec = None
@@ -92,6 +93,9 @@ class NonlinearOPFResults:
         self.vsc_Pf: Vec = np.zeros(nvsc)
         self.vsc_It: Vec = np.zeros(nvsc)
         self.vsc_loading: Vec = np.zeros(nvsc)
+        self.error: float = 0.0
+        self.converged: bool = False
+        self.iterations: int = 0
         self.lam_p: Vec = np.zeros(nbus)
         self.lam_q: Vec = np.zeros(nbus)
         self.sl_sf: Vec = np.zeros(nil)
@@ -99,9 +103,6 @@ class NonlinearOPFResults:
         self.sl_vmax: Vec = np.zeros(nbus)
         self.sl_vmin: Vec = np.zeros(nbus)
         self.nodal_capacity: Vec = np.zeros(ncap)
-        self.error: float = 0.0
-        self.converged: bool = False
-        self.iterations: int = 0
         self.voltage: CxVec = np.zeros(nbus, dtype=complex)
 
     def merge(self,
@@ -160,9 +161,6 @@ class NonlinearOPFResults:
             self.sl_st[il_idx] = other.sl_st
             self.sl_vmax[bus_idx] = other.sl_vmax
             self.sl_vmin[bus_idx] = other.sl_vmin
-        self.error: float = 0.0
-        self.converged: bool = False
-        self.iterations: int = 0
 
     @property
     def V(self) -> CxVec:
@@ -192,6 +190,9 @@ class NonLinearOptimalPfProblem:
         "k_mtau",
         "slackgens",
         "Sd",
+        "load_current_pu",
+        "has_load_current",
+        "has_exponential_load",
         "Pg_max",
         "Pg_min",
         "Qg_max",
@@ -389,6 +390,9 @@ class NonLinearOptimalPfProblem:
         self.slackgens = np.flatnonzero(np.isin(self.nc.generator_data.get_bus_indices(), self.slack))
 
         self.Sd = - nc.load_data.get_injections_per_bus() / self.Sbase
+        self.load_current_pu: CxVec = -nc.load_data.get_current_injections_per_bus() / self.Sbase
+        self.has_load_current: bool = bool(np.any(self.load_current_pu))
+        self.has_exponential_load: bool = bool(nc.load_data.exp_load_idx.size)
 
         if optimize_nodal_capacity:
             self.Pg_max = nc.generator_data.p / self.Sbase
@@ -415,42 +419,54 @@ class NonLinearOptimalPfProblem:
         is_continuous_shunt = (
             (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
             | (is_facts_shunt & nc.shunt_data.active & nc.shunt_data.is_controlled)
-        )
+        ) & nc.shunt_data.active
         self.id_sh = np.where(is_continuous_shunt)[0]
         self.sh_bus_idx = nc.shunt_data.get_bus_indices()[self.id_sh]
         self.nsh = len(self.id_sh)
 
         # Uncontrolled active FACTS shunts contribute their fixed reactive setpoint.
-        uncontrolled_facts_idx = np.where(
+        uncontrolled_facts_idx: IntVec = np.where(
             is_facts_shunt & nc.shunt_data.active & (~nc.shunt_data.is_controlled)
         )[0]
-        for sh_idx in uncontrolled_facts_idx:
-            b_idx = int(nc.shunt_data.bus_idx[sh_idx])
-            if 0 <= b_idx < self.nbus:
-                self.Sd[b_idx] -= 1j * float(nc.shunt_data.qset[sh_idx])
+        uncontrolled_buses: IntVec = nc.shunt_data.bus_idx[uncontrolled_facts_idx]
+        # add.at preserves contributions from colocated devices. The compiled
+        # bus count is already available here; self.nbus is initialized later.
+        valid_fixed: BoolVec = (uncontrolled_buses >= 0) & (uncontrolled_buses < nc.nbus)
+        np.add.at(self.Sd, uncontrolled_buses[valid_fixed],
+                  -1j * nc.shunt_data.qset[uncontrolled_facts_idx[valid_fixed]])
 
-        # Since controllable shunts will be treated as generators, we deactivate them to avoid its computation in the
-        # Admittance matrix. Then, the admittance elements are stored.
-
-        # Temporarily zero controllable shunt admittances while building Ybus so nc.shunt_data.Y is preserved.
+        # The OPF surrogate replaces reactive injection only. Preserve the fixed
+        # conductance load while excluding B from Ybus, then restore source data.
         if self.nsh > 0:
             orig_shunt_y = nc.shunt_data.Y[self.id_sh].copy()
-            nc.shunt_data.Y[self.id_sh] = 0 + 0j
+            nc.shunt_data.Y[self.id_sh] = orig_shunt_y.real + 0j
             self.admittances = nc.get_admittance_matrices()
             nc.shunt_data.Y[self.id_sh] = orig_shunt_y
         else:
             self.admittances = nc.get_admittance_matrices()
 
+        # ZIP load admittances are stored as consumption; add them to the
+        # network diagonal so the existing sparse voltage derivatives apply.
+        load_admittance: CxVec = -nc.load_data.get_admittance_injections_per_bus() / self.Sbase
+        if np.any(load_admittance):
+            self.admittances.Yshunt_bus = self.admittances.Yshunt_bus + load_admittance
+            self.admittances.Ybus = self.admittances.Ybus + sp.diags(load_admittance, format="csc")
+        else:
+            pass
+
         facts_selected = is_facts_shunt[self.id_sh]
+        # Ordinary continuous banks compile consumption-side Q = -B, while
+        # their OPF generator surrogate uses positive reactive injections.
+        # FACTS limits already use their injection-side per-unit convention.
         self.Qsh_max = np.where(
             facts_selected,
             nc.shunt_data.qmax[self.id_sh],
-            nc.shunt_data.qmax[self.id_sh] / self.Sbase,
+            -nc.shunt_data.qmin[self.id_sh] / self.Sbase,
         )
         self.Qsh_min = np.where(
             facts_selected,
             nc.shunt_data.qmin[self.id_sh],
-            nc.shunt_data.qmin[self.id_sh] / self.Sbase,
+            -nc.shunt_data.qmax[self.id_sh] / self.Sbase,
         )
 
         self.Pg_max = np.r_[self.Pg_max, np.zeros(self.nsh)]
@@ -684,12 +700,13 @@ class NonLinearOptimalPfProblem:
 
         self.f_nd_hvdc = nc.hvdc_data.F[self.hvdc_nondisp_idx]
         self.t_nd_hvdc = nc.hvdc_data.T[self.hvdc_nondisp_idx]
-        self.Pf_nondisp = nc.hvdc_data.Pset[self.hvdc_nondisp_idx]
+        # Device orders/ratings are MW; nonlinear balance variables and limits are per unit.
+        self.Pf_nondisp = nc.hvdc_data.Pset[self.hvdc_nondisp_idx] / self.Sbase
 
         self.n_disp_hvdc = len(self.hvdc_disp_idx)
         self.f_disp_hvdc = nc.hvdc_data.F[self.hvdc_disp_idx]
         self.t_disp_hvdc = nc.hvdc_data.T[self.hvdc_disp_idx]
-        self.P_hvdc_max = nc.hvdc_data.rates[self.hvdc_disp_idx]
+        self.P_hvdc_max = nc.hvdc_data.rates[self.hvdc_disp_idx] / self.Sbase
 
         if options.acopf_mode == AcOpfMode.ACOPFslacks:
             self.nsl = 2 * self.npq + 2 * self.n_br_mon
@@ -741,7 +758,7 @@ class NonLinearOptimalPfProblem:
             self.Va = np.angle(voltage_pf)
             self.tap_m = nc.active_branch_data.tap_module[self.k_m]
             self.tap_tau = nc.active_branch_data.tap_angle[self.k_tau]
-            self.Pfdc = nc.hvdc_data.Pset[self.hvdc_disp_idx]
+            self.Pfdc = nc.hvdc_data.Pset[self.hvdc_disp_idx] / self.Sbase
 
             # A non-converged PF seed can still point to the right basin, but its
             # raw state may sit far outside the OPF box constraints. Clamp the
@@ -759,8 +776,8 @@ class NonLinearOptimalPfProblem:
 
             if self.n_disp_hvdc:
                 self.Pfdc = np.clip(self.Pfdc,
-                                    -self.P_hvdc_max / self.Sbase,
-                                    self.P_hvdc_max / self.Sbase)
+                                    -self.P_hvdc_max,
+                                    self.P_hvdc_max)
             else:
                 pass
 
@@ -1152,6 +1169,14 @@ class NonLinearOptimalPfProblem:
         np.add.at(Qgen, self.gen_bus_idx[self.gen_nondisp_idx], self.Sg_undis.imag)  # Fixed generation
 
         dS = self.Scalc + self.Sd - Pgen - 1j * Qgen  # Nodal power balance
+        if self.has_load_current:
+            dS += self.V * np.conj(self.load_current_pu)
+        else:
+            pass
+        if self.has_exponential_load:
+            dS -= self.nc.load_data.get_exponential_power_injections_per_bus(self.Vm) / self.Sbase
+        else:
+            pass
 
         if self.nslcap != 0:
             dS[self.capacity_nodes_idx] -= self.slcap  # Nodal capacity slack generator addition
@@ -1184,9 +1209,13 @@ class NonLinearOptimalPfProblem:
 
         fval = self.objective_scale * (
                 np.sum((self.c0 + self.c1 * self.Pg * self.Sbase + self.c2 * np.power(self.Pg * self.Sbase, 2)))
-                + np.sum(self.c_s * (self.sl_sf + self.sl_st)) + np.sum(self.c_v * (self.sl_vmax + self.sl_vmin))
                 + np.sum(self.c_vsc * self.sl_vsc)
                 + np.sum(self.nodal_capacity_sign * self.slcap))
+        # AC violation penalties already use the scaled objective units, as in
+        # their gradient below and the native solver. Scaling them again makes
+        # the objective inconsistent with the KKT equations and merit function.
+        fval += np.sum(self.c_s * (self.sl_sf + self.sl_st))
+        fval += np.sum(self.c_v * (self.sl_vmax + self.sl_vmin))
 
         # DC buses have no meaningful voltage angle and their imaginary 
         # nodal balance row is structurally 0 == 0, which would make the KKT
@@ -1508,6 +1537,20 @@ class NonLinearOptimalPfProblem:
         np.add.at(data, self.Ybus_diag_pos, Ibus[diag_buses])
         GSva = csc_matrix((np.conj(data) * 1j * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
                           shape=(self.nbus, self.nbus))
+
+        # A fixed current contributes V*conj(I) to nodal power. Its
+        # derivatives are diagonal, independent of the network sparsity.
+        if self.has_load_current:
+            current_power: CxVec = self.V * np.conj(self.load_current_pu)
+            GSva = GSva + sp.diags(1j * current_power, format="csc")
+            GSvm = GSvm + sp.diags(current_power / self.Vm, format="csc")
+        else:
+            pass
+        if self.has_exponential_load:
+            exp_gradient: CxVec = -self.nc.load_data.get_exponential_power_dS_dVm_per_bus(self.Vm) / self.Sbase
+            GSvm = GSvm + sp.diags(exp_gradient, format="csc")
+        else:
+            pass
 
         GSpg = - self.Cdispgen_sh
         GSqg = -1j * self.Cdispgen_sh
@@ -1996,6 +2039,10 @@ class NonLinearOptimalPfProblem:
             lam_p = lam[0: self.nbus]
             lam_diag_p = diags(lam_p)
 
+            if self.has_load_current:
+                Ibus = Ibus + self.load_current_pu
+            else:
+                pass
             B_p = np.conj(self.admittances.Ybus @ Vmat)
             # data = self.admittances.Ybus.data * self.V[self.Ybus_indices]
             # B_p = csc_matrix((np.conj(data), self.Ybus_indices, self.Ybus_indptr),
@@ -2032,6 +2079,11 @@ class NonLinearOptimalPfProblem:
             Gva = Gva_p.real + Gva_q.imag
             Gav = Gva.T
             Gvv = Gvv_p.real + Gvv_q.imag
+            if self.has_exponential_load:
+                exp_curvature: CxVec = -self.nc.load_data.get_exponential_power_d2S_dVm2_per_bus(self.Vm) / self.Sbase
+                Gvv = Gvv + sp.diags(lam_p * exp_curvature.real + lam_q * exp_curvature.imag, format="csc")
+            else:
+                pass
 
             (GSdmdm, dSfdmdm, dStdmdm,
              GSdmdvm, dSfdmdvm, dStdmdvm,
@@ -2685,7 +2737,8 @@ class NonLinearOptimalPfProblem:
             overloads_st = np.zeros_like(self.rates)
 
         hvdc_power = self.nc.hvdc_data.Pset.copy()
-        hvdc_power[self.hvdc_disp_idx] = self.Pfdc
+        # Both fixed and optimized transfers use MW in public results.
+        hvdc_power[self.hvdc_disp_idx] = self.Pfdc * self.Sbase
         hvdc_loading = hvdc_power / (self.nc.hvdc_data.rates + 1e-9)
         tap_module = np.zeros(self.nc.nbr)
         tap_phase = np.zeros(self.nc.nbr)

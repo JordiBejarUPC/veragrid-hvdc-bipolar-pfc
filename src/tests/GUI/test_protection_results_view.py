@@ -9,9 +9,9 @@ import numpy as np
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCharts import QLineSeries, QScatterSeries
 
-from VeraGrid.Gui.Main.SubClasses.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
+from VeraGrid.Gui.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
 from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
-from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
+from VeraGrid.Gui.Results.results_tab_ui import Ui_ResultsTabWidget
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.veragrid.zip_interface import load_session_driver_objects
@@ -115,8 +115,8 @@ def test_protection_splitter_initializes_after_show_and_keeps_user_adjustments()
     :return: None.
     """
     app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(['test', '-platform', 'offscreen'])
-    window: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
-    ui: Ui_mainWindow = Ui_mainWindow()
+    window: QtWidgets.QWidget = QtWidgets.QWidget()
+    ui: Ui_ResultsTabWidget = Ui_ResultsTabWidget()
     ui.setupUi(window)
     splitter: QtWidgets.QSplitter = ui.protectionResultsSplitter
     initializer: ProtectionSplitterInitializer = ProtectionSplitterInitializer(splitter)
@@ -127,7 +127,6 @@ def test_protection_splitter_initializes_after_show_and_keeps_user_adjustments()
     window.resize(1600, 900)
     window.show()
     app.processEvents()
-    ui.mainTabWidget.setCurrentWidget(ui.ResultsTab)
     ui.resultsTabWidget.setCurrentWidget(ui.protectionResultsTab)
     app.processEvents()
     app.processEvents()
@@ -163,13 +162,12 @@ def test_selected_protection_case_plots(tmp_path: Path) -> None:
     coordination.run()
     sequence: ProtectionSequenceDriver = ProtectionSequenceDriver(fault)
     sequence.run()
-    window: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
-    ui: Ui_mainWindow = Ui_mainWindow()
+    window: QtWidgets.QWidget = QtWidgets.QWidget()
+    ui: Ui_ResultsTabWidget = Ui_ResultsTabWidget()
     ui.setupUi(window)
     window.resize(1400, 900)
     details_initializer: ProtectionSplitterInitializer = ProtectionSplitterInitializer(
         ui.protectionDetailsSplitter, sizes=(600, 400))
-    ui.mainTabWidget.setCurrentWidget(ui.ResultsTab)
     ui.resultsTabWidget.setCurrentWidget(ui.protectionResultsTab)
     window.show()
     app.processEvents()
@@ -266,8 +264,8 @@ def test_explicit_pairs_keep_distinct_plot_cases() -> None:
     driver: ProtectionCoordinationDriver = ProtectionCoordinationDriver(database_study.short_circuit, [first, second])
     driver.run()
     assert first.idtag != second.idtag
-    window: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
-    ui: Ui_mainWindow = Ui_mainWindow()
+    window: QtWidgets.QWidget = QtWidgets.QWidget()
+    ui: Ui_ResultsTabWidget = Ui_ResultsTabWidget()
     ui.setupUi(window)
     browser: ProtectionResultsHandler = ProtectionResultsHandler(driver.results, ui.protectionResultsTreeView,
         ui.protectionResultsTableView, grid, ui.protectionChartLayout)

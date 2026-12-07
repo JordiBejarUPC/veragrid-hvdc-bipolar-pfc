@@ -81,13 +81,25 @@ class Ui_TransformerNWImpedancesWidget(object):
     def retranslateUi(self, TransformerNWImpedancesWidget):
         self.description_label.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"Each row defines the impedance between winding indices i and j in p.u.", None))
         ___qtablewidgetitem = self.impedance_triplets_table.horizontalHeaderItem(0)
-        ___qtablewidgetitem.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"i", None))
+        if ___qtablewidgetitem is not None:
+            ___qtablewidgetitem.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"i", None))
+        else:
+            pass
         ___qtablewidgetitem1 = self.impedance_triplets_table.horizontalHeaderItem(1)
-        ___qtablewidgetitem1.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"j", None))
+        if ___qtablewidgetitem1 is not None:
+            ___qtablewidgetitem1.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"j", None))
+        else:
+            pass
         ___qtablewidgetitem2 = self.impedance_triplets_table.horizontalHeaderItem(2)
-        ___qtablewidgetitem2.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"R (p.u.)", None))
+        if ___qtablewidgetitem2 is not None:
+            ___qtablewidgetitem2.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"R (p.u.)", None))
+        else:
+            pass
         ___qtablewidgetitem3 = self.impedance_triplets_table.horizontalHeaderItem(3)
-        ___qtablewidgetitem3.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"X (p.u.)", None))
+        if ___qtablewidgetitem3 is not None:
+            ___qtablewidgetitem3.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"X (p.u.)", None))
+        else:
+            pass
         self.add_impedance_triplet_button.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"Add row", None))
         self.remove_impedance_triplet_button.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"Remove row", None))
         self.apply_impedance_triplets_button.setText(QCoreApplication.translate("TransformerNWImpedancesWidget", u"Apply", None))

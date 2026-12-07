@@ -430,7 +430,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
 
         self.ui.templatesTableWidget.setItemDelegateForColumn(
             self._DEVICE_TYPE_COLUMN,
-            None,
+            QtWidgets.QStyledItemDelegate(self.ui.templatesTableWidget),
         )
         if self._device_type_delegate is not None:
             self._device_type_delegate.deleteLater()

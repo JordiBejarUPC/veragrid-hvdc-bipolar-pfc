@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 import VeraGridEngine.api as vge
-from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI as SimulationsMain
 from VeraGrid.Session.session import GcThread, SimulationSession
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import SimulationTypes

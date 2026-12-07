@@ -26,7 +26,9 @@ import numpy as np
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+    from VeraGridEngine.Devices.Substation.bus import Bus
 
 
 class QueryIntent(Enum):
@@ -1116,10 +1118,10 @@ def build_runtime_record_from_results(driver: Any) -> Optional[RuntimeKnowledgeR
 
 
 def build_holistic_overview_lines(
-    app: "SimulationsMain",
+    app: "VeraGridMainGUI",
     drivers: list[Any],
     selected_devices: list[Any],
-    selected_bus_tuples: list[tuple[int, Any, object | None]],
+    selected_bus_tuples: list[tuple[int, Bus, BusGraphicItem | None]],
 ) -> list[str]:
     """
     Build a merged overview of the loaded model, session, and study-result state.
@@ -1143,7 +1145,7 @@ def build_holistic_overview_lines(
     lines.append("This record merges the current grid inputs, session state, and study-result availability.")
     lines.append(f"project_name: {app.circuit.name}")
     lines.append(f"active_study: {active_study_name}")
-    solver_data: EngineType | None = app.ui.engineComboBox.currentData()
+    solver_data: EngineType | None = app.settings_window.general_ui.engineComboBox.currentData()
     solver_name: str = solver_data.value if isinstance(solver_data, EngineType) else ""
     lines.append(f"solver_name: {solver_name}")
     lines.append(f"bus_count: {app.circuit.get_bus_number()}")
@@ -1242,7 +1244,7 @@ def build_runtime_record_from_device(device: Any, category: str) -> RuntimeKnowl
     )
 
 
-def build_runtime_knowledge_snapshot(app: "SimulationsMain") -> RuntimeKnowledgeSnapshot:
+def build_runtime_knowledge_snapshot(app: "VeraGridMainGUI") -> RuntimeKnowledgeSnapshot:
     """
     Build a live runtime snapshot from the current VeraGrid application.
 
@@ -1250,8 +1252,8 @@ def build_runtime_knowledge_snapshot(app: "SimulationsMain") -> RuntimeKnowledge
     :returns: Runtime snapshot.
     """
     records: list[RuntimeKnowledgeRecord] = list()
-    selected_devices: list[Any] = app.get_selected_devices()
-    selected_bus_tuples: list[tuple[int, Any, object | None]] = app.get_diagram_selected_buses()
+    selected_devices: list[Any] = app.diagrams_tab.get_selected_devices()
+    selected_bus_tuples: list[tuple[int, Bus, BusGraphicItem | None]] = app.diagrams_tab.get_diagram_selected_buses()
     buses: list[Any] = list(app.circuit.get_buses())
     lines: list[Any] = list(app.circuit.get_lines())
     loads: list[Any] = list(app.circuit.get_loads())
@@ -1275,7 +1277,7 @@ def build_runtime_knowledge_snapshot(app: "SimulationsMain") -> RuntimeKnowledge
     else:
         active_study_name = str(active_study_data) if active_study_data is not None else ""
     summary_lines.append(f"active_study: {active_study_name}")
-    solver_data: EngineType | None = app.ui.engineComboBox.currentData()
+    solver_data: EngineType | None = app.settings_window.general_ui.engineComboBox.currentData()
     solver_name: str = solver_data.value if isinstance(solver_data, EngineType) else ""
     summary_lines.append(f"solver_name: {solver_name}")
     summary_lines.append(f"bus_count: {app.circuit.get_bus_number()}")
@@ -1557,9 +1559,9 @@ def build_retrieved_context_text(
             lines.append("Live runtime references:")
             index = 0
             while index < len(runtime_hits):
-                hit = runtime_hits[index]
-                lines.append(f"- {hit.record.title} [{hit.record.category}]")
-                lines.append(f"  excerpt: {hit.excerpt}")
+                runtime_hit: RuntimeRetrievalHit = runtime_hits[index]
+                lines.append(f"- {runtime_hit.record.title} [{runtime_hit.record.category}]")
+                lines.append(f"  excerpt: {runtime_hit.excerpt}")
                 index += 1
     else:
         pass

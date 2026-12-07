@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import List
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import DynamicEventParameterCandidate
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_handler import DynamicEventsHandler
@@ -591,5 +591,5 @@ class DynamicEventsPage(QtWidgets.QWidget):
             pass
         self.ui.parametersTreeView.setModel(None)
         self.ui.eventsTreeView.setModel(None)
-        self.handler.parameters_proxy.setSourceModel(None)
-        self.handler.events_proxy.setSourceModel(None)
+        self.handler.parameters_proxy.setSourceModel(QtGui.QStandardItemModel())
+        self.handler.events_proxy.setSourceModel(QtGui.QStandardItemModel())

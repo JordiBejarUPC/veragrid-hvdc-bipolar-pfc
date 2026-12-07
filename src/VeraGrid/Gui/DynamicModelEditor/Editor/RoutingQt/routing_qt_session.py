@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import QPointF
 from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QGraphicsScene
 
@@ -817,7 +818,7 @@ class QtRoutingSession:
             painter_path: QPainterPath = self._adapter.build_path(routing_graph)
             return painter_path
 
-    def get_segment_path_points(self, connection_uid: int, segment_id: int) -> tuple[object, object] | None:
+    def get_segment_path_points(self, connection_uid: int, segment_id: int) -> tuple[QPointF, QPointF] | None:
         """
         Return the Qt endpoints of one segment in one registered graph.
 

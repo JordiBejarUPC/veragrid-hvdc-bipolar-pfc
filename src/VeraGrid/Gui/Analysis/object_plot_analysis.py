@@ -5,7 +5,7 @@
 
 import numpy as np
 import pandas as pd
-from typing import List, Union, Any
+from typing import List, Union, Any, Sequence
 import math
 from PySide6 import QtGui
 
@@ -13,6 +13,8 @@ from VeraGridEngine.basic_structures import LogSeverity
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.Devices.Branches.winding import Winding
+from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.battery import Battery
@@ -104,7 +106,7 @@ class GridErrorLog:
                      propty=l.device_property,
                      message=l.msg,
                      val=l.value,
-                     lower=l.expected_object_value,
+                     lower=l.expected_object_value if l.expected_object_value is not None else "",
                      upper=l.expected_value)
 
     def get_model(self) -> "QtGui.QStandardItemModel":
@@ -206,30 +208,38 @@ class FixableErrorOutOfRange:
                 property_name=self.property_name,
                 value=sign * self.lower_limit if self.keep_sign else self.lower_limit
             )
-            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=self.value)
+            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(self.value))
 
         elif self.value > self.upper_limit:
             self.grid_element.set_snapshot_value(
                 property_name=self.property_name,
                 value=sign * self.upper_limit if self.keep_sign else self.upper_limit
             )
-            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=self.value)
+            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(self.value))
 
         # fix the associated time series
         gc_prop = self.grid_element.registered_properties.get(self.property_name, None)
         if gc_prop is not None:
             if fix_ts and gc_prop.has_profile():
                 profile = self.grid_element.get_profile_by_prop(prop=gc_prop)
-                if profile is not None:
+                if isinstance(profile, ProfileFloat):
                     for i in range(profile.size()):
                         value = profile[i]
                         if value < self.lower_limit:
                             profile[i] = self.lower_limit
-                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=value)
-
+                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(value))
                         elif value > self.upper_limit:
                             profile[i] = self.upper_limit
-                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=value)
+                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(value))
+                elif isinstance(profile, ProfileInt):
+                    for i in range(profile.size()):
+                        value_int: int = profile[i]
+                        if value_int < self.lower_limit:
+                            profile[i] = int(self.lower_limit)
+                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(value_int))
+                        elif value_int > self.upper_limit:
+                            profile[i] = int(self.upper_limit)
+                            logger.add_info("Fixed " + self.property_name, device=self.grid_element.idtag, value=str(value_int))
 
 
 class FixableErrorRangeFlip:
@@ -539,7 +549,7 @@ def analyze_lines(elements: List[Line],
                                                          upper_limit=1e20))
 
 
-def analyze_transformers(elements: List[Transformer2W],
+def analyze_transformers(elements: Sequence[Transformer2W | Winding],
                          object_type: DeviceType,
                          transformer_virtual_tap_tolerance: float,
                          eps_min: float,

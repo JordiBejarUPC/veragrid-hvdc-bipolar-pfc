@@ -280,7 +280,7 @@ class LoadData:
         Get effective constant-power load (excluding exponential loads).
         :return: Complex load array in MVA.
         """
-        return self.S * (self.active & (~self.is_exponential)).astype(int)
+        return np.asarray(self.S * (self.active & (~self.is_exponential)).astype(int), dtype=np.complex128)
 
     def get_exponential_power_injections_per_bus(self, Vm: Vec) -> CxVec:
         """
@@ -298,6 +298,25 @@ class LoadData:
             q_exp: Vec = self.S.imag[self.exp_load_idx] * np.power(v_bus, self.beta[self.exp_load_idx])
             return -tp.sum_per_bus_cx(self.nbus, exp_bus_idx, p_exp + 1j * q_exp)
 
+    def get_exponential_power_d2S_dVm2_per_bus(self, Vm: Vec) -> CxVec:
+        """Return the second voltage derivative of exponential injections.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex second derivative in MVA/p.u. squared.
+        """
+        if len(self.exp_load_idx) == 0:
+            return np.zeros(self.nbus, dtype=complex)
+        else:
+            idx: IntVec = self.exp_load_idx
+            buses: IntVec = self.bus_idx[idx]
+            voltage: Vec = np.maximum(Vm[buses], 1e-6)
+            active_derivative: Vec = (Vm[buses] > 1e-6).astype(float)
+            p_second: Vec = (self.S.real[idx] * self.alpha[idx] * (self.alpha[idx] - 1.0)
+                             * np.power(voltage, self.alpha[idx] - 2.0) * active_derivative)
+            q_second: Vec = (self.S.imag[idx] * self.beta[idx] * (self.beta[idx] - 1.0)
+                             * np.power(voltage, self.beta[idx] - 2.0) * active_derivative)
+            return -tp.sum_per_bus_cx(self.nbus, buses, p_second + 1j * q_second)
+
     def get_exponential_power_dS_dVm_per_bus(self, Vm: Vec) -> CxVec:
         """
         Compute derivative of exponential load power injections with respect to Vm.
@@ -310,8 +329,9 @@ class LoadData:
         else:
             exp_bus_idx: IntVec = self.bus_idx[self.exp_load_idx]
             v_bus: Vec = np.maximum(Vm[exp_bus_idx], 1e-6)
-            dp_dv: Vec = self.S.real[self.exp_load_idx] * self.alpha[self.exp_load_idx] * np.power(v_bus, self.alpha[self.exp_load_idx] - 1.0)
-            dq_dv: Vec = self.S.imag[self.exp_load_idx] * self.beta[self.exp_load_idx] * np.power(v_bus, self.beta[self.exp_load_idx] - 1.0)
+            active_derivative: Vec = (Vm[exp_bus_idx] > 1e-6).astype(float)
+            dp_dv: Vec = self.S.real[self.exp_load_idx] * self.alpha[self.exp_load_idx] * np.power(v_bus, self.alpha[self.exp_load_idx] - 1.0) * active_derivative
+            dq_dv: Vec = self.S.imag[self.exp_load_idx] * self.beta[self.exp_load_idx] * np.power(v_bus, self.beta[self.exp_load_idx] - 1.0) * active_derivative
             return -tp.sum_per_bus_cx(self.nbus, exp_bus_idx, dp_dv + 1j * dq_dv)
 
     def get_linear_effective_load(self) -> Vec:
@@ -329,7 +349,8 @@ class LoadData:
         if len(self.zip_load_idx) == 0:
             return np.zeros(self.nbus, dtype=complex)
         else:
-            return -tp.sum_per_bus_cx(self.nbus, self.bus_idx[self.zip_load_idx], self.S[self.zip_load_idx])
+            return -tp.sum_per_bus_cx(self.nbus, self.bus_idx[self.zip_load_idx],
+                                      np.asarray(self.S[self.zip_load_idx], dtype=np.complex128))
 
     def get_static_generator_injections_per_bus(self) -> CxVec:
         """
@@ -387,14 +408,16 @@ class LoadData:
         Get current Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.I * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.I * self.active.astype(int), dtype=np.complex128))
 
     def get_admittance_injections_per_bus(self) -> CxVec:
         """
         Get admittance Injections per bus with sign
         :return:
         """
-        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx, self.Y * self.active.astype(int))
+        return -tp.sum_per_bus_cx(self.nbus, self.bus_idx,
+                                  np.asarray(self.Y * self.active.astype(int), dtype=np.complex128))
 
     def __len__(self) -> int:
         return self.nelm

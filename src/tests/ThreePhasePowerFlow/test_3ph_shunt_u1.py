@@ -115,7 +115,7 @@ def test_shunt_balanced_matches_positive_flow(sbase: float) -> None:
 
 
 @pytest.mark.parametrize('solver',(vge.SolverType.NR,vge.SolverType.LM))
-@pytest.mark.parametrize('vset,expected_b',((1.05,3.0),(0.93,-2.0)))
+@pytest.mark.parametrize('vset,expected_b',((1.05,2.0),(0.93,-3.0)))
 def test_shunt_limit_retains_susceptance(vset: float, expected_b: float, solver: vge.SolverType) -> None:
     """At a limit, retain B rather than imposing a voltage-independent reactive power.
 

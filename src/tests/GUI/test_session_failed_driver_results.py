@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
 
-from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Session.session import GcThread, SimulationSession
 from VeraGrid.Session.server_driver import RemoteJobDriver
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -140,7 +140,7 @@ class RemoteResultReceiver(QtCore.QObject):
         :param driver: Received simulation result.
         :return: None.
         """
-        SimulationsMain.register_remote_result(self, driver)
+        VeraGridMainGUI.register_remote_result(self, driver)
 
 
 def test_queued_remote_result_does_not_cross_projects(qt_app: QtWidgets.QApplication) -> None:

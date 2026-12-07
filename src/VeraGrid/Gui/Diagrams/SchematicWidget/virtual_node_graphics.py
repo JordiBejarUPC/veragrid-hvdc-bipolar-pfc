@@ -103,7 +103,7 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
         """
         bus: Bus | None = self.get_represented_bus()
         if bus is not None:
-            self.editor.gui.new_bus_branch_diagram_from_bus(root_bus=bus)
+            self.editor.gui.diagrams_tab.new_bus_branch_diagram_from_bus(root_bus=bus)
         else:
             self.editor.gui.show_warning_toast(self.editor.tr('The represented bus is no longer available.'))
 
@@ -112,9 +112,9 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
 
         :return: None.
         """
-        for widget in self.editor.gui.diagram_widgets_list:
+        for widget in self.editor.gui.diagrams_tab.diagram_widgets_list:
             if is_dialog_available(widget) and widget.diagram.idtag == self.node.target_diagram_id:
-                self.editor.gui.set_diagram_widget(widget)
+                self.editor.gui.diagrams_tab.set_diagram_widget(widget)
                 return
             else:
                 pass

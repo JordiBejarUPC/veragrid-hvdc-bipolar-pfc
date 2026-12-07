@@ -222,7 +222,7 @@ class PythonConsole(BasePythonCodeEditor):
             sys.stdout = io.StringIO()
             sys.stderr = io.StringIO()
 
-            success = self._interpreter.runcode(command)
+            self._interpreter.runcode(compile(command, "<console>", "single"))
             stdout_output = sys.stdout.getvalue()
             stderr_output = sys.stderr.getvalue()
             sys.stdout = old_stdout
@@ -349,6 +349,8 @@ class PythonConsole(BasePythonCodeEditor):
 
     def _accept_completion_from_popup(self):
         popup = self._completer.popup()
+        if popup is None:
+            return
         index = popup.currentIndex()
         if not index.isValid():
             popup.hide()
@@ -403,7 +405,7 @@ class PythonConsole(BasePythonCodeEditor):
         else:
             pass
 
-        if popup.isVisible():
+        if popup is not None and popup.isVisible():
             if event.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 # Accept the current completion
                 self._accept_completion_from_popup()
@@ -605,8 +607,12 @@ class PythonConsole(BasePythonCodeEditor):
 
         cursor = self.textCursor()
         cr = self.cursorRect(cursor)
-        cr.setWidth(self._completer.popup().sizeHintForColumn(0) +
-                    self._completer.popup().verticalScrollBar().sizeHint().width())
+        popup = self._completer.popup()
+        if popup is not None:
+            cr.setWidth(popup.sizeHintForColumn(0) +
+                        popup.verticalScrollBar().sizeHint().width())
+        else:
+            pass
 
         self._completer.complete(cr)
 

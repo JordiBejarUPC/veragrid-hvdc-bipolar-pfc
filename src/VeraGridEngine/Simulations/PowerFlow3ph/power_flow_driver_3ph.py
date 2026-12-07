@@ -159,6 +159,7 @@ class PowerFlowDriver3Ph(SimulationDriverTemplate):
                 t_idx=None,
                 logger=self.logger,
                 scn_idx=0,
+                opf_results=self.opf_results,
             )
             self.results = translate_gslv_pf_3ph_results(self.grid, gslv_results)
             self.convergence_reports = self.results.convergence_reports

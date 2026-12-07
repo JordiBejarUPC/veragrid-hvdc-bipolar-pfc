@@ -39,4 +39,4 @@ class PictureSettingsWindow(QDialog):
 
         :return: None.
         """
-        self.editor.gui.take_picture()
+        self.editor.gui.diagrams_tab.take_picture()

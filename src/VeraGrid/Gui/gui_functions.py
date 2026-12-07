@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 from enum import Enum
-from typing import Callable, Dict, List, Union, Any, Tuple, TYPE_CHECKING, Set, Sequence
+from typing import Callable, Dict, List, Union, Any, Tuple, TYPE_CHECKING, Set, Sequence, TypeAlias, Mapping
 from PySide6 import QtCore, QtWidgets, QtGui
 from collections import defaultdict
 
@@ -15,6 +15,7 @@ from VeraGridEngine import X_Y_SequenceType
 from VeraGridEngine.basic_structures import IntVec, BoolVec
 from VeraGridEngine.data_logger import DataLogger
 from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit, CGMES_ASSETS
+from VeraGridEngine.IO.raw.psse_circuit import PsseCircuit
 from VeraGridEngine.IO.cim.cgmes.base import Base as CgmesBase
 from VeraGridEngine.Devices.Branches.line_locations import LineLocations
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
@@ -583,8 +584,13 @@ class ComplexDelegate(QtWidgets.QItemDelegate):
         """
         editor.blockSignals(True)
         val = complex(index.model().data(index, role=QtCore.Qt.ItemDataRole.DisplayRole))
-        editor.children()[1].setValue(val.real)
-        editor.children()[2].setValue(val.imag)
+        real_spin: QtCore.QObject = editor.children()[1]
+        imag_spin: QtCore.QObject = editor.children()[2]
+        if isinstance(real_spin, QtWidgets.QDoubleSpinBox) and isinstance(imag_spin, QtWidgets.QDoubleSpinBox):
+            real_spin.setValue(val.real)
+            imag_spin.setValue(val.imag)
+        else:
+            pass
         editor.blockSignals(False)
 
     def setModelData(self, editor: QtWidgets.QFrame, model, index):
@@ -595,8 +601,13 @@ class ComplexDelegate(QtWidgets.QItemDelegate):
         :param index:
         :return:
         """
-        val = complex(editor.children()[1].value(), editor.children()[2].value())
-        model.setData(index, val)
+        real_spin: QtCore.QObject = editor.children()[1]
+        imag_spin: QtCore.QObject = editor.children()[2]
+        if isinstance(real_spin, QtWidgets.QDoubleSpinBox) and isinstance(imag_spin, QtWidgets.QDoubleSpinBox):
+            val = complex(real_spin.value(), imag_spin.value())
+            model.setData(index, val)
+        else:
+            pass
 
 
 class LineLocationsDelegate(QtWidgets.QItemDelegate):
@@ -656,7 +667,7 @@ class LineLocationsDelegate(QtWidgets.QItemDelegate):
         :return:
         """
         editor.blockSignals(True)
-        self.line_locations: LineLocations = index.model().data(index, role=QtCore.Qt.ItemDataRole.DisplayRole)
+        self.line_locations = index.model().data(index, role=QtCore.Qt.ItemDataRole.DisplayRole)
         # editor.children()[1].setValue(val.real)
         editor.blockSignals(False)
 
@@ -826,7 +837,7 @@ def get_list_model(lst: Sequence[Union[str, ALL_DEV_TYPES]],
     return list_model
 
 
-def get_elm_chck_list_model(lst: List[ALL_DEV_TYPES], check_status: BoolVec) -> QtGui.QStandardItemModel:
+def get_elm_chck_list_model(lst: Sequence[ALL_DEV_TYPES], check_status: BoolVec) -> QtGui.QStandardItemModel:
     """
     Pass a list to a list model
     """
@@ -1065,7 +1076,7 @@ class CustomFileSystemModel(QtWidgets.QFileSystemModel):
 
         self.ext_filter = ext_filter if ext_filter is not None else ['*.py']
 
-        self.setNameFilters(ext_filter)
+        self.setNameFilters(self.ext_filter)
         self.setRootPath(root_path)
 
 
@@ -1194,11 +1205,14 @@ def get_checked_values(mdl: QtGui.QStandardItemModel) -> List[str]:
     return idx
 
 
+TreeDictValue: TypeAlias = Union[Mapping[str, "TreeDictValue"], Sequence["TreeDictValue"], str, int, float]
+
+
 def fill_model_from_dict(parent: QtGui.QStandardItem,
-                         d: Dict[str, Union[Dict[str, Any], List[str]]],
-                         editable=False,
-                         icons: Dict[str, str] = None,
-                         font_size: int = MENU_FONT_SIZE):
+                         d: TreeDictValue,
+                         editable: bool = False,
+                         icons: Dict[str, str] | None = None,
+                         font_size: int = MENU_FONT_SIZE) -> None:
     """
     Fill TreeViewModel from dictionary
     :param parent: Parent QStandardItem
@@ -1253,7 +1267,7 @@ def fill_model_from_dict(parent: QtGui.QStandardItem,
         parent.appendRow(item)
 
 
-def get_tree_model(d, top='', icons: Dict[str, str] = None) -> QtGui.QStandardItemModel:
+def get_tree_model(d: TreeDictValue, top: str = '', icons: Dict[str, str] | None = None) -> QtGui.QStandardItemModel:
     """
     Build a tree model from a dictionary
     :param d: Any dictionary
@@ -1285,8 +1299,8 @@ def get_tree_item_path(item: QtGui.QStandardItem) -> List[str]:
     return path
 
 
-CIM_OBJECT_ROLE = QtCore.Qt.UserRole + 120
-CIM_LOADED_ROLE = QtCore.Qt.UserRole + 121
+CIM_OBJECT_ROLE = QtCore.Qt.ItemDataRole.UserRole + 120
+CIM_LOADED_ROLE = QtCore.Qt.ItemDataRole.UserRole + 121
 
 
 def _get_cim_object_id(obj: Any):
@@ -1485,7 +1499,7 @@ def add_cim_object_node(class_tag,
     return device_child
 
 
-def get_cim_tree_model(cim_model: CgmesCircuit):
+def get_cim_tree_model(cim_model: CgmesCircuit | PsseCircuit):
     """
     Fill logger tree
     :param cim_model: Logger instance
@@ -1497,23 +1511,26 @@ def get_cim_tree_model(cim_model: CgmesCircuit):
     model.setHorizontalHeaderLabels(['Object class', 'Property', 'Value'])
     root_node = model.invisibleRootItem()
 
-    for class_name, device_list in cim_model.elements_by_type.items():
+    if isinstance(cim_model, CgmesCircuit):
+        for class_name, device_list in cim_model.elements_by_type.items():
 
-        class_child = QtGui.QStandardItem(class_name + " (" + str(len(device_list)) + ")")
+            class_child = QtGui.QStandardItem(class_name + " (" + str(len(device_list)) + ")")
 
-        for device in device_list:
-            # add device with all it's properties
-            device_child = create_cim_object_item(class_tag=None,
-                                                  device=device,
-                                                  editable=editable,
-                                                  lazy=True)
+            for device in device_list:
+                # add device with all it's properties
+                device_child = create_cim_object_item(class_tag=None,
+                                                      device=device,
+                                                      editable=editable,
+                                                      lazy=True)
 
-            device_child.setEditable(editable)
+                device_child.setEditable(editable)
 
-            class_child.appendRow(device_child)
+                class_child.appendRow(device_child)
 
-        class_child.setEditable(editable)
-        root_node.appendRow(class_child)
+            class_child.setEditable(editable)
+            root_node.appendRow(class_child)
+    else:
+        pass
 
     return model
 
@@ -1521,7 +1538,7 @@ def get_cim_tree_model(cim_model: CgmesCircuit):
 def add_sub_menu(menu: QtWidgets.QMenu,
                  text: str,
                  icon_path: str = "",
-                 icon_pixmap: QtGui.QPixmap = None, ):
+                 icon_pixmap: QtGui.QPixmap | None = None) -> QtWidgets.QMenu:
     entry = menu.addMenu(translate_context_menu_text(text))
 
     if icon_pixmap is None:
@@ -1541,7 +1558,7 @@ def add_sub_menu(menu: QtWidgets.QMenu,
 def add_menu_entry(menu: QtWidgets.QMenu,
                    text: str,
                    icon_path: str = "",
-                   icon_pixmap: QtGui.QPixmap = None,
+                   icon_pixmap: QtGui.QPixmap | None = None,
                    function_ptr=None,
                    checkeable=False,
                    checked_value=False,
@@ -1775,7 +1792,7 @@ class SequenceEditorDialog(QtWidgets.QDialog):
 
         :return: None.
         """
-        if is_dialog_available(self._plot_dialogue):
+        if self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue):
             self._plot_dialogue.reject()
             delete_dialog_safely(dialog=self._plot_dialogue)
         else:
@@ -1850,7 +1867,7 @@ class SequenceEditorDialog(QtWidgets.QDialog):
                 except ValueError:
                     pass
 
-        if is_dialog_available(self._plot_dialogue) and len(values_0) > 0:
+        if self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue) and len(values_0) > 0:
             x_axis_title: str = "X"
             y_axis_title: str = "Y"
             if self.sequence_type is V_I_CurveSequenceType:
@@ -1878,7 +1895,7 @@ class SequenceEditorDialog(QtWidgets.QDialog):
                 )
             else:
                 self._plot_dialogue.chart.clear()
-        elif is_dialog_available(self._plot_dialogue):
+        elif self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue):
             self._plot_dialogue.chart.clear()
         else:
             pass
@@ -2089,7 +2106,7 @@ class LookupMatrixEditorDialog(QtWidgets.QDialog):
 
         :return: None.
         """
-        if is_dialog_available(self._plot_dialogue):
+        if self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue):
             self._plot_dialogue.reject()
             delete_dialog_safely(dialog=self._plot_dialogue)
         else:
@@ -2280,7 +2297,7 @@ class LookupMatrixEditorDialog(QtWidgets.QDialog):
         x_vals = self._read_x_values()
         y_vals = self._read_y_values()
         z_matrix = self._read_z_matrix()
-        if is_dialog_available(self._plot_dialogue) and len(x_vals) > 0 and len(y_vals) > 0 and len(z_matrix) > 0:
+        if self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue) and len(x_vals) > 0 and len(y_vals) > 0 and len(z_matrix) > 0:
             try:
                 z_values: np.ndarray = np.asarray(z_matrix, dtype=float)
                 if z_values.shape == (len(y_vals), len(x_vals)):
@@ -2306,7 +2323,7 @@ class LookupMatrixEditorDialog(QtWidgets.QDialog):
                     self._plot_dialogue.chart.clear()
             except (TypeError, ValueError):
                 self._plot_dialogue.chart.clear()
-        elif is_dialog_available(self._plot_dialogue):
+        elif self._plot_dialogue is not None and is_dialog_available(self._plot_dialogue):
             self._plot_dialogue.chart.clear()
         else:
             pass
@@ -2422,7 +2439,7 @@ class SequenceDelegate(QtWidgets.QStyledItemDelegate):
             btn_option.text = "Edit points"
 
         QtWidgets.QApplication.style().drawControl(
-            QtWidgets.QStyle.CE_PushButton, btn_option, painter
+            QtWidgets.QStyle.ControlElement.CE_PushButton, btn_option, painter
         )
 
         painter.restore()
@@ -2460,7 +2477,7 @@ class ZmatrixDelegate(QtWidgets.QStyledItemDelegate):
             btn_option.text = "Edit matrix"
 
         QtWidgets.QApplication.style().drawControl(
-            QtWidgets.QStyle.CE_PushButton, btn_option, painter
+            QtWidgets.QStyle.ControlElement.CE_PushButton, btn_option, painter
         )
 
         painter.restore()

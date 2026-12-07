@@ -180,9 +180,9 @@ class ProtectionDirectionalDialog(QtWidgets.QDialog):
         y_axis.setRange(-extent, extent)
         chart.addAxis(x_axis, QtCore.Qt.AlignmentFlag.AlignBottom)
         chart.addAxis(y_axis, QtCore.Qt.AlignmentFlag.AlignLeft)
-        for series in chart.series():
-            series.attachAxis(x_axis)
-            series.attachAxis(y_axis)
+        for chart_series in chart.series():
+            chart_series.attachAxis(x_axis)
+            chart_series.attachAxis(y_axis)
         view: QChartView = ProtectionChartView(chart, self)
         view.setToolTip(self.ui.fault_filter.toolTip())
         view.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)

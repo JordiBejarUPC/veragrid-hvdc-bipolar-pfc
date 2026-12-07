@@ -189,4 +189,4 @@ class MapSettingsWindow(QDialog):
 
         :return: None.
         """
-        self.editor.gui.redraw_current_diagram()
+        self.editor.gui.diagrams_tab.redraw_current_diagram()

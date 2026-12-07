@@ -4,14 +4,14 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Dict, List, Union
+from typing import Dict, List, Union, Sequence
 
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.gui_functions import (FloatDelegate)
 from VeraGrid.Gui.wrappable_table_model import WrappableTableModel
 from VeraGridEngine.Devices.Associations.association import Association, Associations
-from VeraGridEngine.Devices.Parents.editable_device import GCProp
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp
 from VeraGridEngine.Devices.types import ASSOCIATION_TYPES, ALL_DEV_TYPES
 
 
@@ -33,7 +33,7 @@ class AssociationsModel(WrappableTableModel):
     """
 
     def __init__(self,
-                 objects: List[ALL_DEV_TYPES],
+                 objects: Sequence[ALL_DEV_TYPES | EditableDevice],
                  associated_objects: List[ASSOCIATION_TYPES],
                  gc_prop: GCProp,
                  table_view: QtWidgets.QTableView,
@@ -53,7 +53,7 @@ class AssociationsModel(WrappableTableModel):
 
         self._table_view = table_view
 
-        self._objects: List[ALL_DEV_TYPES] = objects
+        self._objects: List[ALL_DEV_TYPES | EditableDevice] = list(objects)
 
         self._associated_objects: List[ASSOCIATION_TYPES] = associated_objects
 
@@ -159,7 +159,7 @@ class AssociationsModel(WrappableTableModel):
         """
         return QtCore.Qt.ItemFlag.ItemIsEditable | QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsSelectable
 
-    def rowCount(self, parent: QtCore.QModelIndex = None) -> int:
+    def rowCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
         """
         Get number of rows
         :param parent:
@@ -167,7 +167,7 @@ class AssociationsModel(WrappableTableModel):
         """
         return len(self._objects)
 
-    def columnCount(self, parent: QtCore.QModelIndex = None) -> int:
+    def columnCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
         """
         Get number of columns
         :param parent:
@@ -204,7 +204,7 @@ class AssociationsModel(WrappableTableModel):
         if len(self._objects) == 0 or len(self._associated_objects) == 0:
             return True
 
-        value2 = try_convert_to_float(value)
+        value2 = try_convert_to_float(str(value))
 
         if isinstance(value2, (float, int)):
             association = self.get_association(i=index.row(), j=index.column())

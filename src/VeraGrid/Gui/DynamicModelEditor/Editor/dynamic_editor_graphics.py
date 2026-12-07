@@ -182,7 +182,10 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
     new_item.recolour()
 
     new_item.setPos(original.pos() + QPointF(0.0, 80.0))
-    editor.scene.add_block_item(block_uid=block_model.uid, item=new_item)
+    if editor.scene is not None:
+        editor.scene.add_block_item(block_uid=block_model.uid, item=new_item)
+    else:
+        pass
     editor.diagram.add_node(
         name=block_model.name,
         x=new_item.pos().x(),
@@ -916,7 +919,7 @@ class ResizeHandle(QGraphicsItem):
         :param value: Opaque Qt value, normally a proposed position.
         :return: Bounded position or the base-class result.
         """
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.block.resizing_from_handle:
                 new_pos: QPointF = value
                 min_width: float
@@ -952,7 +955,7 @@ class PortItem(QAbstractGraphicsShapeItem):
     _CORNER_RADIUS: float = 2.0
 
     def __init__(self,
-                 subsystem: BlockItem | GenericBlockItem | PairedItem | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem,
+                 subsystem: BlockItem | GenericBlockItem | PairedItem | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                  editor: DynamicBlockEditorGUI,
                  is_input: bool,
                  index: int,
@@ -1745,7 +1748,7 @@ class ElbowItem(QGraphicsEllipseItem):
         :param value: Opaque value associated with the Qt change.
         :return: Value produced by the graphics operation.
         """
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             scene = self.connection_item.scene()
             if scene is not None:
                 rect = scene.sceneRect()
@@ -2151,7 +2154,10 @@ class GenericBlockItem(QGraphicsRectItem):
         """
         rect = self.rect()
         self.resizing_from_handle = False
-        self.resize_handle.setPos(rect.width() - 9, rect.height() - 9)
+        if self.resize_handle is not None:
+            self.resize_handle.setPos(rect.width() - 9, rect.height() - 9)
+        else:
+            pass
         self.resizing_from_handle = True
 
     def update_name_position(self) -> None:
@@ -2392,7 +2398,7 @@ class GenericBlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -2725,7 +2731,7 @@ class PairedItem(QGraphicsPolygonItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -3176,7 +3182,7 @@ class BlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -3681,7 +3687,7 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -5015,7 +5021,7 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -5343,7 +5349,7 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         value = _handle_block_item_change(self, change, value)
-        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+        if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and isinstance(value, QPointF):
             if self.position_changed_callback is not None:
                 self.position_changed_callback(value.x(), value.y())
             else:
@@ -5635,7 +5641,7 @@ class DiagramScene(QGraphicsScene):
         self.editor: DynamicBlockEditorGUI | None = editor
         self.temp_line: QGraphicsPathItem | None = None
         self.source_port: PortItem | BranchingItem | None = None
-        self.context_item: BlockItem | GenericBlockItem | ConnectionItem | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | PairedItem | None = None
+        self.context_item: BlockItem | GenericBlockItem | ConnectionItem | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | PairedItem | UnOpItem | MeasurementsItem | None = None
         # Qt owns the native scene items, while this index deliberately owns
         # their Python wrappers.  Keeping both ownership paths explicit avoids
         # collection of Python-defined QGraphicsItem subclasses while their
@@ -5723,31 +5729,18 @@ class DiagramScene(QGraphicsScene):
 
         for item in scene_items:
             if isinstance(item, ConnectionItem):
-                item.editor = None
                 item.diagram = None
-                item.source_port = None
-                item.target_port = None
                 item._drag_start_scene_pos = None
-            elif isinstance(item, ElbowItem):
-                item.connection_item = None
             elif isinstance(item, BranchingItem):
-                item.editor = None
-                item.subsystem = None
                 item.owner_connection = None
                 item.base_var = None
             elif isinstance(item, PortItem):
-                item.editor = None
-                item.subsystem = None
                 item.base_var = None
-            elif isinstance(item, ResizeHandle):
-                item.editor = None
-                item.block = None
             elif isinstance(item, (BlockItem,
                                    GenericBlockItem,
                                    PairedItem,
                                    RoundBaseArithmeticOpItem,
                                    RectBaseArithmeticOpItem)):
-                item.editor = None
                 item.inputs.clear()
                 item.outputs.clear()
                 item.position_changed_callback = None
@@ -5770,7 +5763,7 @@ class DiagramScene(QGraphicsScene):
 
     def change_item_fill_color(self,
                                item: BlockItem | MeasurementsItem | GenericBlockItem | ConnectionItem |
-                                     RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | PairedItem) -> None:
+                                     RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | PairedItem | UnOpItem) -> None:
         """Open the colour picker and apply a custom fill to the context item.
 
         :param item: Graphics item being inspected.
@@ -5820,7 +5813,7 @@ class DiagramScene(QGraphicsScene):
 
         :return: None.
         """
-        if self.context_item is not None:
+        if self.context_item is not None and self.editor is not None:
             self.editor.remove_item(self.context_item)
         else:
             pass
@@ -5837,7 +5830,7 @@ class DiagramScene(QGraphicsScene):
             icon_path=":/Icons/icons/paste.png",
         )
         show_menu_shortcut(paste_action, QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Paste))
-        paste_action.setEnabled(self.editor.has_copied_blocks())
+        paste_action.setEnabled(self.editor is not None and self.editor.has_copied_blocks())
         return paste_action
 
     def copy_context_item(self) -> None:
@@ -5854,7 +5847,10 @@ class DiagramScene(QGraphicsScene):
                 self.context_item.setSelected(True)
             else:
                 pass
-            self.editor.copy_selected_blocks()
+            if self.editor is not None:
+                self.editor.copy_selected_blocks()
+            else:
+                pass
         else:
             pass
 
@@ -5875,6 +5871,10 @@ class DiagramScene(QGraphicsScene):
 
         :return: None.
         """
+        if self.editor is None:
+            return
+        else:
+            pass
         if isinstance(self.context_item, ProtectedConnectionBlockItem):
             interface_var: Var | None = self.context_item.get_interface_var()
             if interface_var is not None:
@@ -5946,7 +5946,7 @@ class DiagramScene(QGraphicsScene):
                         and not isinstance(item, ProtectedConnectionBlockItem)
                         and not isinstance(item, MeasurementsItem)
                 )
-                if is_editable_block:
+                if is_editable_block and not isinstance(item, ConnectionItem):
                     context_block = item.subsys
 
                     edit_action = gf.add_menu_entry(
@@ -6045,7 +6045,7 @@ class DiagramScene(QGraphicsScene):
                 selected_action: QAction | None = menu.exec(event.screenPos())
                 if copy_action is not None and selected_action is copy_action:
                     self.copy_context_item()
-                elif paste_action is not None and selected_action is paste_action:
+                elif paste_action is not None and selected_action is paste_action and self.editor is not None:
                     self.editor.paste_copied_blocks()
                 elif remove_action is not None and selected_action is remove_action:
                     self.remove_context_item()
@@ -6063,15 +6063,18 @@ class DiagramScene(QGraphicsScene):
                     )
                 elif (edit_action is not None
                       and selected_action is edit_action
-                      and context_block is not None):
+                      and context_block is not None
+                      and self.editor is not None):
                     self.editor.request_open_block_properties(context_block)
                 elif (internals_action is not None
                       and selected_action is internals_action
-                      and context_block is not None):
+                      and context_block is not None
+                      and self.editor is not None):
                     self.editor.request_navigate_to_block(context_block)
                 elif (measurement_edit_action is not None
                       and selected_action is measurement_edit_action
-                      and context_measurement_item is not None):
+                      and context_measurement_item is not None
+                      and self.editor is not None):
                     item_position: QPointF = context_measurement_item.scenePos()
                     self.editor.open_measurements_editor(
                         source_item=context_measurement_item,
@@ -6080,7 +6083,8 @@ class DiagramScene(QGraphicsScene):
                     )
                 elif (block_info_action is not None
                       and selected_action is block_info_action
-                      and context_block is not None):
+                      and context_block is not None
+                      and self.editor is not None):
                     self.editor.request_open_block_documentation(context_block)
                 else:
                     pass
@@ -6148,7 +6152,7 @@ class DiagramScene(QGraphicsScene):
 
         for item in self.items(event.scenePos()):
             if isinstance(item, PortItem):
-                if not item.is_input:
+                if not item.is_input and self.editor is not None:
                     self.source_port = item
                     path: QPainterPath = QPainterPath(item.scenePos())
                     pen: QPen = QPen(QColor(self.editor.colors_palet.WIRE_COLOR), 1, Qt.PenStyle.DashLine)
@@ -6213,7 +6217,7 @@ class DiagramScene(QGraphicsScene):
                         if isinstance(item, (GenericBlockItem, BlockItem)) and not isinstance(
                                 item, ProtectedConnectionBlockItem):
                             local_position: QPointF = item.mapFromScene(event.scenePos())
-                            if local_position.x() <= item.rect().width() / 2.0:
+                            if local_position.x() <= item.rect().width() / 2.0 and isinstance(self.source_port, PortItem):
                                 drop_target_item = item
                                 drop_source_port = self.source_port
                             else:
@@ -6231,12 +6235,15 @@ class DiagramScene(QGraphicsScene):
             self.removeItem(self.temp_line)
             self.temp_line = None
             self.source_port = None
-            if drop_target_item is not None and drop_source_port is not None:
+            if drop_target_item is not None and drop_source_port is not None and self.editor is not None:
                 self.editor.add_input_port_by_wire_drop(target_item=drop_target_item,
                                                         source_port=drop_source_port)
             else:
                 pass
-            self.editor.mark_unapplied_changes()
+            if self.editor is not None:
+                self.editor.mark_unapplied_changes()
+            else:
+                pass
         else:
             super().mouseReleaseEvent(event)
 

@@ -21,9 +21,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
     SchematicWidget,
     generate_schematic_diagram,
 )
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelectWindow
-from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis_driver import LinearAnalysisDriver
@@ -107,17 +106,17 @@ def _save_and_reload_grid(grid: vge.MultiCircuit, tmp_path: Path) -> vge.MultiCi
     return vge.open_file(str(file_name))
 
 
-def _build_main_gui() -> DataBaseTableMain:
+def _build_main_gui() -> VeraGridMainGUI:
     """
     Build one real GUI instance and reset it to an empty project.
     """
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
     _unused_app = app
-    gui = DataBaseTableMain()
+    gui = VeraGridMainGUI()
     gui.hide()
     gui.circuit = vge.MultiCircuit()
-    gui.remove_all_diagrams()
-    gui.setup_objects_tree()
+    gui.diagrams_tab.remove_all_diagrams()
+    gui.database_tab.setup_objects_tree()
     QtWidgets.QApplication.processEvents()
     return gui
 
@@ -171,11 +170,11 @@ def _scenario_create_stored_diagrams(tmp_path: Path) -> None:
     gui = _build_main_gui()
 
     gui.circuit = loaded_grid
-    gui.create_circuit_stored_diagrams()
+    gui.diagrams_tab.create_circuit_stored_diagrams()
 
-    assert len(gui.diagram_widgets_list) == len(loaded_grid.diagrams) == 2
-    assert all(isinstance(widget, SchematicWidget) for widget in gui.diagram_widgets_list)
-    assert all(widget.diagram is diagram for widget, diagram in zip(gui.diagram_widgets_list, loaded_grid.diagrams))
+    assert len(gui.diagrams_tab.diagram_widgets_list) == len(loaded_grid.diagrams) == 2
+    assert all(isinstance(widget, SchematicWidget) for widget in gui.diagrams_tab.diagram_widgets_list)
+    assert all(widget.diagram is diagram for widget, diagram in zip(gui.diagrams_tab.diagram_widgets_list, loaded_grid.diagrams))
 
 
 def _scenario_remove_non_active_diagram(tmp_path: Path) -> None:
@@ -187,21 +186,21 @@ def _scenario_remove_non_active_diagram(tmp_path: Path) -> None:
     gui = _build_main_gui()
 
     gui.circuit = loaded_grid
-    gui.create_circuit_stored_diagrams()
+    gui.diagrams_tab.create_circuit_stored_diagrams()
 
-    shown_widget = gui.get_selected_diagram_widget()
-    assert shown_widget is gui.diagram_widgets_list[0]
-    assert shown_widget is not gui.diagram_widgets_list[1]
+    shown_widget = gui.diagrams_tab.get_selected_diagram_widget()
+    assert shown_widget is gui.diagrams_tab.diagram_widgets_list[0]
+    assert shown_widget is not gui.diagrams_tab.diagram_widgets_list[1]
 
-    _select_view_row(gui.ui.diagramsTreeView, 1)
+    _select_view_row(gui.diagrams_tab.ui.diagramsTreeView, 1)
     _accept_next_yes_message_box()
-    gui.remove_diagram()
+    gui.diagrams_tab.remove_diagram()
     QtWidgets.QApplication.processEvents()
 
-    assert len(gui.diagram_widgets_list) == 1
+    assert len(gui.diagrams_tab.diagram_widgets_list) == 1
     assert len(gui.circuit.diagrams) == 1
-    assert gui.diagram_widgets_list[0].diagram is gui.circuit.diagrams[0]
-    assert gui.get_selected_diagram_widget() is gui.diagram_widgets_list[0]
+    assert gui.diagrams_tab.diagram_widgets_list[0].diagram is gui.circuit.diagrams[0]
+    assert gui.diagrams_tab.get_selected_diagram_widget() is gui.diagrams_tab.diagram_widgets_list[0]
 
 
 def _scenario_delete_db_object(tmp_path: Path) -> None:
@@ -213,23 +212,23 @@ def _scenario_delete_db_object(tmp_path: Path) -> None:
     gui = _build_main_gui()
 
     gui.circuit = loaded_grid
-    gui.create_circuit_stored_diagrams()
+    gui.diagrams_tab.create_circuit_stored_diagrams()
 
-    objects_model = gui.create_objects_model(elements=gui.circuit.lines, elm_type=DeviceType.LineDevice)
+    objects_model = gui.database_tab.create_objects_model(elements=gui.circuit.lines, elm_type=DeviceType.LineDevice)
     proxy_model = ObjectModelFilterProxy(mdl=objects_model)
-    gui.ui.dataStructureTableView.setModel(proxy_model)
-    _select_view_row(gui.ui.dataStructureTableView, 0)
+    gui.database_tab.ui.dataStructureTableView.setModel(proxy_model)
+    _select_view_row(gui.database_tab.ui.dataStructureTableView, 0)
 
     line_to_delete = gui.circuit.lines[0]
     assert line_to_delete.idtag == line.idtag
-    assert all(widget.diagram.query_point(line_to_delete) is not None for widget in gui.diagram_widgets_list)
+    assert all(widget.diagram.query_point(line_to_delete) is not None for widget in gui.diagrams_tab.diagram_widgets_list)
 
     _accept_next_yes_message_box()
-    gui.delete_selected_db_table_objects()
+    gui.database_tab.delete_selected_db_table_objects()
     QtWidgets.QApplication.processEvents()
 
     assert len(gui.circuit.lines) == 0
-    assert all(widget.diagram.query_point(line_to_delete) is None for widget in gui.diagram_widgets_list)
+    assert all(widget.diagram.query_point(line_to_delete) is None for widget in gui.diagrams_tab.diagram_widgets_list)
 
 
 def _scenario_activate_scenario_without_diagrams() -> None:
@@ -239,7 +238,7 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
     _unused_app = app
 
-    gui = IoMain()
+    gui = VeraGridMainGUI()
     gui.hide()
     gui.new_project_now(create_default_diagrams=False)
 
@@ -249,11 +248,11 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     base_grid.add_line(vge.Line(name="L12", bus_from=bus_from, bus_to=bus_to, r=0.1, x=0.2, rate=100.0))
 
     gui.circuit = base_grid
-    gui.reload_diagrams_for_active_scenario()
+    gui.diagrams_tab.reload_diagrams_for_active_scenario()
 
     assert len(gui.circuit.diagrams) == 0
-    assert len(gui.diagram_widgets_list) == 0
-    assert gui.ui.diagramsTreeView.model() is None
+    assert len(gui.diagrams_tab.diagram_widgets_list) == 0
+    assert gui.diagrams_tab.ui.diagramsTreeView.model() is None
 
     root = gui.multiverse.root_nodes[0]
     child = gui.multiverse.create_node(
@@ -266,15 +265,15 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     child_index = gui.scenario_tree_model.index_for_node(child)
     assert child_index.isValid()
 
-    gui.ui.multiverseTreeView.setCurrentIndex(child_index)
-    gui.ui.multiverseTreeView.selectionModel().select(
+    gui.diagrams_tab.ui.multiverseTreeView.setCurrentIndex(child_index)
+    gui.diagrams_tab.ui.multiverseTreeView.selectionModel().select(
         child_index,
         QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
         | QtCore.QItemSelectionModel.SelectionFlag.Rows,
     )
     QtWidgets.QApplication.processEvents()
 
-    gui.set_as_current_scenario()
+    gui.diagrams_tab.set_as_current_scenario()
     QtWidgets.QApplication.processEvents()
 
     assert gui.multiverse.current_node is child
@@ -282,8 +281,8 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     assert gui.circuit.get_bus_number() == 2
     assert gui.circuit.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True) == 1
     assert len(gui.circuit.diagrams) == 0
-    assert len(gui.diagram_widgets_list) == 0
-    assert gui.ui.diagramsTreeView.model() is None
+    assert len(gui.diagrams_tab.diagram_widgets_list) == 0
+    assert gui.diagrams_tab.ui.diagramsTreeView.model() is None
 
 
 def _scenario_map_sources_survive_project_replacement() -> None:
@@ -292,15 +291,15 @@ def _scenario_map_sources_survive_project_replacement() -> None:
     :return: None.
     """
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    gui = IoMain()
+    gui = VeraGridMainGUI()
     gui.hide()
     gui.new_project_now()
-    source = gui.tile_sources[0]
+    source = gui.diagrams_tab.tile_sources[0]
     assert not source._shutdown
     gui.new_project_now()
     assert not source._shutdown
     assert any(widget.map.tile_src.tile_set_name == source.tile_set_name and not widget.map.tile_src._shutdown
-               for widget in gui.diagram_widgets_list
+               for widget in gui.diagrams_tab.diagram_widgets_list
                if isinstance(widget, GridMapWidget))
     gui.stop_all_threads()
     app.processEvents()
@@ -311,14 +310,14 @@ class _SelectAreaDriver:
 
     __slots__ = ('gui', 'other')
 
-    def __init__(self, gui: IoMain, other: SchematicWidget) -> None:
+    def __init__(self, gui: VeraGridMainGUI, other: SchematicWidget) -> None:
         """Store the main window and the diagram to activate.
 
         :param gui: Main window owning the selection dialogs.
         :param other: Diagram to activate while the dialog is open.
         :return: None.
         """
-        self.gui: IoMain = gui
+        self.gui: VeraGridMainGUI = gui
         self.other: SchematicWidget = other
 
     def choose_category(self) -> None:
@@ -328,7 +327,7 @@ class _SelectAreaDriver:
         """
         dialog = QtWidgets.QApplication.activeModalWidget()
         assert isinstance(dialog, ListSelectWindow)
-        self.gui.set_diagram_widget(self.other)
+        self.gui.diagrams_tab.set_diagram_widget(self.other)
         dialog.list_widget.setCurrentRow(0)
         QtCore.QTimer.singleShot(0, self.choose_area)
         dialog.dbl_clicked(dialog.list_widget.currentIndex())
@@ -349,14 +348,14 @@ class _ColorAreaDriver:
 
     __slots__ = ('gui', 'other')
 
-    def __init__(self, gui: IoMain, other: SchematicWidget | GridMapWidget) -> None:
+    def __init__(self, gui: VeraGridMainGUI, other: SchematicWidget | GridMapWidget) -> None:
         """Store the window and the diagram to activate.
 
         :param gui: Main window owning the color dialog.
         :param other: Diagram to activate while the dialog is open.
         :return: None.
         """
-        self.gui: IoMain = gui
+        self.gui: VeraGridMainGUI = gui
         self.other: SchematicWidget | GridMapWidget = other
 
     def choose_category(self) -> None:
@@ -366,7 +365,7 @@ class _ColorAreaDriver:
         """
         dialog = QtWidgets.QApplication.activeModalWidget()
         assert isinstance(dialog, ListSelectWindow)
-        self.gui.set_diagram_widget(self.other)
+        self.gui.diagrams_tab.set_diagram_widget(self.other)
         dialog.list_widget.setCurrentRow(0)
         dialog.dbl_clicked(dialog.list_widget.currentIndex())
 
@@ -377,7 +376,7 @@ def _scenario_toolbar_selects_original_diagram() -> None:
     :return: None.
     """
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     grid: vge.MultiCircuit = vge.MultiCircuit()
     area: vge.Area = vge.Area(name='Area')
     grid.add_area(area)
@@ -391,10 +390,10 @@ def _scenario_toolbar_selects_original_diagram() -> None:
         diagram.update_graphic_location(api_object=line)
         grid.add_diagram(diagram)
     gui.circuit = grid
-    gui.create_circuit_stored_diagrams()
-    first: SchematicWidget = gui.diagram_widgets_list[0]
-    second: SchematicWidget = gui.diagram_widgets_list[1]
-    gui.set_diagram_widget(first)
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    first: SchematicWidget = gui.diagrams_tab.diagram_widgets_list[0]
+    second: SchematicWidget = gui.diagrams_tab.diagram_widgets_list[1]
+    gui.diagrams_tab.set_diagram_widget(first)
     gui.show()
     app.processEvents()
     driver: _SelectAreaDriver = _SelectAreaDriver(gui, second)
@@ -403,13 +402,13 @@ def _scenario_toolbar_selects_original_diagram() -> None:
     assert first.graphics_manager.query(bus).isSelected()
     assert not second.graphics_manager.query(bus).isSelected()
     area.color = '#ef1357'
-    gui.set_diagram_widget(first)
+    gui.diagrams_tab.set_diagram_widget(first)
     color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
     QtCore.QTimer.singleShot(0, color_driver.choose_category)
     first.colour_select_button.menu().actions()[0].trigger()
     assert first.graphics_manager.query(bus).tile.brush().color().name() == '#ef1357'
     assert second.graphics_manager.query(bus).tile.brush().color().name() != '#ef1357'
-    gui.set_diagram_widget(first)
+    gui.diagrams_tab.set_diagram_widget(first)
     QtCore.QTimer.singleShot(0, color_driver.choose_category)
     first.colour_select_button.menu().actions()[1].trigger()
     assert first.graphics_manager.query(line)._route_item.pen().color().name() == '#ff0000'
@@ -424,7 +423,7 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     :return: None.
     """
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     grid: vge.MultiCircuit = vge.MultiCircuit()
     area: vge.Area = vge.Area(name='Area')
     area.color = '#ef1357'
@@ -432,15 +431,15 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     substation: vge.Substation = vge.Substation(name='North', latitude=28.0, longitude=-15.0, area=area)
     grid.add_substation(substation)
     for name in ('first', 'second'):
-        diagram: MapDiagram = MapDiagram(name=name, tile_source=gui.tile_sources[0].tile_set_name,
+        diagram: MapDiagram = MapDiagram(name=name, tile_source=gui.diagrams_tab.tile_sources[0].tile_set_name,
                                          start_level=6, latitude=28.0, longitude=-15.0)
         diagram.set_point(substation, MapLocation(latitude=28.0, longitude=-15.0, api_object=substation))
         grid.add_diagram(diagram)
     gui.circuit = grid
-    gui.create_circuit_stored_diagrams()
-    first: GridMapWidget = gui.diagram_widgets_list[0]
-    second: GridMapWidget = gui.diagram_widgets_list[1]
-    gui.set_diagram_widget(first)
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    first: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
+    second: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[1]
+    gui.diagrams_tab.set_diagram_widget(first)
     gui.show()
     app.processEvents()
 
@@ -454,14 +453,18 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert not first.presets_menu_button.isEnabled()
     graphic = first.graphics_manager.query(substation)
     assert first.map.apply_zoom_level(10)
+    QtTest.QTest.qWait(150)
     assert abs(graphic.size - 1.0) < 0.00001
     assert abs(first.get_branch_width() - 0.1) < 0.00001
     assert abs(first.get_arrow_scale() - 0.15) < 0.00001
     first.zoom_in()
+    QtTest.QTest.qWait(150)
     assert abs(graphic.size - 0.1 ** 0.25) < 0.00001
     assert first.map.apply_fractional_zoom_steps(0.5)
+    QtTest.QTest.qWait(150)
     assert abs(graphic.size - 0.1 ** 0.375) < 0.00001
     assert first.map.apply_zoom_level(14)
+    QtTest.QTest.qWait(150)
     assert abs(graphic.size - 0.1) < 0.00001
     assert abs(first.get_branch_width() - 0.01) < 0.00001
     assert abs(first.get_arrow_scale() - 0.015) < 0.00001
@@ -524,10 +527,10 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.PowerLines
     assert not reloaded.diagrams[0].automatic_device_scaling
     assert reloaded.diagrams[1].automatic_device_scaling
-    gui.remove_all_diagrams()
+    gui.diagrams_tab.remove_all_diagrams()
     gui.circuit = reloaded
-    gui.create_circuit_stored_diagrams()
-    restored: GridMapWidget = gui.diagram_widgets_list[0]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    restored: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
     restored_settings = restored.get_settings_window()
     restored_roads: QtWidgets.QCheckBox = next(box for layer, box in restored_settings.layer_checkboxes
                                                if layer == MapLayer.Roads)
@@ -545,16 +548,16 @@ def _scenario_independent_diagram_controls() -> None:
     :return: None.
     """
     app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     grid, _line = _build_grid_with_two_schematic_diagrams()
     grid.time_profile = pd.date_range('2026-01-01', periods=3, freq='h')
     grid.ensure_profiles_exist()
-    grid.add_diagram(MapDiagram(name='Map', tile_source=gui.tile_sources[0].tile_set_name))
+    grid.add_diagram(MapDiagram(name='Map', tile_source=gui.diagrams_tab.tile_sources[0].tile_set_name))
     gui.circuit = grid
-    gui.create_circuit_stored_diagrams()
-    schematic: SchematicWidget = gui.diagram_widgets_list[0]
-    other: SchematicWidget = gui.diagram_widgets_list[1]
-    mapping: GridMapWidget = gui.diagram_widgets_list[2]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    schematic: SchematicWidget = gui.diagrams_tab.diagram_widgets_list[0]
+    other: SchematicWidget = gui.diagrams_tab.diagram_widgets_list[1]
+    mapping: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[2]
     assert schematic.widget(0) is schematic.ui.left_panel_toolbox
     assert schematic.widget(1) is schematic.ui.canvas
     assert schematic.editor_graphics_view.parentWidget() is schematic.ui.view_host
@@ -602,7 +605,7 @@ def _scenario_independent_diagram_controls() -> None:
     mapping.time_slider.setValue(2)
     assert schematic_requests.count() == 1
     assert map_requests.count() == 1
-    gui.set_diagram_widget(schematic)
+    gui.diagrams_tab.set_diagram_widget(schematic)
     app.processEvents()
     assert schematic.time_frame.height() >= schematic.results_combo.sizeHint().height()
     assert schematic.results_combo.font().pointSizeF() == schematic.time_frame.font().pointSizeF() - 2
@@ -612,13 +615,13 @@ def _scenario_independent_diagram_controls() -> None:
     assert other.get_time_index() is None
     assert schematic.results_combo.currentData() == SimulationTypes.DesignView
     assert other.results_combo.currentData() == SimulationTypes.LinearAnalysis_run
-    gui.set_diagram_widget(mapping)
+    gui.diagrams_tab.set_diagram_widget(mapping)
     app.processEvents()
     assert mapping.time_frame.height() >= mapping.results_combo.sizeHint().height()
     assert gui.get_diagram_slider_index() == 2
     assert schematic.get_time_index() == 0
     assert gui.get_current_diagram_study() == SimulationTypes.DesignView
-    gui.set_diagram_widget(schematic)
+    gui.diagrams_tab.set_diagram_widget(schematic)
     trace: ColourTrace = ColourTrace()
     sys.setprofile(trace)
     try:
@@ -754,11 +757,11 @@ def _scenario_imported_power_map() -> None:
     circuit: vge.MultiCircuit
     logger: vge.Logger
     circuit, logger = power_features_to_circuit([station, feature, hvdc_feature, generator], waypoint_skip_percent=50.0)
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = circuit
-    gui.create_circuit_stored_diagrams()
-    assert len(gui.diagram_widgets_list) == 1
-    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    assert len(gui.diagrams_tab.diagram_widgets_list) == 1
+    editor: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
     dialog: PowerImportDialog = PowerImportDialog(zoom=25, parent=editor)
     assert dialog.ui.zoom_spinBox.value() == 17
     assert dialog.ui.snap_distance_spinBox.value() == 50
@@ -884,8 +887,8 @@ def _scenario_imported_power_map() -> None:
     assert editor.diagram.query_point(mapped_station) is station_location and station_location.label_offset_x == 12.0
     other_diagram: MapDiagram = MapDiagram(name='Second map', tile_source=editor.diagram.tile_source)
     circuit.add_diagram(other_diagram)
-    other_editor: GridMapWidget = gui._create_widget_from_diagram(other_diagram)
-    gui._append_diagram_widget(other_editor)
+    other_editor: GridMapWidget = gui.diagrams_tab._create_widget_from_diagram(other_diagram)
+    gui.diagrams_tab._append_diagram_widget(other_editor)
     fourth, fourth_log = power_features_to_circuit([station, feature, hvdc_feature, generator, transformer, switch, new_line])
     other_editor._power_import_circuit = circuit
     other_editor._power_import_diagram = other_diagram
@@ -978,10 +981,10 @@ def _scenario_map_voltage_colouring() -> None:
     circuit.diagrams[0].set_point(dc_line, MapLocation(api_object=dc_line))
     for point in dc_line.locations.data:
         circuit.diagrams[0].set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = circuit
-    gui.create_circuit_stored_diagrams()
-    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    editor: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
     station = next(site for site in circuit.substations if site.code == '1')
     station_graphic: SubstationGraphicItem = editor.graphics_manager.query(station)
     line_graphic = editor.graphics_manager.query(circuit.lines[0])
@@ -1046,10 +1049,10 @@ def _scenario_connect_islands() -> None:
     circuit, _ = power_features_to_circuit(features)
     generator: vge.Generator = vge.Generator(name='Plant', Snom=80.0, Pmax=70.0)
     circuit.add_generator(bus=circuit.buses[0], api_obj=generator)
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = circuit
-    gui.create_circuit_stored_diagrams()
-    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    editor: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
     gui.show()
     app.processEvents()
     gui.ui.actionConnect_islands.trigger()
@@ -1068,7 +1071,7 @@ def _scenario_connect_islands() -> None:
     QtCore.QTimer.singleShot(100, _check_island_log)
     repair_dialog.ui.accept_button.click()
     app.processEvents()
-    assert gui._island_repair_dialog is None
+    assert gui.database_tab._island_repair_dialog is None
     assert len(circuit.lines) == 1 and len(circuit.transformers2w) == 1
     line: vge.Line = circuit.lines[0]
     assert not line.active and not circuit.transformers2w[0].active
@@ -1102,10 +1105,10 @@ def _scenario_merge_zero_voltage() -> None:
     inconsistent_bus: vge.Bus = circuit.add_bus(vge.Bus(name='Bus with unknown level voltage', Vnom=330.0,
                                                         substation=circuit.substations[1],
                                                         voltage_level=circuit.voltage_levels[1]))
-    gui: IoMain = IoMain()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = circuit
-    gui.create_circuit_stored_diagrams()
-    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    gui.diagrams_tab.create_circuit_stored_diagrams()
+    editor: GridMapWidget = gui.diagrams_tab.diagram_widgets_list[0]
     recipient: SubstationGraphicItem = editor.graphics_manager.query(circuit.substations[0])
     source: SubstationGraphicItem = editor.graphics_manager.query(circuit.substations[1])
     source_level = circuit.voltage_levels[1]

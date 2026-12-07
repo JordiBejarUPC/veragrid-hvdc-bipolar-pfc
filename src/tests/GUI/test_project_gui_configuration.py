@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PySide6 import QtTest, QtWidgets
 
-from VeraGrid.Gui.Main.SubClasses.Settings.configuration import config_data_to_struct
+from VeraGrid.Gui.Settings.configuration import config_data_to_struct
 from VeraGrid.Session.file_handler import FileOpenOptions, FileOpenThread
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.multiverse import MultiVerse

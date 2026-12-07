@@ -55,7 +55,7 @@ from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import Rel
 from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
 from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
-from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
+from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
 from VeraGrid.Gui.general_dialogues import DeleteDialogue, InputNumberDialogue, NewConnectedDeviceDialogue
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.Devices.Aggregation.zone import Zone
@@ -362,8 +362,8 @@ def test_lcc_database_creation(qt_app: QtWidgets.QApplication) -> None:
     dc: Bus = grid.add_bus(Bus(name="DC", Vnom=500.0, is_dc=True))
     ac: Bus = grid.add_bus(Bus(name="AC", Vnom=200.0))
     gui.circuit = grid
-    gui.setup_objects_tree()
-    tree = gui.ui.dataStructuresTreeView
+    gui.database_tab.setup_objects_tree()
+    tree = gui.database_tab.ui.dataStructuresTreeView
     model = tree.model()
     index: QtCore.QModelIndex = QtCore.QModelIndex()
     for group in range(model.rowCount()):
@@ -376,9 +376,9 @@ def test_lcc_database_creation(qt_app: QtWidgets.QApplication) -> None:
                 pass
     assert index.isValid()
     tree.setCurrentIndex(index)
-    gui.view_objects_data()
+    gui.database_tab.view_objects_data()
     QtCore.QTimer.singleShot(0, accept_lcc_database_dialog)
-    gui.add_objects()
+    gui.database_tab.add_objects()
     assert len(grid.lcc_devices) == 1
     assert grid.lcc_devices[0].bus_from is dc and grid.lcc_devices[0].bus_to is ac
     qt_app.processEvents()
@@ -544,7 +544,7 @@ def test_grouped_schematic_creation(qt_app: QtWidgets.QApplication) -> None:
     grid.add_area(area)
     buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}', area=area)) for index in range(3)]
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
-    widget: SchematicWidget = DiagramsMain.add_complete_bus_branch_diagram_now(gui, 'grouped', DeviceType.AreaDevice)
+    widget: SchematicWidget = DiagramsTabWidget.add_complete_bus_branch_diagram_now(gui, 'grouped', DeviceType.AreaDevice)
     qt_app.processEvents()
     assert widget.diagram.grouped_overview
     assert len(widget.diagram.groups) == 1
@@ -578,7 +578,7 @@ def test_grouped_creation_avoids_member_graphics_at_scale(qt_app: QtWidgets.QApp
     for index in range(len(buses) - 1):
         grid.add_line(Line(bus_from=buses[index], bus_to=buses[index + 1]))
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
-    widget: SchematicWidget = DiagramsMain.add_complete_bus_branch_diagram_now(gui, 'grouped', DeviceType.AreaDevice)
+    widget: SchematicWidget = DiagramsTabWidget.add_complete_bus_branch_diagram_now(gui, 'grouped', DeviceType.AreaDevice)
     qt_app.processEvents()
     assert len(widget._group_graphics) == len(areas)
     assert not widget.graphics_manager.get_device_type_dict(DeviceType.BusDevice)
@@ -603,7 +603,7 @@ def test_nested_grouped_schematic_creation(qt_app: QtWidgets.QApplication) -> No
     buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}', substation=stations[index // 2]))
                         for index in range(4)]
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
-    widget: SchematicWidget = DiagramsMain.add_complete_bus_branch_diagram_now(
+    widget: SchematicWidget = DiagramsTabWidget.add_complete_bus_branch_diagram_now(
         gui, 'grouped', DeviceType.AreaDevice, DeviceType.SubstationDevice)
     qt_app.processEvents()
     root: DiagramGroup = widget.diagram.groups[-1]
@@ -625,7 +625,7 @@ class _DiagramGuiStub:
     Minimal GUI object required by ``SchematicWidget``.
     """
 
-    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "navigation_bus", "diagram_widgets_list", "diagram_commands", "__weakref__")
+    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "navigation_bus", "diagram_widgets_list", "diagram_commands", "main_gui", "diagrams_tab", "database_tab", "__weakref__")
 
     def __init__(self, circuit: MultiCircuit) -> None:
         """
@@ -641,6 +641,9 @@ class _DiagramGuiStub:
         self.diagram_widgets_list: list[SchematicWidget] = list()
         self.navigation_bus: Bus | None = None
         self.diagram_commands: list[tuple[str, SchematicWidget]] = list()
+        self.main_gui: _DiagramGuiStub = self
+        self.diagrams_tab: _DiagramGuiStub = self
+        self.database_tab: _DiagramGuiStub = self
 
     def new_bus_branch_diagram_from_bus(self, root_bus: Bus) -> None:
         """Record the bus passed to the existing navigation workflow.
@@ -796,7 +799,7 @@ class _VirtualNavigationGui(_DiagramGuiStub):
         :param root_bus: Starting bus.
         :return: None.
         """
-        DiagramsMain.new_bus_branch_diagram_from_bus(self, root_bus)
+        DiagramsTabWidget.new_bus_branch_diagram_from_bus(self, root_bus)
 
 
 class _VicinityDialogDriver:
@@ -851,6 +854,8 @@ class _SchematicCreationStub(QtWidgets.QWidget):
         self.calls: list[tuple[DeviceType | None, DeviceType | None]] = list()
         self.circuit: MultiCircuit = MultiCircuit()
         self.warnings: list[str] = list()
+        self.main_gui: _SchematicCreationStub = self
+        self.diagrams_tab: _SchematicCreationStub = self
 
     def show_warning_toast(self, message: str) -> None:
         """Record an unavailable grouping warning.
@@ -921,14 +926,14 @@ def test_new_schematic_grouping_choices(qt_app: QtWidgets.QApplication) -> None:
     gui: _SchematicCreationStub = _SchematicCreationStub()
     driver: _SchematicCreationDialogDriver = _SchematicCreationDialogDriver('No grouping')
     QtCore.QTimer.singleShot(0, driver.respond)
-    DiagramsMain.create_schematic_with_options(gui)
+    DiagramsTabWidget.create_schematic_with_options(gui)
     assert gui.calls == [(None, None)]
     assert driver.options == ['No grouping']
     area: Area = Area(name='area')
     gui.circuit.add_area(area)
     driver = _SchematicCreationDialogDriver('Area')
     QtCore.QTimer.singleShot(0, driver.respond)
-    DiagramsMain.create_schematic_with_options(gui)
+    DiagramsTabWidget.create_schematic_with_options(gui)
     assert driver.options == ['No grouping', 'Area']
     assert driver.icons == [False, True]
     assert len(gui.calls) == 1 and len(gui.warnings) == 1
@@ -937,13 +942,13 @@ def test_new_schematic_grouping_choices(qt_app: QtWidgets.QApplication) -> None:
     gui.circuit.add_bus(Bus(name='bus', area=area))
     driver = _SchematicCreationDialogDriver('Area')
     QtCore.QTimer.singleShot(0, driver.respond)
-    DiagramsMain.create_schematic_with_options(gui)
+    DiagramsTabWidget.create_schematic_with_options(gui)
     assert driver.options == ['No grouping', 'Area', 'Zone']
     assert driver.icons == [False, True, True]
     assert gui.calls[-1] == (DeviceType.AreaDevice, None)
     driver = _SchematicCreationDialogDriver(None)
     QtCore.QTimer.singleShot(0, driver.respond)
-    DiagramsMain.create_schematic_with_options(gui)
+    DiagramsTabWidget.create_schematic_with_options(gui)
     assert len(gui.calls) == 2
     gui.close()
     qt_app.processEvents()
@@ -1263,10 +1268,10 @@ def test_schematic_add_relay_and_save(qt_app: QtWidgets.QApplication, tmp_path: 
     assert len(second_graphic._protection_markers) == 3
     assert any(item.device is reclosers[0] and '79' in item.toPlainText() and '67' in item.toPlainText() and '21' in item.toPlainText() for item in graphic._protection_markers)
     reclosers[0].active = False
-    gui.refresh_schematic_protection()
+    gui.database_tab.refresh_schematic_protection()
     assert 'inactive' in next(item for item in graphic._protection_markers if item.device is reclosers[0]).toolTip().lower()
     reclosers[0].active = True
-    gui.refresh_schematic_protection()
+    gui.database_tab.refresh_schematic_protection()
     for device in (relays[0], fuses[0], reclosers[0]):
         assert diagram.query_point(device) is not None
         assert second_diagram.query_point(device) is not None
@@ -1538,8 +1543,8 @@ def test_schematic_protection_changes_refresh_database(qt_app: QtWidgets.QApplic
     grid.add_diagram(diagram)
     gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = grid
-    gui.setup_objects_tree()
-    tree = gui.ui.dataStructuresTreeView
+    gui.database_tab.setup_objects_tree()
+    tree = gui.database_tab.ui.dataStructuresTreeView
     tree_model = tree.model()
     selected: QtCore.QModelIndex = QtCore.QModelIndex()
     for group_row in range(tree_model.rowCount()):
@@ -1552,10 +1557,10 @@ def test_schematic_protection_changes_refresh_database(qt_app: QtWidgets.QApplic
                 pass
     assert selected.isValid()
     tree.selectionModel().select(selected, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-    gui.view_objects_data()
-    assert gui.ui.dataStructureTableView.model().rowCount() == 0
+    gui.database_tab.view_objects_data()
+    assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 0
     widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
-    gui.diagram_widgets_list.append(widget)
+    gui.diagrams_tab.diagram_widgets_list.append(widget)
     widget.show()
     qt_app.processEvents()
     graphic = widget.graphics_manager.query(line)
@@ -1564,20 +1569,20 @@ def test_schematic_protection_changes_refresh_database(qt_app: QtWidgets.QApplic
         driver: _RelayEditorDriver = _RelayEditorDriver()
         QtCore.QTimer.singleShot(0, driver.apply)
         graphic.add_overcurrent_relay()
-        assert gui.ui.dataStructureTableView.model().rowCount() == 1
+        assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 1
         marker_driver: _ProtectionMarkerEditorDriver = _ProtectionMarkerEditorDriver()
         QtCore.QTimer.singleShot(0, marker_driver.apply)
         graphic._protection_markers[0].edit_device()
-        model = gui.ui.dataStructureTableView.model()
+        model = gui.database_tab.ui.dataStructureTableView.model()
         assert model.rowCount() == 1
         assert any(model.index(0, column).data() == 'renamed relay' for column in range(model.columnCount()))
         response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Yes)
         QtCore.QTimer.singleShot(0, response.respond)
         graphic._protection_markers[0].delete_device()
-        assert gui.ui.dataStructureTableView.model().rowCount() == 0
+        assert gui.database_tab.ui.dataStructureTableView.model().rowCount() == 0
         assert not grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
     finally:
-        gui.diagram_widgets_list.remove(widget)
+        gui.diagrams_tab.diagram_widgets_list.remove(widget)
         widget.close()
         gui.circuit = MultiCircuit()
         gui.close()
@@ -2177,7 +2182,7 @@ def test_virtual_navigation_cancels_after_project_replacement(qt_app: QtWidgets.
     gui: _VirtualNavigationGui = _VirtualNavigationGui(grid)
     driver: _ReplaceCircuitDuringVicinityDialog = _ReplaceCircuitDuringVicinityDialog(gui)
     QtCore.QTimer.singleShot(0, driver.accept)
-    gui.new_bus_branch_diagram_from_bus(bus)
+    gui.diagrams_tab.new_bus_branch_diagram_from_bus(bus)
     assert gui.circuit is not grid
     assert gui.new_diagram is None
 
@@ -2221,7 +2226,7 @@ def test_virtual_group_context_menu_navigates_to_source(qt_app: QtWidgets.QAppli
     assert diagram.add_virtual_node(node_data)
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
     source_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=source)
-    gui.diagram_widgets_list.append(source_widget)
+    gui.diagrams_tab.diagram_widgets_list.append(source_widget)
     widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
     widget.resize(800, 600)
     widget.show()

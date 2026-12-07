@@ -1520,10 +1520,10 @@ def parse_retained_mode_drafts(code: str, owner: Block) -> List[RuntimeModeDraft
             unmatched_declaration_indexes.append(declaration_index)
 
     unmatched_existing: List[Var] = list()
-    existing_variable: Var
-    for existing_variable in owner.mode_dict:
-        if existing_variable.uid not in matched_existing_uids:
-            unmatched_existing.append(existing_variable)
+    unmatched_mode_var: Var
+    for unmatched_mode_var in owner.mode_dict:
+        if unmatched_mode_var.uid not in matched_existing_uids:
+            unmatched_existing.append(unmatched_mode_var)
         else:
             pass
 
@@ -1979,9 +1979,14 @@ def build_runtime_logic_entry(draft: ProceduralLogicDraft,
             name=name,
         )
     elif tpe == ProceduralLogicType.DelayedStepControl:
+        direction_expr_raw = get_required_expression(draft, "direction_expr", namespace)
+        if not isinstance(direction_expr_raw, Expr):
+            raise ValueError("direction_expr must be an Expr, not a Comparison")
+        else:
+            pass
         result = DelayedStepControlLogic(
             output_var_name=get_required_field_value(draft, "output_var_name"),
-            direction_expr=get_required_expression(draft, "direction_expr", namespace),
+            direction_expr=direction_expr_raw,
             step_delay=get_required_float(draft, "step_delay"),
             maximum_step=get_required_integer(draft, "maximum_step"),
             name=name,

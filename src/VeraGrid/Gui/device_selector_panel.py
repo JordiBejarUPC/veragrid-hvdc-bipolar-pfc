@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 import unicodedata
-from typing import Dict, List
+from typing import Dict, List, Mapping, Sequence
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.popup_resize_grip import PopupResizeGrip
+from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
+from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import DeviceType
 
@@ -24,7 +26,7 @@ class DeviceSelectorPanel(QtWidgets.QFrame):
     selection_cancelled = QtCore.Signal()
 
     def __init__(self,
-                 devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]],
+                 devices_by_type: Mapping[DeviceType, Sequence[ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup]],
                  allow_none: bool = False,
                  parent: QtWidgets.QWidget | None = None) -> None:
         """
@@ -36,9 +38,9 @@ class DeviceSelectorPanel(QtWidgets.QFrame):
         """
         QtWidgets.QFrame.__init__(self, parent=parent)
 
-        self.devices_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = devices_by_type
+        self.devices_by_type: Mapping[DeviceType, Sequence[ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup]] = devices_by_type
         self.allow_none: bool = allow_none
-        self.selected_device: ALL_DEV_TYPES | None = None
+        self.selected_device: ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup | None = None
         self.has_selection: bool = False
         self.resize_grip_at_top: bool = False
 
@@ -143,7 +145,7 @@ class DeviceSelectorPanel(QtWidgets.QFrame):
         super().resizeEvent(event)
         self.position_size_grip()
 
-    def _finish_selection(self, selected_device: ALL_DEV_TYPES | None) -> None:
+    def _finish_selection(self, selected_device: ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup | None) -> None:
         """
         Store and emit one valid selection.
 
@@ -286,7 +288,7 @@ class DeviceSelectorPanel(QtWidgets.QFrame):
         """
         self.selection_cancelled.emit()
 
-    def get_selected_device(self) -> ALL_DEV_TYPES | None:
+    def get_selected_device(self) -> ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup | None:
         """
         Get the selected device.
 

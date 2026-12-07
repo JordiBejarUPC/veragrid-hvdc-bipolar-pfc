@@ -201,6 +201,7 @@ class ExternalGridMode(Enum):
 
 
 class ShuntControlMode(str, Enum):
+    code: int
     """
     Modes of operation of shunt control modes
     """
@@ -269,6 +270,7 @@ class StaticGeneratorControlMode(str, Enum):
 
 
 class GeneratorControlMode(str, Enum):
+    code: int
     """
     Modes of operation of generator control modes.
     """
@@ -325,6 +327,7 @@ class SynchronousMachineSaturationType(Enum):
 
 
 class SynchronousMachineSpeedVariationMode(str, Enum):
+    code: int
     """Rotor-speed treatment in synchronous-machine stator equations."""
 
     Neglected = ("Neglected", 0)
@@ -372,6 +375,7 @@ class SynchronousMachineSpeedVariationMode(str, Enum):
 
 
 class StationControlMode(str, Enum):
+    code: int
     """Control objective used by a non-physical station controller."""
 
     Voltage = ("Voltage", 0)
@@ -413,6 +417,7 @@ class StationControlMode(str, Enum):
 
 
 class StationControlBusSelection(str, Enum):
+    code: int
     """Describe how a station controller selects its regulated bus."""
 
     Explicit = ("Explicit controlled bus", 0)
@@ -452,6 +457,7 @@ class StationControlBusSelection(str, Enum):
 
 
 class StationVoltageSetpointMode(str, Enum):
+    code: int
     """Select the voltage target used by a station controller."""
 
     StationController = ("Station Controller", 0)
@@ -491,6 +497,7 @@ class StationVoltageSetpointMode(str, Enum):
 
 
 class StationTransformerControlSide(str, Enum):
+    code: int
     """Select whether a station controller coordinates step-up transformers."""
 
     NoControl = ("None", 0)
@@ -531,6 +538,7 @@ class StationTransformerControlSide(str, Enum):
 
 
 class StationReactivePowerDistribution(str, Enum):
+    code: int
     """Describe the native station reactive-distribution selector."""
 
     AccordingToDispatchedActivePower = ("According to Dispatched Active Power", 0)
@@ -581,6 +589,7 @@ class StationReactivePowerDistribution(str, Enum):
 
 
 class ReactivePowerLimitState(str, Enum):
+    code: int
     """Describe an optional initial generator reactive-limit active set."""
 
     Unknown = ("Unknown", -2)
@@ -622,6 +631,7 @@ class ReactivePowerLimitState(str, Enum):
 
 
 class GeneratorType(str, Enum):
+    code: int
     """
     Machine type of the generator element.
     """
@@ -2160,6 +2170,7 @@ class AcOpfMode(Enum):
 
 
 class TapModuleControl(str, Enum):
+    code: int
     """
     Tap module control types
     """
@@ -2202,6 +2213,7 @@ class TapModuleControl(str, Enum):
 
 
 class TapPhaseControl(str, Enum):
+    code: int
     """
     Tap angle control types
     """
@@ -2245,6 +2257,7 @@ class TapPhaseControl(str, Enum):
 
 
 class ConverterControlType(str, Enum):
+    code: int
     """
     Converter control types
     """
@@ -2296,6 +2309,7 @@ class ConverterControlType(str, Enum):
 
 
 class UpfcControlMode(str, Enum):
+    _code: int
     """Steady-state series control mode for a UPFC."""
 
     PowerFlow = ("Power flow", 0)
@@ -2329,6 +2343,7 @@ class UpfcControlMode(str, Enum):
 
 
 class TcscControlMode(str, Enum):
+    _code: int
     """Steady-state control mode for a TCSC."""
 
     ActivePower = ("Active power", 0)
@@ -2362,6 +2377,7 @@ class TcscControlMode(str, Enum):
 
 
 class LccControlType(str, Enum):
+    code: int
     """Steady-state control applied to an LCC station."""
 
     DcVoltage = ("DC voltage", 1)
@@ -2399,6 +2415,7 @@ class LccControlType(str, Enum):
 
 
 class LccOperatingMode(str, Enum):
+    code: int
     """Converter bridge orientation relative to the DC grid."""
 
     Rectifier = ("Rectifier", 1)
@@ -2432,6 +2449,7 @@ class LccOperatingMode(str, Enum):
 
 
 class LccPole(str, Enum):
+    code: int
     """DC pole connected to the active LCC bridge terminal."""
 
     Positive = ("Positive", 1)
@@ -2552,6 +2570,7 @@ class ValveInitializationState(Enum):
 
 
 class HvdcControlType(str, Enum):
+    code: int
     """
     Simple HVDC control types
     """
@@ -2639,6 +2658,7 @@ class TimeFrame(Enum):
 
 
 class ConverterFaultControlType(str, Enum):
+    code: int
     """
     Converter fault control types
     """
@@ -2958,6 +2978,7 @@ class X_Y_Z_Matrix(Enum):
 
 
 class WindingType(str, Enum):
+    code: int
     """
     Transformer windings connection types
     """
@@ -3010,6 +3031,7 @@ class WindingType(str, Enum):
 
 
 class ShuntConnectionType(str, Enum):
+    code: int
     """
     Loads, shunts, etc.. connection types
     """

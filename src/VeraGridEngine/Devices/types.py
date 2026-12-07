@@ -30,6 +30,7 @@ INJECTION_DEVICE_TYPES = Union[
     ControllableShunt,
     CurrentInjection,
     STATCOM,
+    SVC,
     SynchronousCompensator,
     # FluidP2x,
     # FluidTurbine,
@@ -82,7 +83,8 @@ SUBSTATION_TYPES = Union[
     Substation,
     Bus,
     BusBar,
-    VoltageLevel
+    VoltageLevel,
+    VoltageLevelTemplate
 ]
 
 # MEASUREMENT_TYPES = Union[

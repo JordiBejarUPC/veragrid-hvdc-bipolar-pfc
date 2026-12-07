@@ -10,6 +10,8 @@ from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, pg
 from VeraGridEngine.Compilers.Gslv.compare import compare_nc, CheckArr
 from VeraGridEngine.Compilers.Gslv.common import set_generator_associations, set_injection_associations
 from VeraGridEngine.Compilers.Gslv.conversion import to_gslv
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 
 
 class AssociationRecorder:
@@ -244,15 +246,21 @@ def test_power_flow_ts():
     res = drv.results
 
 
-def test_controllable_shunt_conversion_preserves_step_arrays():
+def test_controllable_shunt_conversion_preserves_step_arrays() -> None:
+    """Preserve independent capability bounds and discrete bank steps.
+
+    :return: None.
+    """
     if not GSLV_AVAILABLE:
         return
+    else:
+        pass
 
-    grid = vg.MultiCircuit()
-    bus = vg.Bus(name="Bus")
+    grid: vg.MultiCircuit = vg.MultiCircuit()
+    bus: vg.Bus = vg.Bus(name="Bus")
     grid.add_bus(obj=bus)
 
-    shunt = vg.ControllableShunt(
+    shunt: vg.ControllableShunt = vg.ControllableShunt(
         name="Shunt",
         number_of_steps=3,
         step=1,
@@ -265,18 +273,33 @@ def test_controllable_shunt_conversion_preserves_step_arrays():
     shunt.b_steps = np.array([4.0, 5.0, 6.0], dtype=float)
     grid.add_controllable_shunt(bus=bus, api_obj=shunt)
 
+    grid_gslv: pg.MultiCircuit
     grid_gslv, _ = to_gslv(circuit=grid,
                            use_time_series=False, scn_idx=0,
                            time_indices=None,
                            override_branch_controls=False,
                            opf_results=None)
 
-    converted = grid_gslv.controllable_shunts[0]
+    converted: pg.ControllableShunt = grid_gslv.controllable_shunts[0]
     assert converted.g_steps == [1.0, 2.0, 3.0]
     assert converted.b_steps == [4.0, 5.0, 6.0]
-    assert converted.get_bmin() == 4.0
-    assert converted.get_bmax() == 6.0
+    assert converted.get_bmin() == shunt.Bmin
+    assert converted.get_bmax() == shunt.Bmax
     assert converted.control_mode == pg.ShuntControlMode.Discrete
+
+    # Zero is a valid explicit bound, including when every bank step is nonzero.
+    shunt.Bmin, shunt.Bmax = -2.0, 0.0
+    shunt.Gmin, shunt.Gmax = -3.0, 7.0
+    grid_gslv, _ = to_gslv(circuit=grid, use_time_series=False, scn_idx=0)
+    converted = grid_gslv.controllable_shunts[0]
+    assert converted.get_bmin() == -2.0
+    assert converted.get_bmax() == 0.0
+    assert converted.gmin == -3.0
+    assert converted.gmax == 7.0
+    native_circuit: pg.NumericalCircuit = pg.compile(grid_gslv)
+    reference_circuit: NumericalCircuit = compile_numerical_circuit_at(grid, t_idx=None, scn_idx=0)
+    np.testing.assert_allclose(native_circuit.shunt_data.qmin, reference_circuit.shunt_data.qmin, atol=1e-12)
+    np.testing.assert_allclose(native_circuit.shunt_data.qmax, reference_circuit.shunt_data.qmax, atol=1e-12)
 
 
 def test_bus_voltage_guess_profiles_are_exported_to_gslv():
