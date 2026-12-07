@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, List
 
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGridEngine.enumerations import SimulationTypes
 
 
@@ -156,7 +156,7 @@ class FakeUi:
 
 class FakeIoHarness:
     """
-    Minimal ``IoMain`` harness with only the state used by ``open_file_now``.
+    Minimal ``VeraGridMainGUI`` harness with only the state used by ``open_file_now``.
     """
 
     __slots__ = (
@@ -202,7 +202,7 @@ class FakeIoHarness:
 
         :return: None.
         """
-        IoMain.finish_file_open(self)
+        VeraGridMainGUI.finish_file_open(self)
 
     def show_warning_toast(self, text: str) -> None:
         """Record a warning shown by the open workflow.
@@ -234,7 +234,7 @@ class ReentrantOpen:
         :return: None.
         """
         self.harness.stuff_running_now.remove(SimulationTypes.FileOpen)
-        IoMain.open_file_now(self.harness, filenames=self.file_name)
+        VeraGridMainGUI.open_file_now(self.harness, filenames=self.file_name)
 
 
 def test_open_file_now_accepts_one_string_path_without_iterating_characters(monkeypatch: Any,
@@ -252,17 +252,17 @@ def test_open_file_now_accepts_one_string_path_without_iterating_characters(monk
     captured_errors: List[dict[str, str]] = list()
 
     monkeypatch.setattr(
-        "VeraGrid.Gui.Main.SubClasses.io.filedrv.FileOpenThread",
+        "VeraGrid.Gui.Main.VeraGridMain.filedrv.FileOpenThread",
         FakeThreadObject,
     )
     monkeypatch.setattr(
-        "VeraGrid.Gui.Main.SubClasses.io.error_msg",
+        "VeraGrid.Gui.Main.VeraGridMain.error_msg",
         lambda text, title: captured_errors.append({"text": text, "title": title}),
     )
 
     harness: FakeIoHarness = FakeIoHarness()
 
-    IoMain.open_file_now(harness, filenames=str(file_path))
+    VeraGridMainGUI.open_file_now(harness, filenames=str(file_path))
 
     assert captured_errors == list()
     # The visible project identity changes only after the loaded circuit has
@@ -275,7 +275,7 @@ def test_open_file_now_accepts_one_string_path_without_iterating_characters(monk
     assert harness.last_file_driver is harness.open_file_thread_object
     assert harness.stuff_running_now == [SimulationTypes.FileOpen]
 
-    IoMain.open_file_now(harness, filenames=str(file_path))
+    VeraGridMainGUI.open_file_now(harness, filenames=str(file_path))
     assert harness.last_file_driver is harness.open_file_thread_object
     assert harness.stuff_running_now == [SimulationTypes.FileOpen]
     assert len(harness.warnings) == 1
@@ -295,7 +295,7 @@ def test_save_file_overwrites_only_native_veragrid_files() -> None:
 
     :return: None.
     """
-    assert IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.veragrid")
-    assert IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.gridcal")
-    assert not IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.raw")
-    assert not IoMain.is_direct_veragrid_save_path(file_name="/tmp/grid.xml")
+    assert VeraGridMainGUI.is_direct_veragrid_save_path(file_name="/tmp/grid.veragrid")
+    assert VeraGridMainGUI.is_direct_veragrid_save_path(file_name="/tmp/grid.gridcal")
+    assert not VeraGridMainGUI.is_direct_veragrid_save_path(file_name="/tmp/grid.raw")
+    assert not VeraGridMainGUI.is_direct_veragrid_save_path(file_name="/tmp/grid.xml")

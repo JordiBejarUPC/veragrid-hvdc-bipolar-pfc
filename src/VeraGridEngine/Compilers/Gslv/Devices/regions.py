@@ -20,7 +20,7 @@ def convert_region(country: Region) -> "pg.Region":
 
 
 def add_regions(circuit: MultiCircuit,
-                gslv_grid: "pg.MultiCircuit") -> Dict[Country, "pg.Country"]:
+                gslv_grid: "pg.MultiCircuit") -> Dict[Region, "pg.Region"]:
     """
     Add GSLV countries
     :param circuit: VeraGrid circuit

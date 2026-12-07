@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>ScriptingWindow</class>
- <widget class="QMainWindow" name="ScriptingWindow">
+ <widget class="QWidget" name="ScriptingWindow">
   <property name="geometry"><rect><x>0</x><y>0</y><width>1100</width><height>700</height></rect></property>
   <property name="windowTitle"><string>Scripting</string></property>
-  <widget class="QWidget" name="centralwidget">
   <layout class="QVBoxLayout" name="verticalLayout_22">
    <property name="leftMargin">
     <number>0</number>
@@ -368,7 +367,6 @@
     </widget>
    </item>
   </layout>
-  </widget>
  </widget>
  <resources><include location="../Icons/icons.qrc"/></resources>
  <connections/>

@@ -44,6 +44,7 @@ class FakeNonlinearOpfResult:
         "V",
         "S",
         "lam_p",
+        "load_power",
         "Pg",
         "Qg",
         "Pcost",
@@ -57,6 +58,8 @@ class FakeNonlinearOpfResult:
         "tap_module",
         "hvdc_Pf",
         "hvdc_loading",
+        "vsc_Pf",
+        "vsc_loading",
         "error",
         "iterations",
         "converged",
@@ -73,6 +76,7 @@ class FakeNonlinearOpfResult:
         self.V: np.ndarray = np.array([value + 0.0j], dtype=np.complex128)
         self.S: np.ndarray = np.array([value + 0.0j], dtype=np.complex128)
         self.lam_p: np.ndarray = np.array([value], dtype=float)
+        self.load_power: np.ndarray = np.zeros(0, dtype=float)
         self.Pg: np.ndarray = np.array([value], dtype=float)
         self.Qg: np.ndarray = np.array([value], dtype=float)
         self.Pcost: np.ndarray = np.array([value], dtype=float)
@@ -86,6 +90,8 @@ class FakeNonlinearOpfResult:
         self.tap_module: np.ndarray = np.zeros(0, dtype=float)
         self.hvdc_Pf: np.ndarray = np.zeros(0, dtype=float)
         self.hvdc_loading: np.ndarray = np.zeros(0, dtype=float)
+        self.vsc_Pf: np.ndarray = np.zeros(0, dtype=float)
+        self.vsc_loading: np.ndarray = np.zeros(0, dtype=float)
         self.error: float = 0.0 if converged else 1.0
         self.iterations: int = 1
         self.converged: bool = converged

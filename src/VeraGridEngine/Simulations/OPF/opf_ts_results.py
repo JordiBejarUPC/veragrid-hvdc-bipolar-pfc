@@ -101,6 +101,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='system_total_energy_cost', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='power_by_technology', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='converged', tpe=BoolVec, old_names=list(), expandable=True),
+        ResultsProperty(name='error_values', tpe=Vec, old_names=list(), expandable=True),
         ResultsProperty(name='vsc_F', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='vsc_T', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_zone_indices', tpe=IntVec, old_names=list(), expandable=False),
@@ -176,6 +177,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "fluid_path_flow",
         "fluid_injection_flow",
         "converged",
+        "error_values",
         "system_fuel",
         "system_emissions",
         "system_energy_cost",
@@ -413,7 +415,8 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         self.fluid_path_flow = np.zeros((nt, n_fluid_path), dtype=float)
         self.fluid_injection_flow = np.zeros((nt, n_fluid_injection), dtype=float)
 
-        self.converged = np.empty(nt, dtype=bool)
+        self.converged: BoolVec = np.zeros(nt, dtype=bool)
+        self.error_values: Vec = np.full(nt, np.nan, dtype=float)
         self.system_fuel = np.empty((nt, nfuels), dtype=float)
         self.system_emissions = np.empty((nt, nemissions), dtype=float)
         self.system_energy_cost = np.empty(nt, dtype=float)

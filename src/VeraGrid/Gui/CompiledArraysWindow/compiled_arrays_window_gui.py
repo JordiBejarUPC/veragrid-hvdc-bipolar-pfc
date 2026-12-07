@@ -8,12 +8,12 @@ import os
 from typing import TYPE_CHECKING
 
 import numpy as np
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_window import Ui_CompiledArraysWindow
 from VeraGrid.Gui.Icons import icons_rc
-from VeraGrid.Gui.Main.SubClasses.Model.compiled_arrays_model import CompiledArraysModule
+from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_model import CompiledArraysModule
 from VeraGrid.Gui.pandas_model import PandasModel
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGridEngine.enumerations import BranchImpedanceMode
@@ -67,16 +67,21 @@ class CompiledArraysWindow(QtWidgets.QDialog):
         :param clear_table: Whether the table must be cleared before the next selection.
         :return: None.
         """
-        tolerance_mode: BranchImpedanceMode = BranchImpedanceMode.Upper if self.main_gui.ui.apply_impedance_tolerances_checkBox.isChecked() else BranchImpedanceMode.Specified
+        pf_options = self.main_gui.get_selected_power_flow_options()
+        tolerance_mode: BranchImpedanceMode = (
+            BranchImpedanceMode.Upper
+            if self.main_gui.settings_window.get_apply_impedance_tolerances()
+            else BranchImpedanceMode.Specified
+        )
         time_index: int = self.ui.compiled_arrays_step_slider.value()
         self.compiled_arrays = CompiledArraysModule(
             grid=self.main_gui.circuit, t_idx=time_index if time_index > -1 else None,
-            scn_idx=self.main_gui.get_time_series_scn_idx(), engine=self.main_gui.get_preferred_engine(),
+            scn_idx=self.main_gui.database_tab.get_time_series_scn_idx(), engine=self.main_gui.get_preferred_engine(),
             branch_tolerance_mode=tolerance_mode,
-            use_stored_guess=self.main_gui.ui.use_voltage_guess_checkBox.isChecked(),
-            control_taps_phase=self.main_gui.ui.control_tap_phase_checkBox.isChecked(),
-            control_taps_modules=self.main_gui.ui.control_tap_modules_checkBox.isChecked(),
-            control_remote_voltage=self.main_gui.ui.control_remote_voltage_checkBox.isChecked(),
+            use_stored_guess=pf_options.use_stored_guess,
+            control_taps_phase=pf_options.control_taps_phase,
+            control_taps_modules=pf_options.control_taps_modules,
+            control_remote_voltage=pf_options.control_remote_voltage,
         )
         if clear_table:
             self.ui.simulationDataStructureTableView.setModel(None)
@@ -126,6 +131,10 @@ class CompiledArraysWindow(QtWidgets.QDialog):
             self.main_gui.show_warning_toast('Calculate islands first!')
             return
         tree_model = self.ui.simulationDataStructuresTreeView.model()
+        if not isinstance(tree_model, QtGui.QStandardItemModel):
+            return
+        else:
+            pass
         item = tree_model.itemFromIndex(index)
         path: list[str] = gf.get_tree_item_path(item)
         island_index: int = self.ui.simulation_data_island_comboBox.currentIndex()
@@ -167,7 +176,7 @@ class CompiledArraysWindow(QtWidgets.QDialog):
         if isinstance(model, PandasModel):
             data: np.ndarray = np.asarray(model.data_c)
             dialog: PlotDialogue = PlotDialogue(title=self.tr('Array plot'), parent=self)
-            values: np.ndarray = np.asarray(data.real if model.is_complex() else data, dtype=float).reshape(-1)
+            values: np.ndarray = np.asarray(np.real(data) if model.is_complex() else data, dtype=float).reshape(-1)
             dialog.chart.add_scatter_series(name=self.tr('Array values'), x_values=np.arange(len(values)), y_values=values, color='#2563eb')
             self.main_gui.register_open_plot_dialog(dialog)
             dialog.show()

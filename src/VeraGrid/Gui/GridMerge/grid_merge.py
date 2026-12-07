@@ -113,6 +113,15 @@ class GridMergeDialogue(QtWidgets.QDialog):
 
         print(f"prop: {elm.name}.{prop_name}.selected_to_merge={selected}")
 
+    @property
+    def grid(self) -> MultiCircuit:
+        """
+        Return the base circuit after merge/add operations.
+
+        :return: Base MultiCircuit instance.
+        """
+        return self._base_grid
+
     def set_diff(self, diff: MultiCircuit):
         """
 

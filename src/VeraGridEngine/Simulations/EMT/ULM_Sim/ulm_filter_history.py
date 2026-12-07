@@ -8,7 +8,7 @@ from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_discretization import UlmDelayed
 from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmPoleResidueGroup
 
 
-class _UlmFilterHistory:
+class UlmFilterHistory:
     """Keep trial output affine in the next sample without changing accepted state."""
 
     __slots__ = ('_poles', '_residues', '_steps', '_states', '_samples', '_cursor', '_step_s', '_instantaneous')

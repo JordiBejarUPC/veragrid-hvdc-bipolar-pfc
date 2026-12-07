@@ -146,8 +146,8 @@ if __name__ == "__main__":
 
     # Build one minimal circuit context so delegates and profile logic can be inspected.
     circuit_demo: MultiCircuit = MultiCircuit(name="Line device editor demo", Sbase=100.0, fbase=50.0)
-    bus_from_demo: Bus = Bus(name="Bus from", Vnom=110.0)
-    bus_to_demo: Bus = Bus(name="Bus to", Vnom=110.0)
+    bus_from_demo: Bus = Bus(name="Bus from", Vnom=110)
+    bus_to_demo: Bus = Bus(name="Bus to", Vnom=110)
     circuit_demo.add_bus(obj=bus_from_demo)
     circuit_demo.add_bus(obj=bus_to_demo)
 

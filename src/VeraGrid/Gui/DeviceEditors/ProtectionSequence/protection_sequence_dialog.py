@@ -80,11 +80,11 @@ class ProtectionSequenceDialog(QtWidgets.QDialog):
         elif any(event.method != self.fault_events[self.faults.currentIndex()].method for event in self.fault_events):
             self.message.setText(self.tr('All faults in a sequence must use the same calculation method.'))
         elif (self.fault_events[self.faults.currentIndex()].method == MethodShortCircuit.phases
-              and any(not math.isfinite(relay.breaker.R) or not math.isfinite(relay.breaker.X)
+              and any(relay.breaker is None or not math.isfinite(relay.breaker.R) or not math.isfinite(relay.breaker.X)
                       for relay in relays)):
             self.message.setText(self.tr('Each controlled switch needs finite impedance.'))
         elif (self.fault_events[self.faults.currentIndex()].method == MethodShortCircuit.phases
-              and any(isinstance(relay, FuseDevice) and (relay.breaker.reducible
+              and any(isinstance(relay, FuseDevice) and relay.breaker is not None and (relay.breaker.reducible
                       or abs(complex(relay.breaker.R, relay.breaker.X)) < 1e-10) for relay in relays)):
             self.message.setText(self.tr('Each fuse switch needs nonzero impedance and Reducible disabled.'))
         else:

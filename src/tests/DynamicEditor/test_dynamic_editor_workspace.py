@@ -261,6 +261,42 @@ def test_project_replacement_closes_all_detached_dynamic_editor_workspaces() -> 
     _reset_dynamic_editor_workspaces()
 
 
+def test_persistent_workspace_survives_page_close_and_project_replacement() -> None:
+    """Keep the main workspace usable across page and project closures.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = _get_app()
+    circuit, load, _entry = _build_load_entry()
+    session: DynamicEditorWorkspaceSession = DynamicEditorWorkspaceSession()
+    workspace: DynamicEditorWorkspaceWindow = DynamicEditorWorkspaceWindow(session=session, persistent_tab=True)
+    page: DynamicEditorTab | None = workspace.open_dynamic_editor_for(load, circuit, preferred_mode=DynamicSimulationMode.RMS)
+    assert page is not None
+    workspace.close_tab_at(workspace.index_of_page(page))
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    app.processEvents()
+    assert workspace.is_available_for_pages()
+    assert shiboken6.isValid(workspace.device_tree_widget._model)
+
+    # Moving the last page away must not close the persistent main tab either.
+    page = workspace.open_dynamic_editor_for(load, circuit, preferred_mode=DynamicSimulationMode.RMS)
+    assert page is not None
+    workspace._on_tab_drag_started(workspace.index_of_page(page))
+    workspace._on_tab_detach_requested(workspace.pos())
+    assert workspace.is_available_for_pages()
+    assert len(session.get_open_workspaces()) == 2
+
+    # The persistent workspace must remain registered for subsequent replacements.
+    assert session.close_all_for_project_replacement(parent=workspace)
+    assert workspace in session.get_open_workspaces()
+    workspace._set_workspace_circuit(circuit)
+    assert session.close_all_for_project_replacement(parent=workspace)
+    workspace._set_workspace_circuit(gce.MultiCircuit())
+    assert shiboken6.isValid(workspace.device_tree_widget._model)
+    workspace.close()
+    workspace.deleteLater()
+
+
 def test_workspace_prepare_to_delete_detaches_runtime_widgets() -> None:
     """Detach workspace-owned runtime widgets before Qt final deletion.
 

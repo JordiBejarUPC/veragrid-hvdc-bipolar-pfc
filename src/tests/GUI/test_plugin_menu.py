@@ -1,7 +1,7 @@
 """Check that each plugin menu action launches its own entry point."""
 
 from PySide6 import QtWidgets
-from VeraGrid.Gui.Main.SubClasses.Settings.configuration import ConfigurationMain
+from VeraGrid.Gui.Settings.configuration import ConfigurationMain
 from VeraGrid.plugins import PluginFunction, PluginInfo
 
 
@@ -14,6 +14,7 @@ class PluginMenuHost:
         :return: None.
         """
         self.ui: PluginMenuHost = self
+        self.main: PluginMenuHost = self
         self.menuplugins: QtWidgets.QMenu = QtWidgets.QMenu()
         self.plugins_info: PluginMenuHost = self
         self.plugin_windows_list: list[QtWidgets.QWidget] = list()

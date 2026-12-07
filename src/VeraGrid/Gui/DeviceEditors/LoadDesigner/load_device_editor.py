@@ -199,7 +199,7 @@ if __name__ == "__main__":
     # Build one minimal circuit context so profile tabs and the designer can be inspected.
     circuit_demo: MultiCircuit = MultiCircuit(name="Load device editor demo", Sbase=100.0, fbase=50.0)
     circuit_demo.create_profiles(steps=24 * 7, step_length=1, step_unit="h")
-    bus_demo: Bus = Bus(name="Bus demo", Vnom=66.0, latitude=41.390205, longitude=2.154007)
+    bus_demo: Bus = Bus(name="Bus demo", Vnom=66, latitude=41.390205, longitude=2.154007)
     circuit_demo.add_bus(obj=bus_demo)
 
     load_demo: Load = Load(name="Load demo", P=20.0, Q=5.0)

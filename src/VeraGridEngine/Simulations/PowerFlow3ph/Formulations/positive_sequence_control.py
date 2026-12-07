@@ -358,21 +358,25 @@ class PositiveSequenceControl:
             # One shared U1 constraint avoids duplicate equations for colocated units.
             # Share the group variable over their available Q / nominal-B ranges.
             if len(shunt_members):
+                # The compiler stores network-side Q = -B. The current model
+                # controls physical susceptance, so reverse and negate bounds.
+                shunt_lower: Vec = -nc.shunt_data.qmax[shunt_members]
+                shunt_upper: Vec = -nc.shunt_data.qmin[shunt_members]
                 remote = nc.shunt_data.controllable_bus_idx[shunt_members]
                 if np.any((remote >= 0) & (remote != bus)):
                     raise ValueError('Continuous shunt U1 control requires a local ABC bus.')
                 elif not np.allclose(nc.shunt_data.vset[shunt_members], self.vset[index], rtol=0.0, atol=1e-8):
                     raise ValueError('Positive-sequence regulators on the same bus need the same voltage setpoint.')
-                elif (not np.all(np.isfinite(nc.shunt_data.qmin[shunt_members]))
-                      or not np.all(np.isfinite(nc.shunt_data.qmax[shunt_members]))
-                      or np.any(nc.shunt_data.qmin[shunt_members] > nc.shunt_data.qmax[shunt_members])):
+                elif (not np.all(np.isfinite(shunt_lower))
+                      or not np.all(np.isfinite(shunt_upper))
+                      or np.any(shunt_lower > shunt_upper)):
                     raise ValueError('Continuous shunt U1 control requires finite, ordered limits.')
                 else:
                     pass
                 generator_min: float = self.qmin[index]
                 generator_range: float = self.qmax[index] - generator_min
-                self.qmin[index] += np.sum(nc.shunt_data.qmin[shunt_members]) / nc.Sbase
-                self.qmax[index] += np.sum(nc.shunt_data.qmax[shunt_members]) / nc.Sbase
+                self.qmin[index] += np.sum(shunt_lower) / nc.Sbase
+                self.qmax[index] += np.sum(shunt_upper) / nc.Sbase
                 span: float = self.qmax[index] - self.qmin[index]
                 if span < 0.0 or not np.isfinite(span):
                     raise ValueError('Continuous shunt U1 control requires finite, ordered limits.')
@@ -383,7 +387,7 @@ class PositiveSequenceControl:
                 else:
                     self.generator_share[index] = generator_range / span
                 self.generator_offset[index] = generator_min - self.qmin[index] * self.generator_share[index]
-                for member in shunt_members:
+                for position, member in enumerate(shunt_members):
                     connection: int = nc.shunt_data.conn[member]
                     if connection == ShuntConnectionType.GroundedStar.idx():
                         pattern: np.ndarray = np.eye(3, dtype=complex)
@@ -392,10 +396,10 @@ class PositiveSequenceControl:
                     else:
                         raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
                                          + str(nc.shunt_data.names[member]))
-                    share: float = ((nc.shunt_data.qmax[member] - nc.shunt_data.qmin[member]) / nc.Sbase / span
+                    share: float = ((shunt_upper[position] - shunt_lower[position]) / nc.Sbase / span
                                     if span > 0.0 else 0.0)
                     self.shunt_slope[index] += share * pattern
-                    self.shunt_offset[index] += (nc.shunt_data.qmin[member] / nc.Sbase
+                    self.shunt_offset[index] += (shunt_lower[position] / nc.Sbase
                                                  - self.qmin[index] * share) * pattern
             else:
                 pass

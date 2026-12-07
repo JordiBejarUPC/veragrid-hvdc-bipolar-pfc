@@ -17,7 +17,7 @@ from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import Dy
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
     ManufacturerNativeBinaryVariant,
@@ -47,18 +47,19 @@ import VeraGridEngine.api as gce
 
 
 class OemImportHarness(QtWidgets.QWidget):
-    """Minimal real Qt owner for exercising the IoMain OEM actions."""
+    """Minimal real Qt owner for exercising the VeraGridMainGUI OEM actions."""
 
     __slots__ = (
         "circuit",
         "project_directory",
         "dynamic_editor_workspace_session",
         "view_refresh_count",
+        "data_base_main",
     )
 
     def __init__(self, project_directory: str) -> None:
         """
-        Build an isolated import owner with the same collaborators used by IoMain.
+        Build an isolated import owner with the same collaborators used by VeraGridMainGUI.
 
         :param project_directory: Directory used to resolve selected OEM files.
         :return: None.
@@ -70,6 +71,7 @@ class OemImportHarness(QtWidgets.QWidget):
             DynamicEditorWorkspaceSession()
         )
         self.view_refresh_count: int = 0
+        self.database_tab: OemImportHarness = self
 
     def view_objects_data(self) -> None:
         """
@@ -297,7 +299,7 @@ def test_fmu_oem_action_adds_only_an_accepted_template(qt_app: object) -> None:
     )
 
     QtCore.QTimer.singleShot(0, driver.interact)
-    IoMain.import_oem_fmu_model(harness)
+    VeraGridMainGUI.import_oem_fmu_model(harness)
 
     assert driver.interacted
     assert harness.circuit.get_fmu_templates_number() == 1
@@ -325,7 +327,7 @@ def test_fmu_oem_action_cancellation_leaves_catalogue_unchanged(qt_app: object) 
     )
 
     QtCore.QTimer.singleShot(0, driver.interact)
-    IoMain.import_oem_fmu_model(harness)
+    VeraGridMainGUI.import_oem_fmu_model(harness)
 
     assert driver.interacted
     assert harness.circuit.get_fmu_templates_number() == 0
@@ -347,7 +349,7 @@ def test_native_oem_action_cancellation_leaves_assets_unchanged(qt_app: object) 
     driver: NativeImportCancelDriver = NativeImportCancelDriver(app=app)
 
     QtCore.QTimer.singleShot(0, driver.interact)
-    IoMain.import_oem_manufacturer_native_model(harness)
+    VeraGridMainGUI.import_oem_manufacturer_native_model(harness)
 
     assert driver.interacted
     assert len(harness.circuit.manufacturer_native_models) == 0
@@ -388,7 +390,7 @@ def test_native_oem_action_cancellation_leaves_assets_unchanged(qt_app: object) 
             expect_acceptance=False,
         )
         QtCore.QTimer.singleShot(0, mismatch_driver.interact)
-        IoMain.import_oem_manufacturer_native_model(harness)
+        VeraGridMainGUI.import_oem_manufacturer_native_model(harness)
 
         assert mismatch_driver.interacted
         assert len(mismatch_driver.failure_text) > 0
@@ -550,7 +552,7 @@ def test_native_oem_action_rejects_windows_x86_model_on_linux(qt_app: object) ->
         expect_acceptance=False,
     )
     QtCore.QTimer.singleShot(0, driver.interact)
-    IoMain.import_oem_manufacturer_native_model(harness)
+    VeraGridMainGUI.import_oem_manufacturer_native_model(harness)
 
     assert driver.interacted
     assert driver.failure_text == "Native inspection must run on a host matching the binary platform"
@@ -653,7 +655,7 @@ def test_native_oem_action_imports_qualified_model(
         platform=platform,
     )
     QtCore.QTimer.singleShot(0, driver.interact)
-    IoMain.import_oem_manufacturer_native_model(harness, worker_artifact=worker_artifact)
+    VeraGridMainGUI.import_oem_manufacturer_native_model(harness, worker_artifact=worker_artifact)
 
     assert driver.interacted
     assert driver.failure_text == ""

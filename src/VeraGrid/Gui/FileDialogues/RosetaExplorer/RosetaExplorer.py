@@ -33,16 +33,19 @@ def clear_qt_layout(layout: QtWidgets.QLayout) -> None:
     """
     while layout.count():
         item = layout.takeAt(0)
-        widget = item.widget()
-        child_layout = item.layout()
+        if item is not None:
+            widget = item.widget()
+            child_layout = item.layout()
 
-        if child_layout is not None:
-            clear_qt_layout(child_layout)
-            child_layout.deleteLater()
-        elif widget is not None:
-            # Fully detach the widget now so stale layout items do not outlive it.
-            widget.setParent(None)
-            widget.deleteLater()
+            if child_layout is not None:
+                clear_qt_layout(child_layout)
+                child_layout.deleteLater()
+            elif widget is not None:
+                # Fully detach the widget now so stale layout items do not outlive it.
+                widget.setParent(None)
+                widget.deleteLater()
+        else:
+            pass
 
 
 ########################################################################################################################
@@ -119,7 +122,7 @@ class RosetaExplorerGUI(QMainWindow):
 
         # clicked
         self.ui.filterButton.clicked.connect(self.filter_properties_table)
-        self.ui.modelTypeLabel.mouseDoubleClickEvent = self.display_circuit
+        self.ui.modelTypeLabel.mouseDoubleClickEvent = self._on_model_type_double_click
         self.ui.treeFilterButton.clicked.connect(self.filter_main_tree)
         self.ui.mainTreeView.clicked.connect(self.update_main_tree_on_click)
         self.ui.mainTreeView.expanded.connect(self.on_tree_expanded)
@@ -283,6 +286,15 @@ class RosetaExplorerGUI(QMainWindow):
             self.circuit = circuit
 
             self.display_circuit(trim_empty=True)
+
+    def _on_model_type_double_click(self, event: QtGui.QMouseEvent) -> None:
+        """
+        Handle double-click on the model type label by refreshing the circuit view.
+
+        :param event: Mouse double-click event.
+        :return: None.
+        """
+        self.display_circuit()
 
     def display_circuit(self, trim_empty=False):
         """
@@ -476,8 +488,7 @@ class RosetaExplorerGUI(QMainWindow):
             mdl.copy_to_clipboard()
             info_msg(self.tr("Copied table to clipboard!"))
 
-    @staticmethod
-    def show_docs():
+    def show_docs(self) -> None:
         """
         Show the docs
         """

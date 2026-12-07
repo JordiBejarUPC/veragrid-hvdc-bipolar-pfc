@@ -103,7 +103,7 @@ class DynamicDeviceTreeWidget(QtWidgets.QWidget):
         # The view owns indexes from the proxy while the proxy owns indexes
         # from the source model. Detach in visible-to-source order.
         self.tree_view.setModel(None)
-        self._proxy.setSourceModel(None)
+        self._proxy.setSourceModel(QtGui.QStandardItemModel())
         self._model.clear()
         self._circuit = None
 
@@ -350,7 +350,8 @@ class DynamicDeviceTreeWidget(QtWidgets.QWidget):
             pass
         data: object = action.data()
         if isinstance(data, QtCore.QPersistentModelIndex) and data.isValid():
-            index: QtCore.QModelIndex = QtCore.QModelIndex(data)
+            model = data.model()
+            index: QtCore.QModelIndex = model.index(data.row(), data.column(), data.parent()) if model is not None else QtCore.QModelIndex()
             entry: DynamicEditorEntry | None = self.entry_from_index(index)
         else:
             entry = None

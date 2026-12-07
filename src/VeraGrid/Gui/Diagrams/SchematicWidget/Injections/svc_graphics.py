@@ -13,6 +13,7 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 
 class SvcGraphicItem(InjectionTemplateGraphicItem):
@@ -22,7 +23,7 @@ class SvcGraphicItem(InjectionTemplateGraphicItem):
         self,
         parent,
         api_obj: SVC,
-        editor: SchematicWidget,
+        editor: SchematicWidget | OperatorSchematic,
         draw_labels: bool = True,
     ):
         """

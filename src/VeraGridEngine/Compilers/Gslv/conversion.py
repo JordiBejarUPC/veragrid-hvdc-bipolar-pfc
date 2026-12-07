@@ -51,6 +51,7 @@ from VeraGridEngine.Compilers.Gslv.Devices.loads import add_loads
 from VeraGridEngine.Compilers.Gslv.Devices.static_generators import add_static_generators
 from VeraGridEngine.Compilers.Gslv.Devices.shunts import add_shunts
 from VeraGridEngine.Compilers.Gslv.Devices.controllable_shunts import add_controllable_shunts
+from VeraGridEngine.Compilers.Gslv.Devices.facts_shunts import add_facts_shunts
 from VeraGridEngine.Compilers.Gslv.Devices.generators import add_generators
 from VeraGridEngine.Compilers.Gslv.Devices.batteries import add_battery_data
 from VeraGridEngine.Compilers.Gslv.Devices.lines import add_lines
@@ -58,6 +59,9 @@ from VeraGridEngine.Compilers.Gslv.Devices.dc_lines import add_dc_lines
 from VeraGridEngine.Compilers.Gslv.Devices.transformers import add_transformers
 from VeraGridEngine.Compilers.Gslv.Devices.transformers3w import add_transformers3w
 from VeraGridEngine.Compilers.Gslv.Devices.vsc import add_vscs
+from VeraGridEngine.Compilers.Gslv.Devices.lcc import add_lccs
+from VeraGridEngine.Compilers.Gslv.Devices.upfc import add_upfcs
+from VeraGridEngine.Compilers.Gslv.Devices.series_controllers import add_series_controllers
 from VeraGridEngine.Compilers.Gslv.Devices.hvdc_line import add_hvdcs
 from VeraGridEngine.Compilers.Gslv.Devices.fluid import add_fluid_injections, add_fluid_nodes, add_fluid_paths
 
@@ -145,12 +149,6 @@ def to_gslv(circuit: MultiCircuit,
     :param scn_idx: Stochastic scenario column selected for profile export.
     :return: pg.MultiCircuit instance
     """
-
-    # The external converter export has no LCC bridge representation.
-    if circuit.get_lcc_number() > 0:
-        raise NotImplementedError("GSLV conversion does not support LCC converters")
-    else:
-        pass
 
     dicts = GslvDicts()
 
@@ -275,6 +273,11 @@ def to_gslv(circuit: MultiCircuit,
         scn_idx=scn_idx,
     )
 
+    add_facts_shunts(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        facility_dict=dicts.facility_dict, technology_dict=dicts.technology_dict,
+        use_time_series=use_time_series, time_indices=time_indices, n_time=n_time, scn_idx=scn_idx)
+
     add_generators(
         circuit=circuit,
         gslv_grid=pg_grid,
@@ -355,6 +358,9 @@ def to_gslv(circuit: MultiCircuit,
         scn_idx=scn_idx,
     )
 
+    add_lccs(circuit, pg_grid, bus_dict, dicts.branch_groups_dict, use_time_series,
+             n_time, time_indices, scn_idx)
+
     add_dc_lines(
         circuit=circuit,
         gslv_grid=pg_grid,
@@ -363,6 +369,18 @@ def to_gslv(circuit: MultiCircuit,
         n_time=n_time,
         time_indices=time_indices,
         scn_idx=scn_idx,
+    )
+
+    add_upfcs(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        branch_groups_dict=dicts.branch_groups_dict, use_time_series=use_time_series,
+        n_time=n_time, time_indices=time_indices, scn_idx=scn_idx,
+    )
+
+    add_series_controllers(
+        circuit=circuit, gslv_grid=pg_grid, bus_dict=bus_dict,
+        branch_groups_dict=dicts.branch_groups_dict, use_time_series=use_time_series,
+        n_time=n_time, time_indices=time_indices, scn_idx=scn_idx,
     )
 
     add_hvdcs(

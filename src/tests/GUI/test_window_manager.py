@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
+from VeraGrid.Gui.Main.window_manager import WindowManager
 
 
 class RefusingDialog(QtWidgets.QDialog):
@@ -122,4 +122,44 @@ def test_window_manager_retains_persistent_dialogue(qt_app: QtWidgets.QApplicati
     assert not window_manager.has(key="AI_chat")
     assert window_manager.get(key="AI_chat") is None
     parent_window.close()
+
+
+def test_window_manager_bound_tabs_are_movable(qt_app: QtWidgets.QApplication) -> None:
+    """
+    Verify that binding a QTabWidget enables dragging/reordering pinned tabs.
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    _unused: QtWidgets.QApplication = qt_app
+    parent_window: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
+    tab_widget: QtWidgets.QTabWidget = QtWidgets.QTabWidget()
+    window_manager: WindowManager = WindowManager(main_window=parent_window)
+    window_manager.bind_tab_widget(tab_widget=tab_widget)
+    assert tab_widget.isMovable()
+    parent_window.close()
+
+
+def test_detached_tab_window_is_not_owned_always_on_top(qt_app: QtWidgets.QApplication) -> None:
+    """
+    Verify that detached tab windows are independent top-level windows (not forced above main window).
+
+    :param qt_app: Shared Qt application fixture.
+    :return: None.
+    """
+    _unused: QtWidgets.QApplication = qt_app
+    parent_window: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
+    tab_widget: QtWidgets.QTabWidget = QtWidgets.QTabWidget(parent_window)
+    tab_content: QtWidgets.QWidget = QtWidgets.QWidget()
+    window_manager: WindowManager = WindowManager(main_window=parent_window)
+    window_manager.bind_tab_widget(tab_widget=tab_widget)
+    window_manager.register_tab(widget=tab_content, title="Tab", icon=QtWidgets.QWidget().windowIcon())
+
+    floating = window_manager.detach_tab(tab_content)
+    assert floating is not None
+    assert floating.parent() is None
+    assert not bool(floating.windowFlags() & QtCore.Qt.WindowType.WindowStaysOnTopHint)
+    assert window_manager.close_all()
+    parent_window.close()
+
 

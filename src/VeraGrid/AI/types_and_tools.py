@@ -377,6 +377,7 @@ class ToolHandlerProtocol(Protocol):
 
     def execute(self, arguments: dict[str, Any]) -> ToolExecutionResult:
         """Execute the tool with explicit arguments."""
+        ...
 
 
 class ApprovalPolicy:

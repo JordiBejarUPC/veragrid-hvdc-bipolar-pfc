@@ -550,9 +550,9 @@ class SpreadsheetTableView(QtWidgets.QTableView):
         """
         selection_model: QtCore.QItemSelectionModel | None = self.selectionModel()
         if selection_model is not None:
-            ranges: list[QtCore.QItemSelectionRange] = list(selection_model.selection())
-            if len(ranges) > 0:
-                return ranges[0]
+            selection: QtCore.QItemSelection = selection_model.selection()
+            if selection.count() > 0:
+                return selection.at(0)
             else:
                 return None
         else:
@@ -620,7 +620,7 @@ class SpreadsheetTableView(QtWidgets.QTableView):
 
         payload_bytes: QtCore.QByteArray = mime_data.data(self._INTERNAL_CLIPBOARD_MIME_TYPE)
         try:
-            payload: object = json.loads(bytes(payload_bytes).decode("utf-8"))
+            payload: object = json.loads(bytes(payload_bytes.data()).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return None
 

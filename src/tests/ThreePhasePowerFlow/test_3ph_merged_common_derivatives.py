@@ -84,6 +84,22 @@ def check_analytic_derivatives(problem: AnalyticOnlyFormulation) -> None:
     np.testing.assert_array_equal(problem.Un_floating_current, floating_current)
 
 
+def test_additional_hvdc_injection_derivatives() -> None:
+    """Differentiate balanced terminal injections at an unbalanced voltage."""
+    nc: NumericalCircuit = compile_numerical_circuit_at(make_grid(), fill_three_phase=True)
+    extra: np.ndarray = np.zeros(nc.nbus, dtype=complex)
+    extra[0] = -0.03
+    extra[1] = 0.029
+    qmax: np.ndarray
+    qmin: np.ndarray
+    qmax, qmin = nc.get_reactive_power_limits()
+    problem: AnalyticOnlyFormulation = AnalyticOnlyFormulation(
+        V0=expandVoltage3ph(nc.bus_data.Vbus), S0=expand3ph(nc.get_power_injections_pu() + extra),
+        Qmin=qmin, Qmax=qmax, nc=nc, options=vge.PowerFlowOptions(control_q=False, tolerance=1e-9),
+        logger=vge.Logger(), additional_Sbus=extra)
+    check_analytic_derivatives(problem)
+
+
 @pytest.mark.parametrize('physical_slack', (False, True))
 @pytest.mark.parametrize('ideal_zero', (False, True))
 @pytest.mark.parametrize('ideal_negative', (False, True))

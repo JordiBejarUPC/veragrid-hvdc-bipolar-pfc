@@ -20,7 +20,7 @@ def convert_municipality(country: Municipality) -> "pg.Municipality":
 
 
 def add_municipalities(circuit: MultiCircuit,
-                       gslv_grid: "pg.MultiCircuit") -> Dict[Country, "pg.Country"]:
+                       gslv_grid: "pg.MultiCircuit") -> Dict[Municipality, "pg.Municipality"]:
     """
     Add GSLV countries
     :param circuit: VeraGrid circuit

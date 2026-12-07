@@ -16,9 +16,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QMainWindow, QPushButton,
-    QSizePolicy, QSpacerItem, QSplitter, QTabWidget,
-    QTreeView, QVBoxLayout, QWidget)
+    QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QSpacerItem, QSplitter, QTabWidget, QTreeView,
+    QVBoxLayout, QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_ScriptingWindow(object):
@@ -26,12 +26,10 @@ class Ui_ScriptingWindow(object):
         if not ScriptingWindow.objectName():
             ScriptingWindow.setObjectName(u"ScriptingWindow")
         ScriptingWindow.resize(1100, 700)
-        self.centralwidget = QWidget(ScriptingWindow)
-        self.centralwidget.setObjectName(u"centralwidget")
-        self.verticalLayout_22 = QVBoxLayout(self.centralwidget)
+        self.verticalLayout_22 = QVBoxLayout(ScriptingWindow)
         self.verticalLayout_22.setObjectName(u"verticalLayout_22")
         self.verticalLayout_22.setContentsMargins(0, 0, 0, 0)
-        self.frame_10 = QFrame(self.centralwidget)
+        self.frame_10 = QFrame(ScriptingWindow)
         self.frame_10.setObjectName(u"frame_10")
         self.frame_10.setFrameShape(QFrame.Shape.NoFrame)
         self.frame_10.setFrameShadow(QFrame.Shadow.Raised)
@@ -202,7 +200,6 @@ class Ui_ScriptingWindow(object):
 
         self.verticalLayout_22.addWidget(self.frame_10)
 
-        ScriptingWindow.setCentralWidget(self.centralwidget)
 
         self.retranslateUi(ScriptingWindow)
 
@@ -242,3 +239,4 @@ class Ui_ScriptingWindow(object):
         self.tabWidget_2.setTabText(self.tabWidget_2.indexOf(self.pythonConsoleTab), QCoreApplication.translate("ScriptingWindow", u"Python console", None))
         self.tabWidget_2.setTabText(self.tabWidget_2.indexOf(self.sourceCodeTab), QCoreApplication.translate("ScriptingWindow", u"Source code", None))
     # retranslateUi
+

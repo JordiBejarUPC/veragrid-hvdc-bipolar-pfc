@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QGraphicsLineItem, QMessageBox, QD
                                QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect)
+                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect, QTimer)
 from PySide6.QtGui import (QAction, QDragMoveEvent, QFont, QIcon, QPen, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
                            QWheelEvent, QPainterPath, QKeySequence, QShortcut)
 
@@ -40,6 +40,7 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.external_grid import ExternalGrid
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Fluid import FluidNode, FluidPath
 from VeraGridEngine.Utils.GeographicalMethods.haversine_distance import haversine_distance, closest_point_on_segment
@@ -75,7 +76,7 @@ from VeraGrid.Gui.Diagrams.Editors.bus_selector import BusSelectorDialogue
 
 import VeraGrid.Gui.Visualization.visualization as viz
 import VeraGrid.Gui.gui_functions as gf
-from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
+from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS, ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow, MapSizePreset
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
@@ -102,11 +103,11 @@ from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
+    from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 MAP_BRANCH_GRAPHIC_TYPES = Union[
-    MapAcLine, MapDcLine, MapHvdcLine, MapFluidPathLine
+    MapAcLine, MapDcLine, MapHvdcLine, MapFluidPathLine, MapLineContainer
 ]
 
 
@@ -446,8 +447,11 @@ class GridMapWidget(BaseDiagramWidget):
     GridMapWidget
     """
 
+    ui: Ui_GridMapWidget
+    diagram: MapDiagram
+
     def __init__(self,
-                 gui: VeraGridMainGUI | DiagramsMain,
+                 gui: VeraGridMainGUI,
                  tile_src: Tiles,
                  start_level: int,
                  longitude: float,
@@ -497,6 +501,12 @@ class GridMapWidget(BaseDiagramWidget):
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
+        # A trackpad emits many fractional zoom events. Keep the map transform
+        # immediate, but resize the complete network only after the gesture settles.
+        self._device_size_timer: QTimer = QTimer(self)
+        self._device_size_timer.setSingleShot(True)
+        self._device_size_timer.setInterval(100)
+        self._device_size_timer.timeout.connect(self.update_device_sizes)
         self._started_map_branch: QGraphicsLineItem | None = None
         self._started_map_substation: SubstationGraphicItem | None = None
         self._pending_map_branch_type: DeviceType | None = None
@@ -542,8 +552,8 @@ class GridMapWidget(BaseDiagramWidget):
         provider_font.setPointSizeF(max(1.0, provider_font.pointSizeF() - 2.0))
         self.tile_provider_combo.setFont(provider_font)
         self.tile_provider_combo.setToolTip(self.tr('Map tile provider'))
-        self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.tile_sources]))
-        self.tile_provider_combo.setCurrentIndex(self.gui.tile_index_dict[self.map.tile_src.tile_set_name])
+        self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.diagrams_tab.tile_sources]))
+        self.tile_provider_combo.setCurrentIndex(self.gui.diagrams_tab.tile_index_dict[self.map.tile_src.tile_set_name])
         self.tile_provider_combo.currentIndexChanged.connect(self.set_tile_provider)
         self.map_toolbar.insertWidget(self.ui.action_provider, self.tile_provider_combo)
         self.map_toolbar.removeAction(self.ui.action_provider)
@@ -1015,13 +1025,20 @@ class GridMapWidget(BaseDiagramWidget):
                     target.add_controllable_shunt(bus=device.bus, api_obj=device)
                 else:
                     pass
-            source_diagram: MapDiagram = imported.diagrams[0]
-            for group in source_diagram.data.values():
-                for location in list(group.locations.values()):
-                    if location.api_object.idtag in plan.skipped:
-                        group.delete_device(location.api_object)
-                    else:
-                        self.diagram.set_point(location.api_object, location)
+            source_diagram_raw = imported.diagrams[0]
+            if isinstance(source_diagram_raw, MapDiagram):
+                source_diagram: MapDiagram = source_diagram_raw
+                for group in source_diagram.data.values():
+                    for src_location in list(group.locations.values()):
+                        if isinstance(src_location, MapLocation) and src_location.api_object is not None:
+                            if src_location.api_object.idtag in plan.skipped:
+                                group.delete_device(src_location.api_object)
+                            else:
+                                self.diagram.set_point(src_location.api_object, src_location)
+                        else:
+                            pass
+            else:
+                pass
             for device in plan.existing.values():
                 if (isinstance(device, (Substation, VoltageLevel, Generator, Line, HvdcLine))
                         and self.graphics_manager.query(device) is None):
@@ -1187,9 +1204,9 @@ class GridMapWidget(BaseDiagramWidget):
         changed: bool = False
         if colour_substations:
             for _, substation, graphic in self.get_substations():
-                voltage = site_voltages.get(substation.idtag, None)
-                if voltage is not None and graphic is not None:
-                    border: QColor = QColor(colours[voltage])
+                site_voltage: float | None = site_voltages.get(substation.idtag, None)
+                if site_voltage is not None and graphic is not None:
+                    border: QColor = QColor(colours[site_voltage])
                     fill: QColor = QColor(border)
                     fill.setAlpha(128)
                     graphic.color = fill
@@ -1201,11 +1218,11 @@ class GridMapWidget(BaseDiagramWidget):
                 else:
                     pass
             for level in self.circuit.voltage_levels:
-                voltage = level_voltages.get(level.idtag, None)
+                level_voltage: float | None = level_voltages.get(level.idtag, None)
                 graphic_level = self.graphics_manager.query(level)
-                if voltage is not None and isinstance(graphic_level, VoltageLevelGraphicItem):
-                    graphic_level.colorBorder = QColor(colours[voltage])
-                    graphic_level.colorInner = QColor(colours[voltage])
+                if level_voltage is not None and isinstance(graphic_level, VoltageLevelGraphicItem):
+                    graphic_level.colorBorder = QColor(colours[level_voltage])
+                    graphic_level.colorInner = QColor(colours[level_voltage])
                     graphic_level.colorInner.setAlpha(100)
                     graphic_level.set_color(graphic_level.colorInner, graphic_level.colorBorder)
                 else:
@@ -1215,16 +1232,16 @@ class GridMapWidget(BaseDiagramWidget):
         if colour_lines:
             for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
                 for branch in branches:
-                    voltage = line_voltages.get(branch.idtag, None)
+                    line_voltage: float | None = line_voltages.get(branch.idtag, None)
                     graphic_line = self.graphics_manager.query(branch)
-                    if voltage is not None and isinstance(graphic_line, MapLineContainer):
+                    if line_voltage is not None and isinstance(graphic_line, MapLineContainer):
                         if graphic_line.polyline is not None:
                             tooltip: str = graphic_line.polyline.toolTip()
                         elif graphic_line.segments_list:
                             tooltip = graphic_line.segments_list[0].toolTip()
                         else:
                             tooltip = ''
-                        graphic_line.set_colour(color=colours[voltage], style=graphic_line.style, tool_tip=tooltip)
+                        graphic_line.set_colour(color=colours[line_voltage], style=graphic_line.style, tool_tip=tooltip)
                         changed = True
                     else:
                         pass
@@ -1243,14 +1260,14 @@ class GridMapWidget(BaseDiagramWidget):
 
         :return: None.
         """
-        self.gui.consolidate_diagram_coordinates(diagram_widget=self)
+        self.gui.diagrams_tab.consolidate_diagram_coordinates(diagram_widget=self)
 
     def reset_map_coordinates(self) -> None:
         """Reset this map's coordinates from the model after confirmation.
 
         :return: None.
         """
-        self.gui.reset_diagram_coordinates(diagram_widget=self)
+        self.gui.diagrams_tab.reset_diagram_coordinates(diagram_widget=self)
 
     def set_substation_names_visible(self, visible: bool) -> None:
         """Show or hide all substation names in this map.
@@ -1273,7 +1290,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         :return: Settings window owned by this map.
         """
-        if not is_dialog_available(self._settings_window):
+        if self._settings_window is None or not is_dialog_available(self._settings_window):
             self._settings_window = MapSettingsWindow(editor=self)
         else:
             pass
@@ -1293,7 +1310,7 @@ class GridMapWidget(BaseDiagramWidget):
                 pass
             self.map.tile_src = tile_source
             self.diagram.tile_source = tile_source.tile_set_name
-            if is_dialog_available(self._settings_window):
+            if self._settings_window is not None and is_dialog_available(self._settings_window):
                 self._settings_window.update_layer_controls()
             else:
                 pass
@@ -1323,19 +1340,19 @@ class GridMapWidget(BaseDiagramWidget):
         self.presets_menu_button.setEnabled(not enabled)
         with QSignalBlocker(self.automatic_scaling_action):
             self.automatic_scaling_action.setChecked(enabled)
-        if is_dialog_available(self._settings_window):
+        if self._settings_window is not None and is_dialog_available(self._settings_window):
             self._settings_window.update_size_controls()
         else:
             pass
         self.update_device_sizes()
 
     def update_automatic_device_sizes(self) -> None:
-        """Recalculate automatic sizes after the map's zoom transform changes.
+        """Coalesce automatic size updates while the map zoom is changing.
 
         :return: None.
         """
         if self._device_sizes_ready and self.diagram.automatic_device_scaling:
-            self.update_device_sizes()
+            self._device_size_timer.start()
         else:
             pass
 
@@ -1383,7 +1400,7 @@ class GridMapWidget(BaseDiagramWidget):
         substation_graphic: SubstationGraphicItem
         for substation_graphic in self.get_selected_substations():
             substations.append(substation_graphic.api_object)
-        self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+        self.gui.diagrams_tab.new_bus_branch_diagram_from_substation(substations=substations)
 
     def select_all_diagram_items(self) -> None:
         """Select all selectable items in the map scene.
@@ -1438,13 +1455,18 @@ class GridMapWidget(BaseDiagramWidget):
         self.diagram.delete_device(device=device)
 
         if graphic_object is None:
-            graphic_object: ALL_MAP_GRAPHICS = self.graphics_manager.delete_device(device=device)
-
-        if graphic_object is not None:
+            removed_graphic = self.graphics_manager.delete_device(device=device)
+            if isinstance(removed_graphic, (QGraphicsItem, GenericDiagramWidget)):
+                self._remove_from_scene(removed_graphic)
+            else:
+                pass
+        elif isinstance(graphic_object, (QGraphicsItem, GenericDiagramWidget)):
             self._remove_from_scene(graphic_object)
+        else:
+            pass
 
         if propagate:
-            self.gui.call_delete_db_element(caller=self, api_obj=device)
+            self.gui.diagrams_tab.call_delete_db_element(caller=self, api_obj=device)
 
     @property
     def name(self):
@@ -1482,7 +1504,23 @@ class GridMapWidget(BaseDiagramWidget):
         Get a list of the API objects from the selection
         :return: List[EditableDevice]
         """
-        return [e.api_object for e in self.get_selected()]
+        selected_api_objects: List[ALL_DEV_TYPES] = list()
+        for e in self.get_selected():
+            if isinstance(e, (SubstationGraphicItem,
+                              VoltageLevelGraphicItem,
+                              LineLocationGraphicItem,
+                              MapAcLine,
+                              MapDcLine,
+                              MapHvdcLine,
+                              MapFluidPathLine,
+                              MapInjectionTemplateGraphicItem)):
+                if e.api_object is not None:
+                    selected_api_objects.append(e.api_object)
+                else:
+                    pass
+            else:
+                pass
+        return selected_api_objects
 
     def _get_selected_line_containers(self) -> List[MAP_BRANCH_GRAPHIC_TYPES]:
         """
@@ -1531,20 +1569,23 @@ class GridMapWidget(BaseDiagramWidget):
                         DeviceType.HVDCLineDevice,
                         DeviceType.FluidPathDevice]:
             for line_container in self.graphics_manager.get_device_type_list(dev_tpe):
-                line_container.set_handles_visible(id(line_container) in selected_line_ids)
+                if isinstance(line_container, MapLineContainer):
+                    line_container.set_handles_visible(id(line_container) in selected_line_ids)
+                else:
+                    pass
 
-    def get_selected_line_segments_tuple(self) -> List[Tuple[Line, (MapAcLine |
-                                                                    MapDcLine |
-                                                                    MapHvdcLine |
-                                                                    MapFluidPathLine)]]:
+    def get_selected_line_segments_tuple(self) -> List[Tuple[Line, MAP_BRANCH_GRAPHIC_TYPES]]:
         """
         Get only selected line segments from the scene
 
         :return: List of (Line, (MapAcLine, MapDcLine, MapHvdcLine, MapFluidPathLine)) tuples
         """
-        selected_line_segments = list()
+        selected_line_segments: List[Tuple[Line, MAP_BRANCH_GRAPHIC_TYPES]] = list()
         for line_container in self._get_selected_line_containers():
-            selected_line_segments.append((line_container.api_object, line_container))
+            if isinstance(line_container.api_object, Line):
+                selected_line_segments.append((line_container.api_object, line_container))
+            else:
+                pass
         return selected_line_segments
 
     def get_selected_substations_tuple(self) -> List[Tuple[Substation, SubstationGraphicItem]]:
@@ -1589,7 +1630,7 @@ class GridMapWidget(BaseDiagramWidget):
                 pass
         return selected_line_locations
 
-    def add_to_scene(self, graphic_object: ALL_MAP_GRAPHICS | None = None) -> None:
+    def add_to_scene(self, graphic_object: ALL_GRAPHICS | QGraphicsItem | None = None) -> None:
         """
         Add item to the diagram and the diagram scene
         :param graphic_object: Graphic object associated
@@ -1599,7 +1640,7 @@ class GridMapWidget(BaseDiagramWidget):
         else:
             self.diagram_scene.addItem(graphic_object)
 
-    def _remove_from_scene(self, graphic_object: ALL_MAP_GRAPHICS | GenericDiagramWidget | None) -> None:
+    def _remove_from_scene(self, graphic_object: ALL_GRAPHICS | GenericDiagramWidget | QGraphicsItem | None) -> None:
         """
         Remove item from the diagram scene
         :param graphic_object: Graphic object associated
@@ -1627,6 +1668,7 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Clear the map diagram scene and graphics registry.
         """
+        self._device_size_timer.stop()
         super().clear()
         self.diagram_scene.clear()
 
@@ -1634,15 +1676,16 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Stop map-specific background work before widget destruction.
         """
+        self._device_size_timer.stop()
         if self.map.tile_src.shutdown():
             pass
         else:
-            self.gui.retain_stopping_tile_source(self.map.tile_src)
+            self.gui.diagrams_tab.retain_stopping_tile_source(self.map.tile_src)
         super().prepare_to_delete()
 
     def remove_element(self,
                        device: ALL_DEV_TYPES,
-                       graphic_object: ALL_MAP_GRAPHICS = None,
+                       graphic_object: ALL_MAP_GRAPHICS | None = None,
                        delete_from_db: bool = False) -> bool:
         """
         Remove device from the diagram and the database.
@@ -1666,7 +1709,7 @@ class GridMapWidget(BaseDiagramWidget):
         """
         self.diagram.start_level = zoom_level
 
-    def position_callback(self, latitude: float, longitude: float, x: int, y: int) -> None:
+    def position_callback(self, latitude: float, longitude: float, x: float, y: float) -> None:
         """
         Update the diagram central position (useful for saving)
         :param longitude: in deg
@@ -1743,7 +1786,7 @@ class GridMapWidget(BaseDiagramWidget):
                                latitude: float = 0.0,
                                longitude: float = 0.0,
                                altitude: float = 0.0,
-                               graphic_object: QGraphicsItem = None) -> None:
+                               graphic_object: ALL_GRAPHICS | None = None) -> None:
         """
         Set the position of a device in the diagram
         :param device: EditableDevice
@@ -1753,16 +1796,19 @@ class GridMapWidget(BaseDiagramWidget):
         :param graphic_object: Graphic object associated
         """
         # Update the existing location so label settings survive substation movement.
-        location: MapLocation | None = self.diagram.query_point(device)
-        if isinstance(location, MapLocation):
-            location.latitude = latitude
-            location.longitude = longitude
-            location.altitude = altitude
+        location_raw = self.diagram.query_point(device)
+        if isinstance(location_raw, MapLocation):
+            location_raw.latitude = latitude
+            location_raw.longitude = longitude
+            location_raw.altitude = altitude
         else:
             location = MapLocation(latitude=latitude, longitude=longitude, altitude=altitude, api_object=device)
             self.diagram.set_point(device=device, location=location)
 
-        self.graphics_manager.add_device(elm=device, graphic=graphic_object)
+        if graphic_object is not None:
+            self.graphics_manager.add_device(elm=device, graphic=graphic_object)
+        else:
+            pass
 
     def create_line_location_graphic(self,
                                      line_container: MapLineContainer,
@@ -1832,7 +1878,10 @@ class GridMapWidget(BaseDiagramWidget):
 
         for bus_idtag, graphic_object in substation_graphics_dict.items():
             idx, substation = substations_dict[bus_idtag]
-            lst.append((idx, substation, graphic_object))
+            if isinstance(graphic_object, SubstationGraphicItem):
+                lst.append((idx, substation, graphic_object))
+            else:
+                lst.append((idx, substation, None))
 
         return lst
 
@@ -1920,19 +1969,26 @@ class GridMapWidget(BaseDiagramWidget):
 
             for elm in self.graphics_manager.get_device_type_list(tpe):
 
-                if elm.api_object.get_substation_from() == api_object or elm.api_object.get_substation_to() == api_object:
+                if isinstance(elm, MapLineContainer) and isinstance(elm.api_object, (Line, DcLine, HvdcLine)):
+                    if elm.api_object.get_substation_from() == api_object or elm.api_object.get_substation_to() == api_object:
 
-                    self.graphics_manager.delete_device(elm.api_object)
+                        self.graphics_manager.delete_device(elm.api_object)
 
-                    if elm.polyline is not None:
-                        self.diagram_scene.removeItem(elm.polyline)
-                        elm.polyline = None
+                        if elm.polyline is not None:
+                            self.diagram_scene.removeItem(elm.polyline)
+                            elm.polyline = None
+                        else:
+                            pass
 
-                    for segment in elm.segments_list:
-                        self._remove_from_scene(segment)
+                        for segment in elm.segments_list:
+                            self._remove_from_scene(segment)
 
-                    for line_loc in elm.nodes_list:
-                        self._remove_from_scene(line_loc)
+                        for line_loc in elm.nodes_list:
+                            self._remove_from_scene(line_loc)
+                    else:
+                        pass
+                else:
+                    pass
 
         # Finally, delete_with_dialogue from the database if requested
         if delete_from_db:
@@ -1947,28 +2003,38 @@ class GridMapWidget(BaseDiagramWidget):
             # Delete the substation itself
             self.circuit.delete_substation(obj=api_object)
 
-    def remove_branch_graphic(self, line: MAP_BRANCH_GRAPHIC_TYPES | MapLineContainer, delete_from_db: bool = False):
+    def remove_branch_graphic(self, line: MAP_BRANCH_GRAPHIC_TYPES, delete_from_db: bool = False):
         """
         Removes line from diagram and scene
         :param line: Line to remove
         :param delete_from_db:
         """
+        if line.api_object is None:
+            return
+        else:
+            pass
         lin = self.graphics_manager.delete_device(line.api_object)
 
-        if lin is not None:
+        if isinstance(lin, MapLineContainer):
 
-            if delete_from_db:
+            if delete_from_db and not isinstance(line.api_object, FluidPath):
                 self.circuit.delete_branch(obj=line.api_object)
+            else:
+                pass
 
             if lin.polyline is not None:
                 self.diagram_scene.removeItem(lin.polyline)
                 lin.polyline = None
+            else:
+                pass
 
             for seg in lin.segments_list:
                 self._remove_from_scene(seg)
 
             for line_loc in lin.nodes_list:
                 self._remove_from_scene(line_loc)
+        else:
+            pass
 
     def add_api_line(self, api_object: Line) -> MapAcLine:
         """
@@ -2052,8 +2118,8 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
-        location: MapLocation | None = self.diagram.query_point(api_object)
-        draw_labels: bool = location.draw_labels if isinstance(location, MapLocation) else True
+        location_raw = self.diagram.query_point(api_object)
+        draw_labels: bool = location_raw.draw_labels if isinstance(location_raw, MapLocation) else True
         graphic_object = SubstationGraphicItem(editor=self,
                                                api_object=api_object,
                                                lat=lat,
@@ -2066,9 +2132,9 @@ class GridMapWidget(BaseDiagramWidget):
 
         self.add_to_scene(graphic_object=graphic_object)
 
-        if isinstance(location, MapLocation):
-            location.latitude = lat
-            location.longitude = lon
+        if isinstance(location_raw, MapLocation):
+            location_raw.latitude = lat
+            location_raw.longitude = lon
         else:
             self.diagram.set_point(device=api_object,
                                    location=MapLocation(latitude=lat, longitude=lon, api_object=api_object))
@@ -2240,39 +2306,57 @@ class GridMapWidget(BaseDiagramWidget):
 
             if category_enum == DeviceType.SubstationDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_substation(api_object=location.api_object,
-                                            lon=location.longitude,
-                                            lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, Substation):
+                        self.add_api_substation(api_object=location.api_object,
+                                                lon=location.longitude,
+                                                lat=location.latitude)
+                    else:
+                        pass
 
             elif category_enum == DeviceType.GeneratorDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_generator(api_object=location.api_object,
-                                           lon=location.longitude,
-                                           lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, Generator):
+                        self.add_api_generator(api_object=location.api_object,
+                                               lon=location.longitude,
+                                               lat=location.latitude)
+                    else:
+                        pass
 
             elif category_enum == DeviceType.BatteryDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_battery(api_object=location.api_object,
-                                         lon=location.longitude,
-                                         lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, Battery):
+                        self.add_api_battery(api_object=location.api_object,
+                                             lon=location.longitude,
+                                             lat=location.latitude)
+                    else:
+                        pass
 
             elif category_enum == DeviceType.LoadDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_load(api_object=location.api_object,
-                                      lon=location.longitude,
-                                      lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, Load):
+                        self.add_api_load(api_object=location.api_object,
+                                          lon=location.longitude,
+                                          lat=location.latitude)
+                    else:
+                        pass
 
             elif category_enum == DeviceType.StaticGeneratorDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_static_generator(api_object=location.api_object,
-                                                  lon=location.longitude,
-                                                  lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, StaticGenerator):
+                        self.add_api_static_generator(api_object=location.api_object,
+                                                      lon=location.longitude,
+                                                      lat=location.latitude)
+                    else:
+                        pass
 
             elif category_enum == DeviceType.ExternalGridDevice:
                 for idtag, location in points_group.locations.items():
-                    self.add_api_external_grid(api_object=location.api_object,
-                                               lon=location.longitude,
-                                               lat=location.latitude)
+                    if isinstance(location, MapLocation) and isinstance(location.api_object, ExternalGrid):
+                        self.add_api_external_grid(api_object=location.api_object,
+                                                   lon=location.longitude,
+                                                   lat=location.latitude)
+                    else:
+                        pass
 
         # second pass: create the rest of devices
         for category, points_group in diagram.data.items():
@@ -2283,47 +2367,60 @@ class GridMapWidget(BaseDiagramWidget):
 
             if category_enum == DeviceType.VoltageLevelDevice:
                 for idtag, location in points_group.locations.items():
-                    if location.api_object.substation:
+                    if isinstance(location.api_object, VoltageLevel) and location.api_object.substation is not None:
                         objectSubs = location.api_object.substation
 
                         # get the substation graphic object
                         substation_graphics = self.graphics_manager.query(elm=objectSubs)
 
-                        if substation_graphics is not None:
+                        if isinstance(substation_graphics, SubstationGraphicItem):
                             # draw the voltage level
                             self.add_api_voltage_level(substation_graphics=substation_graphics,
                                                        api_object=location.api_object)
                         else:
                             warn(f'No substation graphic found for Voltage level: '
                                  f'{location.api_object.name} :: {location.api_object.idtag}')
+                    else:
+                        pass
 
             elif category_enum == DeviceType.LineDevice:
                 for idtag, location in points_group.locations.items():
-                    api_object: Line = location.api_object
-                    self.add_api_line(api_object=api_object)  # no need to add to the scene
+                    if isinstance(location.api_object, Line):
+                        self.add_api_line(api_object=location.api_object)  # no need to add to the scene
+                    else:
+                        pass
 
             elif category_enum == DeviceType.DCLineDevice:
                 for idtag, location in points_group.locations.items():
-                    api_object: DcLine = location.api_object
-                    self.add_api_dc_line(api_object=api_object)  # no need to add to the scene
+                    if isinstance(location.api_object, DcLine):
+                        self.add_api_dc_line(api_object=location.api_object)  # no need to add to the scene
+                    else:
+                        pass
 
             elif category_enum == DeviceType.HVDCLineDevice:
                 for idtag, location in points_group.locations.items():
-                    api_object: HvdcLine = location.api_object
-                    self.add_api_hvdc_line(api_object=api_object)  # no need to add to the scene
+                    if isinstance(location.api_object, HvdcLine):
+                        self.add_api_hvdc_line(api_object=location.api_object)  # no need to add to the scene
+                    else:
+                        pass
 
             elif category_enum == DeviceType.FluidNodeDevice:
                 pass  # TODO: implementar
 
             elif category_enum == DeviceType.FluidPathDevice:
                 for idtag, location in points_group.locations.items():
-                    api_object: FluidPath = location.api_object
-                    self.add_api_fluid_path(api_object=api_object)  # no need to add to the scene
+                    if isinstance(location.api_object, FluidPath):
+                        self.add_api_fluid_path(api_object=location.api_object)  # no need to add to the scene
+                    else:
+                        pass
 
         # sort voltage levels at the substations
         dev_dict = self.graphics_manager.get_device_type_dict(device_type=DeviceType.SubstationDevice)
         for idtag, graphic_object in dev_dict.items():
-            graphic_object.sort_voltage_levels()
+            if isinstance(graphic_object, SubstationGraphicItem):
+                graphic_object.sort_voltage_levels()
+            else:
+                pass
 
     def add_object_to_the_schematic(self, elm: ALL_DEV_TYPES, logger: Logger | None = None):
         """
@@ -2349,7 +2446,7 @@ class GridMapWidget(BaseDiagramWidget):
                 if elm.substation is not None:
                     # get the substation graphic object
                     substation_graphics = self.graphics_manager.query(elm=elm.substation)
-                    if substation_graphics is None:
+                    if not isinstance(substation_graphics, SubstationGraphicItem):
                         substation_graphics = self.add_api_substation(api_object=elm.substation,
                                                                       lon=elm.substation.longitude,
                                                                       lat=elm.substation.latitude)
@@ -2534,7 +2631,7 @@ class GridMapWidget(BaseDiagramWidget):
                 elif branch_type == DeviceType.HVDCLineDevice:
                     hvdc_line = HvdcLine(bus_from=bus1, bus_to=bus2)
                     self.add_api_hvdc_line(hvdc_line)
-                    self.circuit.add_hvdc_line(hvdc_line)
+                    self.circuit.add_hvdc(hvdc_line)
                 else:
                     if accept_line_connection(V1=bus1.Vnom, V2=bus2.Vnom, branch_connection_voltage_tolerance=0.1):
                         new_line = Line(bus_from=bus1, bus_to=bus2)
@@ -2619,7 +2716,7 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
-        kv = self.gui.get_default_voltage()
+        kv = self.gui.diagrams_tab.get_default_voltage()
         dlg = SubstationDesigner(grid=self.circuit, default_voltage=kv, lat=lat, lon=lon)
         exec_dialog_safely(dialog=dlg)
         if dlg.was_ok():
@@ -2714,6 +2811,9 @@ class GridMapWidget(BaseDiagramWidget):
         #     # do it now
         #     asyncio.run(self.__update_device_sizes())
 
+        # Explicit settings changes must take effect immediately and supersede
+        # any automatic update queued by an earlier zoom gesture.
+        self._device_size_timer.stop()
         self.__update_device_sizes()
 
     def __update_device_sizes(self) -> None:
@@ -2743,13 +2843,19 @@ class GridMapWidget(BaseDiagramWidget):
 
                 #  TODO: this is super-slow
                 for key, elm_graphics in graphics_dict.items():
-                    elm_graphics.set_width_scale(width=branch_width, arrow_width=arrow_width)
+                    if isinstance(elm_graphics, MapLineContainer):
+                        elm_graphics.set_width_scale(width=branch_width, arrow_width=arrow_width)
+                    else:
+                        pass
 
             # Rescale LineLocations:
             graphics_dict = self.graphics_manager.get_device_type_dict(device_type=DeviceType.LineLocation)
 
             for key, elm_graphics in graphics_dict.items():
-                elm_graphics.resize(new_radius=branch_width)
+                if isinstance(elm_graphics, LineLocationGraphicItem):
+                    elm_graphics.resize(new_radius=branch_width)
+                else:
+                    pass
 
             # rescale substations (this is super-fast)
             for dev_tpe in [DeviceType.SubstationDevice,
@@ -2758,9 +2864,12 @@ class GridMapWidget(BaseDiagramWidget):
                             DeviceType.LoadDevice,
                             DeviceType.ExternalGridDevice,
                             DeviceType.StaticGeneratorDevice]:
-                data: Dict[str, SubstationGraphicItem] = self.graphics_manager.get_device_type_dict(dev_tpe)
+                data = self.graphics_manager.get_device_type_dict(dev_tpe)
                 for se_key, elm_graphics in data.items():
-                    elm_graphics.set_size(r=se_width)
+                    if isinstance(elm_graphics, (SubstationGraphicItem, MapInjectionTemplateGraphicItem)):
+                        elm_graphics.set_size(r=se_width)
+                    else:
+                        pass
 
             self._last_branch_width = branch_width
             self._last_arrow_width = arrow_width
@@ -2789,14 +2898,17 @@ class GridMapWidget(BaseDiagramWidget):
                         DeviceType.ExternalGridDevice,
                         DeviceType.StaticGeneratorDevice]:
             for graphic_obj in self.graphics_manager.get_device_type_list(dev_tpe):
-                lat += graphic_obj.lat
-                lon += graphic_obj.lon
+                if isinstance(graphic_obj, (SubstationGraphicItem, MapInjectionTemplateGraphicItem)):
+                    lat += graphic_obj.lat
+                    lon += graphic_obj.lon
 
-                lat_max = max(lat_max, graphic_obj.lat)
-                lat_min = min(lat_min, graphic_obj.lat)
-                lon_max = max(lon_max, graphic_obj.lon)
-                lon_min = min(lon_min, graphic_obj.lon)
-                n += 1
+                    lat_max = max(lat_max, graphic_obj.lat)
+                    lat_min = min(lat_min, graphic_obj.lat)
+                    lon_max = max(lon_max, graphic_obj.lon)
+                    lon_min = min(lon_min, graphic_obj.lon)
+                    n += 1
+                else:
+                    pass
 
         if n > 0:
             lat /= n
@@ -2831,26 +2943,37 @@ class GridMapWidget(BaseDiagramWidget):
                             text in location.api_object.code.lower() or
                             text in str(location.api_object.idtag).lower()):
 
-                        # Map locations are points, so the search bounds use the stored coordinate directly.
-                        left = location.latitude
-                        right = location.latitude
-                        top = location.longitude
-                        bottom = location.longitude
+                        if isinstance(location, MapLocation):
+                            # Map locations are points, so the search bounds use the stored coordinate directly.
+                            left = location.latitude
+                            right = location.latitude
+                            top = location.longitude
+                            bottom = location.longitude
 
-                        if min_lat is None or left < min_lat:
-                            min_lat = left
-                        if min_lon is None or top < min_lon:
-                            min_lon = top
-                        if max_lat is None or right > max_lat:
-                            max_lat = right
-                        if max_lon is None or bottom > max_lon:
-                            max_lon = bottom
+                            if min_lat is None or left < min_lat:
+                                min_lat = left
+                            else:
+                                pass
+                            if min_lon is None or top < min_lon:
+                                min_lon = top
+                            else:
+                                pass
+                            if max_lat is None or right > max_lat:
+                                max_lat = right
+                            else:
+                                pass
+                            if max_lon is None or bottom > max_lon:
+                                max_lon = bottom
+                            else:
+                                pass
 
-                        n += 1
+                            n += 1
+                        else:
+                            pass
 
         # After all matching elements have been processed
 
-        if None not in (min_lat, min_lon, max_lat, max_lon):
+        if min_lat is not None and min_lon is not None and max_lat is not None and max_lon is not None:
             lat = (min_lat + max_lat) / 2.0
             lon = (min_lon + max_lon) / 2.0
 
@@ -2872,45 +2995,45 @@ class GridMapWidget(BaseDiagramWidget):
                        St: CxVec,
                        voltages: CxVec,
                        loadings: CxVec,
-                       types: IntVec = None,
-                       losses: CxVec = None,
-                       br_active: IntVec = None,
-                       hvdc_Pf: Vec = None,
-                       hvdc_Pt: Vec = None,
-                       hvdc_losses: Vec = None,
-                       hvdc_loading: Vec = None,
-                       hvdc_active: IntVec = None,
+                       types: IntVec | None = None,
+                       losses: CxVec | None = None,
+                       br_active: IntVec | None = None,
+                       hvdc_Pf: Vec | None = None,
+                       hvdc_Pt: Vec | None = None,
+                       hvdc_losses: Vec | None = None,
+                       hvdc_loading: Vec | None = None,
+                       hvdc_active: IntVec | None = None,
                        loading_label: str = 'loading',
-                       vsc_Pf: Vec = None,
-                       vsc_Pt: Vec = None,
-                       vsc_Qt: Vec = None,
-                       vsc_losses: Vec = None,
-                       vsc_loading: Vec = None,
-                       vsc_active: IntVec = None,
-                       ma: Vec = None,
-                       tau: Vec = None,
-                       gen_p: Vec = None,
-                       gen_q: Vec = None,
+                       vsc_Pf: Vec | None = None,
+                       vsc_Pt: Vec | None = None,
+                       vsc_Qt: Vec | None = None,
+                       vsc_losses: Vec | None = None,
+                       vsc_loading: Vec | None = None,
+                       vsc_active: IntVec | None = None,
+                       ma: Vec | None = None,
+                       tau: Vec | None = None,
+                       gen_p: Vec | None = None,
+                       gen_q: Vec | None = None,
                        gen_names: np.ndarray | list[str] | None = None,
-                       battery_p: Vec = None,
-                       battery_q: Vec = None,
+                       battery_p: Vec | None = None,
+                       battery_q: Vec | None = None,
                        battery_names: np.ndarray | list[str] | None = None,
-                       shunt_q: Vec = None,
+                       shunt_q: Vec | None = None,
                        shunt_names: np.ndarray | list[str] | None = None,
-                       fluid_node_p2x_flow: Vec = None,
-                       fluid_node_current_level: Vec = None,
-                       fluid_node_spillage: Vec = None,
-                       fluid_node_flow_in: Vec = None,
-                       fluid_node_flow_out: Vec = None,
-                       fluid_path_flow: Vec = None,
-                       fluid_injection_flow: Vec = None,
+                       fluid_node_p2x_flow: Vec | None = None,
+                       fluid_node_current_level: Vec | None = None,
+                       fluid_node_spillage: Vec | None = None,
+                       fluid_node_flow_in: Vec | None = None,
+                       fluid_node_flow_out: Vec | None = None,
+                       fluid_path_flow: Vec | None = None,
+                       fluid_injection_flow: Vec | None = None,
                        t_idx: int | None = None,
                        use_flow_based_width: bool = False,
                        min_branch_width: int = 5,
-                       max_branch_width=5,
-                       min_bus_width=20,
-                       max_bus_width=20,
-                       cmap: palettes.Colormaps = None,
+                       max_branch_width: int = 5,
+                       min_bus_width: int = 20,
+                       max_bus_width: int = 20,
+                       cmap: palettes.Colormaps | None = None,
                        is_three_phase: bool = False,
                        vsc_Pfn: Vec | None = None):
         """
@@ -2984,9 +3107,9 @@ class GridMapWidget(BaseDiagramWidget):
             for i, branch in enumerate(self.circuit.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
                 # try to find the diagram object of the DB object
-                graphic_object: Union[MapAcLine, MapDcLine] = self.graphics_manager.query(branch)
+                branch_graphic = self.graphics_manager.query(branch)
 
-                if graphic_object:
+                if isinstance(branch_graphic, (MapAcLine, MapDcLine)):
 
                     # Tooltips are not visible in the export, so avoid rebuilding them per frame.
                     if video_export_active:
@@ -3024,17 +3147,19 @@ class GridMapWidget(BaseDiagramWidget):
                         b *= 255
                         a *= 255
 
-                    color = QColor(r, g, b, a)
+                    color = QColor(int(r), int(g), int(b), int(a))
                     style = Qt.PenStyle.SolidLine
                     if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )
-                        graphic_object.set_width_scale(width=weight, arrow_width=arrow_size)
+                        branch_graphic.set_width_scale(width=weight, arrow_width=arrow_size)
+                    else:
+                        pass
 
-                    graphic_object.set_colour(color=color, style=style, tool_tip=tooltip)
+                    branch_graphic.set_colour(color=color, style=style, tool_tip=tooltip)
 
-                    graphic_object.set_arrows_with_power(
+                    branch_graphic.set_arrows_with_power(
                         Sf=Sf[i] if Sf is not None else None,
                         St=St[i] if St is not None else None
                     )
@@ -3053,9 +3178,9 @@ class GridMapWidget(BaseDiagramWidget):
             for i, branch in enumerate(self.circuit.hvdc_lines):
 
                 # try to find the diagram object of the DB object
-                graphic_object: MapHvdcLine = self.graphics_manager.query(branch)
+                hvdc_graphic = self.graphics_manager.query(branch)
 
-                if graphic_object:
+                if isinstance(hvdc_graphic, MapHvdcLine):
 
                     # get the line colour
                     a = 255
@@ -3075,35 +3200,35 @@ class GridMapWidget(BaseDiagramWidget):
                         b *= 255
                         a *= 255
 
-                    color = QColor(r, g, b, a)
+                    color = QColor(int(r), int(g), int(b), int(a))
                     style = Qt.PenStyle.SolidLine
                     if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )
-                        graphic_object.set_width_scale(width=weight, arrow_width=arrow_size)
+                        hvdc_graphic.set_width_scale(width=weight, arrow_width=arrow_size)
                     else:
                         pass
 
                     if video_export_active:
                         tooltip = ''
                     else:
-                        tooltip = str(i) + ': ' + graphic_object.api_object.name
+                        tooltip = str(i) + ': ' + hvdc_graphic.api_object.name
                         tooltip += '\n' + loading_label + ': ' + "{:10.4f}".format(
                             abs(hvdc_loading[i]) * 100) + ' [%]'
                         tooltip += '\nPower (from):\t' + "{:10.4f}".format(hvdc_Pf[i]) + ' [MW]'
-                        if hvdc_losses is not None:
+                        if hvdc_losses is not None and hvdc_Pt is not None:
                             tooltip += '\nPower (to):\t' + "{:10.4f}".format(hvdc_Pt[i]) + ' [MW]'
                             tooltip += '\nLosses: \t\t' + "{:10.4f}".format(hvdc_losses[i]) + ' [MW]'
                         else:
                             pass
 
-                    if hvdc_losses is not None:
-                        graphic_object.set_arrows_with_hvdc_power(Pf=float(hvdc_Pf[i]), Pt=float(hvdc_Pt[i]))
+                    if hvdc_losses is not None and hvdc_Pt is not None:
+                        hvdc_graphic.set_arrows_with_hvdc_power(Pf=float(hvdc_Pf[i]), Pt=float(hvdc_Pt[i]))
                     else:
-                        graphic_object.set_arrows_with_hvdc_power(Pf=float(hvdc_Pf[i]), Pt=-hvdc_Pf[i])
+                        hvdc_graphic.set_arrows_with_hvdc_power(Pf=float(hvdc_Pf[i]), Pt=-hvdc_Pf[i])
 
-                    graphic_object.set_colour(color=color, style=style, tool_tip=tooltip)
+                    hvdc_graphic.set_colour(color=color, style=style, tool_tip=tooltip)
 
         else:
             # Studies without HVDC results must leave existing HVDC graphics unchanged.
@@ -3148,7 +3273,7 @@ class GridMapWidget(BaseDiagramWidget):
         :param substation:
         :return:
         """
-        self.gui.new_bus_branch_diagram_from_substation([substation])
+        self.gui.diagrams_tab.new_bus_branch_diagram_from_substation([substation])
 
     def copy(self) -> "GridMapWidget":
         """
@@ -3174,25 +3299,27 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Consolidate the graphic elements' x, y coordinates into the API DB values
         """
-        graphics_substations: List[SubstationGraphicItem] = self.graphics_manager.get_device_type_list(
-            device_type=DeviceType.SubstationDevice)
-        graphics_linelocations: List[LineLocationGraphicItem] = self.graphics_manager.get_device_type_list(
-            device_type=DeviceType.LineLocation)
-
-        for gelm in graphics_substations:
-            gelm.api_object.latitude = gelm.lat
-            gelm.api_object.longitude = gelm.lon
-
-        for gelm in graphics_linelocations:
-            gelm.api_object.lat = gelm.lat
-            gelm.api_object.long = gelm.lon
-
-        for inj_type in self.circuit.get_injections_device_types():
-            graphics_injections: List[MapInjectionTemplateGraphicItem] = self.graphics_manager.get_device_type_list(
-                device_type=inj_type)
-            for gelm in graphics_injections:
+        for gelm in self.graphics_manager.get_device_type_list(device_type=DeviceType.SubstationDevice):
+            if isinstance(gelm, SubstationGraphicItem):
                 gelm.api_object.latitude = gelm.lat
                 gelm.api_object.longitude = gelm.lon
+            else:
+                pass
+
+        for gelm in self.graphics_manager.get_device_type_list(device_type=DeviceType.LineLocation):
+            if isinstance(gelm, LineLocationGraphicItem):
+                gelm.api_object.lat = gelm.lat
+                gelm.api_object.long = gelm.lon
+            else:
+                pass
+
+        for inj_type in self.circuit.get_injections_device_types():
+            for gelm in self.graphics_manager.get_device_type_list(device_type=inj_type):
+                if isinstance(gelm, MapInjectionTemplateGraphicItem):
+                    gelm.api_object.latitude = gelm.lat
+                    gelm.api_object.longitude = gelm.lon
+                else:
+                    pass
 
         ok = yes_no_question(title=self.tr('Update lengths?'),
                              text=self.tr('Do you want to update lengths of lines? \n'
@@ -3203,7 +3330,10 @@ class GridMapWidget(BaseDiagramWidget):
             line_graphics_dict = self.graphics_manager.get_device_type_dict(DeviceType.LineDevice)
 
             for key, line_graphic in line_graphics_dict.items():
-                line_graphic.calculate_total_length()
+                if isinstance(line_graphic, MapLineContainer):
+                    line_graphic.calculate_total_length()
+                else:
+                    pass
 
             self.gui.show_info_toast(message='Line lengths UPDATED')
 
@@ -3215,16 +3345,17 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Consolidate the graphic elements' x, y coordinates into the API DB values
         """
-        graphics_substations: List[SubstationGraphicItem] = self.graphics_manager.get_device_type_list(
-            device_type=DeviceType.SubstationDevice)
-        graphics_linelocations: List[LineLocationGraphicItem] = self.graphics_manager.get_device_type_list(
-            device_type=DeviceType.LineLocation)
+        for gelm in self.graphics_manager.get_device_type_list(device_type=DeviceType.SubstationDevice):
+            if isinstance(gelm, SubstationGraphicItem):
+                gelm.move_to_api_coordinates(question=False)
+            else:
+                pass
 
-        for gelm in graphics_substations:
-            gelm.move_to_api_coordinates(question=False)
-
-        for gelm in graphics_linelocations:
-            gelm.move_to_api_coordinates(question=False)
+        for gelm in self.graphics_manager.get_device_type_list(device_type=DeviceType.LineLocation):
+            if isinstance(gelm, LineLocationGraphicItem):
+                gelm.move_to_api_coordinates(question=False)
+            else:
+                pass
 
         # self.update()
         # self.refresh()
@@ -3264,22 +3395,20 @@ class GridMapWidget(BaseDiagramWidget):
             power_names: list[str] = list()
             power_values: list[np.ndarray] = list()
             if substation_devices is not None:
-                device_group: list
                 for device_group in substation_devices.values():
-                    device: object
                     for device in device_group:
                         profile_values: np.ndarray | None = None
-                        if device.device_type == DeviceType.LoadDevice:
+                        if isinstance(device, Load):
                             profile_values = -device.P_prof.toarray()
-                        elif device.device_type == DeviceType.GeneratorDevice:
+                        elif isinstance(device, Generator):
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.ShuntDevice:
+                        elif isinstance(device, Shunt):
                             profile_values = -device.G_prof.toarray()
-                        elif device.device_type == DeviceType.StaticGeneratorDevice:
+                        elif isinstance(device, StaticGenerator):
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.ExternalGridDevice:
+                        elif isinstance(device, ExternalGrid):
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.BatteryDevice:
+                        elif isinstance(device, Battery):
                             profile_values = device.P_prof.toarray()
                         else:
                             pass
@@ -3294,7 +3423,7 @@ class GridMapWidget(BaseDiagramWidget):
             has_power_plot: bool = False
             if len(power_names) > 1:
                 has_power_plot = plot_dialogue.set_cumulative_area_series(
-                    x_values=time_values,
+                    x_values=time_values.to_numpy(),
                     series_names=power_names,
                     series_values=power_values,
                     title=self.tr("Injection power"),
@@ -3303,7 +3432,7 @@ class GridMapWidget(BaseDiagramWidget):
                 )
             elif len(power_names) == 1:
                 has_power_plot = plot_dialogue.set_line_series(
-                    x_values=time_values,
+                    x_values=time_values.to_numpy(),
                     series_names=power_names,
                     series_values=power_values,
                     title=self.tr("Injection power"),
@@ -3379,8 +3508,12 @@ class GridMapWidget(BaseDiagramWidget):
 
             splitting_index = None
 
-            line_graphic: MapAcLine = selected_lineloc[0][1].line_container
-            line = line_graphic.api_object
+            line_graphic: MapLineContainer = selected_lineloc[0][1].line_container
+            if not isinstance(line_graphic.api_object, Line):
+                return
+            else:
+                pass
+            line: Line = line_graphic.api_object
 
             selected_waypoint = selected_lineloc[0][0]
             wp_graphic = selected_lineloc[0][1]
@@ -3392,7 +3525,7 @@ class GridMapWidget(BaseDiagramWidget):
                 else:
                     pass
 
-            if splitting_index is not None:
+            if splitting_index is not None and line.bus_from.substation is not None and line.bus_to.substation is not None:
 
                 message = ''
                 municipality = line.bus_from.substation.municipality
@@ -3576,8 +3709,8 @@ class GridMapWidget(BaseDiagramWidget):
 
         line1 = selected_lines[0][0]
         line2 = selected_lines[1][0]
-        line1_graphic: MapAcLine = selected_lines[0][1]
-        line2_graphic: MapAcLine = selected_lines[1][1]
+        line1_graphic: MAP_BRANCH_GRAPHIC_TYPES = selected_lines[0][1]
+        line2_graphic: MAP_BRANCH_GRAPHIC_TYPES = selected_lines[1][1]
 
         if line1.template != line2.template:
             self.gui.show_error_toast('Line merging could not be done, lines have different templates. Check if that '
@@ -3681,7 +3814,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         new_line = Line(name=f'{line1.name} {line2.name}', code=osmids,
                         bus_from=bus_from, bus_to=bus_to,
-                        length=line1.length + line2.length, circuit_idx=circ_idx)
+                        length=line1.length + line2.length, circuit_idx=int(circ_idx))
         new_line.color = line1.color
 
         if line1.template is not None:
@@ -3712,9 +3845,14 @@ class GridMapWidget(BaseDiagramWidget):
             text=self.tr('Do you want to delete the substation where the lines were connecting? This will'
                          ' open the substation deletion menu, with the information of the items that would '
                          'be removed.'), title=self.tr('Remove substation?'))
-        if ok:
+        if ok and joint_bus.substation is not None:
             merging_substation = self.graphics_manager.query(elm=joint_bus.substation)
-            merging_substation.remove_function_from_schematic_and_db()
+            if isinstance(merging_substation, SubstationGraphicItem):
+                merging_substation.remove_function_from_schematic_and_db()
+            else:
+                pass
+        else:
+            pass
 
     def consolidate_object_coordinates(self):
         """
@@ -3820,18 +3958,30 @@ class GridMapWidget(BaseDiagramWidget):
         waypoints = []
 
         # Add the "from" substation
-        substation_from_graphics = self.graphics_manager.query(elm=line_api.get_substation_from())
-        if substation_from_graphics is not None:
-            waypoints.append((substation_from_graphics.lat, substation_from_graphics.lon))
+        substation_from = line_api.get_substation_from()
+        if substation_from is not None:
+            substation_from_graphics = self.graphics_manager.query(elm=substation_from)
+            if isinstance(substation_from_graphics, SubstationGraphicItem):
+                waypoints.append((substation_from_graphics.lat, substation_from_graphics.lon))
+            else:
+                pass
+        else:
+            pass
 
         # Add all intermediate points
         for node in original_line_container.nodes_list:
             waypoints.append((node.lat, node.lon))
 
         # Add the "to" substation
-        substation_to_graphics = self.graphics_manager.query(elm=line_api.get_substation_to())
-        if substation_to_graphics is not None:
-            waypoints.append((substation_to_graphics.lat, substation_to_graphics.lon))
+        substation_to = line_api.get_substation_to()
+        if substation_to is not None:
+            substation_to_graphics = self.graphics_manager.query(elm=substation_to)
+            if isinstance(substation_to_graphics, SubstationGraphicItem):
+                waypoints.append((substation_to_graphics.lat, substation_to_graphics.lon))
+            else:
+                pass
+        else:
+            pass
 
         # Step 2: Find the closest segment to the selected substation
         substation_lat = substation_api.latitude
@@ -4156,18 +4306,30 @@ class GridMapWidget(BaseDiagramWidget):
         waypoints = []
 
         # Add the "from" substation
-        substation_from_graphics = self.graphics_manager.query(elm=line_api.get_substation_from())
-        if substation_from_graphics is not None:
-            waypoints.append((substation_from_graphics.lat, substation_from_graphics.lon))
+        substation_from = line_api.get_substation_from()
+        if substation_from is not None:
+            substation_from_graphics = self.graphics_manager.query(elm=substation_from)
+            if isinstance(substation_from_graphics, SubstationGraphicItem):
+                waypoints.append((substation_from_graphics.lat, substation_from_graphics.lon))
+            else:
+                pass
+        else:
+            pass
 
         # Add all intermediate points
         for node in original_line_container.nodes_list:
             waypoints.append((node.lat, node.lon))
 
         # Add the "to" substation
-        substation_to_graphics = self.graphics_manager.query(elm=line_api.get_substation_to())
-        if substation_to_graphics is not None:
-            waypoints.append((substation_to_graphics.lat, substation_to_graphics.lon))
+        substation_to = line_api.get_substation_to()
+        if substation_to is not None:
+            substation_to_graphics = self.graphics_manager.query(elm=substation_to)
+            if isinstance(substation_to_graphics, SubstationGraphicItem):
+                waypoints.append((substation_to_graphics.lat, substation_to_graphics.lon))
+            else:
+                pass
+        else:
+            pass
 
         # Calculate length of first segment (from original start to waypoint)
         length1 = 0.0
@@ -4405,7 +4567,7 @@ class GridMapWidget(BaseDiagramWidget):
         buses1 = self.circuit.get_substation_buses(substation=substation_api_1)
         buses2 = self.circuit.get_substation_buses(substation=substation_api_2)
 
-        if substation_api_1.idtag == bus_from.substation.idtag:
+        if bus_from.substation is not None and substation_api_1.idtag == bus_from.substation.idtag:
             removed_substation = substation_api_1.name
             added_substation = substation_api_2.name
             for bus in buses2:
@@ -4416,7 +4578,7 @@ class GridMapWidget(BaseDiagramWidget):
                 self.gui.show_error_toast(message="The new substation did not have any valid bus to connect the line.")
                 return
 
-        elif substation_api_1.idtag == bus_to.substation.idtag:
+        elif bus_to.substation is not None and substation_api_1.idtag == bus_to.substation.idtag:
             removed_substation = substation_api_1.name
             added_substation = substation_api_2.name
             for bus in buses2:
@@ -4428,7 +4590,7 @@ class GridMapWidget(BaseDiagramWidget):
                 return
 
 
-        elif substation_api_2.idtag == bus_from.substation.idtag:
+        elif bus_from.substation is not None and substation_api_2.idtag == bus_from.substation.idtag:
             removed_substation = substation_api_2.name
             added_substation = substation_api_1.name
             for bus in buses1:
@@ -4439,7 +4601,7 @@ class GridMapWidget(BaseDiagramWidget):
                 self.gui.show_error_toast(message="The new substation did not have any valid bus to connect the line.")
                 return
 
-        elif substation_api_2.idtag == bus_to.substation.idtag:
+        elif bus_to.substation is not None and substation_api_2.idtag == bus_to.substation.idtag:
             removed_substation = substation_api_2.name
             added_substation = substation_api_1.name
             for bus in buses1:
@@ -4482,11 +4644,11 @@ def generate_map_diagram(
         text_func: Union[Callable, None] = None,
         name='Map diagram',
         use_flow_based_width: bool = False,
-        min_branch_width: int = 1.0,
-        max_branch_width=5,
-        min_bus_width=1.0,
-        max_bus_width=20,
-        arrow_size=20,
+        min_branch_width: float = 1.0,
+        max_branch_width: float = 5,
+        min_bus_width: float = 1.0,
+        max_bus_width: float = 20,
+        arrow_size: float = 20,
         palette: Colormaps = Colormaps.VeraGrid,
         default_bus_voltage: float = 10
 ) -> MapDiagram:

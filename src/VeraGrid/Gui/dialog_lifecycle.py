@@ -5,8 +5,12 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 import shiboken6
 from PySide6 import QtWidgets
+
+_WidgetT = TypeVar("_WidgetT", bound=QtWidgets.QWidget)
 
 
 def is_dialog_available(dialog: QtWidgets.QWidget | None) -> bool:
@@ -24,7 +28,7 @@ def is_dialog_available(dialog: QtWidgets.QWidget | None) -> bool:
     return result
 
 
-def delete_dialog_safely(dialog: object) -> None:
+def delete_dialog_safely(dialog: QtWidgets.QWidget | None) -> None:
     """
     Schedule one Qt widget for deferred deletion if it is still valid.
 
@@ -58,14 +62,14 @@ def delete_child_widgets_safely(widget: QtWidgets.QWidget) -> None:
                     pass
 
 
-def delete_dialogs_safely(dialogs: list[QtWidgets.QDialog]) -> None:
+def delete_dialogs_safely(dialogs: list[_WidgetT]) -> None:
     """
     Schedule all retained dialogs for deferred deletion and release the list.
 
     :param dialogs: Owner list containing dialogs to close.
     :return: None.
     """
-    retained_dialogs: list[QtWidgets.QDialog] = list(dialogs)
+    retained_dialogs: list[_WidgetT] = list(dialogs)
     for dialog in retained_dialogs:
         delete_dialog_safely(dialog=dialog)
     dialogs.clear()

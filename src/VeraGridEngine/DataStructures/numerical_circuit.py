@@ -170,10 +170,10 @@ def build_q_limits(nbus: int, Sbase: float,
     :param v_ctrl_val_sh
     :return:
     """
-    max_mask = np.zeros(nbus, dtype=nb.int32)
+    max_mask = np.zeros(nbus, dtype=np.int32)
     Qmax_bus = np.full(nbus, 1e-20)
 
-    min_mask = np.zeros(nbus, dtype=nb.int32)
+    min_mask = np.zeros(nbus, dtype=np.int32)
     Qmin_bus = np.full(nbus, 1e20)
 
     for i, qmin, qmax, active, ctrl_mode in zip(gen_idx, q_min_gen, q_max_gen, active_gen, control_mode_int_gen):
@@ -288,14 +288,14 @@ def check_arr(arr: Vec | IntVec | BoolVec | CxVec,
                              device=name,
                              device_property=test,
                              value=f"min diff: {diff.min()}, max diff: {diff.max()}",
-                             expected_value=tol)
+                             expected_value=str(tol))
         else:
             diff = arr - arr_expected
             logger.add_error(msg="Numeric differences",
                              device=name,
                              device_property=test,
                              value=f"min diff: {diff.min()}, max diff: {diff.max()}",
-                             expected_value=tol)
+                             expected_value=str(tol))
         return 1
 
 
@@ -374,7 +374,7 @@ def select_ac_phase_reference_buses(
     ac_active: BoolVec = np.logical_and(bus_active, np.logical_not(is_dc_bus))
     phase_regions: List[IntVec] = find_islands(
         adj=adjacency,
-        active=ac_active,
+        active=ac_active.astype(np.int64),
     )
     selected_indices: IntVec = np.empty(len(phase_regions), dtype=np.int64)
     selected_count: int = 0
@@ -666,7 +666,7 @@ class NumericalCircuit:
         else:
             return (
                 self.load_data.bus_idx[exp_idx],
-                self.load_data.S[exp_idx] / self.Sbase,
+                np.asarray(self.load_data.S[exp_idx] / self.Sbase, dtype=np.complex128),
                 self.load_data.alpha[exp_idx],
                 self.load_data.beta[exp_idx],
             )
@@ -1035,7 +1035,7 @@ class NumericalCircuit:
         promoted_reference_indices: IntVec = select_ac_phase_reference_buses(
             bus_types=bus_types,
             active_power=Sbus.real,
-            bus_active=eligible_bus,
+            bus_active=eligible_bus.astype(bool),
             is_dc_bus=self.bus_data.is_dc,
             branch_from=self.passive_branch_data.F,
             branch_to=self.passive_branch_data.T,
@@ -1337,15 +1337,15 @@ class NumericalCircuit:
                 F2=self.converter_data.F, T2=self.converter_data.T, FN2=self.converter_data.F_dcn, active2=self.converter_data.active,
             )
 
-        C = sp.coo_matrix((data, (i, j)), shape=(n_elm, self.bus_data.nbus), dtype=int)
+        C = sp.coo_matrix((data, (i, j)), shape=(n_elm, self.bus_data.nbus), dtype=np.int_)
 
         adjacency: sp.csc_matrix = (C.T @ C).tocsc()
         mutual: sp.coo_matrix = self.passive_branch_data.Ycoupling3.tocoo()
         if mutual.nnz > 0:
             # Coupled circuits must be solved together even without a galvanic path.
             nbranch: int = self.passive_branch_data.nelm
-            rows: IntVec = (mutual.row % (4 * nbranch)) // 4
-            columns: IntVec = (mutual.col % (4 * nbranch)) // 4
+            rows: IntVec = ((mutual.row % (4 * nbranch)) // 4).astype(np.int_)
+            columns: IntVec = ((mutual.col % (4 * nbranch)) // 4).astype(np.int_)
             active: BoolVec = self.passive_branch_data.active[rows] & self.passive_branch_data.active[columns]
             links: sp.csc_matrix = sp.csc_matrix(
                 (np.ones(np.count_nonzero(active), dtype=int),
@@ -1369,7 +1369,7 @@ class NumericalCircuit:
         )
         C = sp.coo_matrix((data, (i, j)),
                           shape=(self.passive_branch_data.nelm, self.bus_data.nbus),
-                          dtype=int)
+                          dtype=np.int_)
 
         if n_red > 0:
 
@@ -1796,12 +1796,12 @@ class NumericalCircuit:
         adm2 = nc_2.get_admittance_matrices()
 
         check_arr(adm.Ybus.toarray(), adm2.Ybus.toarray(), tol, 'Adm.', 'Ybus (dense)', logger)
-        check_arr(adm.Ybus.tocsc().data.real, adm2.Ybus.tocsc().data.real, tol, 'Adm.', 'Ybus (real)', logger)
-        check_arr(adm.Ybus.tocsc().data.imag, adm2.Ybus.tocsc().data.imag, tol, 'Adm.', 'Ybus (imag)', logger)
-        check_arr(adm.Yf.tocsc().data.real, adm2.Yf.tocsc().data.real, tol, 'Adm.', 'Yf (real)', logger)
-        check_arr(adm.Yf.tocsc().data.imag, adm2.Yf.tocsc().data.imag, tol, 'Adm.', 'Yf (imag)', logger)
-        check_arr(adm.Yt.tocsc().data.real, adm2.Yt.tocsc().data.real, tol, 'Adm.', 'Yt (real)', logger)
-        check_arr(adm.Yt.tocsc().data.imag, adm2.Yt.tocsc().data.imag, tol, 'Adm.', 'Yt (imag)', logger)
+        check_arr(np.real(adm.Ybus.tocsc().data), np.real(adm2.Ybus.tocsc().data), tol, 'Adm.', 'Ybus (real)', logger)
+        check_arr(np.imag(adm.Ybus.tocsc().data), np.imag(adm2.Ybus.tocsc().data), tol, 'Adm.', 'Ybus (imag)', logger)
+        check_arr(np.real(adm.Yf.tocsc().data), np.real(adm2.Yf.tocsc().data), tol, 'Adm.', 'Yf (real)', logger)
+        check_arr(np.imag(adm.Yf.tocsc().data), np.imag(adm2.Yf.tocsc().data), tol, 'Adm.', 'Yf (imag)', logger)
+        check_arr(np.real(adm.Yt.tocsc().data), np.real(adm2.Yt.tocsc().data), tol, 'Adm.', 'Yt (real)', logger)
+        check_arr(np.imag(adm.Yt.tocsc().data), np.imag(adm2.Yt.tocsc().data), tol, 'Adm.', 'Yt (imag)', logger)
 
         return logger.error_count() == 0, logger
 

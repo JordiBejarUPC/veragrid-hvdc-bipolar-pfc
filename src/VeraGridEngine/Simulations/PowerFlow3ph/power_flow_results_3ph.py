@@ -91,6 +91,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
         ResultsProperty(name='loading_hvdc', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='losses_vsc', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='Pfp_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Pfn_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Vdc_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='voltage_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Sf_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='St_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='If_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='It_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='losses_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='loading_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_firing_angle', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_overlap_angle', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_A', tpe=CxVec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_B', tpe=CxVec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_C', tpe=CxVec, old_names=list(), expandable=False),
@@ -176,6 +187,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
         "Pt_hvdc_C",
         "loading_hvdc",
         "Pfp_vsc",
+        "Pfn_vsc",
+        "Vdc_vsc",
+        "voltage_dc",
+        "Sf_dc",
+        "St_dc",
+        "If_dc",
+        "It_dc",
+        "losses_dc",
+        "loading_dc",
+        "lcc_firing_angle",
+        "lcc_overlap_angle",
         "St_vsc_A",
         "St_vsc_B",
         "St_vsc_C",
@@ -450,6 +472,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
 
         # VSC
         self.Pfp_vsc = np.zeros(n_vsc, dtype=float)  # DC
+        self.Pfn_vsc: Vec = np.zeros(n_vsc)
+        self.Vdc_vsc: Vec = np.zeros(n_vsc)
+        self.voltage_dc: Vec = np.full(n, np.nan)
+        self.Sf_dc: Vec = np.full(m, np.nan)
+        self.St_dc: Vec = np.full(m, np.nan)
+        self.If_dc: Vec = np.full(m, np.nan)
+        self.It_dc: Vec = np.full(m, np.nan)
+        self.losses_dc: Vec = np.full(m, np.nan)
+        self.loading_dc: Vec = np.full(m, np.nan)
+        self.lcc_firing_angle: Vec = np.full(n_vsc, np.nan)
+        self.lcc_overlap_angle: Vec = np.full(n_vsc, np.nan)
 
         self.St_vsc_A = np.zeros(n_vsc, dtype=complex)
         self.St_vsc_B = np.zeros(n_vsc, dtype=complex)
@@ -561,9 +594,14 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.Sbus_B[b_idx] = results.Scalc[i_b]
         self.Sbus_C[b_idx] = results.Scalc[i_c]
 
-        # TODO: taps are 3-phase too
-        # self.tap_module[br_idx] = results.tap_module
-        # self.tap_angle[br_idx] = results.tap_angle
+        if len(results.tap_module) == 4 * len(br_idx):
+            self.tap_module[br_idx] = results.tap_module[1::4]
+            self.tap_angle[br_idx] = results.tap_angle[1::4]
+        elif len(results.tap_module) == len(br_idx):
+            self.tap_module[br_idx] = results.tap_module
+            self.tap_angle[br_idx] = results.tap_angle
+        else:
+            raise ValueError("Three-phase tap result dimensions do not match the branch island")
 
         self.Sf_A[br_idx] = results.Sf[ka]
         self.Sf_B[br_idx] = results.Sf[kb]
@@ -593,32 +631,32 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.losses_C[br_idx] = results.losses[kc]
 
         # Hvdc
-        self.Pf_hvdc_A[hvdc_idx] = results.Sf_hvdc.real[hvdc_a]
-        self.Pf_hvdc_B[hvdc_idx] = results.Sf_hvdc.real[hvdc_b]
-        self.Pf_hvdc_C[hvdc_idx] = results.Sf_hvdc.real[hvdc_c]
-
-        self.Pt_hvdc_A[hvdc_idx] = results.St_hvdc.real[hvdc_a]
-        self.Pt_hvdc_B[hvdc_idx] = results.St_hvdc.real[hvdc_b]
-        self.Pt_hvdc_C[hvdc_idx] = results.St_hvdc.real[hvdc_c]
-
-        self.losses_hvdc[hvdc_idx] = results.losses_hvdc.real
-        self.loading_hvdc[hvdc_idx] = results.loading_hvdc.real
+        if len(hvdc_idx) > 0:
+            self.Pf_hvdc_A[hvdc_idx] = results.Sf_hvdc.real[hvdc_a]
+            self.Pf_hvdc_B[hvdc_idx] = results.Sf_hvdc.real[hvdc_b]
+            self.Pf_hvdc_C[hvdc_idx] = results.Sf_hvdc.real[hvdc_c]
+            self.Pt_hvdc_A[hvdc_idx] = results.St_hvdc.real[hvdc_a]
+            self.Pt_hvdc_B[hvdc_idx] = results.St_hvdc.real[hvdc_b]
+            self.Pt_hvdc_C[hvdc_idx] = results.St_hvdc.real[hvdc_c]
+            self.losses_hvdc[hvdc_idx] = results.losses_hvdc.real
+            self.loading_hvdc[hvdc_idx] = results.loading_hvdc.real
+        else:
+            pass
 
         # VSC
-        self.Pfp_vsc[vsc_idx] = results.Pfp_vsc
-
-        self.St_vsc_A[vsc_idx] = results.St_vsc[vsc_a]
-        self.St_vsc_B[vsc_idx] = results.St_vsc[vsc_b]
-        self.St_vsc_C[vsc_idx] = results.St_vsc[vsc_a]
-
-        self.If_vsc[vsc_idx] = results.If_vsc
-
-        self.It_vsc_A[vsc_idx] = results.It_vsc[vsc_a]
-        self.It_vsc_B[vsc_idx] = results.It_vsc[vsc_b]
-        self.It_vsc_C[vsc_idx] = results.It_vsc[vsc_a]
-
-        self.losses_vsc[vsc_idx] = results.losses_vsc
-        self.loading_vsc[vsc_idx] = results.loading_vsc
+        if len(vsc_idx) > 0:
+            self.Pfp_vsc[vsc_idx] = results.Pfp_vsc
+            self.St_vsc_A[vsc_idx] = results.St_vsc[vsc_a]
+            self.St_vsc_B[vsc_idx] = results.St_vsc[vsc_b]
+            self.St_vsc_C[vsc_idx] = results.St_vsc[vsc_c]
+            self.If_vsc[vsc_idx] = results.If_vsc
+            self.It_vsc_A[vsc_idx] = results.It_vsc[vsc_a]
+            self.It_vsc_B[vsc_idx] = results.It_vsc[vsc_b]
+            self.It_vsc_C[vsc_idx] = results.It_vsc[vsc_c]
+            self.losses_vsc[vsc_idx] = results.losses_vsc
+            self.loading_vsc[vsc_idx] = results.loading_vsc
+        else:
+            pass
 
     def get_report_dataframe(self, island_idx=0):
         """

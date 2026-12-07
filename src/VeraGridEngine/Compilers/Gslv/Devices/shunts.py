@@ -11,6 +11,7 @@ import numpy as np
 from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import (
     apply_three_phase_shunt_data,
+    apply_three_phase_shunt_profiles,
     fill_profile,
     fill_profile_with_array,
     get_single_three_phase_snapshot_index,
@@ -85,6 +86,11 @@ def convert_shunt(elm: Shunt,
             time_index=snapshot_time_index,
             scn_idx=scn_idx,
         )
+        if (use_time_series and (n_time != 1 or time_indices is None)
+                and elm.filter_layout == ShuntFilterLayout.NoLayout):
+            apply_three_phase_shunt_profiles(sh, elm, time_indices, n_time, scn_idx)
+        else:
+            pass
     else:
         pass
 

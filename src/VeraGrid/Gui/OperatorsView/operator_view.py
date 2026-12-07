@@ -21,7 +21,8 @@ from VeraGrid.Session.session import SimulationSession
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
-from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.enumerations import DeviceType, SimulationTypes
+from VeraGridEngine.Simulations.types import RESULTS_OBJECTS
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
@@ -280,10 +281,10 @@ class OperatorView(QMainWindow):
         :param combo_index: Current result-combo row supplied by Qt.
         :return: None.
         """
-        simulation_type: object = self.ui.simulationResultsComboBox.itemData(combo_index)
+        simulation_type = self.ui.simulationResultsComboBox.itemData(combo_index)
         if self._schematic_widget is not None:
-            if isinstance(self._session, SimulationSession):
-                results: object | None = self._session.get_results(driver_type=simulation_type)
+            if isinstance(self._session, SimulationSession) and isinstance(simulation_type, SimulationTypes):
+                results: RESULTS_OBJECTS | None = self._session.get_results(driver_type=simulation_type)
                 if results is not None:
                     self._schematic_widget.set_results(results=results)
                     self._set_diagram_summary(results=results)
@@ -296,7 +297,7 @@ class OperatorView(QMainWindow):
         else:
             pass
 
-    def _set_diagram_summary(self, results: object | None) -> None:
+    def _set_diagram_summary(self, results: RESULTS_OBJECTS | None) -> None:
         """Show flow and voltage values for every element in the active diagram.
 
         :param results: Selected completed simulation result object, if any.

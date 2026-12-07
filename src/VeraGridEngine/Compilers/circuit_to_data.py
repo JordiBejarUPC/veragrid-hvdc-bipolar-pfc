@@ -2016,10 +2016,38 @@ def fill_controllable_branch(
         # modify the voltage angle guess using the phase
         if ctrl_data.tap_angle[ii] != 0:
             f = bus_dict[elm.bus_from]
-            t = bus_dict[elm.bus_to]
-            Vm = abs(bus_data.Vbus[f])
-            Va = np.angle(bus_data.Vbus[f], deg=False)
-            bus_data.Vbus[f] = Vm * np.exp(1j * (Va + ctrl_data.tap_angle[ii]))
+            if not bus_voltage_used[f] and bus_data.bus_types[f] != BusMode.Slack_tpe.value:
+                Vm = abs(bus_data.Vbus[f])
+                Va = np.angle(bus_data.Vbus[f], deg=False)
+                bus_data.Vbus[f] = Vm * np.exp(1j * (Va + ctrl_data.tap_angle[ii]))
+            else:
+                pass
+        else:
+            pass
+
+
+def _apply_three_phase_transformer_profile(data: PassiveBranchData, branch: int,
+                                           original_module: float, original_angle: float,
+                                           selected_module: float, selected_angle: float) -> None:
+    """Apply selected taps to the transformer primitive built from snapshot taps.
+
+    :param data: Compiled passive-branch data.
+    :param branch: Branch row.
+    :param original_module: Tap magnitude used to build the primitive.
+    :param original_angle: Tap angle used to build the primitive.
+    :param selected_module: Profile-selected tap magnitude.
+    :param selected_angle: Profile-selected tap angle.
+    :return: None.
+    """
+    if original_module != selected_module or original_angle != selected_angle:
+        ratio: float = original_module / selected_module
+        rotation: complex = np.exp(1j * (selected_angle - original_angle))
+        rows: slice = slice(4 * branch, 4 * branch + 4)
+        data.Yff3[rows, :] *= ratio * ratio
+        data.Yft3[rows, :] *= ratio * rotation
+        data.Ytf3[rows, :] *= ratio * np.conj(rotation)
+    else:
+        pass
 
 
 def get_branch_data(
@@ -2234,6 +2262,8 @@ def get_branch_data(
              data.Ytt3[k4, :]) = elm.transformer_admittance(vtap_f=data.virtual_tap_f[ii],
                                                             vtap_t=data.virtual_tap_t[ii],
                                                             logger=logger)
+            _apply_three_phase_transformer_profile(data, ii, elm.tap_module, elm.tap_phase,
+                                                    ctrl_data.tap_module[ii], ctrl_data.tap_angle[ii])
             (data.phN[ii],
              data.phA[ii],
              data.phB[ii],
@@ -2308,6 +2338,8 @@ def get_branch_data(
                 (data.Yff3[k4, :], data.Yft3[k4, :],
                  data.Ytf3[k4, :], data.Ytt3[k4, :]) = elm.transformer_admittance(
                     vtap_f=data.virtual_tap_f[ii], vtap_t=data.virtual_tap_t[ii], logger=logger)
+                _apply_three_phase_transformer_profile(data, ii, elm.tap_module, elm.tap_phase,
+                                                        ctrl_data.tap_module[ii], ctrl_data.tap_angle[ii])
                 data.phN[ii], data.phA[ii], data.phB[ii], data.phC[ii] = elm.transformer_phases(logger)
             else:
                 pass

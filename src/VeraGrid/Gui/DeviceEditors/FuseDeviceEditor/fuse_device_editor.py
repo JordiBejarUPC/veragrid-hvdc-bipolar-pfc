@@ -36,7 +36,11 @@ class FuseDeviceEditor(TemplateDeviceEditor):
         self.curve_ui.setupUi(page)
         self.curve_tabs: QtWidgets.QTabWidget = self.curve_ui.curve_tabs
         for index in range(self.curve_tabs.count()):
-            self.curve_tabs.widget(index).setToolTip(self.curve_tabs.toolTip())
+            tab_page: QtWidgets.QWidget | None = self.curve_tabs.widget(index)
+            if tab_page is not None:
+                tab_page.setToolTip(self.curve_tabs.toolTip())
+            else:
+                pass
         self.curve_table: QtWidgets.QTableWidget = self.curve_ui.curve_table
         self.clearing_table: QtWidgets.QTableWidget = self.curve_ui.clearing_table
         configure_curve_table(self.curve_table, api_object.curve)

@@ -507,8 +507,9 @@ class AboutDialogueGuiGUI(QtWidgets.QDialog):
         lines = []
         # Header
         header = "\t".join(
-            self.ui.allLibsTableWidget.horizontalHeaderItem(c).text()
+            (hdr.text() if hdr is not None else "")
             for c in range(cols)
+            for hdr in (self.ui.allLibsTableWidget.horizontalHeaderItem(c),)
         )
         lines.append(header)
 

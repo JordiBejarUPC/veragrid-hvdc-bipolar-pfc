@@ -15,6 +15,7 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 
 class SynchronousCompensatorGraphicItem(InjectionTemplateGraphicItem):
@@ -24,7 +25,7 @@ class SynchronousCompensatorGraphicItem(InjectionTemplateGraphicItem):
         self,
         parent,
         api_obj: SynchronousCompensator,
-        editor: SchematicWidget,
+        editor: SchematicWidget | OperatorSchematic,
         draw_labels: bool = True,
     ):
         """

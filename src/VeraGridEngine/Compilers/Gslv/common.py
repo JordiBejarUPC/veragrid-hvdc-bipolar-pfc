@@ -441,6 +441,58 @@ def apply_three_phase_load_data(gslv_load: "pg.Load",
     gslv_load.set_Ii2_val(ii2)
     gslv_load.set_Ii3_val(ii3)
 
+
+def apply_three_phase_load_profiles(gslv_load: "pg.Load", elm: Load, time_indices: IntVec | None,
+                                    n_time: int, scn_idx: int) -> None:
+    """Export selected phase profiles in the compact native time order.
+
+    :param gslv_load: Target GSLV load.
+    :param elm: Source load with phase profiles.
+    :param time_indices: Selected source times, or all times.
+    :param n_time: Number of exported time steps.
+    :param scn_idx: Selected source scenario.
+    :return: None.
+    """
+    profiles: tuple[tuple["pg.Profiledouble", AnyProfile, float], ...] = (
+        (gslv_load.P1, elm.Pa_prof, elm.Pa), (gslv_load.P2, elm.Pb_prof, elm.Pb),
+        (gslv_load.P3, elm.Pc_prof, elm.Pc), (gslv_load.Q1, elm.Qa_prof, elm.Qa),
+        (gslv_load.Q2, elm.Qb_prof, elm.Qb), (gslv_load.Q3, elm.Qc_prof, elm.Qc),
+        (gslv_load.G1, elm.G1_prof, elm.G1), (gslv_load.G2, elm.G2_prof, elm.G2),
+        (gslv_load.G3, elm.G3_prof, elm.G3), (gslv_load.B1, elm.B1_prof, elm.B1),
+        (gslv_load.B2, elm.B2_prof, elm.B2), (gslv_load.B3, elm.B3_prof, elm.B3),
+        (gslv_load.Ir1, elm.Ir1_prof, elm.Ir1), (gslv_load.Ir2, elm.Ir2_prof, elm.Ir2),
+        (gslv_load.Ir3, elm.Ir3_prof, elm.Ir3), (gslv_load.Ii1, elm.Ii1_prof, elm.Ii1),
+        (gslv_load.Ii2, elm.Ii2_prof, elm.Ii2), (gslv_load.Ii3, elm.Ii3_prof, elm.Ii3),
+    )
+    target: "pg.Profiledouble"
+    source: AnyProfile
+    nominal: float
+    for target, source, nominal in profiles:
+        fill_profile(target, source, True, time_indices, n_time, nominal, scn_idx=scn_idx)
+
+
+def apply_three_phase_shunt_profiles(gslv_shunt: "pg.Shunt | pg.ControllableShunt", elm: ShuntParent,
+                                     time_indices: IntVec | None, n_time: int, scn_idx: int) -> None:
+    """Export selected per-phase shunt profiles in compact native time order.
+
+    :param gslv_shunt: Target GSLV shunt.
+    :param elm: Source shunt with phase profiles.
+    :param time_indices: Selected source times, or all times.
+    :param n_time: Number of exported time steps.
+    :param scn_idx: Selected source scenario.
+    :return: None.
+    """
+    profiles: tuple[tuple["pg.Profiledouble", AnyProfile, float], ...] = (
+        (gslv_shunt.Ga, elm.Ga_prof, elm.Ga), (gslv_shunt.Gb, elm.Gb_prof, elm.Gb),
+        (gslv_shunt.Gc, elm.Gc_prof, elm.Gc), (gslv_shunt.Ba, elm.Ba_prof, elm.Ba),
+        (gslv_shunt.Bb, elm.Bb_prof, elm.Bb), (gslv_shunt.Bc, elm.Bc_prof, elm.Bc),
+    )
+    target: "pg.Profiledouble"
+    source: AnyProfile
+    nominal: float
+    for target, source, nominal in profiles:
+        fill_profile(target, source, True, time_indices, n_time, nominal, scn_idx=scn_idx)
+
 def apply_three_phase_shunt_data(
         gslv_shunt: "pg.Shunt | pg.ControllableShunt",
         elm: ShuntParent,
