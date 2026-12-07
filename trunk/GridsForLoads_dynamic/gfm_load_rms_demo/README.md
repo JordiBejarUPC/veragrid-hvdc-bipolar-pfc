@@ -27,22 +27,26 @@ The RMS case intentionally does not reproduce the initial black-start and transf
 
 *Single-line diagram of the reduced RMS system. The external grid and its Thevenin impedance are on the left, followed by the synchronisation breaker. The RES, the grid-forming load and resistive load are connected to the energised island on the right.*
 
-The system contains three buses:
+The system contains four buses:
 
 - **External grid source:** connection point of the stiff external voltage source.
+- **S0 breaker grid side:** node between the external-grid Thevenin impedance and the synchronisation breaker S0.
 - **Island PCC:** common coupling point of the island, the renewable energy source and the synchronisation breaker.
 - **GFM load and resistive load terminal:** terminal of the grid-forming and resistive load, connected to the island PCC through a feeder.
 
 The principal components are:
 
 - An external grid represented by the official ideal constant-voltage RMS source.
-- A switched Thevenin branch between the external grid and the island PCC, combining the ideal synchronisation breaker with the external-grid series impedance.
+- The external-grid Thevenin impedance `0.01 + j0.10 pu`, modelled as a normal Line with the standard RMS line template, between the external grid source and the S0 breaker grid side.
+- The synchronisation breaker S0, modelled as a Switch between the S0 breaker grid side and the island PCC. It is open at `t = 0`, so it is visible as an open breaker in the static diagram and power flow.
 - An aggregated renewable energy source capable of grid-forming and grid-following operation.
 - A grid-forming load with retained DC-link and outer grid-forming dynamics.
 - A switchable constant-resistance disturbance connected in parallel at the grid-forming-load terminal.
 - A short feeder between the island PCC and the grid-forming load.
 
-The network base power is 4 MVA and the nominal frequency is 50 Hz. All three buses use a nominal voltage of 20 kV.
+The network base power is 4 MVA and the nominal frequency is 50 Hz. All four buses use a nominal voltage of 20 kV.
+
+Because S0 is open in the static data, the initial power flow sees two islands: the external source with the Thevenin line, and the energised island. The island takes the RES as its angle reference through the default `PromotePv` island-reference policy. The exchange through the open breaker is zero, so this is the same operating point as the former single-branch representation.
 
 ## RMS modelling approach
 
@@ -132,13 +136,23 @@ does not change its physical equations, gains, limits or power response.
 
 ### `models/external_grid.py`
 
-This file contains the official constant external voltage source and the external-grid breaker hierarchy. The source fixes its voltage magnitude and angle in the 50 Hz synchronous frame. The breaker hierarchy is split into the GridForLoads-specific `RMS switched Thevenin impedance`, which owns the two-terminal electrical equations, and VeraGrid's official Basic `gradlim_const`, which converts the qualified close command into the applied-admittance fraction. The branch open state represents the synchronization breaker being open; its closed state applies the external-grid impedance of `0.01 + j0.10 pu`. It exposes active and reactive power at both terminals. The external-grid measurement PLL is defined inside the complete GFM-load hierarchy, not inside the generator model.
+This file contains the official constant external voltage source and the S0 synchronisation-breaker switch. The source fixes its voltage magnitude and angle in the 50 Hz synchronous frame. The external-grid Thevenin impedance is not defined here: it is a normal Line using VeraGrid's standard RMS line template, assigned in `gfm_load_rms_demo.py`.
+
+The breaker is a `SwitchDevice` hierarchy split into the GridForLoads-specific `RMS breaker switch`, which owns the two-terminal electrical equations, and VeraGrid's official Basic `gradlim_const`, which converts the qualified close command into the switch engagement `e`. It exposes active and reactive power at both terminals, in the standard line output order `Pf, Qf, Pt, Qt`. The external-grid measurement PLL is defined inside the complete GFM-load hierarchy, not inside the generator model.
 
 Its close command is driven by the synchronism-qualified breaker output of the grid-forming-load synchroniser. Consequently, requesting synchronisation does not force an immediate closure: the breaker closes only after the external-grid and GFM-load terminal PLL phase and frequency differences satisfy the synchronization conditions for the configured qualification time.
 
-After qualification, the applied branch admittance increases from zero to the full Thevenin admittance over 10 ms. This is a numerical continuation of the RMS topology change: the current VeraGrid RMS event path does not perform a separate network-consistency initialization when an internally qualified procedural command changes a branch admittance. The continuation lets each accepted network solution seed the next Newton solve. It does not represent breaker arcing or electromagnetic switching dynamics, and it does not alter the synchronism criterion. The CSV exposes the applied fraction as `breaker_electrical_engagement`.
+After qualification, the engagement increases from 0 to 1 over 10 ms. This is a numerical continuation of the RMS topology change: the current VeraGrid RMS event path does not perform a separate network-consistency initialization when an internally qualified procedural command changes a branch. The continuation lets each accepted network solution seed the next Newton solve. It does not represent breaker arcing or electromagnetic switching dynamics, and it does not alter the synchronism criterion. The CSV exposes the engagement as `breaker_electrical_engagement`.
 
-The external source is an ideal constant phasor rather than GENCLS: there are no rotor, inertia or additional machine-reactance states. Together with the switched `0.01 + j0.10 pu` series branch it is exactly the intended Thevenin source at fundamental frequency. The electrical impedance and breaker engagement are separate child blocks, but form one `LineDevice` because they jointly define the power injection of the same physical branch. The fixed-dimension variable-admittance formulation avoids representing a topology merge with an ill-conditioned artificial admittance while preserving the impedance seen from the island PCC.
+The switch current `I` obeys `(1 - e)(y - g0) I = (e y + (1 - e) g0) y (Vf - Vt)`, where `y` is the admittance of the series Thevenin line and `g0 = 1e-8 pu` is the open-state snubber conductance:
+
+- Open (`e = 0`): only the `1e-8 pu` snubber conductance conducts.
+- Closed (`e = 1`): the switch is ideal (`Vf = Vt`) and its current is set by the network. This is a finite, well-conditioned constraint, not a very large artificial admittance.
+- During the 10 ms continuation, eliminating the S0 breaker grid-side bus gives exactly `I = (e y + (1 - e) g0)(Vsource - Vpcc)`. Line plus switch therefore reproduce the engaged-branch law of the former single switched Thevenin branch, and the closing dynamics are unchanged.
+
+The switch parameters `brk_g_series` and `brk_b_series` are the closing-continuation reference and must equal the Thevenin line admittance (`0.990099` and `-9.90099 pu` for `0.01 + j0.10 pu`). The case script and the vgblock export both derive them from the same line resistance and reactance.
+
+The external source is an ideal constant phasor rather than GENCLS: there are no rotor, inertia or additional machine-reactance states. Together with the `0.01 + j0.10 pu` Thevenin line it is exactly the intended Thevenin source at fundamental frequency.
 
 ### `models/common.py`
 
@@ -226,9 +240,9 @@ The files under `models/` are model definitions and should not be executed direc
 
 - `models/gfm_load.py` defines the grid-forming load.
 - `models/res_converter.py` defines the hybrid GFM/GFL RES converter.
-- `models/external_grid.py` defines the official ideal source and switched
-  external-grid equivalent; the source-measurement PLL belongs to
-  `models/gfm_load.py`.
+- `models/external_grid.py` defines the official ideal source and the S0
+  breaker switch; the Thevenin impedance is a standard Line and the
+  source-measurement PLL belongs to `models/gfm_load.py`.
 - `models/common.py` contains shared symbolic connections and PLL functionality.
 
 After a successful run, inspect:

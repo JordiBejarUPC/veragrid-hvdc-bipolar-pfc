@@ -127,9 +127,11 @@ def collect_export_roots(
 ) -> tuple[list[RmsBlockExportRoot], list[RmsSharedComponentExport]]:
     """Collect only the GridForLoads-specific complete RMS device models.
 
-    Standard buses, the feeder, the constant-impedance disturbance load and the
-    ideal voltage source are supplied by the VeraGrid Dynamic Library and are
-    intentionally omitted. Only complete GridForLoads-specific devices remain.
+    Standard buses, the feeder, the external-grid Thevenin impedance line, the
+    constant-impedance disturbance load and the ideal voltage source are
+    supplied by the VeraGrid Dynamic Library and are intentionally omitted.
+    Only complete GridForLoads-specific devices remain, including the S0
+    breaker switch.
 
     The export hierarchies are rebuilt in an isolated variable factory before
     circuit-level terminal and cross-device substitutions are applied. This
@@ -148,8 +150,12 @@ def collect_export_roots(
     load_template: RmsModelTemplate = get_complete_gfm_load_rms(
         vfactory=export_var_factory,
     ).template
+    # The switch closing continuation is referenced to the series Thevenin
+    # line admittance. Read it from the case line so both always agree.
     breaker_model: BreakerRmsModel = get_grid_breaker_rms(
         vfactory=export_var_factory,
+        series_resistance=case.grid_impedance_device.R,
+        series_reactance=case.grid_impedance_device.X,
     )
     breaker_template: RmsModelTemplate = breaker_model.template
     breaker_library_block_uids: set[int] = set()
@@ -238,9 +244,11 @@ def collect_export_roots(
     breaker_children: list[Block] = list(breaker_template.block.children)
     breaker_component_comments: dict[int, str] = dict({
         breaker_children[0].uid: (
-            "Signal-controlled positive-sequence RMS Thevenin branch. Its engagement input "
-            "interpolates between 1e-8 pu open conductance and the closed 0.01+j0.10 pu "
-            "series impedance while calculating P and Q at both terminals."
+            "Signal-controlled positive-sequence RMS breaker switch. Open, it is a 1e-8 pu "
+            "snubber conductance; closed, it is ideal (equal terminal phasors). Its engagement "
+            "input ramps the switch impedance relative to the series Thevenin line admittance "
+            "(parameters brk_g_series, brk_b_series), so line plus switch reproduce the "
+            "engaged branch admittance exactly. It calculates P and Q at both terminals."
         ),
     })
 
@@ -301,9 +309,11 @@ def collect_export_roots(
     roots.append(RmsBlockExportRoot(
         block=breaker_template.block,
         complete_comment=(
-            "Signal-controlled fixed-dimension RMS connection between the external Thevenin "
-            "source and island PCC. It combines the switched 0.01+j0.10 pu branch with the "
-            "official rate-limited engagement used after synchronization qualification."
+            "Signal-controlled fixed-dimension RMS model of the S0 synchronization breaker "
+            "(SwitchDevice) between the external-grid Thevenin line and the island PCC. It "
+            "combines the breaker switch with the official rate-limited engagement used after "
+            "synchronization qualification. The 0.01+j0.10 pu impedance is a separate Line "
+            "using the standard RMS line template."
         ),
         component_comments_by_uid=breaker_component_comments,
         device_name=case.breaker_device.name,

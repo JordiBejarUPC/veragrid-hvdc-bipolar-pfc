@@ -488,9 +488,11 @@ def test_dfig_export_without_series_reactor_assembles_ideal_sources_and_initiali
     """Import the PF DFIG re-export whose iSimModel=2 sources declare uk=0, Pcu=0.
 
     The tracked fixture is checked against its sha256 record. Both sources must
-    be active ideal voltage sources whose explicit start satisfies their own
-    rows. The network-level initial residual is pre-existing controller data
-    and is only required to be finite here.
+    be active ideal voltage sources. The explicit start built from the power
+    flow is not at rest for this network, so the relaxed initialization must
+    replace the power-flow values with a settled point. That
+    settled point must satisfy every algebraic row of the network, the ideal
+    source rows included, within the simulation tolerance.
 
     :return: None.
     """
@@ -511,22 +513,29 @@ def test_dfig_export_without_series_reactor_assembles_ideal_sources_and_initiali
     assert len(sources) == 2
     pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
     assert pf.converged
-    problem: RmsProblemDae = RmsProblemDae(
-        grid, RmsOptions(time_step=0.001, simulation_time=0.001), pf, logger=logger)
+    options: RmsOptions = RmsOptions(time_step=0.001, simulation_time=0.001)
+    problem: RmsProblemDae = RmsProblemDae(grid, options, pf, logger=logger)
     problem.set_events_group(None)
+    # The power-flow start is not consistent with the controllers: the relaxed
+    # initialization must run and replace the start values with a settled point.
+    messages: list[str] = list(entry.msg for entry in logger.entries)
+    assert "Simulation bad initialized, check model consistency" in messages, str(logger)
+    assert "Relaxed RMS initialization settled" in messages, str(logger)
+    assert not any("Relaxed RMS initialization failed" in message for message in messages), str(logger)
     initial: np.ndarray = problem.get_x0()
     differentials: np.ndarray = np.zeros(problem.get_diff_var_number())
     assert np.all(np.isfinite(initial))
-    assert np.all(np.isfinite(problem.get_j22(initial, differentials, 0.001).data))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        residual: np.ndarray = problem.rhs_algebraic(initial, differentials)
-    assert np.isfinite(np.linalg.norm(residual, np.inf))
+    assert np.all(np.isfinite(problem.get_j22(initial, differentials, options.time_step).data))
+    # The settled point is the network operating point: all algebraic rows hold.
+    residual: np.ndarray = problem.rhs_algebraic(initial, differentials)
+    assert np.linalg.norm(residual, np.inf) <= options.tolerance
+    # The ideal source rows are part of that network solution.
     bindings: dict[int, float] = dict((uid, float(initial[index])) for uid, index in problem.uid2idx_vars.items())
     source: Block
     equation: Expr
     for source in sources:
         for equation in source.algebraic_eqs:
-            assert equation.eval_uid(bindings) == pytest.approx(0.0, abs=1e-9)
+            assert equation.eval_uid(bindings) == pytest.approx(0.0, abs=options.tolerance)
 
 
 @pytest.mark.parametrize("blocked", ("service", "selection"))

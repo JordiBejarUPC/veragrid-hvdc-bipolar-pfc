@@ -20,7 +20,6 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
-                                                                      find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
                                                                       build_rms_pll_measurements,
                                                                       build_rms_voltage_meter_outputs_from_dc,
@@ -523,6 +522,7 @@ def build_rebuild_port_keys(
 def append_sugiyama_edges_from_reference_maps(
         source_map: Dict[_SugiyamaKeyT, List[tuple[int, int]]],
         target_map: Dict[_SugiyamaKeyT, List[tuple[int, int]]],
+        resolved_targets: set[tuple[int, int]],
         seen_edges: set[tuple[int, int, int, int]],
         layout_edges: List[SugiyamaEdge],
         first_edge_uid: int,
@@ -533,8 +533,15 @@ def append_sugiyama_edges_from_reference_maps(
     function is called. The common materialization step keeps edge ordering and
     duplicate suppression identical for both reference families.
 
+    A reference is only a hint about which output drives an input. Two inputs
+    bound to different buses can carry the same reference (both ends of a DC
+    line are ``Vdc``), so an input whose driver is already known must not be
+    paired again through its reference.
+
     :param source_map: Reference-to-output-port lookup.
     :param target_map: Reference-to-input-port lookup.
+    :param resolved_targets: Input ports, as ``(block uid, port index)``, whose
+        driver is already known and that receive no edge from these maps.
     :param seen_edges: Mutable set of already emitted endpoint tuples.
     :param layout_edges: Mutable ordered collection receiving Sugiyama edges.
     :param first_edge_uid: Identifier assigned to the first newly emitted edge.
@@ -555,13 +562,14 @@ def append_sugiyama_edges_from_reference_maps(
             for source_uid, source_port_index in sources:
                 for target_uid, target_port_index in targets:
                     is_distinct_block: bool = source_uid != target_uid
+                    is_unresolved_target: bool = (target_uid, target_port_index) not in resolved_targets
                     edge_key: tuple[int, int, int, int] = (
                         source_uid,
                         source_port_index,
                         target_uid,
                         target_port_index,
                     )
-                    if is_distinct_block and edge_key not in seen_edges:
+                    if is_distinct_block and is_unresolved_target and edge_key not in seen_edges:
                         seen_edges.add(edge_key)
                         layout_edges.append(
                             SugiyamaEdge(
@@ -3401,9 +3409,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         block: Block = add_interconnection_block(self.main_block, self.var_factory, device,
                                                 list() if variables is None else variables, x_pos, y_pos)
+        # The source device name is shown inside the block, like the bus of a measurement.
+        center_label: str | None = None if device is None else device.name
         item: graph.InterconnectionItem = graph.InterconnectionItem(
             var_factory=self.var_factory, name=block.name, editor=self, mode=self.mode,
-            api_object=self.api_object,
+            api_object=self.api_object, center_label=center_label,
             position_changed_callback=self.build_position_changed_callback(block.uid))
         item.set_subsystem(block)
         item.build_item()
@@ -5852,9 +5862,35 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             )
         edge_uid: int = 1
         seen_edges: set[tuple[int, int, int, int]] = set()
+        identity_targets: set[tuple[int, int]] = set()
+
+        # An output and an input holding the same effective variable are
+        # already one signal in VarFactory, so that identity is the wire. It is
+        # resolved first because it is exact: a device bound to its buses has
+        # one distinct bus variable per terminal.
+        edge_uid = append_sugiyama_edges_from_reference_maps(
+            source_map=uid_out_ports,
+            target_map=uid_in_ports,
+            resolved_targets=identity_targets,
+            seen_edges=seen_edges,
+            layout_edges=layout_edges,
+            first_edge_uid=edge_uid,
+        )
+
+        # Semantic references then wire only the inputs that identity left
+        # open. Pairing an identity-bound input again by reference would join
+        # it to every output with that reference, crossing the two ends of a
+        # DC line (both ``Vdc``) and overwriting one bus variable with the other.
+        identity_edge: SugiyamaEdge
+        for identity_edge in layout_edges:
+            identity_targets.add((
+                int(identity_edge.properties["target_uid"]),
+                int(identity_edge.properties["target_port_index"]),
+            ))
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=shared_out_refs,
             target_map=shared_in_refs,
+            resolved_targets=identity_targets,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
@@ -5862,13 +5898,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=pf_out_refs,
             target_map=pf_in_refs,
-            seen_edges=seen_edges,
-            layout_edges=layout_edges,
-            first_edge_uid=edge_uid,
-        )
-        edge_uid = append_sugiyama_edges_from_reference_maps(
-            source_map=uid_out_ports,
-            target_map=uid_in_ports,
+            resolved_targets=identity_targets,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
@@ -5982,96 +6012,39 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return list(self.main_block.out_vars)
 
     def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
-        """
-        create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
-        :param block_type:
-        :param input_output_blocks: list to append created block
-        :type block_type:
-        :return:
-        :rtype:
-        """
-        item_name: str = f"{block_type.name}"
-        block_model: Block = Block(name=item_name)
+        """Build one grouped root boundary and append it when it exposes variables.
 
-        # we have to collect input/output vars for EMT
-        if self.mode == DynamicSimulationMode.EMT:
-            if block_type == BlockType.INPUT_CONN:
-                block_model.out_vars = list(self.main_block.in_vars)
-                if len(block_model.out_vars) > 0:
-                    input_output_blocks.append(block_model)
-                else:
-                    pass
-            elif block_type == BlockType.OUTPUT_CONN:
-                block_model.in_vars = list(self.main_block.out_vars)
-                if len(block_model.in_vars) > 0:
-                    input_output_blocks.append(block_model)
-                else:
-                    pass
-            else:
-                pass
-            return
-        else:
-            pass
+        The input boundary lists every public input of the device exactly once,
+        whatever the number of buses the device is connected to, and the output
+        boundary lists the outputs that leave the device. RMS and EMT share
+        this layout, which is also the one created for a device without a model.
 
-        var: Var
+        :param block_type: ``INPUT_CONN`` or ``OUTPUT_CONN`` boundary to build.
+        :param input_output_blocks: Ordered collection receiving the created block.
+        :return: None.
+        """
+        block_model: Block = Block(name=block_type.name)
+
         if block_type == BlockType.INPUT_CONN:
-            if self.main_block.in_vars:
-                # here we have to distinguish between injections and branches
-                if isinstance(self.api_object, BranchParent):
-                    if self.api_object.device_type == DeviceType.VscDevice:
-                        if self.api_object.bus_from is not None:
-                            measurements_types = find_measurements_for_inputs_group(self.api_object.bus_from, self.main_block.in_vars)
-                            for measurements_type in measurements_types:
-                                block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
-                                input_output_blocks.append(block_model)
-                        else:
-                            pass
-                    else:
-                        # find inputs for from bus
-                        if self.api_object.bus_from is not None:
-                            measurements_types = find_measurements_for_inputs_group(self.api_object.bus_from,
-                                                                                    self.main_block.in_vars)
-                            for measurements_type in measurements_types:
-                                block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
-                                input_output_blocks.append(block_model)
-                        else:
-                            pass
-
-                        # find inputs for to bus
-                        if self.api_object.bus_to is not None:
-                            measurements_types = find_measurements_for_inputs_group(self.api_object.bus_to,
-                                                                                    self.main_block.in_vars)
-                            for measurements_type in measurements_types:
-                                block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_to)
-                                input_output_blocks.append(block_model)
-                        else:
-                            pass
-
-                elif isinstance(self.api_object, InjectionParent):
-                    if self.api_object.bus is not None:
-                        measurements_types = find_measurements_for_inputs_group(self.api_object.bus, self.main_block.in_vars)
-                        for measurements_type in measurements_types:
-                            block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus)
-                            input_output_blocks.append(block_model)
-                    else:
-                        pass
-                else:
-                    pass
-            else:
-                pass
-
-        elif block_type == BlockType.OUTPUT_CONN:
-            if self.main_block.out_vars:
-                # A reusable composite exposes every free output, but a device
-                # root exposes only outputs participating in its external
-                # power-flow contract. Controller diagnostics remain available
-                # inside the hierarchy without becoming device terminals.
-                for var in self._get_visible_root_output_vars():
-                    block_model.in_vars.append(var)
+            # Copying the root inputs keeps one port per input by construction,
+            # so a branch never repeats its terminals once per connected bus.
+            block_model.out_vars = list(self.main_block.in_vars)
+            if len(block_model.out_vars) > 0:
                 input_output_blocks.append(block_model)
             else:
                 pass
-
+        elif block_type == BlockType.OUTPUT_CONN:
+            # A reusable composite exposes every free output, but an RMS device
+            # root exposes only outputs participating in its external
+            # power-flow contract. Controller diagnostics remain available
+            # inside the hierarchy without becoming device terminals.
+            block_model.in_vars = self._get_visible_root_output_vars()
+            if len(block_model.in_vars) > 0:
+                input_output_blocks.append(block_model)
+            else:
+                pass
+        else:
+            pass
 
     def create_only_measurements_block_item_basic(self, block_model: Block, position_x: float, position_y: float) -> graph.MeasurementsItem:
         """
@@ -6472,7 +6445,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                                            name=item_name,
                                                                            mode=self.mode,
                                                                            api_object=self.api_object,
-                                                                           bus_name=bus.name)
+                                                                           center_label=bus.name)
         block_model: Block | None = self.create_measurements_block(bus, block_type, ref_inputs, ref_outputs)
 
         if block_model is not None:
@@ -10769,6 +10742,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return False
 
+    def get_main_block(self) -> Block:
+        """Return the block whose diagram this editor displays.
+
+        Graphics items read the edited block through this getter so they never
+        depend on how the editor stores its working document.
+
+        :return: Block currently being edited; the device model in a root editor.
+        """
+        return self.main_block
+
     def get_block_from_main_block(self, device_uid: int) -> Block | None:
         """
         Find a child block by uid in the editor root block.
@@ -12813,8 +12796,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         BlockType.INTERCONNECTION,
                         BlockType.INTERCONNECTION_OUT,
                     )
-                    measurement_bus_name: str | None = None
-                    if not is_interconnection_output and node.api_object_name != "":
+                    center_label: str | None = None
+                    if is_interconnection_output and node.api_object_name != "":
+                        # Interconnections persist the source device idtag.
+                        # Show its current name inside the block.
+                        source_device: DynamicDevice | None = self._find_dynamic_device_by_idtag(
+                            node.api_object_name)
+                        if source_device is not None:
+                            center_label = source_device.name
+                        else:
+                            pass
+                    elif not is_interconnection_output and node.api_object_name != "":
                         # Library measurements persist the selected bus idtag;
                         # root interface blocks leave this field empty. Resolve
                         # the current display name without changing the saved
@@ -12824,21 +12816,21 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                             bus_label=node.api_object_name,
                         )
                         if measurement_bus is not None:
-                            measurement_bus_name = measurement_bus.name
+                            center_label = measurement_bus.name
                         else:
                             pass
                     else:
                         pass
                     measurements_item: graph.MeasurementsItem = (graph.InterconnectionItem(
                         editor=self, var_factory=self.var_factory, name=block_model.name,
-                        mode=self.mode, api_object=self.api_object)
+                        mode=self.mode, api_object=self.api_object, center_label=center_label)
                         if is_interconnection_output else graph.MeasurementsItem(
                         editor=self,
                         var_factory=self.var_factory,
                         name=block_model.name,
                         mode=self.mode,
                         api_object=self.api_object,
-                        bus_name=measurement_bus_name,
+                        center_label=center_label,
                     ))
                     measurements_item.set_subsystem(block_model)
                     measurements_item.position_changed_callback = self.build_position_changed_callback(uid)

@@ -9,6 +9,7 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QGraphicsScene
 
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.automatic_route_builder import AutomaticRouteBuilder
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.route_builder import RouteBuilder
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_editor import RoutingEditor
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingNode
@@ -451,6 +452,18 @@ class QtRoutingSession:
                 source_snapshot=source_snapshot,
                 destination_snapshot=destination_snapshot,
         ):
+            if source_position_changed or destination_position_changed:
+                # Incremental port updates keep every existing elbow, so a
+                # detour survives after its cause has gone. Compare with the
+                # route a new connection would get and keep the simpler one.
+                self._adopt_simpler_new_route(
+                    routing_graph=routing_graph,
+                    source_snapshot=source_snapshot,
+                    destination_snapshot=destination_snapshot,
+                    connection_geometry=connection_geometry,
+                )
+            else:
+                pass
             return routing_graph
         else:
             routing_graph._restore_from(graph_snapshot)
@@ -460,6 +473,50 @@ class QtRoutingSession:
                 destination_snapshot=destination_snapshot,
                 connection_geometry=connection_geometry,
             )
+
+    def _adopt_simpler_new_route(
+            self,
+            routing_graph: RoutingGraph,
+            source_snapshot: QtRoutingPortSnapshot,
+            destination_snapshot: QtRoutingPortSnapshot,
+            connection_geometry: RoutingConnectionGeometry,
+    ) -> None:
+        """
+        Replace one updated route by a newly built one when the new one is simpler.
+
+        The candidate comes from the same builder used to create connections,
+        so a moved block ends with the route the user would get by drawing the
+        connection again whenever that route has fewer bends.
+
+        :param routing_graph: Registered graph already synchronized with the ports.
+        :param source_snapshot: Current source port snapshot.
+        :param destination_snapshot: Current destination port snapshot.
+        :param connection_geometry: Current block and connection obstacles.
+        :return: None.
+        """
+        route_builder: RouteBuilder = RouteBuilder(
+            source_position=source_snapshot.get_position(),
+            destination_position=destination_snapshot.get_position(),
+            source_port_side=source_snapshot.get_port_side(),
+            destination_port_side=destination_snapshot.get_port_side(),
+            connection_geometry=connection_geometry,
+        )
+        try:
+            new_graph: RoutingGraph = route_builder.build()
+        except ValueError:
+            # No new route exists: the synchronized route stays as it is.
+            return
+        else:
+            pass
+
+        comparison_builder: AutomaticRouteBuilder = AutomaticRouteBuilder(
+            graph=routing_graph,
+            connection_geometry=connection_geometry,
+        )
+        if comparison_builder.is_simpler_route(candidate_graph=new_graph):
+            routing_graph._restore_from(new_graph)
+        else:
+            pass
 
     def _rebuild_connection_graph_for_ports(
             self,

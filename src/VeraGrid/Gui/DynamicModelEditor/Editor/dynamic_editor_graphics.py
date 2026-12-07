@@ -41,6 +41,7 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Expr, BinOp, UnOp
 from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_root_input_display_name
 if TYPE_CHECKING:
     from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 else:
@@ -948,6 +949,7 @@ class PortItem(QAbstractGraphicsShapeItem):
         "index",
         "total",
         "base_var",
+        "_hovered",
     )
 
     _CORNER_RADIUS: float = 2.0
@@ -983,6 +985,10 @@ class PortItem(QAbstractGraphicsShapeItem):
         self.index: int = index
         self.total: int = total
         self.base_var: Var | None = None
+
+        # A connected output is drawn only under the pointer; the flag is the
+        # only state paint() needs to make that decision.
+        self._hovered: bool = False
 
         self.setPos(0, 0)
 
@@ -1060,10 +1066,15 @@ class PortItem(QAbstractGraphicsShapeItem):
         :param widget: Optional target widget.
         :return: None.
         """
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(self.brush())
-        painter.setPen(self.pen())
-        painter.drawPath(self._path)
+        if not self.is_input and self.is_connected() and not self._hovered:
+            # A connected output stays visible to Qt, so it can still be found
+            # and dragged for fan-out, but it is only drawn under the pointer.
+            pass
+        else:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(self.brush())
+            painter.setPen(self.pen())
+            painter.drawPath(self._path)
 
     def hoverEnterEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
         """Apply the hover interaction state when the pointer enters the item.
@@ -1072,6 +1083,9 @@ class PortItem(QAbstractGraphicsShapeItem):
         :return: None.
         """
         QApplication.setOverrideCursor(Qt.CursorShape.PointingHandCursor)
+        # Reveal a connected output while the pointer is over it.
+        self._hovered = True
+        self.update()
 
     def hoverLeaveEvent(self, event: QtWidgets.QGraphicsSceneHoverEvent) -> None:
         """Restore the normal interaction state when the pointer leaves the item.
@@ -1080,6 +1094,9 @@ class PortItem(QAbstractGraphicsShapeItem):
         :return: None.
         """
         QApplication.restoreOverrideCursor()
+        # Conceal a connected output again once the pointer leaves it.
+        self._hovered = False
+        self.update()
 
     def is_connected(self) -> bool:
         """Return whether this endpoint owns at least one connection.
@@ -1092,14 +1109,24 @@ class PortItem(QAbstractGraphicsShapeItem):
             return False
 
     def update_port_visibility(self) -> None:
-        """Hide connected interface tags and show disconnected ones.
+        """Hide connected inputs and keep outputs available for more connections.
+
+        An input admits a single connection, so it is hidden once connected.
+        An output may feed several inputs: it stays visible to Qt, so the scene
+        still finds it under the pointer, and paint() only draws it on hover
+        while it is connected.
 
         :return: None.
         """
-        if self.connections is not None and len(self.connections) > 0:
-            self.setVisible(False)
+        if self.is_input:
+            if self.connections is not None and len(self.connections) > 0:
+                self.setVisible(False)
+            else:
+                self.setVisible(True)
         else:
             self.setVisible(True)
+            # The connection state changed, so the drawing decision must be repainted.
+            self.update()
 
 class BranchingItem(QGraphicsEllipseItem):
     """Movable junction used to branch one visible dynamic connection."""
@@ -3185,7 +3212,7 @@ class MeasurementsItem(QGraphicsRectItem):
                  editor: DynamicBlockEditorGUI,
                  mode: DynamicSimulationMode,
                  api_object: ALL_DEV_TYPES,
-                 bus_name: str | None = None,
+                 center_label: str | None = None,
                  position_changed_callback: BlockPositionChangedCallback | None = None
                  ) -> None:
         """Initialize the graphics object and its interaction state.
@@ -3195,7 +3222,8 @@ class MeasurementsItem(QGraphicsRectItem):
         :param editor: Owning dynamic editor.
         :param mode: Dynamic simulation mode.
         :param api_object: Static network device associated with the model.
-        :param bus_name: Optional bus name displayed inside library measurement blocks.
+        :param center_label: Optional text displayed inside the block body, such as the
+            measured bus or the source device of an interconnection.
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
@@ -3206,13 +3234,13 @@ class MeasurementsItem(QGraphicsRectItem):
         self.mode = mode
         self.name: str = name
         self.name_item = QGraphicsTextItem(self.name, self)
-        self.bus_name: str | None = bus_name
-        self.bus_name_item: QGraphicsTextItem | None = None
-        if self.bus_name is not None and self.bus_name != "":
-            # The bus is presentation context rather than part of the symbolic
-            # block name, so it receives its own non-interactive text item.
-            self.bus_name_item = QGraphicsTextItem(self.bus_name, self)
-            self.bus_name_item.setZValue(4)
+        self.center_label: str | None = center_label
+        self.center_label_item: QGraphicsTextItem | None = None
+        if self.center_label is not None and self.center_label != "":
+            # The centre text is presentation context rather than part of the
+            # symbolic block name, so it receives its own non-interactive text item.
+            self.center_label_item = QGraphicsTextItem(self.center_label, self)
+            self.center_label_item.setZValue(4)
         else:
             pass
         self.position_changed_callback = position_changed_callback
@@ -3240,8 +3268,8 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: None.
         """
         self.name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
-        if self.bus_name_item is not None:
-            self.bus_name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        if self.center_label_item is not None:
+            self.center_label_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
         else:
             pass
         self.setBrush(QBrush(self.editor.colors_palet.BLOCK_FILL))
@@ -3366,8 +3394,14 @@ class MeasurementsItem(QGraphicsRectItem):
             var: Var
             for var in self.subsys.in_vars:
                 max_label_length = max(max_label_length, len(var.name))
+            # Size the body for the text that is drawn, which for a bound
+            # device input is its terminal label rather than the bus name.
+            root_block: Block = self.editor.get_main_block()
             for var in self.subsys.out_vars:
-                max_label_length = max(max_label_length, len(var.name))
+                max_label_length = max(
+                    max_label_length,
+                    len(get_root_input_display_name(variable=var, root_block=root_block)),
+                )
         else:
             pass
         port_width: float = float(max_label_length * 5)
@@ -3376,9 +3410,9 @@ class MeasurementsItem(QGraphicsRectItem):
             float(name_width + 10),
             port_width + 20.0,
         )
-        if self.bus_name_item is not None:
-            # Reserve independent horizontal bands for the left ports, bus
-            # name, and right ports. This keeps the central label readable for
+        if self.center_label_item is not None:
+            # Reserve independent horizontal bands for the left ports, centre
+            # label, and right ports. This keeps the central label readable for
             # one-row measurements where all three labels share the same y.
             input_label_width: float = 0.0
             output_label_width: float = 0.0
@@ -3387,13 +3421,13 @@ class MeasurementsItem(QGraphicsRectItem):
                 input_label_width = max(input_label_width, label_item.boundingRect().width())
             for label_item in self.output_labels:
                 output_label_width = max(output_label_width, label_item.boundingRect().width())
-            bus_name_width: float = self.bus_name_item.boundingRect().width()
-            bus_content_width: float = (
+            center_label_width: float = self.center_label_item.boundingRect().width()
+            center_content_width: float = (
                 40.0
-                + bus_name_width
+                + center_label_width
                 + 2.0 * max(input_label_width, output_label_width)
             )
-            min_width = max(min_width, bus_content_width)
+            min_width = max(min_width, center_content_width)
         else:
             pass
         return min_width, min_height
@@ -3410,20 +3444,20 @@ class MeasurementsItem(QGraphicsRectItem):
         QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
         self.update_ports()
         # self.update_handle_position()
-        self._center_bus_name()
+        self._center_center_label()
         self._center_name()
 
-    def _center_bus_name(self) -> None:
-        """Centre the optional bus name inside the measurement body.
+    def _center_center_label(self) -> None:
+        """Centre the optional centre label inside the block body.
 
         :return: None.
         """
-        if self.bus_name_item is not None:
+        if self.center_label_item is not None:
             # Centre against the final content-derived rectangle so the label
             # remains stable for measurement types with different port counts.
             rect: QtCore.QRectF = self.rect()
-            text_rect: QtCore.QRectF = self.bus_name_item.boundingRect()
-            self.bus_name_item.setPos(
+            text_rect: QtCore.QRectF = self.center_label_item.boundingRect()
+            self.center_label_item.setPos(
                 (rect.width() - text_rect.width()) / 2.0,
                 (rect.height() - text_rect.height()) / 2.0,
             )
@@ -3467,9 +3501,14 @@ class MeasurementsItem(QGraphicsRectItem):
                 else:
                     pass
 
+            # The outputs of the input boundary are the public inputs of the
+            # device. Once bound they carry the bus variable name, so their
+            # label is resolved against the device terminals instead.
+            root_block: Block = self.editor.get_main_block()
             for i, port in enumerate(self.outputs):
                 port.base_var = self.subsys.out_vars[i]
-                variable_name = self.subsys.out_vars[i].name
+                variable_name = get_root_input_display_name(variable=self.subsys.out_vars[i],
+                                                            root_block=root_block)
                 port.setToolTip(_build_port_tooltip("Output", i, variable_name))
                 if i < len(self.output_labels):
                     label_item = self.output_labels[i]
@@ -3672,9 +3711,10 @@ class MeasurementsItem(QGraphicsRectItem):
 class InterconnectionItem(MeasurementsItem):
     """Display device-to-device references with the measurement port mechanics.
 
-    Each output variable already carries the published signal name (the
-    paired input name plus ``_out``), so the ports show the variable names
-    directly, exactly as every other block does.
+    Like a library measurement, the source device name is shown inside the
+    block and the block name below it. Each output variable already carries
+    the published signal name (the paired input name plus ``_out``), so the
+    ports show the variable names directly, exactly as every other block does.
     """
 
     __slots__ = ()

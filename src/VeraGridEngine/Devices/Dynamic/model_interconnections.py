@@ -133,8 +133,9 @@ def add_interconnection_block(root: Block, var_factory: VarFactory, device: Dyna
     :param y: Initial diagram y coordinate.
     :return: Child block registered in the model and its diagram.
     """
-    block: Block = Block(name="Interconnection out" if device is None else f"Interconnection out: {device.name}",
-                         is_decomposable=False)
+    # The source device is shown inside the block by the editor, so the name
+    # only identifies the block kind.
+    block: Block = Block(name="Interconnection out", is_decomposable=False)
     known_variables: dict[int, Var] = dict(var_factory.get_vars_dict())
     known_variables.update(var_factory.get_diff_var_dict())
     source: Var
