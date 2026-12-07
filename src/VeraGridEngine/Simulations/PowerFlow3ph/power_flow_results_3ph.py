@@ -91,6 +91,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
         ResultsProperty(name='loading_hvdc', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='losses_vsc', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='Pfp_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Pfn_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Vdc_vsc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='voltage_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='Sf_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='St_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='If_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='It_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='losses_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='loading_dc', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_firing_angle', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_overlap_angle', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_A', tpe=CxVec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_B', tpe=CxVec, old_names=list(), expandable=False),
         ResultsProperty(name='St_vsc_C', tpe=CxVec, old_names=list(), expandable=False),
@@ -176,6 +187,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
         "Pt_hvdc_C",
         "loading_hvdc",
         "Pfp_vsc",
+        "Pfn_vsc",
+        "Vdc_vsc",
+        "voltage_dc",
+        "Sf_dc",
+        "St_dc",
+        "If_dc",
+        "It_dc",
+        "losses_dc",
+        "loading_dc",
+        "lcc_firing_angle",
+        "lcc_overlap_angle",
         "St_vsc_A",
         "St_vsc_B",
         "St_vsc_C",
@@ -450,6 +472,17 @@ class PowerFlowResults3Ph(ResultsTemplate):
 
         # VSC
         self.Pfp_vsc = np.zeros(n_vsc, dtype=float)  # DC
+        self.Pfn_vsc: Vec = np.zeros(n_vsc)
+        self.Vdc_vsc: Vec = np.zeros(n_vsc)
+        self.voltage_dc: Vec = np.full(n, np.nan)
+        self.Sf_dc: Vec = np.full(m, np.nan)
+        self.St_dc: Vec = np.full(m, np.nan)
+        self.If_dc: Vec = np.full(m, np.nan)
+        self.It_dc: Vec = np.full(m, np.nan)
+        self.losses_dc: Vec = np.full(m, np.nan)
+        self.loading_dc: Vec = np.full(m, np.nan)
+        self.lcc_firing_angle: Vec = np.full(n_vsc, np.nan)
+        self.lcc_overlap_angle: Vec = np.full(n_vsc, np.nan)
 
         self.St_vsc_A = np.zeros(n_vsc, dtype=complex)
         self.St_vsc_B = np.zeros(n_vsc, dtype=complex)
