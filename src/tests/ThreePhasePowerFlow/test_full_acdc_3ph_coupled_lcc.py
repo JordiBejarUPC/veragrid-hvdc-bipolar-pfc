@@ -118,5 +118,178 @@ def test_compile_lcc_link(pole: LccPole) -> None:
                                expected.voltage[coupled.base.dc.bus_indices].real, atol=2e-7)
     np.testing.assert_allclose(driver.results.St_vsc_A + driver.results.St_vsc_B + driver.results.St_vsc_C,
                                expected.St_vsc, atol=2e-5)
+
+
+@pytest.mark.parametrize("margin", [1.0, 0.2])
+def test_lcc_rectifier_order_redistribution_3ph(margin: float) -> None:
+    """Redistribute an angle-limited rectifier's feasible power deficit in 3ph AC/DC.
+
+    :param margin: Allowed rectifier order reduction fraction.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    ac_low: gce.Bus = grid.add_bus(gce.Bus(name="Low AC", Vnom=200.0, Vm0=0.938, is_slack=True))
+    ac_other: gce.Bus = grid.add_bus(gce.Bus(name="Other AC", Vnom=200.0, is_slack=True))
+    ac_inv: gce.Bus = grid.add_bus(gce.Bus(name="Inverter AC", Vnom=200.0, is_slack=True))
+    dc: gce.Bus = grid.add_bus(gce.Bus(name="DC", Vnom=500.0, is_dc=True))
+    for ac, name, order in ((ac_low, "Limited", 200.0), (ac_other, "Supporting", 50.0)):
+        grid.add_lcc(LCC(name=name, bus_from=dc, bus_to=ac, bridges=2, commutation_reactance=12.0,
+                         tap_min=1.0, tap_max=1.0, transformer_tap=1.0, angle_min=5.0, angle_max=30.0,
+                         dc_control_group="link", dc_scheduled_voltage=500.0, dc_margin=margin,
+                         lcc_control=LccControlType.DcPower, control_setpoint=order))
+    grid.add_lcc(LCC(name="Inverter", bus_from=dc, bus_to=ac_inv, bridges=2, commutation_reactance=12.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0,
+                     operating_mode=LccOperatingMode.Inverter, lcc_control=LccControlType.DcVoltage,
+                     control_setpoint=500.0))
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(tolerance=1e-8, control_q=False,
+                                                         retry_with_other_methods=False, max_iter=100,
+                                                         use_stored_guess=True)
+    expected: gce.PowerFlowResults = gce.power_flow(grid, options)
+    assert expected.converged
+    driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.voltage_dc[3], expected.voltage[3].real, atol=1e-6)
+    np.testing.assert_allclose(driver.results.Pfp_vsc, expected.Pfp_vsc, atol=1e-3)
+    np.testing.assert_allclose(np.rad2deg(driver.results.lcc_firing_angle), expected.lcc_firing_angle, atol=1e-6)
+
+
+@pytest.mark.parametrize("pole", [LccPole.Positive, LccPole.Negative])
+@pytest.mark.parametrize("control", [LccControlType.DcCurrent, LccControlType.DcPower])
+def test_lcc_margin_exhaustion_transfers_voltage_control_3ph(pole: LccPole, control: LccControlType) -> None:
+    """Transfer DC voltage control to an angle-limited rectifier after margin exhaustion.
+
+    :param pole: DC pole polarity.
+    :param control: Rectifier order control.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    ac_rect: gce.Bus = grid.add_bus(gce.Bus(name="Rectifier AC", Vnom=200.0, Vm0=0.938, is_slack=True))
+    ac_inv: gce.Bus = grid.add_bus(gce.Bus(name="Inverter AC", Vnom=200.0, is_slack=True))
+    dc: gce.Bus = grid.add_bus(gce.Bus(name="DC", Vnom=500.0, is_dc=True,
+                                       Va0=np.pi if pole == LccPole.Negative else 0.0))
+    grid.add_lcc(LCC(name="Rectifier", bus_from=dc, bus_to=ac_rect, bridges=2, commutation_reactance=12.0,
+                     tap_min=1.0, tap_max=1.0, transformer_tap=1.0, angle_min=5.0, angle_max=30.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0, dc_margin=0.2,
+                     pole=pole, lcc_control=control,
+                     control_setpoint=0.4 if control == LccControlType.DcCurrent else 200.0))
+    grid.add_lcc(LCC(name="Inverter", bus_from=dc, bus_to=ac_inv, bridges=2, commutation_reactance=12.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0,
+                     operating_mode=LccOperatingMode.Inverter, lcc_control=LccControlType.DcVoltage,
+                     pole=pole, control_setpoint=-500.0 if pole == LccPole.Negative else 500.0))
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(tolerance=1e-8, control_q=False,
+                                                         retry_with_other_methods=False, max_iter=100,
+                                                         use_stored_guess=True)
+    expected: gce.PowerFlowResults = gce.power_flow(grid, options)
+    assert expected.converged
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, use_stored_guess=True, fill_three_phase=True)
+    coupled = compile_coupled_acdc_3ph(nc, options, Logger())
+    assert isinstance(coupled, CoupledLccAcDc3Ph)
+    converged, error, _ = solve_coupled_acdc_3ph(coupled, options, Logger())
+    assert converged and error < 1e-8
+    assert coupled.margin_source[1] == 0
+    # Verify the analytic Jacobian with remote margin transfer against finite differences.
+    x: np.ndarray = coupled.var2x()
+    analytic: np.ndarray = coupled.jacobian(x).toarray()
+    finite: np.ndarray = np.empty_like(analytic)
+    for column in range(len(x)):
+        dx: np.ndarray = np.zeros_like(x)
+        dx[column] = 1e-6
+        finite[:, column] = (coupled.update(x + dx) - coupled.update(x - dx)) / 2e-6
+    np.testing.assert_allclose(analytic, finite, atol=2e-5, rtol=1e-5)
+    driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.voltage_dc[2], expected.voltage[2].real, atol=1e-6)
+    np.testing.assert_allclose(driver.results.Pfp_vsc, expected.Pfp_vsc, atol=1e-3)
+    np.testing.assert_allclose(np.rad2deg(driver.results.lcc_firing_angle), expected.lcc_firing_angle, atol=1e-6)
+
+
+@pytest.mark.parametrize("weak_control,strong_control", [
+    (LccControlType.DcCurrent, LccControlType.DcCurrent),
+    (LccControlType.DcPower, LccControlType.DcPower),
+    (LccControlType.DcPower, LccControlType.DcCurrent),
+    (LccControlType.DcCurrent, LccControlType.DcPower),
+])
+def test_lcc_shared_bus_margin_control_exchange_3ph(weak_control: LccControlType,
+                                                    strong_control: LccControlType) -> None:
+    """Transfer control when a shared-bus multi-terminal margin is exhausted in 3ph.
+
+    :param weak_control: Weak rectifier order control.
+    :param strong_control: Strong rectifier order control.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    weak: gce.Bus = grid.add_bus(gce.Bus(name="Weak AC", Vnom=200.0, Vm0=0.938, is_slack=True))
+    strong: gce.Bus = grid.add_bus(gce.Bus(name="Strong AC", Vnom=200.0, is_slack=True))
+    inv: gce.Bus = grid.add_bus(gce.Bus(name="Inverter AC", Vnom=200.0, is_slack=True))
+    dc: gce.Bus = grid.add_bus(gce.Bus(name="DC", Vnom=500.0, is_dc=True))
+    for ac, name, order, margin, control in ((weak, "Weak", 0.4, 0.2, weak_control),
+                                              (strong, "Strong", 0.1, 0.0, strong_control)):
+        grid.add_lcc(LCC(name=name, bus_from=dc, bus_to=ac, bridges=2, commutation_reactance=12.0,
+                         tap_min=1.0, tap_max=1.0, transformer_tap=1.0, angle_min=5.0, angle_max=30.0,
+                         dc_control_group="link", dc_scheduled_voltage=500.0, dc_margin=margin,
+                         dc_participation=0.0, lcc_control=control,
+                         control_setpoint=order if control == LccControlType.DcCurrent else order * 500.0))
+    grid.add_lcc(LCC(name="Inverter", bus_from=dc, bus_to=inv, bridges=2, commutation_reactance=12.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0, operating_mode=LccOperatingMode.Inverter,
+                     lcc_control=LccControlType.DcVoltage, control_setpoint=500.0))
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(tolerance=1e-8, control_q=False,
+                                                         retry_with_other_methods=False, max_iter=100,
+                                                         use_stored_guess=True)
+    expected: gce.PowerFlowResults = gce.power_flow(grid, options)
+    assert expected.converged
+    driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.voltage_dc[3], expected.voltage[3].real, atol=1e-6)
+    np.testing.assert_allclose(driver.results.Pfp_vsc, expected.Pfp_vsc, atol=1e-3)
+
+
+def test_lcc_tap_adjustment_for_angle_limit_3ph() -> None:
+    """Verify transformer tap stepping before releasing LCC control at an angle limit."""
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    ac_rect: gce.Bus = grid.add_bus(gce.Bus(name="Rectifier AC", Vnom=200.0, Vm0=0.96, is_slack=True))
+    ac_inv: gce.Bus = grid.add_bus(gce.Bus(name="Inverter AC", Vnom=200.0, is_slack=True))
+    dc: gce.Bus = grid.add_bus(gce.Bus(name="DC", Vnom=500.0, is_dc=True))
+    grid.add_lcc(LCC(name="Rectifier", bus_from=dc, bus_to=ac_rect, bridges=2, commutation_reactance=12.0,
+                     tap_min=0.9, tap_max=1.1, tap_step=0.05, transformer_tap=1.0, angle_min=5.0, angle_max=30.0,
+                     lcc_control=LccControlType.DcPower, control_setpoint=200.0))
+    grid.add_lcc(LCC(name="Inverter", bus_from=dc, bus_to=ac_inv, bridges=2, commutation_reactance=12.0,
+                     operating_mode=LccOperatingMode.Inverter, lcc_control=LccControlType.DcVoltage,
+                     control_setpoint=500.0))
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(tolerance=1e-8, control_q=False,
+                                                         retry_with_other_methods=False, max_iter=100,
+                                                         use_stored_guess=True)
+    expected: gce.PowerFlowResults = gce.power_flow(grid, options)
+    assert expected.converged
+    driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.voltage_dc[2], expected.voltage[2].real, atol=1e-6)
+    np.testing.assert_allclose(driver.results.Pfp_vsc, expected.Pfp_vsc, atol=1e-3)
+    np.testing.assert_allclose(np.rad2deg(driver.results.lcc_firing_angle), expected.lcc_firing_angle, atol=1e-6)
+
+
+def test_lcc_undervoltage_switch_3ph() -> None:
+    """Verify coordinated DC undervoltage switching from DcPower to DcCurrent in 3ph."""
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    ac1: gce.Bus = grid.add_bus(gce.Bus(name="AC1", Vnom=200.0, is_slack=True))
+    ac2: gce.Bus = grid.add_bus(gce.Bus(name="AC2", Vnom=200.0, is_slack=True))
+    dc: gce.Bus = grid.add_bus(gce.Bus(name="DC", Vnom=500.0, is_dc=True, Vm0=0.8))
+    grid.add_lcc(LCC(name="Rectifier", bus_from=dc, bus_to=ac1, bridges=2, commutation_reactance=12.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0, dc_mode_switch_voltage=450.0,
+                     lcc_control=LccControlType.DcPower, control_setpoint=200.0))
+    grid.add_lcc(LCC(name="Inverter", bus_from=dc, bus_to=ac2, bridges=2, commutation_reactance=12.0,
+                     dc_control_group="link", dc_scheduled_voltage=500.0, dc_mode_switch_voltage=450.0,
+                     operating_mode=LccOperatingMode.Inverter, lcc_control=LccControlType.DcVoltage,
+                     control_setpoint=400.0))
+    options: gce.PowerFlowOptions = gce.PowerFlowOptions(tolerance=1e-8, control_q=False,
+                                                         retry_with_other_methods=False, max_iter=100,
+                                                         use_stored_guess=True)
+    expected: gce.PowerFlowResults = gce.power_flow(grid, options)
+    assert expected.converged
+    driver: gce.PowerFlowDriver3Ph = gce.PowerFlowDriver3Ph(grid, options)
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.voltage_dc[2], expected.voltage[2].real, atol=1e-6)
+    np.testing.assert_allclose(driver.results.Pfp_vsc, expected.Pfp_vsc, atol=1e-3)
     assert np.all(np.isfinite(driver.results.lcc_firing_angle))
 

@@ -17,8 +17,8 @@ from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3
                                                                                            expand3ph,
                                                                                            expandVoltage3ph)
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledVscAcDc3Ph, CoupledLccAcDc3Ph, DcCurrentBalance3Ph, converter_positive_sequence_currents,
-    compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
+    CoupledVscAcDc3Ph, CoupledLccAcDc3Ph, DcCurrentBalance3Ph, PfFullAcDc3Ph,
+    converter_positive_sequence_currents, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (floating_star_currents,
                                                                                     floating_star_powers)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
@@ -198,20 +198,31 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
                                                  iterations=0,
                                                  elapsed=0)
 
+        has_facts: bool = bool(
+            np.any(island.shunt_data.active & (island.shunt_data.is_statcom | island.shunt_data.is_svc
+                                               | island.shunt_data.is_synchronous_compensator))
+            or np.any(island.passive_branch_data.active & (island.active_branch_data.is_upfc
+                                                            | island.active_branch_data.is_tcsc
+                                                            | island.active_branch_data.is_sssc
+                                                            | island.active_branch_data.is_ipfc))
+            or len(island.load_data.exp_load_idx) > 0
+        )
+        formulation_cls = PfFullAcDc3Ph if has_facts else PfBasicFormulation3Ph
+
         while solver_idx < len(solvers) and not final_solution.converged:
             # get the solver
             solver_type = solvers[solver_idx]
 
             if solver_type == SolverType.LM:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = levenberg_marquardt_fx(problem=problem,
                                                   tol=options.tolerance,
@@ -221,14 +232,14 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
 
             elif solver_type == SolverType.NR:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = newton_raphson_fx(problem=problem,
                                              tol=options.tolerance,
@@ -239,14 +250,14 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
 
             elif solver_type == SolverType.PowellDogLeg:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = powell_fx(problem=problem,
                                      tol=options.tolerance,

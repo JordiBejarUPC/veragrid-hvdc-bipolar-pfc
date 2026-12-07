@@ -301,8 +301,12 @@ class PowerFlowResults(ResultsTemplate):
 
                     ResultTypes.BranchActiveCurrentFrom,
                     ResultTypes.BranchReactiveCurrentFrom,
+                    ResultTypes.BranchCurrentModuleFrom,
+                    ResultTypes.BranchCurrentAngleFrom,
                     ResultTypes.BranchActiveCurrentTo,
                     ResultTypes.BranchReactiveCurrentTo,
+                    ResultTypes.BranchCurrentModuleTo,
+                    ResultTypes.BranchCurrentAngleTo,
 
                     ResultTypes.BranchTapModule,
                     ResultTypes.BranchTapAngle,
@@ -771,6 +775,50 @@ class PowerFlowResults(ResultsTemplate):
                                 title=result_type.value,
                                 ylabel='(p.u.)',
                                 units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentModuleFrom:
+
+            return ResultsTable(data=np.abs(self.If),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(p.u.)',
+                                units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentAngleFrom:
+
+            return ResultsTable(data=np.angle(self.If, deg=True),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(deg)',
+                                units='(deg)')
+
+        elif result_type == ResultTypes.BranchCurrentModuleTo:
+
+            return ResultsTable(data=np.abs(self.It),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(p.u.)',
+                                units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentAngleTo:
+
+            return ResultsTable(data=np.angle(self.It, deg=True),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(deg)',
+                                units='(deg)')
 
         elif result_type == ResultTypes.BranchLoading:
 

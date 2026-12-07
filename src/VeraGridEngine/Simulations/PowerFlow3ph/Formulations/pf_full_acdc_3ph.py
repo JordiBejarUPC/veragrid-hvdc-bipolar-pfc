@@ -16,7 +16,9 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
     compute_fx_error, power_flow_post_process_nonlinear_3ph, floating_star_currents, floating_star_powers,
     asynchronous_gen_currents, asynchronous_impedance, active_power_mismatch, solve_slip
 )
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import compute_slack_distribution
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (
+    compute_slack_distribution, switch_lcc_power_orders, redistribute_lcc_orders,
+    select_lcc_margin_source, select_shared_bus_lcc_margin)
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_current,
                                                                                     compute_power,
@@ -29,6 +31,7 @@ from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_empty, csc_resize, sc
 from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, GeneratorControlMode, ShuntConnectionType, LccControlType, ConverterControlType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
+from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.facts_3ph import Facts3Ph
 
 
 def converter_positive_sequence_currents(phase_voltage: CxMat, power: CxVec) -> CxMat:
@@ -267,7 +270,8 @@ class DcCurrentBalance3Ph:
     """
 
     __slots__ = ("bus_indices", "bus_lookup", "branch_indices", "converter_indices",
-                 "conductance", "converter_incidence", "positive_terminals")
+                 "conductance", "converter_incidence", "positive_terminals",
+                 "exp_bus_local", "exp_power", "exp_alpha")
 
     def __init__(self, nc: NumericalCircuit) -> None:
         """Compile active DC branches and converter poles into sparse matrices.
@@ -346,6 +350,16 @@ class DcCurrentBalance3Ph:
         self.branch_indices: IntVec = indices
         self.converter_indices: IntVec = converter_indices
         self.positive_terminals: IntVec = positive
+        exp_idx: IntVec = nc.load_data.exp_load_idx
+        exp_dc_mask: BoolVec = nc.bus_data.is_dc[nc.load_data.bus_idx[exp_idx]]
+        exp_dc: IntVec = exp_idx[exp_dc_mask]
+        self.exp_bus_local: IntVec = lookup[nc.load_data.bus_idx[exp_dc]]
+        if np.any(self.exp_bus_local < 0):
+            raise ValueError("Exponential DC load bus is not an active DC bus")
+        else:
+            pass
+        self.exp_power: Vec = -nc.load_data.S.real[exp_dc] / nc.Sbase
+        self.exp_alpha: Vec = nc.load_data.alpha[exp_dc]
 
     def residual(self, voltage: Vec, power_injection: Vec, current_injection: Vec,
                  converter_current: Vec) -> Vec:
@@ -372,7 +386,20 @@ class DcCurrentBalance3Ph:
             pass
         power_current: Vec = np.zeros(n)
         np.divide(power_injection, voltage, out=power_current, where=voltage != 0.0)
-        return self.conductance @ voltage - current_injection - power_current + self.converter_incidence @ converter_current
+        exp_current: Vec = np.zeros(n)
+        if len(self.exp_bus_local) > 0:
+            v_exp: Vec = voltage[self.exp_bus_local]
+            if np.any(v_exp == 0.0):
+                raise ValueError("DC current balance received exponential load at zero voltage")
+            else:
+                pass
+            vm_exp: Vec = np.maximum(np.abs(v_exp), 1e-6)
+            i_exp: Vec = self.exp_power * np.power(vm_exp, self.exp_alpha) / v_exp
+            exp_current = np.bincount(self.exp_bus_local, weights=i_exp, minlength=n)
+        else:
+            pass
+        return (self.conductance @ voltage - current_injection - power_current - exp_current
+                + self.converter_incidence @ converter_current)
 
     def voltage_jacobian(self, voltage: Vec, power_injection: Vec) -> csc_matrix:
         """Return the DC KCL derivative with respect to signed bus voltages.
@@ -391,6 +418,19 @@ class DcCurrentBalance3Ph:
             pass
         diagonal: Vec = np.zeros(n)
         np.divide(power_injection, voltage ** 2, out=diagonal, where=voltage != 0.0)
+        if len(self.exp_bus_local) > 0:
+            v_exp: Vec = voltage[self.exp_bus_local]
+            if np.any(v_exp == 0.0):
+                raise ValueError("Invalid DC voltage for exponential load in Jacobian")
+            else:
+                pass
+            vm_raw: Vec = np.abs(v_exp)
+            vm_exp: Vec = np.maximum(vm_raw, 1e-6)
+            active_exp: Vec = np.where(vm_raw > 1e-6, self.exp_alpha - 1.0, -1.0)
+            d_exp: Vec = -self.exp_power * active_exp * np.power(vm_exp, self.exp_alpha) / (v_exp ** 2)
+            diagonal += np.bincount(self.exp_bus_local, weights=d_exp, minlength=n)
+        else:
+            pass
         return (self.conductance + diags(diagonal, format='csc')).tocsc()
 
 
@@ -2075,6 +2115,248 @@ def compute_power_load_derivatives(bus_idx: IntVec,
     return dI
 
 @nb.njit(cache=True)
+def exp_branch_current(Snom: complex, Va: complex, Vb: complex, scale: float,
+                       alpha: float, beta: float) -> complex:
+    """Compute exponential load branch current ``conj(S(V) / (Va - Vb))``.
+
+    :param Snom: Nominal complex branch power in MVA.
+    :param Va: From-terminal complex voltage in pu.
+    :param Vb: To-terminal complex voltage in pu.
+    :param scale: Nominal voltage magnitude base (1.0 for star, sqrt(3) for delta).
+    :param alpha: Active power voltage exponent.
+    :param beta: Reactive power voltage exponent.
+    :return: Complex branch current leaving Va toward Vb.
+    """
+    U: complex = Va - Vb
+    if U == 0.0:
+        return 1e20 + 0.0j
+    else:
+        r: float = abs(U)
+        vm: float = max(r / scale, 1e-6)
+        S_eff: complex = complex(Snom.real * (vm ** alpha), Snom.imag * (vm ** beta))
+        return np.conj(S_eff / U)
+
+
+@nb.njit(cache=True)
+def exp_branch_derivative(Snom: complex, Va: complex, Vb: complex, dVa: complex, dVb: complex,
+                          scale: float, alpha: float, beta: float) -> complex:
+    """Differentiate ``exp_branch_current`` in the direction ``(dVa, dVb)``.
+
+    :param Snom: Nominal complex branch power in MVA.
+    :param Va: From-terminal complex voltage in pu.
+    :param Vb: To-terminal complex voltage in pu.
+    :param dVa: Directional change in Va.
+    :param dVb: Directional change in Vb.
+    :param scale: Nominal voltage magnitude base (1.0 for star, sqrt(3) for delta).
+    :param alpha: Active power voltage exponent.
+    :param beta: Reactive power voltage exponent.
+    :return: Directional derivative of branch current.
+    """
+    U: complex = Va - Vb
+    if U == 0.0:
+        return 0.0j
+    else:
+        dU: complex = dVa - dVb
+        r: float = abs(U)
+        vm_raw: float = r / scale
+        if vm_raw > 1e-6:
+            vm: float = vm_raw
+            dr_over_r: float = (U.real * dU.real + U.imag * dU.imag) / (r * r)
+            dS: complex = complex(Snom.real * alpha * (vm ** alpha) * dr_over_r,
+                                  Snom.imag * beta * (vm ** beta) * dr_over_r)
+        else:
+            vm = 1e-6
+            dS = 0.0j
+        S_eff: complex = complex(Snom.real * (vm ** alpha), Snom.imag * (vm ** beta))
+        return np.conj(dS / U) - np.conj(S_eff / U) * np.conj(dU / U)
+
+
+@nb.njit(cache=True)
+def compute_exponential_loads(bus_idx: IntVec, bus_lookup: IntVec, V: CxVec,
+                              Sstar: CxVec, Sdelta: CxVec, alpha: Vec, beta: Vec) -> CxVec:
+    """Accumulate three-phase exponential load current injections in retained NABC order.
+
+    :param bus_idx: Bus index for each exponential load.
+    :param bus_lookup: Full NABC slot to retained conductor lookup.
+    :param V: Retained conductor voltages.
+    :param Sstar: Star branch nominal powers in MVA.
+    :param Sdelta: Delta branch nominal powers in MVA.
+    :param alpha: Active power voltage exponents.
+    :param beta: Reactive power voltage exponents.
+    :return: Unscaled retained load-current injections.
+    """
+    I: CxVec = np.zeros(len(V), dtype=np.complex128)
+    zero_load: complex = 0.0 + 0.0j
+    sqrt3: float = np.sqrt(3.0)
+    for k in range(len(bus_idx)):
+        f: int = bus_idx[k]
+        n2: int = bus_lookup[4 * f + 0]
+        a2: int = bus_lookup[4 * f + 1]
+        b2: int = bus_lookup[4 * f + 2]
+        c2: int = bus_lookup[4 * f + 3]
+        nn: int = 4 * k + 0
+        ab: int = 4 * k + 1
+        bc: int = 4 * k + 2
+        ca: int = 4 * k + 3
+        al: float = alpha[k]
+        be: float = beta[k]
+        if Sdelta[ab] != zero_load and a2 >= 0 and b2 >= 0:
+            Iab: complex = exp_branch_current(Sdelta[ab], V[a2], V[b2], sqrt3, al, be)
+            I[a2] -= Iab
+            I[b2] += Iab
+        else:
+            pass
+        if Sdelta[bc] != zero_load and b2 >= 0 and c2 >= 0:
+            Ibc: complex = exp_branch_current(Sdelta[bc], V[b2], V[c2], sqrt3, al, be)
+            I[b2] -= Ibc
+            I[c2] += Ibc
+        else:
+            pass
+        if Sdelta[ca] != zero_load and c2 >= 0 and a2 >= 0:
+            Ica: complex = exp_branch_current(Sdelta[ca], V[c2], V[a2], sqrt3, al, be)
+            I[c2] -= Ica
+            I[a2] += Ica
+        else:
+            pass
+        has_n: bool = Sstar[nn] != zero_load and n2 >= 0
+        vn: complex = V[n2] if has_n else 0.0j
+        if Sstar[ab] != zero_load and a2 >= 0:
+            Ia: complex = exp_branch_current(Sstar[ab], V[a2], vn, 1.0, al, be)
+            I[a2] -= Ia
+            if has_n:
+                I[n2] += Ia
+            else:
+                pass
+        else:
+            pass
+        if Sstar[bc] != zero_load and b2 >= 0:
+            Ib: complex = exp_branch_current(Sstar[bc], V[b2], vn, 1.0, al, be)
+            I[b2] -= Ib
+            if has_n:
+                I[n2] += Ib
+            else:
+                pass
+        else:
+            pass
+        if Sstar[ca] != zero_load and c2 >= 0:
+            Ic: complex = exp_branch_current(Sstar[ca], V[c2], vn, 1.0, al, be)
+            I[c2] -= Ic
+            if has_n:
+                I[n2] += Ic
+            else:
+                pass
+        else:
+            pass
+    return I
+
+
+@nb.njit(cache=True)
+def exponential_load_derivative_blocks(nbus: int, bus_idx: IntVec, bus_lookup: IntVec, V: CxVec,
+                                       Sstar: CxVec, Sdelta: CxVec, alpha: Vec, beta: Vec,
+                                       scale: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Compute per-bus 4x4 polar voltage derivative tensors for exponential loads.
+
+    :param nbus: Number of buses in the AC circuit.
+    :param bus_idx: Bus index for each exponential load.
+    :param bus_lookup: Full NABC slot to retained conductor lookup.
+    :param V: Retained conductor voltages.
+    :param Sstar: Star branch nominal powers in MVA.
+    :param Sdelta: Delta branch nominal powers in MVA.
+    :param alpha: Active power voltage exponents.
+    :param beta: Reactive power voltage exponents.
+    :param scale: Three-phase to system-base current conversion (3.0 / Sbase).
+    :return: Angle and magnitude derivative tensors of shape ``(nbus, 4, 4)``.
+    """
+    d_va: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+    d_vm: np.ndarray = np.zeros((nbus, 4, 4), dtype=np.complex128)
+    zero_load: complex = 0.0 + 0.0j
+    sqrt3: float = np.sqrt(3.0)
+    Vm: Vec = np.abs(V)
+    for k in range(len(bus_idx)):
+        f: int = bus_idx[k]
+        conds: IntVec = np.array([bus_lookup[4 * f + 0], bus_lookup[4 * f + 1],
+                                  bus_lookup[4 * f + 2], bus_lookup[4 * f + 3]])
+        nn: int = 4 * k + 0
+        ab: int = 4 * k + 1
+        bc: int = 4 * k + 2
+        ca: int = 4 * k + 3
+        al: float = alpha[k]
+        be: float = beta[k]
+        has_n: bool = Sstar[nn] != zero_load and conds[0] >= 0
+        vn: complex = V[conds[0]] if has_n else 0.0j
+        for col_p in range(4):
+            c_idx: int = conds[col_p]
+            if c_idx >= 0:
+                dV_dir: CxVec = np.zeros(4, dtype=np.complex128)
+                for mode in range(2):
+                    dV_dir[col_p] = 1j * V[c_idx] if mode == 0 else V[c_idx] / Vm[c_idx]
+                    d_local: CxVec = np.zeros(4, dtype=np.complex128)
+                    if Sdelta[ab] != zero_load and conds[1] >= 0 and conds[2] >= 0:
+                        dIab: complex = exp_branch_derivative(
+                            Sdelta[ab], V[conds[1]], V[conds[2]], dV_dir[1], dV_dir[2], sqrt3, al, be)
+                        d_local[1] -= dIab
+                        d_local[2] += dIab
+                    else:
+                        pass
+                    if Sdelta[bc] != zero_load and conds[2] >= 0 and conds[3] >= 0:
+                        dIbc: complex = exp_branch_derivative(
+                            Sdelta[bc], V[conds[2]], V[conds[3]], dV_dir[2], dV_dir[3], sqrt3, al, be)
+                        d_local[2] -= dIbc
+                        d_local[3] += dIbc
+                    else:
+                        pass
+                    if Sdelta[ca] != zero_load and conds[3] >= 0 and conds[1] >= 0:
+                        dIca: complex = exp_branch_derivative(
+                            Sdelta[ca], V[conds[3]], V[conds[1]], dV_dir[3], dV_dir[1], sqrt3, al, be)
+                        d_local[3] -= dIca
+                        d_local[1] += dIca
+                    else:
+                        pass
+                    dvn: complex = dV_dir[0] if has_n else 0.0j
+                    if Sstar[ab] != zero_load and conds[1] >= 0:
+                        dIa: complex = exp_branch_derivative(
+                            Sstar[ab], V[conds[1]], vn, dV_dir[1], dvn, 1.0, al, be)
+                        d_local[1] -= dIa
+                        if has_n:
+                            d_local[0] += dIa
+                        else:
+                            pass
+                    else:
+                        pass
+                    if Sstar[bc] != zero_load and conds[2] >= 0:
+                        dIb: complex = exp_branch_derivative(
+                            Sstar[bc], V[conds[2]], vn, dV_dir[2], dvn, 1.0, al, be)
+                        d_local[2] -= dIb
+                        if has_n:
+                            d_local[0] += dIb
+                        else:
+                            pass
+                    else:
+                        pass
+                    if Sstar[ca] != zero_load and conds[3] >= 0:
+                        dIc: complex = exp_branch_derivative(
+                            Sstar[ca], V[conds[3]], vn, dV_dir[3], dvn, 1.0, al, be)
+                        d_local[3] -= dIc
+                        if has_n:
+                            d_local[0] += dIc
+                        else:
+                            pass
+                    else:
+                        pass
+                    for row_p in range(4):
+                        if conds[row_p] >= 0:
+                            if mode == 0:
+                                d_va[f, row_p, col_p] += scale * d_local[row_p]
+                            else:
+                                d_vm[f, row_p, col_p] += scale * d_local[row_p]
+                        else:
+                            pass
+            else:
+                pass
+    return d_va, d_vm
+
+
+@nb.njit(cache=True)
 def calc_current(Sdelta: complex, Va: complex, Vb: complex):
     """
     Performs I = conj(S / (Va - Vb))
@@ -3202,6 +3484,12 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         "current_floating",
         "converter_ac_buses",
         "converter_ac_power",
+        "exp_bus_idx",
+        "exp_star",
+        "exp_delta",
+        "exp_alpha",
+        "exp_beta",
+        "facts",
     )
 
     def __init__(self,
@@ -3235,7 +3523,32 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         self.converter_ac_buses: IntVec = np.empty(0, dtype=int)
         self.converter_ac_power: CxVec = np.empty(0, dtype=complex)
 
-        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc, converter_buses)
+        facts_buses: list[IntVec] = list()
+        sh_active: BoolVec = nc.shunt_data.active.astype(bool)
+        sh_facts: BoolVec = sh_active & (
+            nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)
+        if np.any(sh_facts):
+            facts_buses.append(nc.shunt_data.bus_idx[sh_facts])
+        else:
+            pass
+        br_active: BoolVec = nc.passive_branch_data.active != 0
+        br_facts: BoolVec = br_active & (
+            nc.active_branch_data.is_upfc | nc.active_branch_data.is_tcsc
+            | nc.active_branch_data.is_sssc | nc.active_branch_data.is_ipfc)
+        if np.any(br_facts):
+            facts_buses.append(nc.passive_branch_data.F[br_facts])
+            facts_buses.append(nc.passive_branch_data.T[br_facts])
+        else:
+            pass
+        if converter_buses is not None:
+            facts_buses.append(converter_buses)
+        else:
+            pass
+        protected_buses: IntVec | None = (np.unique(np.concatenate(facts_buses))
+                                          if len(facts_buses) > 0 else None)
+
+        self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(
+            nc, protected_buses)
         # Post-processing uses the original conductor layout after passive neutrals are reconstructed.
         self.Ybus_full: csc_matrix = self.Ybus
         self.Yf_full: csc_matrix = self.Yf
@@ -3247,7 +3560,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             raise ValueError("Invalid converter bus index")
         else:
             pass
-        self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask, converter_buses)
+        self.retained, self.voltage_lift = passive_neutral_reduction(nc, self.Ybus, self.mask, protected_buses)
         eliminated: IntVec = np.setdiff1d(np.arange(self.Ybus.shape[0]), self.retained)
         self.passive_admittance: csc_matrix = self.Ybus[eliminated, :]
 
@@ -3276,9 +3589,30 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         self.logger = logger
         self.nc = nc
         self.power_bus_idx: IntVec = nc.load_data.bus_idx
-        self.power_star: CxVec = nc.load_data.S3_star
-        self.power_delta: CxVec = nc.load_data.S3_delta
-        self.power_floating: CxVec = nc.load_data.S3_floatingstar
+        self.power_star: CxVec = nc.load_data.S3_star.copy()
+        self.power_delta: CxVec = nc.load_data.S3_delta.copy()
+        self.power_floating: CxVec = nc.load_data.S3_floatingstar.copy()
+        exp_ac_mask: BoolVec = (~nc.bus_data.is_dc[nc.load_data.bus_idx[nc.load_data.exp_load_idx]])
+        exp_idx: IntVec = nc.load_data.exp_load_idx[exp_ac_mask]
+        if len(exp_idx) > 0:
+            if np.any(self.power_floating.reshape(-1, 4)[exp_idx] != 0.0):
+                raise ValueError("Floating-star exponential loads are not yet supported in 3-phase power flow")
+            else:
+                pass
+            self.power_star.reshape(-1, 4)[exp_idx, :] = 0.0
+            self.power_delta.reshape(-1, 4)[exp_idx, :] = 0.0
+            self.power_floating.reshape(-1, 4)[exp_idx, :] = 0.0
+            self.exp_bus_idx: IntVec = nc.load_data.bus_idx[exp_idx]
+            self.exp_star: CxVec = nc.load_data.S3_star.reshape(-1, 4)[exp_idx].ravel()
+            self.exp_delta: CxVec = nc.load_data.S3_delta.reshape(-1, 4)[exp_idx].ravel()
+            self.exp_alpha: Vec = nc.load_data.alpha[exp_idx]
+            self.exp_beta: Vec = nc.load_data.beta[exp_idx]
+        else:
+            self.exp_bus_idx = np.empty(0, dtype=int)
+            self.exp_star = np.empty(0, dtype=complex)
+            self.exp_delta = np.empty(0, dtype=complex)
+            self.exp_alpha = np.empty(0, dtype=float)
+            self.exp_beta = np.empty(0, dtype=float)
         self.current_star: CxVec = nc.load_data.I3_star
         self.current_delta: CxVec = nc.load_data.I3_delta
         self.current_floating: CxVec = nc.load_data.I3_floatingstar
@@ -3305,6 +3639,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             pass
         self.S0: CxVec = S0[self.mask].copy()
         self.positive_sequence: PositiveSequenceControl = PositiveSequenceControl(nc, self.bus_lookup)
+        self.facts: Facts3Ph = Facts3Ph(nc, self.bus_lookup, self.positive_sequence.bus_idx, logger)
         regular: IntVec = self.positive_sequence.regular_idx
         asynchronous: BoolVec = nc.generator_data.tpe_int[regular] == GeneratorType.Asynchronous.idx()
         self.regular_generator_idx: IntVec = regular[~asynchronous]
@@ -3377,11 +3712,13 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         """
         a = len(self.idx_dVa)
         b = a + len(self.idx_dVm)
+        c = b + len(self.positive_sequence.q)
 
         # update the vectors
         self.Va[self.idx_dVa] = x[0:a]
         self.Vm[self.idx_dVm] = x[a:b]
-        self.positive_sequence.q[:] = x[b:]
+        self.positive_sequence.q[:] = x[b:c]
+        self.facts.x2var(x[c:])
 
     def var2x(self) -> Vec:
         """
@@ -3391,7 +3728,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         return np.r_[
             self.Va[self.idx_dVa],
             self.Vm[self.idx_dVm],
-            self.positive_sequence.q
+            self.positive_sequence.q,
+            self.facts.var2x()
         ]
 
     def update_bus_types(self, pq: IntVec, pv: IntVec, pqv: IntVec, p: IntVec) -> None:
@@ -3437,7 +3775,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         Size of the jacobian matrix
         :return:
         """
-        return len(self.idx_dVa) + len(self.idx_dVm) + len(self.positive_sequence.q)
+        return len(self.idx_dVa) + len(self.idx_dVm) + len(self.positive_sequence.q) + self.facts.size()
 
     def set_converter_injections(self, ac_buses: IntVec, power_injection: CxVec) -> None:
         """Set phase-balanced converter injections for this AC subnetwork.
@@ -3537,7 +3875,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         else:
             pass
         result: csc_matrix = vstack((raw[self.idx_dP, :].real, raw[self.idx_dQ, :].imag,
-                                     csc_matrix((len(self.positive_sequence.q), 2 * n))), format='csc')
+                                     csc_matrix((len(self.positive_sequence.q) + self.facts.size(), 2 * n))),
+                                    format='csc')
         keep: Vec = np.ones(result.shape[0])
         keep[self.common_mode.constraint_real_rows] = 0.0
         keep[self.common_mode.constraint_imag_rows] = 0.0
@@ -3610,6 +3949,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
 
         a = len(self.idx_dVa)
         b = a + len(self.idx_dVm)
+        c = b + len(self.positive_sequence.q)
 
         # copy the sliceable vectors
         Va = self.Va.copy()
@@ -3624,7 +3964,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = self.generator_currents(V, x[b:])
+        Igen = self.generator_currents(V, x[b:c]) + self.facts.currents(V, x[c:]) * (self.nc.Sbase / 3.0)
 
         (Ipower,
          Y_power_linear,
@@ -3636,6 +3976,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             Sfloating=self.power_floating,
             Sdelta=self.power_delta
         )
+        if len(self.exp_bus_idx) > 0:
+            Ipower = Ipower + compute_exponential_loads(
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+            )
+        else:
+            pass
 
         (Icurrent,
          Y_current_linear,
@@ -3656,7 +4008,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
-            self.positive_sequence.residual(V, x[b:])
+            self.positive_sequence.residual(V, x[b:c]),
+            self.facts.residual(V, x[c:])
         ]
 
         self.common_mode.apply(V, _f)
@@ -3670,6 +4023,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         """
         a = len(self.idx_dVa)
         b = a + len(self.idx_dVm)
+        c = b + len(self.positive_sequence.q)
 
         # update the vectors
         Va = self.Va.copy()
@@ -3683,7 +4037,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = self.generator_currents(V, x[b:])
+        Igen = self.generator_currents(V, x[b:c]) + self.facts.currents(V, x[c:]) * (self.nc.Sbase / 3.0)
 
         (Ipower,
          Y_power_linear,
@@ -3693,6 +4047,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
                                                        Sstar=self.power_star,
                                                        Sfloating=self.power_floating,
                                                        Sdelta=self.power_delta)
+        if len(self.exp_bus_idx) > 0:
+            Ipower = Ipower + compute_exponential_loads(
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+            )
+        else:
+            pass
 
         (Icurrent,
          Y_current_linear,
@@ -3714,7 +4080,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         _f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
-            self.positive_sequence.residual(V, x[b:])
+            self.positive_sequence.residual(V, x[b:c]),
+            self.facts.residual(V, x[c:])
         ]
 
         # compute the error
@@ -3764,7 +4131,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
 
-        Igen = self.generator_currents(self.V, self.positive_sequence.q)
+        Igen = self.generator_currents(self.V, self.positive_sequence.q) + self.facts.currents(self.V) * (self.nc.Sbase / 3.0)
 
         (Ipower,
          Y_power_linear,
@@ -3774,6 +4141,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
                                                        Sstar=self.power_star,
                                                        Sfloating=self.power_floating,
                                                        Sdelta=self.power_delta)
+        if len(self.exp_bus_idx) > 0:
+            Ipower = Ipower + compute_exponential_loads(
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=self.V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+            )
+        else:
+            pass
 
         (Icurrent,
          Y_current_linear,
@@ -3793,7 +4172,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         self._f = np.r_[
             dI[self.idx_dP].real,
             dI[self.idx_dQ].imag,
-            self.positive_sequence.residual(self.V, self.positive_sequence.q)
+            self.positive_sequence.residual(self.V, self.positive_sequence.q),
+            self.facts.residual(self.V)
         ]
 
         # Keep every original KCL/control equation in the convergence check. A reference
@@ -3811,6 +4191,10 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
                 any_change = self.positive_sequence.enforce_limits()
             else:
                 any_change = False
+            if self.facts.enforce_limits(self.V):
+                any_change = True
+            else:
+                pass
 
             # PositiveSequenceControl limits the equipment-Q unknown directly.
             # Keep phase load KCL intact; a second balanced-net-Q transition
@@ -3848,7 +4232,7 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
 
         # NOTE: Assumes the internal vars were updated already with self.x2var()
 
-        Igen = self.generator_currents(self.V, self.positive_sequence.q)
+        Igen = self.generator_currents(self.V, self.positive_sequence.q) + self.facts.currents(self.V) * (self.nc.Sbase / 3.0)
 
         Ipower, Y_power_linear, self.Un_floating_power = compute_power_loads(bus_idx=self.power_bus_idx,
                                                                              bus_lookup=self.bus_lookup,
@@ -3856,6 +4240,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
                                                                              Sstar=self.power_star,
                                                                              Sfloating=self.power_floating,
                                                                              Sdelta=self.power_delta)
+        if len(self.exp_bus_idx) > 0:
+            Ipower = Ipower + compute_exponential_loads(
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=self.V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+            )
+        else:
+            pass
 
         Icurrent, Y_current_linear, self.Un_floating_current = compute_current_loads(bus_idx=self.power_bus_idx,
                                                                                      bus_lookup=self.bus_lookup,
@@ -3870,7 +4266,8 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         dI = Icalc - Ibus
         self.common_mode.remove_ideal_current(self.V, dI)
         self._f = np.r_[dI[self.idx_dP].real, dI[self.idx_dQ].imag,
-                        self.positive_sequence.residual(self.V, self.positive_sequence.q)]
+                        self.positive_sequence.residual(self.V, self.positive_sequence.q),
+                        self.facts.residual(self.V)]
 
         self.common_mode.apply(self.V, self._f)
         return self._f
@@ -3899,9 +4296,9 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
         else:
             pass
 
-        Igen: CxVec = self.generator_currents(
+        Igen: CxVec = (self.generator_currents(
             voltage=self.V,
-            q=self.positive_sequence.q)
+            q=self.positive_sequence.q) + self.facts.currents(self.V) * (self.nc.Sbase / 3.0))
 
         Ipower, _, _ = compute_power_loads(
             bus_idx=self.power_bus_idx,
@@ -3910,6 +4307,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             Sstar=self.power_star,
             Sfloating=self.power_floating,
             Sdelta=self.power_delta)
+        if len(self.exp_bus_idx) > 0:
+            Ipower = Ipower + compute_exponential_loads(
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=self.V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+            )
+        else:
+            pass
 
         Icurrent, _, _ = compute_current_loads(
             bus_idx=self.power_bus_idx,
@@ -3923,6 +4332,22 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             voltage=self.V,
             q=self.positive_sequence.q,
             bus_lookup=self.bus_lookup)
+        if len(self.exp_bus_idx) > 0:
+            exp_dVa, exp_dVm = exponential_load_derivative_blocks(
+                nbus=self.nc.nbus,
+                bus_idx=self.exp_bus_idx,
+                bus_lookup=self.bus_lookup,
+                V=self.V,
+                Sstar=self.exp_star,
+                Sdelta=self.exp_delta,
+                alpha=self.exp_alpha,
+                beta=self.exp_beta,
+                scale=3.0 / self.nc.Sbase,
+            )
+            source_dVa += exp_dVa
+            source_dVm += exp_dVm
+        else:
+            pass
         self.add_converter_voltage_derivatives(self.V, source_dVa, source_dVm)
 
         jacobian: CscTuple = create_J_Ibus_csc(
@@ -3972,6 +4397,18 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             generator_snom=self.nc.generator_data.snom,
             system_base=self.nc.Sbase)
 
+        if self.facts.has_devices():
+            lookup_q_off: IntVec = np.where(self.lookup_q >= 0, self.lookup_q + len(self.idx_dP), -1)
+            lookup_mag_off: IntVec = np.where(self.lookup_magnitude >= 0,
+                                              self.lookup_magnitude + len(self.idx_dVa), -1)
+            j_sp: csc_matrix = mat_to_scipy(jacobian)
+            j_sp = j_sp + self.facts.kcl_voltage_jacobian(
+                self.V, j_sp.shape[0], j_sp.shape[1],
+                self.lookup_p, lookup_q_off, self.lookup_angle, lookup_mag_off)
+            jacobian = scipy_to_mat(j_sp)
+        else:
+            pass
+
         mismatch: CxVec = (self.Ybus @ self.V - (Igen + Ipower + Icurrent) * (3.0 / self.nc.Sbase)) / (
             self.V / np.abs(self.V))
         jacobian = self.common_mode.project_jacobian(
@@ -3987,6 +4424,14 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
                 constraints_i=self.common_mode.constraints.indices,
                 real_rows=self.common_mode.constraint_real_rows,
                 imag_rows=self.common_mode.constraint_imag_rows)
+        else:
+            pass
+
+        if self.facts.size() > 0:
+            j_sp = mat_to_scipy(jacobian)
+            j_sp = self.facts.augment_jacobian(
+                j_sp, self.V, self.lookup_p, lookup_q_off, self.lookup_angle, lookup_mag_off)
+            jacobian = scipy_to_mat(j_sp)
         else:
             pass
 
@@ -4059,6 +4504,13 @@ class PfFullAcDc3Ph(PfFormulationTemplate):
             bus_lookup=self.bus_lookup_full,
             branch_lookup=self.branch_lookup
         )
+
+        if self.facts.has_devices():
+            self.facts.update_branch_results(
+                self.V, self.nc.Sbase, expand3ph(self.nc.passive_branch_data.rates),
+                Sf, St, If, It, losses, loading)
+        else:
+            pass
 
         # Preserve unambiguous individual PV generator Q for downstream studies.
         generator_q_total: Vec = np.full(self.nc.ngen, np.nan)
@@ -4475,9 +4927,13 @@ class CoupledLccAcDc3Ph:
     droop and limit switching must be added before public driver integration.
     """
 
-    __slots__ = ("base", "nc", "indices", "station_indices", "positive", "negative", "has_return",
-                 "positive_base", "return_base", "ac_base", "direction", "ratio", "tap", "reactance",
-                 "resistance", "bridges", "control", "setpoint", "alpha", "overlap")
+    __slots__ = ("base", "nc", "indices", "station_indices", "station_to_row", "positive", "negative",
+                 "has_return", "positive_base", "return_base", "ac_base", "direction", "ratio", "tap",
+                 "reactance", "resistance", "bridges", "control", "setpoint", "alpha", "overlap",
+                 "group_members", "group_ptr", "control_group_ptr", "group_inverter",
+                 "control_full", "setpoint_full", "tap_full", "original_control", "original_order",
+                 "margin_source", "tap_previous", "tap_direction", "tap_locked",
+                 "s0", "i0", "y0", "shunt")
 
     def __init__(self, base: CoupledVscAcDc3Ph, nc: NumericalCircuit) -> None:
         """Extract LCC data using the DC block's converter ordering.
@@ -4493,6 +4949,8 @@ class CoupledLccAcDc3Ph:
         self.indices: IntVec = np.flatnonzero(data.lcc_mode[active] != 0)
         self.station_indices: IntVec = active[self.indices]
         idx: IntVec = self.station_indices
+        self.station_to_row: IntVec = np.full(data.nelm, -1, dtype=int)
+        self.station_to_row[idx] = np.arange(len(idx))
         self.positive: IntVec = base.dc.bus_lookup[data.F[idx]]
         returns: IntVec = data.F_dcn[idx]
         self.has_return: BoolVec = returns >= 0
@@ -4508,10 +4966,6 @@ class CoupledLccAcDc3Ph:
         self.reactance: Vec = data.lcc_reactance[idx].copy()
         self.resistance: Vec = data.lcc_resistance[idx].copy()
         self.bridges: Vec = data.lcc_bridges[idx].copy()
-        if np.any(data.lcc_control_group[idx] >= 0):
-            raise ValueError("LCC grouped margin control is not yet supported in coupled three-phase power flow")
-        else:
-            pass
         self.control: IntVec = data.lcc_control[idx].copy()
         self.setpoint: Vec = data.lcc_setpoint[idx].copy()
         allowed: IntVec = np.array([LccControlType.DcVoltage.idx(), LccControlType.DcCurrent.idx(),
@@ -4523,6 +4977,61 @@ class CoupledLccAcDc3Ph:
             pass
         self.alpha: Vec = np.where(data.lcc_mode[idx] > 0, np.deg2rad(15.0), np.deg2rad(165.0))
         self.overlap: Vec = np.full(len(idx), np.deg2rad(10.0))
+        self.control_full: IntVec = data.lcc_control.copy()
+        self.setpoint_full: Vec = data.lcc_setpoint.copy()
+        self.tap_full: Vec = data.lcc_tap.copy()
+        self.original_control: IntVec = data.lcc_control.copy()
+        self.original_order: Vec = data.lcc_setpoint.copy()
+        self.margin_source: IntVec = np.full(data.nelm, -1, dtype=int)
+        self.tap_previous: Vec = self.tap.copy()
+        self.tap_direction: IntVec = np.zeros(len(idx), dtype=int)
+        self.tap_locked: BoolVec = np.zeros(len(idx), dtype=bool)
+        self.s0: CxVec = nc.get_power_injections_pu()
+        self.i0: CxVec = nc.get_current_injections_pu()
+        self.y0: CxVec = nc.get_admittance_injections_pu()
+        self.shunt: CxVec = nc.get_Yshunt_bus_pu()
+        # Build LCC control-group and pole-group pointer arrays for margin transfer and order redistribution.
+        grouped: IntVec = idx[data.lcc_control_group[idx] >= 0]
+        order: IntVec = np.lexsort((data.lcc_pole[grouped], data.lcc_control_group[grouped]))
+        self.group_members: IntVec = grouped[order]
+        if len(grouped) > 0:
+            group_ids: IntVec = data.lcc_control_group[self.group_members]
+            group_poles: IntVec = data.lcc_pole[self.group_members]
+            boundaries: IntVec = np.where((group_ids[1:] != group_ids[:-1]) | (group_poles[1:] != group_poles[:-1]))[0] + 1
+            self.group_ptr: IntVec = np.r_[0, boundaries, len(grouped)]
+            control_boundaries: IntVec = np.where(group_ids[1:] != group_ids[:-1])[0] + 1
+            self.control_group_ptr: IntVec = np.r_[0, control_boundaries, len(grouped)]
+            starts: IntVec = self.group_ptr[:-1]
+            sizes: IntVec = np.diff(self.group_ptr)
+            group_index: IntVec = np.repeat(np.arange(len(starts)), sizes)
+            first_members: IntVec = self.group_members[starts]
+            positive_buses: IntVec = data.F[first_members]
+            negative_buses: IntVec = data.F_dcn[first_members]
+            matching: BoolVec = ((data.F[self.group_members] == positive_buses[group_index])
+                                 & (data.F_dcn[self.group_members] == negative_buses[group_index]))
+            shared: BoolVec = np.logical_and.reduceat(matching, starts)
+            inverter_mask: BoolVec = ((data.lcc_mode[self.group_members] < 0)
+                                      & (data.lcc_control[self.group_members] == LccControlType.DcVoltage.idx()))
+            inverter_count: IntVec = np.add.reduceat(inverter_mask.astype(int), starts)
+            inverter_indices: IntVec = np.maximum.reduceat(np.where(inverter_mask, self.group_members, -1), starts)
+            active_converters: IntVec = np.where(data.active != 0)[0]
+            active_returns: IntVec = data.F_dcn[active_converters]
+            distinct_returns: BoolVec = (active_returns >= 0) & (active_returns != data.F[active_converters])
+            converter_degree: IntVec = (np.bincount(data.F[active_converters], minlength=nc.nbus)
+                                        + np.bincount(active_returns[distinct_returns], minlength=nc.nbus))
+            active_branches: IntVec = np.where(nc.passive_branch_data.active != 0)[0]
+            branch_degree: IntVec = (np.bincount(nc.passive_branch_data.F[active_branches], minlength=nc.nbus)
+                                     + np.bincount(nc.passive_branch_data.T[active_branches], minlength=nc.nbus))
+            return_index: IntVec = np.maximum(negative_buses, 0)
+            isolated: BoolVec = ((converter_degree[positive_buses] == sizes) & (branch_degree[positive_buses] == 0)
+                                 & ((negative_buses < 0) | ((converter_degree[return_index] == sizes)
+                                                            & (branch_degree[return_index] == 0))))
+            self.group_inverter: IntVec = np.where((sizes > 2) & shared & isolated & (inverter_count == 1),
+                                                   inverter_indices, -1)
+        else:
+            self.group_ptr = np.array([0], dtype=int)
+            self.control_group_ptr = np.array([0], dtype=int)
+            self.group_inverter = np.zeros(0, dtype=int)
         # LCC resistive losses use bridge resistance, not VSC loss coefficients.
         base.limit_eligible[self.indices] = False
         base.loss_constant[self.indices] = 0.0
@@ -4554,39 +5063,209 @@ class CoupledLccAcDc3Ph:
             self.resistance, self.bridges, self.nc.Sbase)
 
     def control_equations(self) -> Tuple[Vec, np.ndarray]:
-        """Evaluate selected local LCC controls and their local derivatives.
+        """Evaluate selected local or transferred-margin LCC controls and their derivatives.
 
         :return: Control residuals and seven-column derivatives in bridge order.
         """
         n: int = len(self.indices)
-        vp: Vec = self.base.voltage_dc[self.positive]
+        sources: IntVec = self.margin_source[self.station_indices]
+        is_remote: BoolVec = sources >= 0
+        safe_sources: IntVec = np.maximum(sources, 0)
+        source_rows: IntVec = np.where(is_remote, self.station_to_row[safe_sources], np.arange(n))
+        vp: Vec = self.base.voltage_dc[self.positive[source_rows]]
         vn: Vec = np.zeros(n)
-        vn[self.has_return] = self.base.voltage_dc[self.negative[self.has_return]]
-        voltage: Vec = vp - vn * self.return_base / self.positive_base
-        current: Vec = self.base.converter_current[self.indices]
+        source_has_return: BoolVec = self.has_return[source_rows]
+        vn[source_has_return] = self.base.voltage_dc[self.negative[source_rows[source_has_return]]]
+        source_pbase: Vec = self.positive_base[source_rows]
+        source_rbase: Vec = self.return_base[source_rows]
+        source_dir: Vec = self.direction[source_rows]
+        voltage: Vec = vp - vn * source_rbase / source_pbase
+        current: Vec = self.base.converter_current[self.indices[source_rows]]
+        effective_control: IntVec = np.where(is_remote, self.original_control[safe_sources], self.control)
+        effective_target: Vec = np.where(
+            is_remote,
+            self.original_order[safe_sources] * (1.0 - self.nc.converter_data.lcc_margin[safe_sources]),
+            self.setpoint)
         control: Vec = np.zeros(n)
         jac: np.ndarray = np.zeros((n, 7))
-        mask: BoolVec = self.control == LccControlType.DcVoltage.idx()
-        control[mask] = voltage[mask] - self.setpoint[mask] / self.positive_base[mask]
+        mask: BoolVec = effective_control == LccControlType.DcVoltage.idx()
+        control[mask] = voltage[mask] - effective_target[mask] / source_pbase[mask]
         jac[mask, 1] = 1.0
-        jac[mask, 2] = -self.return_base[mask] / self.positive_base[mask]
-        mask = self.control == LccControlType.DcCurrent.idx()
-        control[mask] = (-self.direction[mask] * current[mask]
-                         - self.setpoint[mask] * self.positive_base[mask] / self.nc.Sbase)
-        jac[mask, 3] = -self.direction[mask]
-        mask = self.control == LccControlType.DcPower.idx()
-        control[mask] = -voltage[mask] * current[mask] - self.setpoint[mask] / self.nc.Sbase
+        jac[mask, 2] = -source_rbase[mask] / source_pbase[mask]
+        mask = effective_control == LccControlType.DcCurrent.idx()
+        control[mask] = (-source_dir[mask] * current[mask]
+                         - effective_target[mask] * source_pbase[mask] / self.nc.Sbase)
+        jac[mask, 3] = -source_dir[mask]
+        mask = effective_control == LccControlType.DcPower.idx()
+        control[mask] = -voltage[mask] * current[mask] - effective_target[mask] / self.nc.Sbase
         jac[mask, 1] = -current[mask]
-        jac[mask, 2] = current[mask] * self.return_base[mask] / self.positive_base[mask]
+        jac[mask, 2] = current[mask] * source_rbase[mask] / source_pbase[mask]
         jac[mask, 3] = -voltage[mask]
-        mask = self.control == LccControlType.FiringAngle.idx()
-        control[mask] = self.alpha[mask] - np.deg2rad(self.setpoint[mask])
+        mask = effective_control == LccControlType.FiringAngle.idx()
+        control[mask] = self.alpha[mask] - np.deg2rad(effective_target[mask])
         jac[mask, 5] = 1.0
-        mask = self.control == LccControlType.ExtinctionAngle.idx()
-        control[mask] = np.pi - self.alpha[mask] - self.overlap[mask] - np.deg2rad(self.setpoint[mask])
+        mask = effective_control == LccControlType.ExtinctionAngle.idx()
+        control[mask] = np.pi - self.alpha[mask] - self.overlap[mask] - np.deg2rad(effective_target[mask])
         jac[mask, 5] = -1.0
         jac[mask, 6] = -1.0
         return control, jac
+
+    def enforce_controls(self, logger: Logger) -> bool:
+        """Apply LCC undervoltage switching, angle/tap limits, order redistribution and margin transfer.
+
+        :param logger: Diagnostic logger for tap adjustments and margin transfers.
+        :return: Whether any LCC control, setpoint, tap or margin source changed.
+        """
+        data = self.nc.converter_data
+        idx: IntVec = self.station_indices
+        k: int = len(idx)
+        if k == 0:
+            return False
+        else:
+            pass
+        # Build scalar equivalent voltage/current arrays matching discrete_controls contracts.
+        vm_eq: Vec = np.ones(self.nc.nbus)
+        va_eq: Vec = np.zeros(self.nc.nbus)
+        dc_buses: IntVec = self.base.dc.bus_indices
+        vdc: Vec = self.base.voltage_dc
+        vm_eq[dc_buses] = np.abs(vdc)
+        va_eq[dc_buses] = np.where(vdc < 0.0, np.pi, 0.0)
+        phases: np.ndarray = self.base.ac.bus_lookup[4 * self.base.ac_buses[self.indices, None] + np.arange(1, 4)]
+        rotation: CxVec = np.exp(-2j * np.pi / 3.0 * np.arange(3))
+        vm_eq[data.T[idx]] = np.abs(self.base.ac.V[phases] @ rotation.conj() / 3.0)
+        current_eq: Vec = np.zeros(self.nc.nconv)
+        current_eq[self.base.dc.converter_indices] = self.base.converter_current
+
+        # 1. Coordinated DC undervoltage switching (DcPower -> DcCurrent) within each control group.
+        changed_uv: BoolVec = switch_lcc_power_orders(
+            self.group_members, self.control_group_ptr, data.lcc_mode, self.control_full,
+            self.setpoint_full, data.lcc_switch_voltage, data.lcc_scheduled_voltage,
+            data.F, data.F_dcn, self.nc.bus_data.Vnom, vm_eq, va_eq,
+            LccControlType.DcPower.idx(), LccControlType.DcCurrent.idx())
+        if np.any(changed_uv):
+            for index in idx:
+                if (self.original_control[index] == LccControlType.DcPower.idx()
+                        and self.control_full[index] == LccControlType.DcCurrent.idx()):
+                    self.original_order[index] = (abs(self.original_order[index])
+                                                  / data.lcc_scheduled_voltage[index])
+                    self.original_control[index] = LccControlType.DcCurrent.idx()
+                else:
+                    pass
+            self.control[:] = self.control_full[idx]
+            self.setpoint[:] = self.setpoint_full[idx]
+            return True
+        else:
+            pass
+
+        # 2. Transformer tap adjustment before releasing an LCC control at an angle limit.
+        any_change: bool = False
+        for row, index in enumerate(idx):
+            angle: float = (self.alpha[row] if data.lcc_mode[index] > 0
+                            else np.pi - self.alpha[row] - self.overlap[row])
+            lower: float = data.lcc_angle_min[index]
+            upper: float = data.lcc_angle_max[index]
+            if angle < lower - 1e-7:
+                bound: float = lower
+                tap_direction: int = -1
+            elif angle > upper + 1e-7:
+                bound = upper
+                tap_direction = 1
+            else:
+                bound = angle
+                tap_direction = 0
+            if tap_direction != 0:
+                angle_control: int = (LccControlType.FiringAngle.idx() if data.lcc_mode[index] > 0
+                                      else LccControlType.ExtinctionAngle.idx())
+                current_control: int = int(self.control_full[index])
+                tap: float = float(self.tap_full[index])
+                next_tap: float = min(data.lcc_tap_max[index],
+                                      max(data.lcc_tap_min[index], tap + tap_direction * data.lcc_tap_step[index]))
+                reversed_step: bool = (self.tap_direction[row] != 0
+                                       and tap_direction != self.tap_direction[row])
+                if reversed_step and not self.tap_locked[row]:
+                    self.tap_locked[row] = True
+                    if tap_direction < 0:
+                        self.tap_full[index] = self.tap_previous[row]
+                        any_change = True
+                    else:
+                        pass
+                elif (current_control != angle_control and not self.tap_locked[row]
+                      and abs(next_tap - tap) > 1e-10):
+                    self.tap_previous[row] = tap
+                    self.tap_direction[row] = tap_direction
+                    self.tap_full[index] = next_tap
+                    any_change = True
+                    logger.add_info("LCC transformer tap adjusted for angle limit",
+                                    device=data.names[index], value=next_tap)
+                elif tap_direction > 0 and current_control != angle_control:
+                    # PSS/E ANGMX is a nominal tap-control target, not a hard valve limit.
+                    pass
+                elif current_control != angle_control or abs(np.deg2rad(self.setpoint_full[index]) - bound) > 1e-7:
+                    self.control_full[index] = angle_control
+                    self.setpoint_full[index] = np.rad2deg(bound)
+                    self.margin_source[index] = -1
+                    any_change = True
+                    logger.add_warning("LCC control released at angle limit", device=data.names[index],
+                                       value=self.setpoint_full[index])
+                else:
+                    pass
+            else:
+                pass
+        if any_change:
+            self.tap[:] = self.tap_full[idx]
+            self.control[:] = self.control_full[idx]
+            self.setpoint[:] = self.setpoint_full[idx]
+            return True
+        else:
+            pass
+
+        # 3. Shared-bus margin exchange on isolated multi-converter DC buses.
+        blocked_groups: BoolVec = np.zeros(len(self.group_ptr) - 1, dtype=bool)
+        changed_shared: BoolVec = select_shared_bus_lcc_margin(
+            self.group_members, self.group_ptr, self.group_inverter, data.lcc_mode, data.lcc_pole,
+            self.control_full, self.margin_source, data.lcc_margin, data.lcc_ratio, self.tap_full,
+            data.lcc_reactance, data.lcc_resistance, data.lcc_bridges, data.lcc_angle_min,
+            data.F, data.F_dcn, data.T, self.nc.bus_data.Vnom, self.nc.Sbase,
+            vm_eq, va_eq, current_eq, self.original_control, self.original_order,
+            self.s0, self.i0, self.y0, self.shunt, blocked_groups,
+            LccControlType.FiringAngle.idx(), LccControlType.DcCurrent.idx(),
+            LccControlType.DcPower.idx(), LccControlType.DcVoltage.idx())
+        for index in np.flatnonzero(changed_shared):
+            logger.add_info("LCC inverter regulates rectifier margin",
+                            device=data.names[index], value=data.names[self.margin_source[index]])
+        for group_index in np.flatnonzero(blocked_groups):
+            first_member: int = self.group_members[self.group_ptr[group_index]]
+            logger.add_warning("LCC rectifier margins cannot be met simultaneously",
+                               device=data.names[first_member])
+        if np.any(changed_shared):
+            return True
+        else:
+            pass
+
+        # 4. Feasible rectifier order redistribution within a pole group.
+        changed_redist: bool = redistribute_lcc_orders(
+            self.group_members, self.group_ptr, data.lcc_mode, data.lcc_pole, self.control_full,
+            self.setpoint_full, data.lcc_margin, data.lcc_participation, data.F, data.F_dcn,
+            self.nc.bus_data.Vnom, self.nc.Sbase, vm_eq, va_eq, current_eq,
+            self.original_control, self.original_order, LccControlType.FiringAngle.idx(),
+            LccControlType.DcPower.idx(), LccControlType.DcCurrent.idx())
+        if changed_redist:
+            self.setpoint[:] = self.setpoint_full[idx]
+            return True
+        else:
+            pass
+
+        # 5. Remote rectifier margin transfer for exhausted rectifiers.
+        changed_remote: BoolVec = select_lcc_margin_source(
+            self.group_members, self.group_ptr, data.lcc_mode, data.lcc_pole, self.control_full,
+            self.original_control, self.original_order, data.lcc_margin, data.F, data.F_dcn,
+            self.nc.bus_data.Vnom, self.nc.Sbase, vm_eq, va_eq, current_eq, self.margin_source,
+            blocked_groups, LccControlType.FiringAngle.idx(), LccControlType.DcCurrent.idx(),
+            LccControlType.DcPower.idx(), LccControlType.DcVoltage.idx())
+        for index in np.flatnonzero(changed_remote):
+            logger.add_info("LCC inverter regulates rectifier margin",
+                            device=data.names[index], value=data.names[self.margin_source[index]])
+        return bool(np.any(changed_remote))
 
     def update(self, x: Vec) -> Vec:
         """Evaluate mixed VSC/LCC equations with independent local controls.
@@ -4664,14 +5343,32 @@ class CoupledLccAcDc3Ph:
                                           shape=(k, n_total))
         alpha: csc_matrix = csc_matrix((np.ones(k), (station, n_base + station)), shape=(k, n_total))
         overlap: csc_matrix = csc_matrix((np.ones(k), (station, n_base + k + station)), shape=(k, n_total))
+        # Build remote-source mappings for the control equation (equation 3) when margin is transferred.
+        sources: IntVec = self.margin_source[self.station_indices]
+        source_rows: IntVec = np.where(sources >= 0, self.station_to_row[np.maximum(sources, 0)], station)
+        ctrl_vp_cols: IntVec = vp_columns[source_rows]
+        ctrl_vn_cols: IntVec = vn_columns[source_rows]
+        ctrl_keep_p: BoolVec = ctrl_vp_cols >= 0
+        ctrl_keep_n: BoolVec = self.has_return[source_rows] & (ctrl_vn_cols >= 0)
+        vp_ctrl: csc_matrix = csc_matrix(
+            (np.ones(np.count_nonzero(ctrl_keep_p)), (station[ctrl_keep_p], ctrl_vp_cols[ctrl_keep_p])),
+            shape=(k, n_total))
+        vn_ctrl: csc_matrix = csc_matrix(
+            (np.ones(np.count_nonzero(ctrl_keep_n)), (station[ctrl_keep_n], ctrl_vn_cols[ctrl_keep_n])),
+            shape=(k, n_total))
+        current_ctrl: csc_matrix = csc_matrix(
+            (np.ones(k), (station, n_ac + n_dc + self.indices[source_rows])), shape=(k, n_total))
         # Each local derivative is diagonal in station order; sparse maps
         # scatter it into the shared AC and DC coordinates without device loops.
         deriv: np.ndarray = np.concatenate((local, control[:, None, :]), axis=1)
         blocks: list[csc_matrix] = list()
         for equation in range(4):
             d: np.ndarray = deriv[:, equation, :]
-            blocks.append((diags(d[:, 0]) @ u + diags(d[:, 1]) @ vp + diags(d[:, 2]) @ vn
-                           + diags(d[:, 3]) @ current + diags(d[:, 4]) @ reactive
+            vp_map: csc_matrix = vp_ctrl if equation == 3 else vp
+            vn_map: csc_matrix = vn_ctrl if equation == 3 else vn
+            curr_map: csc_matrix = current_ctrl if equation == 3 else current
+            blocks.append((diags(d[:, 0]) @ u + diags(d[:, 1]) @ vp_map + diags(d[:, 2]) @ vn_map
+                           + diags(d[:, 3]) @ curr_map + diags(d[:, 4]) @ reactive
                            + diags(d[:, 5]) @ alpha + diags(d[:, 6]) @ overlap).tocsc())
         local_jacobian: csc_matrix = vstack(blocks, format='csc')
         base_jacobian: csc_matrix = bmat([[base.jacobian(x[:n_base]), csc_matrix((n_base, 2 * k))],
@@ -4805,11 +5502,6 @@ def compile_coupled_acdc_3ph(nc: NumericalCircuit, options: PowerFlowOptions, lo
         raise ValueError("Reactive power, current, or admittance is not supported on DC buses")
     else:
         pass
-    exp_idx: IntVec = nc.load_data.exp_load_idx
-    if np.any(nc.bus_data.is_dc[nc.load_data.bus_idx[exp_idx]]):
-        raise ValueError("Exponential DC loads are not yet supported")
-    else:
-        pass
     dc.conductance = (dc.conductance - diags(admittance.real, format='csc')).tocsc()
     voltage_dc: Vec = (nc.bus_data.Vbus[dc_buses].real.copy() if voltage_guess is None
                        else voltage_guess[dc_buses].real.copy())
@@ -4900,17 +5592,23 @@ def solve_coupled_acdc_3ph(problem: CoupledVscAcDc3Ph | CoupledLccAcDc3Ph,
     iteration: int = 0
     converged: bool = False
     while iteration <= options.max_iter:
-        if np.isfinite(error) and error <= options.tolerance:
+        if np.isfinite(error) and error <= max(options.tolerance, options.controls_start_tolerance):
             q_changed: bool = options.control_Q and base.ac.positive_sequence.enforce_limits()
+            facts_changed: bool = base.ac.facts.enforce_limits(base.ac.V)
             current_changed: bool = options.limit_i_vsc and base.enforce_current_limits()
-            if q_changed or current_changed:
+            lcc_changed: bool = isinstance(problem, CoupledLccAcDc3Ph) and problem.enforce_controls(logger)
+            if q_changed or facts_changed or current_changed or lcc_changed:
                 # Control changes replace equations without changing the vector layout.
                 residual = problem.update(x)
                 error = max(float(np.max(np.abs(residual), initial=0.0)), base.ac.error)
-            else:
+            elif error <= options.tolerance:
                 converged = True
                 break
-        elif iteration >= options.max_iter:
+            else:
+                pass
+        else:
+            pass
+        if iteration >= options.max_iter:
             break
         else:
             pass
