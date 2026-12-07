@@ -11,7 +11,7 @@ from scipy.sparse import csc_matrix as csc
 from scipy import sparse
 import timeit
 from VeraGridEngine.basic_structures import Vec, CxVec
-from VeraGridEngine.Utils.Sparse.csc import pack_3_by_4, diags
+from VeraGridEngine.Utils.Sparse.csc2 import pack_3_by_4, diags, scipy_to_mat, mat_to_scipy
 from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
 from VeraGridEngine.enumerations import SparseSolver
 
@@ -348,9 +348,9 @@ def interior_point_solver(x0: Vec,
         ret = func(x, mu, lam, True, False, *arg)
         z = - ret.H
         z = np.array([1e-2 if zz < 1e-2 else zz for zz in z])
-        z_inv = diags(1.0 / z)
+        z_inv = mat_to_scipy(diags(1.0 / z))
         mu = gamma * (z_inv @ e)
-        mu_diag = diags(mu)
+        mu_diag = mat_to_scipy(diags(mu))
         lam = sparse.linalg.lsqr(ret.Gx.T, -ret.fx - ret.Hx.T @ mu.T)[0]
 
     # PyPower-like init
@@ -362,10 +362,10 @@ def interior_point_solver(x0: Vec,
         lam = np.zeros(n_eq)
         kk = np.flatnonzero(ret.H < -z0)
         z[kk] = -ret.H[kk]
-        z_inv = diags(1.0 / z)
+        z_inv = mat_to_scipy(diags(1.0 / z))
         kk = np.flatnonzero((gamma / z) > z0)
         mu[kk] = gamma / z[kk]
-        mu_diag = diags(mu)
+        mu_diag = mat_to_scipy(diags(mu))
 
     ret, _ = func(x, mu, lam, True, False, *arg)
 
@@ -392,7 +392,7 @@ def interior_point_solver(x0: Vec,
         # compose the Jacobian
         lxx = ret.fxx + ret.Gxx + ret.Hxx
         m = lxx + Hx_t @ z_inv @ mu_diag @ ret.Hx
-        jac = pack_3_by_4(m.tocsc(), Gx_t.tocsc(), ret.Gx.tocsc())
+        jac = mat_to_scipy(pack_3_by_4(scipy_to_mat(m.tocsc()), scipy_to_mat(Gx_t.tocsc()), scipy_to_mat(ret.Gx.tocsc())))
 
         # compose the residual
         lx = ret.fx + Gx_t @ lam + Hx_t @ mu
@@ -461,8 +461,8 @@ def interior_point_solver(x0: Vec,
         gradcond = np.linalg.norm(lx, np.inf) / (1 + max([lam_norm, mu_norm]))
         error = np.max([feascond, gradcond, gamma])
         maxdispl = np.max(np.r_[dx, dlam, dz, dmu])
-        z_inv = diags(1.0 / z)
-        mu_diag = diags(mu)
+        z_inv = mat_to_scipy(diags(1.0 / z))
+        mu_diag = mat_to_scipy(diags(mu))
         te_conds = timeit.default_timer()
         converged = feascond < tol and gradcond < tol and gamma < tol
 

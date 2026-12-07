@@ -30,7 +30,7 @@ from VeraGridEngine.Simulations.Rms.jacobian_assembler import (
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import pack_4_by_4_scipy
 from VeraGridEngine.basic_structures import Mat, Vec
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, RmsInitializationMethod
 

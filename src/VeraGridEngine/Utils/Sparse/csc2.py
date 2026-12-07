@@ -12,6 +12,7 @@ from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 from scipy.sparse.linalg._dsolve._superlu import SuperLU
 from VeraGridEngine.basic_structures import IntVec, Vec, CxVec, Mat, CxMat
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, csc_from_coo, dense_to_csc_numba
 
 # Strict CSC tuple representations: (n_rows, n_cols, indices, indptr, data)
 # where len(indptr) == n_cols + 1, indptr[0] == 0, and indptr[-1] == len(indices) == len(data).
@@ -1186,3 +1187,100 @@ def csc_add_cx(A: CxCscTuple, B: CxCscTuple, alpha: complex = 1.0 + 0j, beta: co
 
     C_indptr[n] = nz
     return m, n, C_indices[:nz], C_indptr, C_data[:nz]
+
+
+def dense_to_csc(mat: Mat, threshold: float) -> csc_matrix:
+    """Extract a SciPy CSC matrix from a dense 2D array dropping entries below ``threshold``.
+
+    :param mat: Dense 2D float64 NumPy matrix.
+    :param threshold: Minimum absolute value required to keep an entry.
+    :return: SciPy ``csc_matrix`` representation.
+    """
+    data, indices, indptr = dense_to_csc_numba(mat, threshold)
+    return csc_matrix((data, indices, indptr), shape=mat.shape)
+
+
+def pack_4_by_4_scipy(A11: csc_matrix,
+                      A12: csc_matrix,
+                      A21: csc_matrix,
+                      A22: csc_matrix) -> csc_matrix:
+    """Pack four SciPy CSC blocks ``[[A11, A12], [A21, A22]]`` via ``csc2.pack_4_by_4``.
+
+    :param A11: Top-left block.
+    :param A12: Top-right block.
+    :param A21: Bottom-left block.
+    :param A22: Bottom-right block.
+    :return: Stacked 2x2 block matrix as a SciPy ``csc_matrix``.
+    """
+    assert isinstance(A11, csc_matrix)
+    assert isinstance(A12, csc_matrix)
+    assert isinstance(A21, csc_matrix)
+    assert isinstance(A22, csc_matrix)
+    return mat_to_scipy(
+        pack_4_by_4(scipy_to_mat(A11), scipy_to_mat(A12), scipy_to_mat(A21), scipy_to_mat(A22))
+    )
+
+
+class CooAccumulator:
+    """Lightweight COO triplet accumulator for building ``Csc`` or ``csc2`` CSC matrices."""
+
+    __slots__ = ("rows", "cols", "vals", "nrows", "ncols", "dtype")
+
+    def __init__(self, nrows: int, ncols: int, dtype: object = np.float64) -> None:
+        """Initialize an empty COO triplet accumulator.
+
+        :param nrows: Number of matrix rows.
+        :param ncols: Number of matrix columns.
+        :param dtype: Value dtype (``np.float64`` or ``np.complex128``).
+        :return: Nothing.
+        """
+        self.nrows: int = nrows
+        self.ncols: int = ncols
+        self.dtype: object = dtype
+        self.rows: List[int] = list()
+        self.cols: List[int] = list()
+        self.vals: List[object] = list()
+
+    def add(self, r: int, c: int, val: object) -> None:
+        """Append a single ``(row, col, value)`` triplet.
+
+        :param r: Row index.
+        :param c: Column index.
+        :param val: Entry value.
+        :return: Nothing.
+        """
+        self.rows.append(int(r))
+        self.cols.append(int(c))
+        self.vals.append(val)
+
+    def to_csc(self) -> Csc:
+        """Convert accumulated triplets into a canonical pure-Numba ``Csc`` matrix.
+
+        :return: Canonical ``Csc`` matrix.
+        """
+        return csc_from_coo(
+            self.nrows,
+            self.ncols,
+            np.asarray(self.rows, dtype=np.int32),
+            np.asarray(self.cols, dtype=np.int32),
+            np.asarray(self.vals, dtype=self.dtype),
+            dtype=self.dtype,
+        )
+
+    def to_csc_tuple(self) -> AnyCscTuple:
+        """Convert accumulated triplets into a ``csc2`` strict CSC tuple.
+
+        :return: Strict ``(n_rows, n_cols, indices, indptr, data)`` CSC tuple.
+        """
+        ti: IntVec = np.asarray(self.rows, dtype=np.int32)
+        tj: IntVec = np.asarray(self.cols, dtype=np.int32)
+        arr: np.ndarray = np.asarray(self.vals, dtype=self.dtype)
+        if len(arr) == 0:
+            if np.iscomplexobj(arr):
+                return cx_csc_zeros(self.nrows, self.ncols)
+            else:
+                return csc_zeros(self.nrows, self.ncols)
+        elif np.iscomplexobj(arr):
+            return cx_triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.complex128))
+        else:
+            return triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.float64))

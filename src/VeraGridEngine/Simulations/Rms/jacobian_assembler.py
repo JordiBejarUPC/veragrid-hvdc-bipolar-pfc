@@ -35,7 +35,7 @@ import scipy.sparse as sp
 from numba import njit
 from scipy.sparse import csc_matrix, spmatrix
 
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import pack_4_by_4_scipy
 
 
 @njit(cache=True, fastmath=False)

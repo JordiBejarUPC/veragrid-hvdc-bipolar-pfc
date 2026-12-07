@@ -9,8 +9,8 @@ import numpy as np
 import numba as nb
 from numba.typed import List
 import math
-from typing import Tuple
-from VeraGridEngine.basic_structures import Mat, Vec, IntVec
+from typing import List as PyList, Tuple, Union
+from VeraGridEngine.basic_structures import Mat, Vec, IntVec, CxVec, CxMat
 
 # @nb.jit("i4[:](i8)")
 @nb.jit(cache=True)
@@ -1258,3 +1258,1041 @@ def get_sparse_array_numba(arr: Vec, threshold: float) -> Tuple[Vec, IntVec]:
         indices = indices[:k]
 
     return data, indices
+
+
+@nb.njit(cache=True)
+def _csc_canonicalize_f(m: int,
+                        n: int,
+                        Ap: IntVec,
+                        Ai: IntVec,
+                        Ax: Vec) -> Tuple[IntVec, IntVec, Vec]:
+    """Sum duplicate row entries and sort row indices per column for a real CSC matrix.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param Ap: Raw CSC column pointers.
+    :param Ai: Raw CSC row indices.
+    :param Ax: Raw CSC values.
+    :return: Canonical ``(Cp, Ci, Cx)`` with sorted unique row indices per column.
+    """
+    raw_nnz: int = int(Ap[n])
+    Cp: IntVec = np.empty(n + 1, dtype=np.int32)
+    Ci: IntVec = np.empty(raw_nnz, dtype=np.int32)
+    Cx: Vec = np.empty(raw_nnz, dtype=np.float64)
+    w: IntVec = np.full(m, -1, dtype=np.int32)
+    nz: int = 0
+    for col in range(n):
+        Cp[col] = nz
+        start: int = int(Ap[col])
+        end: int = int(Ap[col + 1])
+        for p in range(start, end):
+            row: int = int(Ai[p])
+            pos: int = int(w[row])
+            if pos >= Cp[col]:
+                Cx[pos] += Ax[p]
+            else:
+                w[row] = nz
+                Ci[nz] = row
+                Cx[nz] = Ax[p]
+                nz += 1
+        col_start: int = int(Cp[col])
+        if nz - col_start > 1:
+            order: IntVec = np.argsort(Ci[col_start:nz])
+            Ci[col_start:nz] = Ci[col_start:nz][order]
+            Cx[col_start:nz] = Cx[col_start:nz][order]
+        else:
+            pass
+    Cp[n] = nz
+    return Cp, Ci[:nz], Cx[:nz]
+
+
+@nb.njit(cache=True)
+def _csc_canonicalize_cx(m: int,
+                         n: int,
+                         Ap: IntVec,
+                         Ai: IntVec,
+                         Ax: CxVec) -> Tuple[IntVec, IntVec, CxVec]:
+    """Sum duplicate row entries and sort row indices per column for a complex CSC matrix.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param Ap: Raw CSC column pointers.
+    :param Ai: Raw CSC row indices.
+    :param Ax: Raw CSC complex values.
+    :return: Canonical ``(Cp, Ci, Cx)`` with sorted unique row indices per column.
+    """
+    raw_nnz: int = int(Ap[n])
+    Cp: IntVec = np.empty(n + 1, dtype=np.int32)
+    Ci: IntVec = np.empty(raw_nnz, dtype=np.int32)
+    Cx: CxVec = np.empty(raw_nnz, dtype=np.complex128)
+    w: IntVec = np.full(m, -1, dtype=np.int32)
+    nz: int = 0
+    for col in range(n):
+        Cp[col] = nz
+        start: int = int(Ap[col])
+        end: int = int(Ap[col + 1])
+        for p in range(start, end):
+            row: int = int(Ai[p])
+            pos: int = int(w[row])
+            if pos >= Cp[col]:
+                Cx[pos] += Ax[p]
+            else:
+                w[row] = nz
+                Ci[nz] = row
+                Cx[nz] = Ax[p]
+                nz += 1
+        col_start: int = int(Cp[col])
+        if nz - col_start > 1:
+            order: IntVec = np.argsort(Ci[col_start:nz])
+            Ci[col_start:nz] = Ci[col_start:nz][order]
+            Cx[col_start:nz] = Cx[col_start:nz][order]
+        else:
+            pass
+    Cp[n] = nz
+    return Cp, Ci[:nz], Cx[:nz]
+
+
+@nb.njit(cache=True)
+def coo_to_csc_canonical_f(m: int,
+                           n: int,
+                           Ti: IntVec,
+                           Tj: IntVec,
+                           Tx: Vec) -> Tuple[IntVec, IntVec, Vec]:
+    """Build a canonical real CSC matrix from COO triplets, summing duplicates.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param Ti: Row indices.
+    :param Tj: Column indices.
+    :param Tx: Nonzero values.
+    :return: Canonical ``(Cp, Ci, Cx)``.
+    """
+    nnz: int = len(Tx)
+    _, _, Ap, Ai, Ax = coo_to_csc(m, n, Ti, Tj, Tx, nnz)
+    return _csc_canonicalize_f(m, n, Ap, Ai, Ax)
+
+
+@nb.njit(cache=True)
+def coo_to_csc_canonical_cx(m: int,
+                            n: int,
+                            Ti: IntVec,
+                            Tj: IntVec,
+                            Tx: CxVec) -> Tuple[IntVec, IntVec, CxVec]:
+    """Build a canonical complex CSC matrix from COO triplets, summing duplicates.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param Ti: Row indices.
+    :param Tj: Column indices.
+    :param Tx: Nonzero complex values.
+    :return: Canonical ``(Cp, Ci, Cx)``.
+    """
+    nnz: int = len(Tx)
+    Ap: IntVec = np.zeros(n + 1, dtype=np.int32)
+    Ai: IntVec = np.empty(nnz, dtype=np.int32)
+    Ax: CxVec = np.empty(nnz, dtype=np.complex128)
+    w: IntVec = np.zeros(n, dtype=np.int32)
+    for k in range(nnz):
+        w[Tj[k]] += 1
+    csc_cumsum_i(Ap, w, n)
+    for k in range(nnz):
+        p: int = int(w[Tj[k]])
+        w[Tj[k]] += 1
+        Ai[p] = Ti[k]
+        Ax[p] = Tx[k]
+    return _csc_canonicalize_cx(m, n, Ap, Ai, Ax)
+
+
+@nb.njit(cache=True)
+def csc_transpose_cx(m: int,
+                     n: int,
+                     Ap: IntVec,
+                     Ai: IntVec,
+                     Ax: CxVec) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Transpose a complex CSC matrix.
+
+    :param m: Number of rows of ``A``.
+    :param n: Number of columns of ``A``.
+    :param Ap: Column pointers of ``A``.
+    :param Ai: Row indices of ``A``.
+    :param Ax: Complex values of ``A``.
+    :return: ``(n, m, Bp, Bi, Bx)`` transpose CSC buffers.
+    """
+    nnz: int = int(Ap[n])
+    Bp: IntVec = np.zeros(m + 1, dtype=np.int32)
+    Bi: IntVec = np.empty(nnz, dtype=np.int32)
+    Bx: CxVec = np.empty(nnz, dtype=np.complex128)
+    w: IntVec = np.zeros(m, dtype=np.int32)
+    for p in range(nnz):
+        w[Ai[p]] += 1
+    csc_cumsum_i(Bp, w, m)
+    for j in range(n):
+        for p in range(int(Ap[j]), int(Ap[j + 1])):
+            q: int = int(w[Ai[p]])
+            w[Ai[p]] += 1
+            Bi[q] = j
+            Bx[q] = Ax[p]
+    return n, m, Bp, Bi, Bx
+
+
+@nb.njit(cache=True)
+def csc_add_cx(Am: int,
+               An: int,
+               Ap: IntVec,
+               Ai: IntVec,
+               Ax: CxVec,
+               Bm: int,
+               Bn: int,
+               Bp: IntVec,
+               Bi: IntVec,
+               Bx: CxVec,
+               alpha: complex,
+               beta: complex) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Compute ``alpha * A + beta * B`` for complex CSC matrices.
+
+    :param Am: Rows of ``A``.
+    :param An: Columns of ``A``.
+    :param Ap: Column pointers of ``A``.
+    :param Ai: Row indices of ``A``.
+    :param Ax: Complex values of ``A``.
+    :param Bm: Rows of ``B``.
+    :param Bn: Columns of ``B``.
+    :param Bp: Column pointers of ``B``.
+    :param Bi: Row indices of ``B``.
+    :param Bx: Complex values of ``B``.
+    :param alpha: Scalar multiplier for ``A``.
+    :param beta: Scalar multiplier for ``B``.
+    :return: ``(Am, An, Cp, Ci, Cx)``.
+    """
+    nzmax: int = int(Ap[An]) + int(Bp[Bn])
+    Cp: IntVec = np.empty(An + 1, dtype=np.int32)
+    Ci: IntVec = np.empty(nzmax, dtype=np.int32)
+    Cx: CxVec = np.empty(nzmax, dtype=np.complex128)
+    w: IntVec = np.zeros(Am, dtype=np.int32)
+    x: CxVec = np.zeros(Am, dtype=np.complex128)
+    nz: int = 0
+    for j in range(An):
+        Cp[j] = nz
+        mark: int = j + 1
+        for p in range(int(Ap[j]), int(Ap[j + 1])):
+            i: int = int(Ai[p])
+            if w[i] < mark:
+                w[i] = mark
+                Ci[nz] = i
+                nz += 1
+                x[i] = alpha * Ax[p]
+            else:
+                x[i] += alpha * Ax[p]
+        for p in range(int(Bp[j]), int(Bp[j + 1])):
+            i = int(Bi[p])
+            if w[i] < mark:
+                w[i] = mark
+                Ci[nz] = i
+                nz += 1
+                x[i] = beta * Bx[p]
+            else:
+                x[i] += beta * Bx[p]
+        for p in range(int(Cp[j]), nz):
+            Cx[p] = x[Ci[p]]
+    Cp[An] = nz
+    return Am, An, Cp, Ci[:nz], Cx[:nz]
+
+
+@nb.njit(cache=True)
+def csc_multiply_cx(Am: int,
+                    An: int,
+                    Ap: IntVec,
+                    Ai: IntVec,
+                    Ax: CxVec,
+                    Bm: int,
+                    Bn: int,
+                    Bp: IntVec,
+                    Bi: IntVec,
+                    Bx: CxVec) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Compute ``A @ B`` for complex CSC matrices.
+
+    :param Am: Rows of ``A``.
+    :param An: Columns of ``A``.
+    :param Ap: Column pointers of ``A``.
+    :param Ai: Row indices of ``A``.
+    :param Ax: Complex values of ``A``.
+    :param Bm: Rows of ``B``.
+    :param Bn: Columns of ``B``.
+    :param Bp: Column pointers of ``B``.
+    :param Bi: Row indices of ``B``.
+    :param Bx: Complex values of ``B``.
+    :return: ``(Am, Bn, Cp, Ci, Cx)``.
+    """
+    anz: int = int(Ap[An])
+    bnz: int = int(Bp[Bn])
+    nzmax: int = max(int(math.sqrt(max(Am, 1))) * anz + bnz, 1)
+    Cp: IntVec = np.empty(Bn + 1, dtype=np.int32)
+    Ci: IntVec = np.empty(nzmax, dtype=np.int32)
+    Cx: CxVec = np.empty(nzmax, dtype=np.complex128)
+    w: IntVec = np.zeros(Am, dtype=np.int32)
+    x: CxVec = np.zeros(Am, dtype=np.complex128)
+    nz: int = 0
+    for j in range(Bn):
+        if nz + Am > nzmax:
+            new_nzmax: int = 2 * nzmax + Am
+            new_Ci: IntVec = np.empty(new_nzmax, dtype=np.int32)
+            new_Cx: CxVec = np.empty(new_nzmax, dtype=np.complex128)
+            new_Ci[:nz] = Ci[:nz]
+            new_Cx[:nz] = Cx[:nz]
+            Ci = new_Ci
+            Cx = new_Cx
+            nzmax = new_nzmax
+        else:
+            pass
+        Cp[j] = nz
+        mark: int = j + 1
+        for k in range(int(Bp[j]), int(Bp[j + 1])):
+            b_row: int = int(Bi[k])
+            b_val: complex = Bx[k]
+            for p in range(int(Ap[b_row]), int(Ap[b_row + 1])):
+                i: int = int(Ai[p])
+                if w[i] < mark:
+                    w[i] = mark
+                    Ci[nz] = i
+                    nz += 1
+                    x[i] = b_val * Ax[p]
+                else:
+                    x[i] += b_val * Ax[p]
+        for p in range(int(Cp[j]), nz):
+            Cx[p] = x[Ci[p]]
+    Cp[Bn] = nz
+    return Am, Bn, Cp, Ci[:nz], Cx[:nz]
+
+
+@nb.njit(cache=True)
+def csc_mat_vec_cx(m: int,
+                   n: int,
+                   Ap: IntVec,
+                   Ai: IntVec,
+                   Ax: CxVec,
+                   x: CxVec) -> CxVec:
+    """Compute ``A @ x`` for a complex CSC matrix and complex vector.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param Ap: Column pointers.
+    :param Ai: Row indices.
+    :param Ax: Complex values.
+    :param x: Right-hand side vector.
+    :return: Dense complex product vector.
+    """
+    y: CxVec = np.zeros(m, dtype=np.complex128)
+    for j in range(n):
+        xj: complex = x[j]
+        for p in range(int(Ap[j]), int(Ap[j + 1])):
+            y[Ai[p]] += Ax[p] * xj
+    return y
+
+
+@nb.njit(cache=True)
+def csc_stack_2d_cx_row_major(mats_data: List,
+                              mats_indptr: List,
+                              mats_indices: List,
+                              mats_cols: IntVec,
+                              mats_rows: IntVec,
+                              m_rows: int,
+                              m_cols: int) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Stack complex CSC blocks row-major into one complex CSC matrix.
+
+    :param mats_data: Typed list of block ``data`` arrays.
+    :param mats_indptr: Typed list of block ``indptr`` arrays.
+    :param mats_indices: Typed list of block ``indices`` arrays.
+    :param mats_cols: Column counts per block.
+    :param mats_rows: Row counts per block.
+    :param m_rows: Block grid row count.
+    :param m_cols: Block grid column count.
+    :return: ``(total_rows, total_cols, Ci, Cp, Cx)``.
+    """
+    n_rows: int = 0
+    for i in range(m_rows):
+        n_rows += int(mats_rows[i * m_cols])
+    n_cols: int = 0
+    for j in range(m_cols):
+        n_cols += int(mats_cols[j])
+    nnz: int = 0
+    for k in range(len(mats_data)):
+        nnz += len(mats_data[k])
+
+    Ci: IntVec = np.empty(nnz, dtype=np.int32)
+    Cp: IntVec = np.empty(n_cols + 1, dtype=np.int32)
+    Cx: CxVec = np.empty(nnz, dtype=np.complex128)
+
+    elem_idx: int = 0
+    col_idx: int = 0
+    for j in range(m_cols):
+        col_count: int = int(mats_cols[j])
+        for jc in range(col_count):
+            Cp[col_idx] = elem_idx
+            row_offset: int = 0
+            for i in range(m_rows):
+                idx: int = i * m_cols + j
+                Ap: IntVec = mats_indptr[idx]
+                Ai: IntVec = mats_indices[idx]
+                Ax: CxVec = mats_data[idx]
+                for p in range(int(Ap[jc]), int(Ap[jc + 1])):
+                    Ci[elem_idx] = int(Ai[p]) + row_offset
+                    Cx[elem_idx] = Ax[p]
+                    elem_idx += 1
+                row_offset += int(mats_rows[idx])
+            col_idx += 1
+    Cp[n_cols] = elem_idx
+    return n_rows, n_cols, Ci, Cp, Cx
+
+
+@nb.njit(cache=True)
+def csc_sub_matrix_rows_cx(An: int,
+                           Annz: int,
+                           Ap: IntVec,
+                           Ai: IntVec,
+                           Ax: CxVec,
+                           rows: IntVec) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Slice rows of a complex CSC matrix.
+
+    :param An: Number of columns of ``A``.
+    :param Annz: Number of nonzeros in ``A``.
+    :param Ap: Column pointers of ``A``.
+    :param Ai: Row indices of ``A``.
+    :param Ax: Complex values of ``A``.
+    :param rows: Selected row indices.
+    :return: ``(len(rows), An, Bp, Bi, Bx)``.
+    """
+    n_rows_new: int = len(rows)
+    max_row: int = 0
+    for p in range(Annz):
+        if int(Ai[p]) > max_row:
+            max_row = int(Ai[p])
+        else:
+            pass
+    for r in range(n_rows_new):
+        if int(rows[r]) > max_row:
+            max_row = int(rows[r])
+        else:
+            pass
+    row_map: IntVec = np.full(max_row + 1, -1, dtype=np.int32)
+    for r in range(n_rows_new):
+        row_map[int(rows[r])] = r
+    Bp: IntVec = np.empty(An + 1, dtype=np.int32)
+    Bi: IntVec = np.empty(Annz, dtype=np.int32)
+    Bx: CxVec = np.empty(Annz, dtype=np.complex128)
+    nz: int = 0
+    for j in range(An):
+        Bp[j] = nz
+        for p in range(int(Ap[j]), int(Ap[j + 1])):
+            mapped: int = int(row_map[int(Ai[p])])
+            if mapped >= 0:
+                Bi[nz] = mapped
+                Bx[nz] = Ax[p]
+                nz += 1
+            else:
+                pass
+    Bp[An] = nz
+    return n_rows_new, An, Bp, Bi[:nz], Bx[:nz]
+
+
+@nb.njit(cache=True)
+def csc_to_dense_cx(m: int,
+                    n: int,
+                    indptr: IntVec,
+                    indices: IntVec,
+                    data: CxVec) -> CxMat:
+    """Convert complex CSC arrays to a dense 2D array.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param indptr: CSC column pointers.
+    :param indices: CSC row indices.
+    :param data: CSC complex values.
+    :return: Dense complex array of shape ``(m, n)``.
+    """
+    out: CxMat = np.zeros((m, n), dtype=np.complex128)
+    for j in range(n):
+        for p in range(int(indptr[j]), int(indptr[j + 1])):
+            out[int(indices[p]), j] = data[p]
+    return out
+
+
+@nb.njit(cache=True)
+def _csc_sub_matrix_rows_f(An: int,
+                           Annz: int,
+                           Ap: IntVec,
+                           Ai: IntVec,
+                           Ax: Vec,
+                           rows: IntVec) -> Tuple[int, int, IntVec, IntVec, Vec]:
+    """Slice rows of a real float64 CSC matrix with sorted row indices per column.
+
+    :param An: Number of columns of ``A``.
+    :param Annz: Number of nonzeros in ``A``.
+    :param Ap: Column pointers of ``A``.
+    :param Ai: Row indices of ``A``.
+    :param Ax: Float64 values of ``A``.
+    :param rows: Selected row indices.
+    :return: ``(len(rows), An, Bp, Bi, Bx)``.
+    """
+    n_rows_new: int = len(rows)
+    max_row: int = 0
+    for p in range(Annz):
+        if int(Ai[p]) > max_row:
+            max_row = int(Ai[p])
+        else:
+            pass
+    for r in range(n_rows_new):
+        if int(rows[r]) > max_row:
+            max_row = int(rows[r])
+        else:
+            pass
+    row_map: IntVec = np.full(max_row + 1, -1, dtype=np.int32)
+    for r in range(n_rows_new):
+        row_map[int(rows[r])] = r
+    Bp: IntVec = np.empty(An + 1, dtype=np.int32)
+    Bi: IntVec = np.empty(Annz, dtype=np.int32)
+    Bx: Vec = np.empty(Annz, dtype=np.float64)
+    nz: int = 0
+    for j in range(An):
+        col_start: int = nz
+        Bp[j] = nz
+        for p in range(int(Ap[j]), int(Ap[j + 1])):
+            mapped: int = int(row_map[int(Ai[p])])
+            if mapped >= 0:
+                Bi[nz] = mapped
+                Bx[nz] = Ax[p]
+                nz += 1
+            else:
+                pass
+        if nz - col_start > 1:
+            order: IntVec = np.argsort(Bi[col_start:nz])
+            Bi[col_start:nz] = Bi[col_start:nz][order]
+            Bx[col_start:nz] = Bx[col_start:nz][order]
+        else:
+            pass
+    Bp[An] = nz
+    return n_rows_new, An, Bp, Bi[:nz], Bx[:nz]
+
+
+@nb.njit(cache=True)
+def _csc_sub_matrix_cols_f(am: int,
+                           ap: IntVec,
+                           ai: IntVec,
+                           ax: Vec,
+                           cols: IntVec) -> Tuple[int, int, IntVec, IntVec, Vec]:
+    """Slice selected columns from a real float64 CSC matrix.
+
+    :param am: Number of rows of the input matrix.
+    :param ap: Column pointers of the input matrix.
+    :param ai: Row indices of the input matrix.
+    :param ax: Float64 values of the input matrix.
+    :param cols: 1D int32 array of column indices to extract.
+    :return: ``(m, n_cols, Bp, Bi, Bx)``.
+    """
+    n_cols: int = len(cols)
+    total_nnz: int = 0
+    for c_idx in range(n_cols):
+        j: int = cols[c_idx]
+        total_nnz += ap[j + 1] - ap[j]
+    bp: IntVec = np.empty(n_cols + 1, dtype=np.int32)
+    bi: IntVec = np.empty(total_nnz, dtype=np.int32)
+    bx: Vec = np.empty(total_nnz, dtype=np.float64)
+    pos: int = 0
+    bp[0] = 0
+    for c_idx in range(n_cols):
+        j = cols[c_idx]
+        for k in range(ap[j], ap[j + 1]):
+            bi[pos] = ai[k]
+            bx[pos] = ax[k]
+            pos += 1
+        bp[c_idx + 1] = pos
+    return am, n_cols, bp, bi, bx
+
+
+@nb.njit(cache=True)
+def _csc_sub_matrix_cols_cx(am: int,
+                            ap: IntVec,
+                            ai: IntVec,
+                            ax: CxVec,
+                            cols: IntVec) -> Tuple[int, int, IntVec, IntVec, CxVec]:
+    """Slice selected columns from a complex128 CSC matrix.
+
+    :param am: Number of rows of the input matrix.
+    :param ap: Column pointers of the input matrix.
+    :param ai: Row indices of the input matrix.
+    :param ax: Complex128 values of the input matrix.
+    :param cols: 1D int32 array of column indices to extract.
+    :return: ``(m, n_cols, Bp, Bi, Bx)``.
+    """
+    n_cols: int = len(cols)
+    total_nnz: int = 0
+    for c_idx in range(n_cols):
+        j: int = cols[c_idx]
+        total_nnz += ap[j + 1] - ap[j]
+    bp: IntVec = np.empty(n_cols + 1, dtype=np.int32)
+    bi: IntVec = np.empty(total_nnz, dtype=np.int32)
+    bx: CxVec = np.empty(total_nnz, dtype=np.complex128)
+    pos: int = 0
+    bp[0] = 0
+    for c_idx in range(n_cols):
+        j = cols[c_idx]
+        for k in range(ap[j], ap[j + 1]):
+            bi[pos] = ai[k]
+            bx[pos] = ax[k]
+            pos += 1
+        bp[c_idx + 1] = pos
+    return am, n_cols, bp, bi, bx
+
+
+@nb.njit(cache=True)
+def _csc_diagonal_f(m: int, n: int, ap: IntVec, ai: IntVec, ax: Vec) -> Vec:
+    """Extract the main diagonal of a real float64 CSC matrix.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param ap: Column pointers.
+    :param ai: Row indices.
+    :param ax: Float64 values.
+    :return: Dense 1D float64 diagonal vector of length ``min(m, n)``.
+    """
+    k_diag: int = m if m < n else n
+    out: Vec = np.zeros(k_diag, dtype=np.float64)
+    for j in range(k_diag):
+        for p in range(ap[j], ap[j + 1]):
+            if ai[p] == j:
+                out[j] += ax[p]
+            else:
+                pass
+    return out
+
+
+@nb.njit(cache=True)
+def _csc_diagonal_cx(m: int, n: int, ap: IntVec, ai: IntVec, ax: CxVec) -> CxVec:
+    """Extract the main diagonal of a complex128 CSC matrix.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param ap: Column pointers.
+    :param ai: Row indices.
+    :param ax: Complex128 values.
+    :return: Dense 1D complex128 diagonal vector of length ``min(m, n)``.
+    """
+    k_diag: int = m if m < n else n
+    out: CxVec = np.zeros(k_diag, dtype=np.complex128)
+    for j in range(k_diag):
+        for p in range(ap[j], ap[j + 1]):
+            if ai[p] == j:
+                out[j] += ax[p]
+            else:
+                pass
+    return out
+
+
+class Csc:
+    """Pure NumPy/Numba CSC sparse matrix with zero SciPy dependency."""
+
+    __slots__ = ("shape", "indptr", "indices", "data", "nnz", "dtype")
+
+    def __init__(self,
+                 m: int,
+                 n: int,
+                 indptr: IntVec,
+                 indices: IntVec,
+                 data: Union[Vec, CxVec]) -> None:
+        """Bind CSC buffers into a lightweight matrix object.
+
+        :param m: Number of rows.
+        :param n: Number of columns.
+        :param indptr: Column pointers (``int32``).
+        :param indices: Row indices (``int32``).
+        :param data: Nonzero values (``float64`` or ``complex128``).
+        :return: Nothing.
+        """
+        self.shape: Tuple[int, int] = (int(m), int(n))
+        self.indptr: IntVec = np.asarray(indptr, dtype=np.int32)
+        self.indices: IntVec = np.asarray(indices, dtype=np.int32)
+        if np.issubdtype(data.dtype, np.complexfloating):
+            self.data: Union[Vec, CxVec] = np.asarray(data, dtype=np.complex128)
+        else:
+            self.data = np.asarray(data, dtype=np.float64)
+        self.nnz: int = int(self.indptr[n]) if n >= 0 else 0
+        self.dtype = data.dtype
+
+    @property
+    def is_complex(self) -> bool:
+        """Return whether the stored data is complex.
+
+        :return: True when ``data`` has complex dtype.
+        """
+        return np.iscomplexobj(self.data)
+
+    def copy(self) -> "Csc":
+        """Return a deep copy of this CSC matrix.
+
+        :return: Copied ``Csc`` instance.
+        """
+        return Csc(self.shape[0], self.shape[1],
+                   self.indptr.copy(), self.indices.copy(), self.data.copy())
+
+    def tocsc(self) -> "Csc":
+        """Return ``self`` (already CSC).
+
+        :return: ``self``.
+        """
+        return self
+
+    def astype_complex(self) -> "Csc":
+        """Return a complex128 view/copy of this CSC matrix.
+
+        :return: Complex ``Csc`` instance.
+        """
+        if self.is_complex:
+            return self
+        else:
+            return Csc(self.shape[0], self.shape[1],
+                       self.indptr, self.indices, self.data.astype(np.complex128))
+
+    @property
+    def real(self) -> "Csc":
+        """Return the real part as a float64 ``Csc`` matrix.
+
+        :return: Real ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1],
+                   self.indptr, self.indices, np.asarray(self.data.real, dtype=np.float64))
+
+    @property
+    def imag(self) -> "Csc":
+        """Return the imaginary part as a float64 ``Csc`` matrix.
+
+        :return: Imaginary ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1],
+                   self.indptr, self.indices, np.asarray(self.data.imag, dtype=np.float64))
+
+    def conj(self) -> "Csc":
+        """Return the elementwise complex conjugate.
+
+        :return: Conjugated ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1],
+                   self.indptr, self.indices, np.conj(self.data))
+
+    @property
+    def T(self) -> "Csc":
+        """Return the transpose ``Csc`` matrix.
+
+        :return: Transposed ``Csc`` matrix.
+        """
+        m: int = self.shape[0]
+        n: int = self.shape[1]
+        if self.is_complex:
+            mt, nt, bp, bi, bx = csc_transpose_cx(m, n, self.indptr, self.indices, self.data)
+            return Csc(mt, nt, bp, bi, bx)
+        else:
+            mt, nt, bp, bi, bx = csc_transpose(m, n, self.indptr, self.indices, self.data)
+            return Csc(mt, nt, bp, bi, bx)
+
+    def toarray(self) -> Union[Mat, CxMat]:
+        """Convert to a dense 2D NumPy array.
+
+        :return: Dense array of shape ``self.shape``.
+        """
+        if self.is_complex:
+            return csc_to_dense_cx(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+        else:
+            return csc_to_dense(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+
+    def __neg__(self) -> "Csc":
+        """Negate all nonzero entries.
+
+        :return: Negated ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1], self.indptr, self.indices, -self.data)
+
+    def __mul__(self, other: Union[float, complex, int, "Csc", np.ndarray]) -> Union["Csc", np.ndarray]:
+        """Multiply by a scalar, another ``Csc`` matrix, or a 1D vector.
+
+        :param other: Scalar, ``Csc`` matrix, or 1D NumPy vector.
+        :return: Scaled or multiplied ``Csc`` matrix, or dense 1D vector.
+        """
+        if isinstance(other, (Csc, np.ndarray)):
+            return self @ other
+        else:
+            return Csc(self.shape[0], self.shape[1], self.indptr, self.indices, self.data * other)
+
+    def __truediv__(self, scalar: Union[float, complex, int]) -> "Csc":
+        """Divide all nonzero entries by a scalar.
+
+        :param scalar: Real or complex scalar divisor.
+        :return: Scaled ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1], self.indptr, self.indices, self.data / scalar)
+
+    def diagonal(self) -> Union[Vec, CxVec]:
+        """Extract the main diagonal as a dense 1D NumPy array.
+
+        :return: 1D NumPy array of diagonal entries.
+        """
+        if self.is_complex:
+            return _csc_diagonal_cx(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+        else:
+            return _csc_diagonal_f(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+
+    def __rmul__(self, scalar: Union[float, complex, int]) -> "Csc":
+        """Right-multiply by a scalar.
+
+        :param scalar: Real or complex scalar factor.
+        :return: Scaled ``Csc`` matrix.
+        """
+        return Csc(self.shape[0], self.shape[1], self.indptr, self.indices, scalar * self.data)
+
+    def __add__(self, other: "Csc") -> "Csc":
+        """Add two ``Csc`` matrices of the same shape.
+
+        :param other: Right addend ``Csc`` matrix.
+        :return: Sum ``Csc`` matrix.
+        """
+        if self.is_complex or other.is_complex:
+            a: Csc = self.astype_complex()
+            b: Csc = other.astype_complex()
+            cm, cn, cp, ci, cx = csc_add_cx(
+                a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
+                b.shape[0], b.shape[1], b.indptr, b.indices, b.data,
+                1.0 + 0.0j, 1.0 + 0.0j)
+            return Csc(cm, cn, cp, ci, cx)
+        else:
+            cm, cn, cp, ci, cx = csc_add_ff(
+                self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
+                other.shape[0], other.shape[1], other.indptr, other.indices, other.data,
+                1.0, 1.0)
+            return Csc(cm, cn, cp, ci, cx)
+
+    def __sub__(self, other: "Csc") -> "Csc":
+        """Subtract two ``Csc`` matrices of the same shape.
+
+        :param other: Subtrahend ``Csc`` matrix.
+        :return: Difference ``Csc`` matrix.
+        """
+        if self.is_complex or other.is_complex:
+            a: Csc = self.astype_complex()
+            b: Csc = other.astype_complex()
+            cm, cn, cp, ci, cx = csc_add_cx(
+                a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
+                b.shape[0], b.shape[1], b.indptr, b.indices, b.data,
+                1.0 + 0.0j, -1.0 + 0.0j)
+            return Csc(cm, cn, cp, ci, cx)
+        else:
+            cm, cn, cp, ci, cx = csc_add_ff(
+                self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
+                other.shape[0], other.shape[1], other.indptr, other.indices, other.data,
+                1.0, -1.0)
+            return Csc(cm, cn, cp, ci, cx)
+
+    def __matmul__(self, other: Union["Csc", np.ndarray]) -> Union["Csc", np.ndarray]:
+        """Multiply by another ``Csc`` matrix or a dense 1D vector.
+
+        :param other: Right operand (``Csc`` matrix or 1D NumPy vector).
+        :return: Product ``Csc`` matrix or dense 1D vector.
+        """
+        if isinstance(other, Csc):
+            if self.is_complex or other.is_complex:
+                a: Csc = self.astype_complex()
+                b: Csc = other.astype_complex()
+                cm, cn, cp, ci, cx = csc_multiply_cx(
+                    a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
+                    b.shape[0], b.shape[1], b.indptr, b.indices, b.data)
+                return Csc(cm, cn, cp, ci, cx)
+            else:
+                cm, cn, cp, ci, cx, _ = csc_multiply_ff(
+                    self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
+                    other.shape[0], other.shape[1], other.indptr, other.indices, other.data)
+                return Csc(cm, cn, cp, ci, cx)
+        else:
+            vec: np.ndarray = np.asarray(other)
+            if self.is_complex or np.iscomplexobj(vec):
+                a_cx: Csc = self.astype_complex()
+                return csc_mat_vec_cx(
+                    a_cx.shape[0], a_cx.shape[1], a_cx.indptr, a_cx.indices, a_cx.data,
+                    np.asarray(vec, dtype=np.complex128))
+            else:
+                return csc_mat_vec_ff(
+                    self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
+                    np.asarray(vec, dtype=np.float64))
+
+    def dot(self, other: Union["Csc", np.ndarray]) -> Union["Csc", np.ndarray]:
+        """Matrix-multiply by a ``Csc`` matrix or a 1D vector (SciPy ``.dot`` compatibility).
+
+        :param other: Right operand (``Csc`` matrix or 1D NumPy vector).
+        :return: Product ``Csc`` matrix or dense 1D vector.
+        """
+        return self @ other
+
+    def __getitem__(self, key: Tuple[Union[IntVec, slice], Union[IntVec, slice]]) -> "Csc":
+        """Slice rows (``mat[rows, :]``), columns (``mat[:, cols]``), or both.
+
+        :param key: 2-tuple of row selector and column selector.
+        :return: Sliced ``Csc`` matrix.
+        """
+        row_sel, col_sel = key
+        row_all: bool = isinstance(row_sel, slice) and row_sel == slice(None)
+        col_all: bool = isinstance(col_sel, slice) and col_sel == slice(None)
+        if row_all and col_all:
+            return self.copy()
+        elif col_all:
+            rows: IntVec = np.asarray(row_sel, dtype=np.int32)
+            if self.is_complex:
+                nm, nn, bp, bi, bx = csc_sub_matrix_rows_cx(
+                    self.shape[1], self.nnz, self.indptr, self.indices, self.data, rows)
+                return Csc(nm, nn, bp, bi, bx)
+            else:
+                nm, nn, bp, bi, bx = _csc_sub_matrix_rows_f(
+                    self.shape[1], self.nnz, self.indptr, self.indices, self.data, rows)
+                return Csc(nm, nn, bp, bi, bx)
+        elif row_all:
+            cols: IntVec = np.asarray(col_sel, dtype=np.int32)
+            if self.is_complex:
+                nm, nn, bp, bi, bx = _csc_sub_matrix_cols_cx(
+                    self.shape[0], self.indptr, self.indices, self.data, cols)
+                return Csc(nm, nn, bp, bi, bx)
+            else:
+                nm, nn, bp, bi, bx = _csc_sub_matrix_cols_f(
+                    self.shape[0], self.indptr, self.indices, self.data, cols)
+                return Csc(nm, nn, bp, bi, bx)
+        else:
+            return self[row_sel, :][:, col_sel]
+
+
+def as_csc(mat: object) -> Csc:
+    """Wrap any CSC-compatible sparse object as a ``Csc`` instance without SciPy.
+
+    :param mat: A ``Csc`` matrix or any object exposing ``shape``, ``indptr``, ``indices``, and ``data``.
+    :return: ``Csc`` instance.
+    """
+    if isinstance(mat, Csc):
+        return mat
+    else:
+        return Csc(mat.shape[0], mat.shape[1], mat.indptr, mat.indices, mat.data)
+
+
+def csc_zeros(m: int, n: int, dtype: object = np.float64) -> Csc:
+    """Create an empty ``Csc`` matrix of shape ``(m, n)``.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param dtype: Value dtype (``float64`` or ``complex128``).
+    :return: Empty ``Csc`` matrix.
+    """
+    return Csc(m, n, np.zeros(n + 1, dtype=np.int32), np.empty(0, dtype=np.int32), np.empty(0, dtype=dtype))
+
+
+def csc_from_coo(m: int,
+                 n: int,
+                 rows: IntVec,
+                 cols: IntVec,
+                 data: Union[Vec, CxVec],
+                 dtype: object = None) -> Csc:
+    """Build a canonical ``Csc`` matrix from COO triplets, summing duplicates.
+
+    :param m: Number of rows.
+    :param n: Number of columns.
+    :param rows: Row indices.
+    :param cols: Column indices.
+    :param data: Nonzero values.
+    :param dtype: Optional target dtype (``float64`` or ``complex128``).
+    :return: Canonical ``Csc`` matrix.
+    """
+    ti: IntVec = np.asarray(rows, dtype=np.int32)
+    tj: IntVec = np.asarray(cols, dtype=np.int32)
+    arr: np.ndarray = np.asarray(data) if dtype is None else np.asarray(data, dtype=dtype)
+    if len(arr) == 0:
+        out_dtype: object = np.complex128 if np.iscomplexobj(arr) else np.float64
+        return csc_zeros(m, n, dtype=out_dtype)
+    elif np.iscomplexobj(arr):
+        cp, ci, cx = coo_to_csc_canonical_cx(m, n, ti, tj, np.asarray(arr, dtype=np.complex128))
+        return Csc(m, n, cp, ci, cx)
+    else:
+        cp, ci, cx = coo_to_csc_canonical_f(m, n, ti, tj, np.asarray(arr, dtype=np.float64))
+        return Csc(m, n, cp, ci, cx)
+
+
+def csc_diags_numba(arr: Union[Vec, CxVec]) -> Csc:
+    """Create a diagonal ``Csc`` matrix from a 1D array.
+
+    :param arr: Diagonal values.
+    :return: Diagonal ``Csc`` matrix.
+    """
+    vec: np.ndarray = np.asarray(arr)
+    if np.iscomplexobj(vec):
+        data, indices, indptr = csc_diagonal_from_complex_array(np.asarray(vec, dtype=np.complex128))
+        return Csc(len(vec), len(vec), indptr, indices, data)
+    else:
+        data, indices, indptr = csc_diagonal_from_array(np.asarray(vec, dtype=np.float64))
+        return Csc(len(vec), len(vec), indptr, indices, data)
+
+
+def csc_hstack_numba(blocks: PyList[Csc]) -> Csc:
+    """Horizontally stack ``Csc`` blocks into one ``Csc`` matrix.
+
+    :param blocks: List of ``Csc`` blocks with matching row count.
+    :return: Stacked ``Csc`` matrix.
+    """
+    any_complex: bool = False
+    for blk in blocks:
+        if blk.is_complex:
+            any_complex = True
+        else:
+            pass
+    mats_data = List()
+    mats_indptr = List()
+    mats_indices = List()
+    mats_rows: IntVec = np.empty(len(blocks), dtype=np.int32)
+    mats_cols: IntVec = np.empty(len(blocks), dtype=np.int32)
+    for k, blk in enumerate(blocks):
+        b: Csc = blk.astype_complex() if any_complex else blk
+        mats_data.append(b.data)
+        mats_indptr.append(b.indptr)
+        mats_indices.append(b.indices)
+        mats_rows[k] = b.shape[0]
+        mats_cols[k] = b.shape[1]
+    if any_complex:
+        nr, nc, ci, cp, cx = csc_stack_2d_cx_row_major(
+            mats_data, mats_indptr, mats_indices, mats_cols, mats_rows, 1, len(blocks))
+        return Csc(nr, nc, cp, ci, cx)
+    else:
+        cx, ci, cp, nr, nc = csc_stack_2d_ff_row_major(
+            mats_data, mats_indptr, mats_indices, mats_cols, mats_rows, 1, len(blocks))
+        return Csc(nr, nc, cp, ci, cx)
+
+
+def csc_vstack_numba(blocks: PyList[Csc]) -> Csc:
+    """Vertically stack ``Csc`` blocks into one ``Csc`` matrix.
+
+    :param blocks: List of ``Csc`` blocks with matching column count.
+    :return: Stacked ``Csc`` matrix.
+    """
+    any_complex: bool = False
+    for blk in blocks:
+        if blk.is_complex:
+            any_complex = True
+        else:
+            pass
+    mats_data = List()
+    mats_indptr = List()
+    mats_indices = List()
+    mats_rows: IntVec = np.empty(len(blocks), dtype=np.int32)
+    mats_cols: IntVec = np.empty(len(blocks), dtype=np.int32)
+    for k, blk in enumerate(blocks):
+        b: Csc = blk.astype_complex() if any_complex else blk
+        mats_data.append(b.data)
+        mats_indptr.append(b.indptr)
+        mats_indices.append(b.indices)
+        mats_rows[k] = b.shape[0]
+        mats_cols[k] = b.shape[1]
+    if any_complex:
+        nr, nc, ci, cp, cx = csc_stack_2d_cx_row_major(
+            mats_data, mats_indptr, mats_indices, mats_cols, mats_rows, len(blocks), 1)
+        return Csc(nr, nc, cp, ci, cx)
+    else:
+        cx, ci, cp, nr, nc = csc_stack_2d_ff_row_major(
+            mats_data, mats_indptr, mats_indices, mats_cols, mats_rows, len(blocks), 1)
+        return Csc(nr, nc, cp, ci, cx)
