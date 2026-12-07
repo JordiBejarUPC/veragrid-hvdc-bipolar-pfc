@@ -193,6 +193,7 @@ from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, Temp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingPoint
 from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole, RoutingAxis
 from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -5411,30 +5412,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def generate_ext_conn_block_item_for_block(self, block_model: Block,
                                                x_pos: float,
-                                               y_pos: float) -> graph.BlockItem:
+                                               y_pos: float) -> graph.ProtectedConnectionBlockItem:
         """
-        Create and place a block item in the canvas scene.
+        Create the diagram node and the scene item of one new nested block port.
 
-        :param block_model:
-        :param x_pos: Optional pre-computed x position (Sugiyama layout).
-        :param y_pos: Optional pre-computed y position (Sugiyama layout).
-        :return:
+        The item is the one the scene rebuild draws for the persisted node, so
+        the automatic layout measures and places the very geometry that stays
+        on screen.
+
+        :param block_model: Single-variable port shell.
+        :param x_pos: Pre-computed x position (Sugiyama layout).
+        :param y_pos: Pre-computed y position (Sugiyama layout).
+        :return: Scene item representing the port.
         """
-        item_name: str = f"{block_model.name}"
-
-        item: graph.ProtectedConnectionBlockItem = graph.ProtectedConnectionBlockItem(editor=self,
-                                                                                      var_factory=self.var_factory,
-                                                                                      name=item_name,
-                                                                                      mode=self.mode,
-                                                                                      api_object=self.api_object)
-        item.set_subsystem(block_model)
-        item.position_changed_callback = self.build_position_changed_callback(block_model.uid)
-        item.build_item()
-
-        item.setPos(QtCore.QPointF(x_pos, y_pos))
-        item.recolour()
-        self.scene.add_block_item(block_uid=block_model.uid, item=item)
-
         # Keep the diagram synchronized so later features can rebuild from the same data source.
         # The layout kind is shared with the automatic layout; nested editors
         # persist it with the explicit block-port role.
@@ -5446,13 +5436,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
         self.diagram.add_node(
-            name=item_name,
+            name=f"{block_model.name}",
             x=x_pos,
             y=y_pos,
             tpe=block_type,
             device_uid=block_model.uid
         )
-        return item
+        return self._create_block_port_item(block_model=block_model,
+                                            node_uid=block_model.uid,
+                                            node=self.diagram.node_data[block_model.uid])
 
     def _create_block_port_item(self,
                                 block_model: Block,
@@ -5951,8 +5943,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                  ("org.vera.sugiyama.layered.cycleBreaking.strategy",
                                   CycleBreakingStrategy.DEPTH_FIRST),
                                  ("org.vera.sugiyama.layered.layering.strategy", LayeringStrategy.NETWORK_SIMPLEX),
+                                 # A nested interface is one shell per port, linked
+                                 # to its variable and numbered from it, so its
+                                 # column may leave port order to save crossings.
+                                 # The root interface is one grouped block whose
+                                 # port index is the variable index: never reordered.
+                                 ("org.vera.sugiyama.layered.crossingMinimization.flexibleInterfaceOrder",
+                                  not self.is_root_editor),
                                  ("org.vera.sugiyama.layered.nodePlacement.strategy",
                                   NodePlacementStrategy.NETWORK_SIMPLEX),
+                                 # Every bent wire gets its own vertical track in
+                                 # the gap between two columns.
+                                 ("org.vera.sugiyama.layered.channelRouting", True),
                                  ("org.vera.sugiyama.spacing.nodeNode", 30.0),
                                  ("org.vera.sugiyama.spacing.edgeNode", 20.0),
                                  ("org.vera.sugiyama.spacing.edgeEdge", 12.0),
@@ -6066,6 +6068,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
                 if src_port is not None and dst_port is not None:
+                    # The router builds the wire; the layout only proposes the
+                    # channel tracks it assigned, which the router validates.
+                    channel_route: object = edge.get_property("channel_route", None)
+                    if isinstance(channel_route, list) and len(channel_route) > 0:
+                        planned_points: List[RoutingPoint] = list()
+                        route_point: tuple[float, float]
+                        for route_point in channel_route:
+                            planned_points.append(RoutingPoint(x_pos=route_point[0], y_pos=route_point[1]))
+                        self._qt_routing_session.plan_connection_route(connection_uid=int(edge.identifier),
+                                                                       route_points=planned_points)
+                    else:
+                        pass
                     connection: graph.ConnectionItem = graph.ConnectionItem(
                         source_port=src_port,
                         target_port=dst_port,
@@ -6078,6 +6092,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
 
+        self._qt_routing_session.clear_planned_routes()
         self._refresh_all_variable_displays()
 
     def _get_visible_root_output_vars(self) -> List[Var]:

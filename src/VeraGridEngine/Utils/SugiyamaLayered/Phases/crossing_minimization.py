@@ -10,7 +10,9 @@ when their sources are ordered against the port order. Every position used
 here is therefore a port position: the index of the node in its layer plus
 the relative height of the port on the node. Connected components stay
 contiguous in every layer so they can be drawn as separate bands, and the
-exclusive input and output layers keep their port order.
+exclusive input and output layers keep their port order. With a flexible
+interface order those layers may leave port order, but only when that saves
+crossings, and only as far as needed.
 """
 
 from __future__ import annotations
@@ -41,6 +43,22 @@ def _crossing_strategy(context: LayoutContext) -> CrossingMinimizationStrategy:
     else:
         strategy = CrossingMinimizationStrategy.LAYER_SWEEP
     return strategy
+
+
+def _flexible_interface_order(context: LayoutContext) -> bool:
+    """Return whether the interface layers may leave their port order.
+
+    :param context: Shared pipeline context.
+    :returns: Whether the input and output columns are reordered to save crossings.
+    """
+    options: dict[str, Any] = context.option_resolver.resolve_for_element(context.graph.layout_options)
+    value: Any = options.get("org.vera.sugiyama.layered.crossingMinimization.flexibleInterfaceOrder", False)
+    flexible: bool = False
+    if isinstance(value, bool):
+        flexible = value
+    else:
+        flexible = False
+    return flexible
 
 
 def _copy_layers(layers: dict[int, list[str]]) -> dict[int, list[str]]:
@@ -126,13 +144,16 @@ class _Segment:
 class _OrderingProblem:
     """Static data of the ordering problem: segments, components and fixed layers."""
 
-    __slots__ = ("_layer_ids", "_segments_below", "_component_rank", "_fixed_layers", "_static_key")
+    __slots__ = ("_layer_ids", "_segments_below", "_component_rank", "_interface_layers", "_fixed_layers",
+                 "_static_key")
 
-    def __init__(self, context: LayoutContext, layers: dict[int, list[str]]) -> None:
+    def __init__(self, context: LayoutContext, layers: dict[int, list[str]], keep_interface_order: bool) -> None:
         """Collect segments, component ranks and fixed layers.
 
         :param context: Shared pipeline context after the long-edge phase.
         :param layers: Initial layer ordering.
+        :param keep_interface_order: Whether the interface layers are fixed in port order;
+            otherwise they are reordered like any other layer.
         :return: None.
         """
         expanded_nodes: dict[str, VirtualNode] = context.phase_state.expanded_nodes
@@ -171,7 +192,8 @@ class _OrderingProblem:
                 pass
 
         self._component_rank: dict[str, int] = component_bands(context)
-        self._fixed_layers: set[int] = _fixed_layers(layers, node_by_id)
+        self._interface_layers: set[int] = _fixed_layers(layers, node_by_id)
+        self._fixed_layers: set[int] = set(self._interface_layers) if keep_interface_order else set()
 
         # Static key of every node: component band first, then model order.
         self._static_key: dict[str, tuple[int, int]] = dict()
@@ -187,6 +209,13 @@ class _OrderingProblem:
         :return: Sorted layer identifiers.
         """
         return self._layer_ids
+
+    def has_interface_layers(self) -> bool:
+        """Return whether some layer holds only interface nodes.
+
+        :return: Whether there is an input or output column.
+        """
+        return len(self._interface_layers) > 0
 
     def is_fixed(self, layer_id: int) -> bool:
         """Return whether a layer keeps its model order.
@@ -220,7 +249,7 @@ class _OrderingProblem:
             node_id: str
             for index, node_id in enumerate(layers[layer_id]):
                 static_key: tuple[int, int] = self._static_key[node_id]
-                if self.is_fixed(layer_id):
+                if layer_id in self._interface_layers:
                     keyed.append((static_key[0], static_key[1], index, node_id))
                 else:
                     keyed.append((static_key[0], index, index, node_id))
@@ -359,6 +388,80 @@ class _OrderingProblem:
                         else:
                             pass
 
+    def restore_interface_order(self, layers: dict[int, list[str]]) -> None:
+        """Move interface nodes back towards port order wherever that adds no crossing.
+
+        A reordered column is only worth its crossings: every adjacent pair out
+        of port order is swapped back when the swap keeps the crossing count,
+        so the column leaves port order only where it pays.
+
+        :param layers: Ordering, modified in place.
+        :return: None.
+        """
+        improved: bool = True
+        while improved:
+            improved = False
+            layer_id: int
+            for layer_id in sorted(self._interface_layers):
+                nodes: list[str] = layers[layer_id]
+                position: int
+                for position in range(len(nodes) - 1):
+                    first: str = nodes[position]
+                    second: str = nodes[position + 1]
+                    same_band: bool = self.component_rank(first) == self.component_rank(second)
+                    if same_band and self._static_key[second][1] < self._static_key[first][1]:
+                        order_in_layer: dict[str, int] = _build_order_in_layer(layers)
+                        before: int = self.local_crossings(layer_id, order_in_layer)
+                        order_in_layer[first] = position + 1
+                        order_in_layer[second] = position
+                        after: int = self.local_crossings(layer_id, order_in_layer)
+                        if after <= before:
+                            nodes[position] = second
+                            nodes[position + 1] = first
+                            improved = True
+                        else:
+                            pass
+                    else:
+                        pass
+
+
+def _minimize_crossings(problem: _OrderingProblem, initial: dict[int, list[str]]) -> tuple[int, dict[int, list[str]]]:
+    """Run the layer sweeps from one initial ordering and keep the best ordering seen.
+
+    :param problem: Ordering problem.
+    :param initial: Initial ordering, not modified.
+    :return: Crossings and layers of the best ordering.
+    """
+    layers: dict[int, list[str]] = _copy_layers(initial)
+    best_layers: dict[int, list[str]] = _copy_layers(layers)
+    best_crossings: int = problem.total_crossings(layers)
+    layer_ids: list[int] = problem.layer_ids()
+    sweep_index: int = 0
+    # Alternate downward and upward sweeps; the best ordering seen is kept
+    # because a sweep can make the total worse.
+    while sweep_index < 16 and best_crossings > 0:
+        layer_id: int
+        for layer_id in layer_ids[1:]:
+            if problem.is_fixed(layer_id):
+                pass
+            else:
+                problem.sweep_layer(layers, layer_id, downward=True)
+        for layer_id in reversed(layer_ids[:-1]):
+            if problem.is_fixed(layer_id):
+                pass
+            else:
+                problem.sweep_layer(layers, layer_id, downward=False)
+        problem.transpose(layers)
+
+        current_crossings: int = problem.total_crossings(layers)
+        if current_crossings < best_crossings:
+            best_crossings = current_crossings
+            best_layers = _copy_layers(layers)
+        else:
+            pass
+        sweep_index += 1
+    return best_crossings, best_layers
+
 
 def _port_fraction(edge_id: str, node_id: str, geometry: EdgeEndpointGeometry,
                    expanded_nodes: dict[str, VirtualNode], node_by_id: dict[str, SugiyamaNode]) -> float:
@@ -426,39 +529,33 @@ class CrossingMinimizationPhase(LayoutPhaseBase):
         best_crossings: int = 0
 
         if len(expanded_layers) > 0:
-            problem: _OrderingProblem = _OrderingProblem(context, expanded_layers)
-            layers: dict[int, list[str]] = problem.initial_order(expanded_layers)
-            best_layers = _copy_layers(layers)
-            best_crossings = problem.total_crossings(layers)
+            problem: _OrderingProblem = _OrderingProblem(context, expanded_layers, keep_interface_order=True)
+            initial: dict[int, list[str]] = problem.initial_order(expanded_layers)
+            best_layers = _copy_layers(initial)
+            best_crossings = problem.total_crossings(initial)
 
             if _crossing_strategy(context) is CrossingMinimizationStrategy.NONE:
                 context.report.add_note("Crossing minimization disabled by strategy option.")
             else:
-                layer_ids: list[int] = problem.layer_ids()
-                sweep_index: int = 0
-                # Alternate downward and upward sweeps; the best ordering seen
-                # is kept because a sweep can make the total worse.
-                while sweep_index < 16 and best_crossings > 0:
-                    layer_id: int
-                    for layer_id in layer_ids[1:]:
-                        if problem.is_fixed(layer_id):
-                            pass
-                        else:
-                            problem.sweep_layer(layers, layer_id, downward=True)
-                    for layer_id in reversed(layer_ids[:-1]):
-                        if problem.is_fixed(layer_id):
-                            pass
-                        else:
-                            problem.sweep_layer(layers, layer_id, downward=False)
-                    problem.transpose(layers)
+                best_crossings, best_layers = _minimize_crossings(problem, initial)
 
-                    current_crossings: int = problem.total_crossings(layers)
-                    if current_crossings < best_crossings:
-                        best_crossings = current_crossings
-                        best_layers = _copy_layers(layers)
+                # The interface columns leave port order only when that saves
+                # crossings, and then return to it wherever it costs nothing.
+                if _flexible_interface_order(context) and problem.has_interface_layers() and best_crossings > 0:
+                    flexible_problem: _OrderingProblem = _OrderingProblem(context, expanded_layers,
+                                                                          keep_interface_order=False)
+                    flexible_crossings: int
+                    flexible_layers: dict[int, list[str]]
+                    flexible_crossings, flexible_layers = _minimize_crossings(flexible_problem, initial)
+                    if flexible_crossings < best_crossings:
+                        flexible_problem.restore_interface_order(flexible_layers)
+                        best_crossings = flexible_problem.total_crossings(flexible_layers)
+                        best_layers = flexible_layers
+                        context.report.add_note("Interface order relaxed to save crossings.")
                     else:
                         pass
-                    sweep_index += 1
+                else:
+                    pass
                 context.report.add_note(f"Port-level crossing minimization kept {best_crossings} crossing(s).")
         else:
             pass

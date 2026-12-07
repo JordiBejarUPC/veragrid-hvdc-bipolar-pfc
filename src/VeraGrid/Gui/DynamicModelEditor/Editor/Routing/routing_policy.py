@@ -18,6 +18,9 @@ class AutomaticRoutingPolicy(Enum):
 
     STRICT = auto()
     ALLOW_WIRE_CROSSINGS = auto()
+    # A planned route may cross other wires at right angles, inside both
+    # segments, but never overlap them or touch them, which reads as a joint.
+    ALLOW_PROPER_CROSSINGS = auto()
 
 
 class RoutingGridRounding(Enum):

@@ -388,6 +388,18 @@ def build_default_option_registry() -> dict[str, OptionDefinition]:
         applies_to=("graph",),
         enum_tpe=CrossingMinimizationStrategy,
     )
+    registry["org.vera.sugiyama.layered.crossingMinimization.flexibleInterfaceOrder"] = OptionDefinition(
+        identifier="org.vera.sugiyama.layered.crossingMinimization.flexibleInterfaceOrder",
+        default=False,
+        value_type=(bool,),
+        applies_to=("graph",),
+    )
+    registry["org.vera.sugiyama.layered.channelRouting"] = OptionDefinition(
+        identifier="org.vera.sugiyama.layered.channelRouting",
+        default=False,
+        value_type=(bool,),
+        applies_to=("graph",),
+    )
     registry["org.vera.sugiyama.portConstraints"] = OptionDefinition(
         identifier="org.vera.sugiyama.portConstraints",
         default=PortConstraint.UNDEFINED,

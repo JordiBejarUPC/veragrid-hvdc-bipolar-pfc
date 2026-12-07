@@ -12,6 +12,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.automatic_route_builder impo
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.route_builder import RouteBuilder
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_editor import RoutingEditor
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingNode
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingPoint
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingSegment
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingConnectionGeometry
@@ -43,6 +44,7 @@ class QtRoutingSession:
         "_drag_failed_connection_uids",
         "_drag_scene_geometry_snapshot",
         "_drag_finalization_prepared",
+        "_planned_routes_by_connection_uid",
     )
 
     def __init__(self) -> None:
@@ -60,6 +62,29 @@ class QtRoutingSession:
         self._drag_failed_connection_uids: set[int] = set()
         self._drag_scene_geometry_snapshot: RoutingSceneGeometrySnapshot | None = None
         self._drag_finalization_prepared: bool = False
+        self._planned_routes_by_connection_uid: dict[int, list[RoutingPoint]] = dict()
+
+    def plan_connection_route(self, connection_uid: int, route_points: list[RoutingPoint]) -> None:
+        """
+        Propose the bend points of a connection whose graph is not created yet.
+
+        The automatic layout knows the channel track of every wire. The plan is
+        used once, when the graph of the connection is built, and only if the
+        builder validates it; otherwise the default route is built.
+
+        :param connection_uid: Connection about to be created.
+        :param route_points: Bend points between the two port continuations.
+        :return: None.
+        """
+        self._planned_routes_by_connection_uid[int(connection_uid)] = list(route_points)
+
+    def clear_planned_routes(self) -> None:
+        """
+        Forget every proposed route that was not used.
+
+        :return: None.
+        """
+        self._planned_routes_by_connection_uid.clear()
 
     def begin_drag_transaction(self, connection_uids: list[int]) -> None:
         """Capture every committed graph affected by one block drag.
@@ -318,13 +343,15 @@ class QtRoutingSession:
             destination_port=destination_port,
         )
         # The session only translates Qt ports into immutable routing inputs.
-        # The builder remains the sole component that creates new topology.
+        # The builder remains the sole component that creates new topology; a
+        # route planned by the automatic layout is only a proposal to it.
         route_builder: RouteBuilder = RouteBuilder(
             source_position=source_snapshot.get_position(),
             destination_position=destination_snapshot.get_position(),
             source_port_side=source_snapshot.get_port_side(),
             destination_port_side=destination_snapshot.get_port_side(),
             connection_geometry=connection_geometry,
+            planned_route=self._planned_routes_by_connection_uid.pop(int(connection_uid), None),
         )
         routing_graph: RoutingGraph = route_builder.build()
         self._graphs_by_connection_uid[int(connection_uid)] = routing_graph
