@@ -3483,7 +3483,8 @@ class DaeCodeEditor(BasePythonCodeEditor):
                 )
             except (RuntimeError, TypeError):
                 pass
-            completer.setModel(QtGui.QStandardItemModel())
+            completer.setWidget(None)
+            completer.setModel(None)
             completer.deleteLater()
             self._qt_completer = None
         else:

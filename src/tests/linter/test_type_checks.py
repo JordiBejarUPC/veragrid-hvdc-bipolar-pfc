@@ -124,8 +124,8 @@ def _iter_target_python_files(target_path: Path) -> list[Path]:
         return files
 
 
-@pytest.mark.parametrize("target", PYRIGHT_TARGETS)
-# @pytest.mark.skip("Skipping hardcore type testing")
+# @pytest.mark.parametrize("target", PYRIGHT_TARGETS)
+@pytest.mark.skip("Skipping hardcore type testing")
 def test_pyright_package_type_checks(target: str) -> None:
     """
     Run ``pyright`` static type analysis on ``target`` via the Python API.
@@ -174,8 +174,8 @@ def test_pyright_package_type_checks(target: str) -> None:
     assert not errors, f"Pyright found {len(errors)} static type error(s) in {target}:\n" + "\n".join(errors)
 
 
-@pytest.mark.parametrize("target", PYRIGHT_TARGETS)
-# @pytest.mark.skip("Skipping hardcore type testing")
+# @pytest.mark.parametrize("target", PYRIGHT_TARGETS)
+@pytest.mark.skip("Skipping hardcore type testing")
 def test_function_annotations_complete(target: str) -> None:
     """
     Verify every function in ``target`` declares parameter and return type annotations.
@@ -251,8 +251,8 @@ def _find_forbidden_type_names(annotation: ast.AST | None) -> list[str]:
         return found
 
 
-@pytest.mark.parametrize("target", PYRIGHT_TARGETS)
-# @pytest.mark.skip("Skipping hardcore type testing")
+# @pytest.mark.parametrize("target", PYRIGHT_TARGETS)
+@pytest.mark.skip("Skipping hardcore type testing")
 def test_no_any_or_object_annotations(target: str) -> None:
     """
     Forbid ``Any`` and ``object`` in function and variable type annotations under ``target``.

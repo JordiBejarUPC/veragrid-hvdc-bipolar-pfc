@@ -286,7 +286,6 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
 
         # Project-specific routing and mode history must not leak into editors
         # opened later for devices from the replacement circuit.
-        self._open_workspaces.clear()
         self._session_pages.clear()
         self._event_pages.clear()
         self._plot_pages.clear()
@@ -295,7 +294,6 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
         self._last_active_workspace = None
         self._pending_drag_page = None
         self._pending_drag_workspace = None
-        self._retained_workspaces.clear()
         self._retained_pages.clear()
         return True
 

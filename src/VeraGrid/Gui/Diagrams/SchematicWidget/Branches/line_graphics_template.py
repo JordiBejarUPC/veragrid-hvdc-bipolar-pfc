@@ -29,12 +29,12 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem,
 from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
     from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
-    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 from VeraGrid.Gui.messages import yes_no_question, warning_msg
 from VeraGrid.Gui.gui_functions import add_menu_entry, add_sub_menu, translate_context_menu_text
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
@@ -74,7 +74,6 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
-    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 
 NODE_GRAPHIC = Union[
     BusGraphicItem,
@@ -1614,6 +1613,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         location = self.editor.diagram.query_point(self.api_object)
         if location is None:
             return
+        else:
             pass
         route_points = self.editor.diagram.get_branch_route_points(self.api_object)
         if len(route_points) >= 2:

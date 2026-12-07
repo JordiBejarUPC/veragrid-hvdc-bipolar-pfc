@@ -479,7 +479,7 @@ def test_bus_context_short_circuit_does_not_overwrite_graphic_width(qt_app: obje
 
         def __init__(self, circuit: FakeCircuit) -> None:
             self.w: float = 80.0
-            self.editor: FakeEditor = FakeEditor(circuit=circuit)
+            self._schematic_editor: FakeEditor = FakeEditor(circuit=circuit)
             self.api_object: vge.Bus = vge.Bus(name="BB_14", Vnom=33.0)
 
     circuit = FakeCircuit()

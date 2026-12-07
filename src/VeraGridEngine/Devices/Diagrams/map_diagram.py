@@ -7,7 +7,7 @@ from typing import Dict, Union, Tuple, TYPE_CHECKING
 from VeraGridEngine.Devices.Diagrams.base_diagram import BaseDiagram
 from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
-from VeraGridEngine.enumerations import DiagramType
+from VeraGridEngine.enumerations import DiagramType, DeviceType
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import Colormaps
 

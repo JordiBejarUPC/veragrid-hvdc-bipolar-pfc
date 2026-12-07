@@ -5,6 +5,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 import numpy as np
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.Gslv.activation import pg, bus_type_dict
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.Gslv.conversion import to_gslv

@@ -643,7 +643,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         new_workspace.raise_()
         new_workspace.activateWindow()
         new_workspace.add_editor_page(page, self.session.build_page_tab_title(page), activate=True)
-        if source_workspace.editor_tabs.count() == 0:
+        if source_workspace.editor_tabs.count() == 0 and not source_workspace._persistent_tab:
             source_workspace.close()
         else:
             pass
@@ -675,7 +675,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
             pass
         source_workspace.remove_page(page)
         self.add_editor_page(page, self.session.build_page_tab_title(page), activate=True, insert_index=target_index)
-        if source_workspace.editor_tabs.count() == 0:
+        if source_workspace.editor_tabs.count() == 0 and not source_workspace._persistent_tab:
             source_workspace.close()
         else:
             pass
@@ -846,7 +846,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         page.setParent(None)
         page.deleteLater()
 
-        if self.editor_tabs.count() == 0:
+        if self.editor_tabs.count() == 0 and not self._persistent_tab:
             self.close()
         else:
             pass

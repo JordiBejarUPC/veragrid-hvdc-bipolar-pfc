@@ -59,7 +59,7 @@ from VeraGridEngine.Simulations.results_template import ResultsTemplate
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import MapLibraryModel
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicLibraryModel
-    from VeraGrid.Gui.Diagrams.schematic_palette_widget import SchematicPaletteWidget
+    from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
     from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 

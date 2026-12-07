@@ -7,6 +7,7 @@ import pandas as pd
 from PySide6 import QtWidgets
 
 from VeraGrid.Gui.profiles_model import ProfilesModel
+from VeraGridEngine.Devices.Profiles import ProfileFloat
 from VeraGridEngine.enumerations import DeviceType
 
 
@@ -25,72 +26,6 @@ class FakeRegisteredProperty:
         :return: None.
         """
         self.tpe: type = tpe
-
-
-class FakeProfile:
-    """
-    Minimal profile object exposing the profile API used by ``ProfilesModel``.
-    """
-
-    __slots__ = ("_values",)
-
-    def __init__(self, values: list[float] | list[list[float]]) -> None:
-        """
-        Store one profile array.
-
-        :param values: Initial profile values.
-        :return: None.
-        """
-        self._values: np.ndarray = np.array(values, dtype=float)
-
-    def toarray(self) -> np.ndarray:
-        """
-        Return the profile values as an array.
-
-        :return: Profile array copy.
-        """
-        return self._values.copy()
-
-    def set(self, arr: np.ndarray) -> bool:
-        """
-        Replace the profile values.
-
-        :param arr: New profile values.
-        :return: ``True``.
-        """
-        self._values = np.array(arr, dtype=float)
-        return True
-
-    def __getitem__(self, key: int | tuple[int, int]) -> float:
-        """Get a deterministic or scenario-indexed profile value.
-
-        :param key: Time index or time/scenario index.
-        :return: Stored value.
-        """
-        if isinstance(key, tuple):
-            if self._values.ndim == 1:
-                assert key[1] == 0
-                return float(self._values[key[0]])
-            else:
-                return float(self._values[key])
-        else:
-            return float(self._values[key])
-
-    def __setitem__(self, key: int | tuple[int, int], value: float) -> None:
-        """Set a deterministic or scenario-indexed profile value.
-
-        :param key: Time index or time/scenario index.
-        :param value: New float value.
-        :return: None.
-        """
-        if isinstance(key, tuple):
-            if self._values.ndim == 1:
-                assert key[1] == 0
-                self._values[key[0]] = value
-            else:
-                self._values[key] = value
-        else:
-            self._values[key] = value
 
 
 class FakeElement:
@@ -112,9 +47,9 @@ class FakeElement:
         self.registered_properties: dict[str, FakeRegisteredProperty] = {
             "P": FakeRegisteredProperty(float)
         }
-        self._profile: FakeProfile = FakeProfile(values=values)
+        self._profile: ProfileFloat = ProfileFloat(default_value=0.0, arr=np.array(values, dtype=float))
 
-    def get_profile(self, magnitude: str) -> FakeProfile:
+    def get_profile(self, magnitude: str) -> ProfileFloat:
         """
         Return the profile for the requested magnitude.
 
