@@ -1205,14 +1205,16 @@ class NonlinearBipolarOPFProblem:
 
         # GSvm = Vmat @ (np.conj(diags(Ibus)) + np.conj(self.admittances.Ybus @ Vmat)) @ vm_inv  # N x N matrix
         data = dataYbus_Vmat.copy()
-        np.add.at(data, self.Ybus_diag_pos, Ibus)
+        #np.add.at(data, self.Ybus_diag_pos, Ibus)
+        np.add.at(data, self.Ybus_diag_pos, Ibus[self.Ybus_cols[self.Ybus_diag_pos]])
         GSvm = csc_matrix((np.conj(data) * (1 / self.Vm)[self.Ybus_cols]
                            * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
                           shape=(self.nbus, self.nbus))
 
         # GSva = 1j * Vmat @ (np.conj(diags(Ibus)) - np.conj(self.admittances.Ybus @ Vmat))
         data = - dataYbus_Vmat.copy()
-        np.add.at(data, self.Ybus_diag_pos, Ibus)
+        #np.add.at(data, self.Ybus_diag_pos, Ibus)
+        np.add.at(data, self.Ybus_diag_pos, Ibus[self.Ybus_cols[self.Ybus_diag_pos]])
         GSva = csc_matrix((np.conj(data) * 1j * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
                           shape=(self.nbus, self.nbus))
 

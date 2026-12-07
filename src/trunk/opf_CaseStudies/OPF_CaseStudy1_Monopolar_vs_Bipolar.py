@@ -16,9 +16,9 @@ OPF Case Study 1: Bipolar system vs its monopolar equivalent
     4. Bipolar grid,   bipolar formulation   -> fails until phase 3; then same totals as 1 (generation, losses, AC
                                                  voltages), positive pole = monopolar DC voltages, negative pole =
                                                  -monopolar, DMR ~ 0
-- The paper case has no loads and equal generator costs, so a load and different costs are added to make power flow
-  through the DC link. Short AC lines are added because the original OPF needs every bus to have a Ybus diagonal entry
-  (Bus1 / Bus8 are only connected through VSCs).
+- Same grid as the paper case. The paper case has no loads and equal generator costs, so a load at Bus8 and different
+  costs are added to make power flow through the DC link. Bus1 and Bus8 are only connected through VSCs, so they have
+  no Ybus entry (both OPF formulations handle that since the Ybus_diag_pos fix).
 """
 
 import VeraGridEngine.api as gce
@@ -54,9 +54,6 @@ P_load = 1500 #MW, load at the receiving AC grid
 Cost_g1 = 10 #EUR/MWh, cheap generation at the sending AC grid
 Cost_g8 = 50 #EUR/MWh, expensive generation at the receiving AC grid
 vsc_rate = 1000 #MVA per pole
-r_ac = 0.001 #p.u.
-x_ac = 0.01 #p.u.
-ac_rate = 5000 #MVA
 tol = 1e-5 #p.u. and MW (IPS tolerance 1e-8 p.u. = 1e-6 MW)
 
 #Interior point settings used by ac_opf_worker for islands with VSCs
@@ -69,9 +66,6 @@ ips_pf_init = False
 # Bipolar grid (CaseStudy1_Bipolar)
 # ----------------------------------------------------------------------------------------------------------------------
 grid_bip = gce.MultiCircuit(name="Bipolar_system", Sbase=Sb)
-
-bus0 = gce.Bus(name="Bus0", Vnom=Ub)
-grid_bip.add_bus(bus0)
 
 bus1 = gce.Bus(name="Bus1", Vnom=Ub, is_slack=True)
 grid_bip.add_bus(bus1)
@@ -98,19 +92,12 @@ grid_bip.add_bus(bus7)
 bus8 = gce.Bus(name="Bus8", Vnom=Ub, is_slack=True)
 grid_bip.add_bus(bus8)
 
-bus9 = gce.Bus(name="Bus9", Vnom=Ub)
-grid_bip.add_bus(bus9)
-
 #Generators
 grid_bip.add_generator(bus1, gce.Generator(name='g1', vset=1.0, Cost=Cost_g1))
 grid_bip.add_generator(bus8, gce.Generator(name='g8', vset=1.0, Cost=Cost_g8))
 
 #Loads
-grid_bip.add_load(bus9, gce.Load(name='load9', P=P_load, Q=0.0))
-
-#AC lines
-grid_bip.add_line(gce.Line(name="ac_line_01", bus_from=bus0, bus_to=bus1, r=r_ac, x=x_ac, rate=ac_rate))
-grid_bip.add_line(gce.Line(name="ac_line_89", bus_from=bus8, bus_to=bus9, r=r_ac, x=x_ac, rate=ac_rate))
+grid_bip.add_load(bus8, gce.Load(name='load8', P=P_load, Q=0.0))
 
 #DC_lines
 grid_bip.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=bus2, bus_to=bus3, r=r))
@@ -133,9 +120,6 @@ grid_bip.add_vsc(gce.VSC(name="VSC_4", bus_from=bus5, bus_to=bus8, bus_dc_n=bus7
 # ----------------------------------------------------------------------------------------------------------------------
 grid_mono = gce.MultiCircuit(name="Monopolar_equivalent", Sbase=Sb)
 
-m_bus0 = gce.Bus(name="Bus0", Vnom=Ub)
-grid_mono.add_bus(m_bus0)
-
 m_bus1 = gce.Bus(name="Bus1", Vnom=Ub, is_slack=True)
 grid_mono.add_bus(m_bus1)
 
@@ -149,19 +133,12 @@ grid_mono.add_bus(m_bus3)
 m_bus8 = gce.Bus(name="Bus8", Vnom=Ub, is_slack=True)
 grid_mono.add_bus(m_bus8)
 
-m_bus9 = gce.Bus(name="Bus9", Vnom=Ub)
-grid_mono.add_bus(m_bus9)
-
 #Generators
 grid_mono.add_generator(m_bus1, gce.Generator(name='g1', vset=1.0, Cost=Cost_g1))
 grid_mono.add_generator(m_bus8, gce.Generator(name='g8', vset=1.0, Cost=Cost_g8))
 
 #Loads
-grid_mono.add_load(m_bus9, gce.Load(name='load9', P=P_load, Q=0.0))
-
-#AC lines
-grid_mono.add_line(gce.Line(name="ac_line_01", bus_from=m_bus0, bus_to=m_bus1, r=r_ac, x=x_ac, rate=ac_rate))
-grid_mono.add_line(gce.Line(name="ac_line_89", bus_from=m_bus8, bus_to=m_bus9, r=r_ac, x=x_ac, rate=ac_rate))
+grid_mono.add_load(m_bus8, gce.Load(name='load8', P=P_load, Q=0.0))
 
 #DC_lines (both poles in parallel)
 grid_mono.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=m_bus2, bus_to=m_bus3, r=r/2))
@@ -346,7 +323,6 @@ else:
                       losses_mono[br_mono.index("dc_line_23")],
                       res_mono_original.Vm[bus_mono.index("Bus1")],
                       res_mono_original.Vm[bus_mono.index("Bus8")],
-                      res_mono_original.Vm[bus_mono.index("Bus9")],
                       res_mono_original.Vm[bus_mono.index("Bus2")],
                       res_mono_original.Vm[bus_mono.index("Bus3")],
                       -res_mono_original.Vm[bus_mono.index("Bus2")],  # negative pole = -monopolar
@@ -361,7 +337,6 @@ else:
                     losses_bip[[br_bip.index("dc_line_23"), br_bip.index("dc_line_45"), br_bip.index("dc_line_0")]].sum(),
                     res_bip_bipolar.Vm[bus_bip.index("Bus1")],
                     res_bip_bipolar.Vm[bus_bip.index("Bus8")],
-                    res_bip_bipolar.Vm[bus_bip.index("Bus9")],
                     Vdc_bip[bus_bip.index("Bus2")],
                     Vdc_bip[bus_bip.index("Bus3")],
                     Vdc_bip[bus_bip.index("Bus4")],
@@ -370,7 +345,7 @@ else:
                     Vdc_bip[bus_bip.index("Bus7")]],
     }, index=["P g1 (MW)", "P g8 (MW)", "Q g1 (MVAr)", "Q g8 (MVAr)",
               "Total losses (MW)", "DC line losses (MW)",
-              "Vm Bus1", "Vm Bus8", "Vm Bus9",
+              "Vm Bus1", "Vm Bus8",
               "Vdc Bus2 (+)", "Vdc Bus3 (+)", "Vdc Bus4 (-)", "Vdc Bus5 (-)", "Vdc Bus6 (DMR)", "Vdc Bus7 (DMR)"])
     df_equiv["abs_diff"] = (df_equiv["monopolar"] - df_equiv["bipolar"]).abs()
 
