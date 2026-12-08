@@ -2589,46 +2589,55 @@ def find_vars_order(expressions: Union[Expr, Sequence[Expr]],
 
 def get_expression_vars(expr: Expr | Comparison, vars_found: Optional[List[Var]] = None) -> List[Var]:
     """
-    Get the list of variables from any expression
+    Get the list of variables from any expression.
+
     :param expr: Symbolic expression or comparison to inspect.
-    :param vars_found: already existing list of vars
-    :return: Final list of vars
+    :param vars_found: Already existing list of vars.
+    :return: Final list of vars in discovery order.
     """
     if vars_found is None:
         vars_found = list()
     else:
         pass
 
-    if isinstance(expr, Var):
-        if expr not in vars_found:
-            vars_found.append(expr)
-        else:
+    seen_vars: set[Var] = set(vars_found)
+    visited_nodes: set[int] = set()
+    stack: List[Expr | Comparison] = list()
+    stack.append(expr)
+
+    while stack:
+        node: Expr | Comparison = stack.pop()
+        node_id: int = id(node)
+        if node_id in visited_nodes:
             pass
-
-    elif isinstance(expr, Comparison):
-        # Discover dependencies on both sides; numeric bounds contain no variables.
-        get_expression_vars(expr.lhs, vars_found)
-        if isinstance(expr.rhs, Expr):
-            get_expression_vars(expr.rhs, vars_found)
         else:
-            pass
-
-    elif isinstance(expr, BinOp):
-        get_expression_vars(expr.left, vars_found)
-        get_expression_vars(expr.right, vars_found)
-
-    elif isinstance(expr, UnOp):
-        get_expression_vars(expr.operand, vars_found)
-
-    elif isinstance(expr, Func):
-        get_expression_vars(expr.arg, vars_found)
-    elif isinstance(expr, Func2):
-        get_expression_vars(expr.arg1, vars_found)
-        get_expression_vars(expr.arg2, vars_found)
-
-    else:
-        # Constants and unsupported nodes contribute no symbolic variables.
-        pass
+            visited_nodes.add(node_id)
+            if isinstance(node, Var):
+                if node not in seen_vars:
+                    seen_vars.add(node)
+                    vars_found.append(node)
+                else:
+                    pass
+            elif isinstance(node, Comparison):
+                # Push right-hand side before left-hand side so LIFO stack preserves left-to-right order.
+                if isinstance(node.rhs, Expr):
+                    stack.append(node.rhs)
+                else:
+                    pass
+                stack.append(node.lhs)
+            elif isinstance(node, BinOp):
+                stack.append(node.right)
+                stack.append(node.left)
+            elif isinstance(node, UnOp):
+                stack.append(node.operand)
+            elif isinstance(node, Func):
+                stack.append(node.arg)
+            elif isinstance(node, Func2):
+                stack.append(node.arg2)
+                stack.append(node.arg1)
+            else:
+                # Constants and unsupported nodes contribute no symbolic variables.
+                pass
 
     return vars_found
 

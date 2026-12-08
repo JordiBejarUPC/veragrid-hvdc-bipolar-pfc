@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
-from typing import Callable, Dict, Iterator, List, Tuple, Union, Optional
+from typing import Callable, Dict, Iterator, List, MutableMapping, Tuple, Union, Optional
 import numpy as np
 import numba as nb
 import math
@@ -16,7 +16,7 @@ import warnings
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
-from collections import defaultdict, deque
+from collections import ChainMap, defaultdict, deque
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
@@ -1864,6 +1864,22 @@ def seed_unresolved_state_output_identities(
     return seeds
 
 
+def _rollback_event_param_eqs(
+        event_parameters_eqs: List[Union[Expr, Const]],
+        saved_event_param_eqs: Dict[int, Union[Expr, Const]],
+) -> None:
+    """Restore only indices modified in ``event_parameters_eqs`` during an aborted block.
+
+    :param event_parameters_eqs: Event parameter equations list.
+    :param saved_event_param_eqs: Saved original expressions for modified indices.
+    :return: None.
+    """
+    eq_idx: int
+    old_eq: Union[Expr, Const]
+    for eq_idx, old_eq in saved_event_param_eqs.items():
+        event_parameters_eqs[eq_idx] = old_eq
+
+
 def init_explicit_common(
         mdl: Block,
         sys_vars: Dict[int, Var],
@@ -1934,13 +1950,26 @@ def init_explicit_common(
     """
     _ = constant_parameters
 
-    # Resolve the complete block on local stores. A failed self-implicit
-    # equation must not leave earlier variables or runtime parameters partially
-    # committed to the problem.
-    working_init_guess: Dict[int, float | int | complex | None] = dict(init_guess)
-    working_diff_init_guess: Dict[int, float | int | complex | None] = dict(diff_init_guess)
-    working_event_param_init_dict: Dict[int, float | int | complex | None] = dict(event_param_init_dict)
-    working_event_parameters_eqs: List[Union[Expr, Const]] = list(event_parameters_eqs)
+    dic_total: Dict[Var, Union[Expr, Const]]
+    dependencies: Dict[Var, List[Var]]
+    topo_order: List[Var]
+    init_event: Dict[Var, Union[Expr, Const]]
+    cycle_rejected_uids: set[int] | None = None if circular_init_report is None else set()
+    dic_total, dependencies, topo_order, init_event = build_explicit_init_graph(
+        mdl=mdl,
+        preserved_var_uids=set(init_guess.keys()),
+        cycle_rejected_uids=cycle_rejected_uids,
+    )
+
+    # Collect only the symbols referenced by this device's initialization graph so
+    # per-device setup scales with the device (~20 symbols) rather than the full grid (~8000).
+    referenced_vars: set[Var] = set()
+    expr_item: Union[Expr, Const]
+    for expr_item in dic_total.values():
+        if isinstance(expr_item, Const):
+            pass
+        else:
+            referenced_vars.update(get_expression_vars(expr_item))
 
     # initialize array for model variables
     x: np.ndarray = np.ones(len(sys_vars))
@@ -1957,58 +1986,83 @@ def init_explicit_common(
         else:
             pass
 
-    # RMS problem assembly retains Const wrappers so symbolic ownership is not
-    # lost before compilation. Explicit evaluation consumes only concrete
-    # scalars, therefore materialize a fixed-size numeric view at this boundary.
     if isinstance(params_array, np.ndarray):
         numeric_params_array: np.ndarray = np.asarray(params_array, dtype=float)
     else:
         numeric_params_array = np.zeros(len(params_array), dtype=float)
-        parameter_index: int
-        parameter_value: Const
-        for parameter_index, parameter_value in enumerate(params_array):
-            if parameter_value.value is None:
-                parameter_name: str = constant_parameters[parameter_index].name
-                raise ValueError(
-                    f"Constant parameter '{parameter_name}' has no explicit initialization value"
-                )
+        ref_var: Var
+        for ref_var in referenced_vars:
+            param_idx: int | None = uid2idx_params.get(ref_var.uid, None)
+            if param_idx is not None:
+                parameter_value: Const = params_array[param_idx]
+                if parameter_value.value is None:
+                    raise ValueError(
+                        f"Constant parameter '{constant_parameters[param_idx].name}' has no explicit initialization value"
+                    )
+                else:
+                    numeric_params_array[param_idx] = float(parameter_value.value)
             else:
-                numeric_params_array[parameter_index] = float(parameter_value.value)
+                pass
 
     # Seed the working vectors with the guesses already assembled before the
-    # explicit stage. The problem relies on those PF-driven values and on previously
-    # resolved block values when evaluating downstream explicit equations.
-    uid: int
+    # explicit stage, touching only UIDs referenced by this device.
+    resolved_values: Dict[int, float] = dict()
+    ref_uid: int
     val: float | int | complex | None
-    for uid, val in working_init_guess.items():
-        if uid in uid2idx_vars:
-            x[uid2idx_vars[uid]] = val
+    for ref_var in referenced_vars:
+        ref_uid = ref_var.uid
+        var_idx: int | None = uid2idx_vars.get(ref_uid, None)
+        if var_idx is not None and ref_uid in init_guess:
+            val = init_guess[ref_uid]
+            x[var_idx] = val
+            if val is not None and not isinstance(val, complex):
+                resolved_values[ref_uid] = float(val)
+            else:
+                pass
+        else:
+            pass
+        diff_idx: int | None = uid2idx_diff.get(ref_uid, None)
+        if diff_idx is not None and ref_uid in diff_init_guess:
+            dx[diff_idx] = diff_init_guess[ref_uid]
+        else:
+            pass
+        ev_idx: int | None = uid2idx_event_params.get(ref_uid, None)
+        if ev_idx is not None and ref_uid in event_param_init_dict:
+            val = event_param_init_dict[ref_uid]
+            if val is not None:
+                event_params_array[ev_idx] = val
+                if not isinstance(val, complex):
+                    resolved_values[ref_uid] = float(val)
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+        param_idx_ref: int | None = uid2idx_params.get(ref_uid, None)
+        if param_idx_ref is not None:
+            resolved_values[ref_uid] = float(numeric_params_array[param_idx_ref])
+        else:
+            pass
+        if external_uid_values is not None and ref_uid in external_uid_values:
+            ext_val: float = external_uid_values[ref_uid]
+            if ext_val is not None and not isinstance(ext_val, complex):
+                resolved_values[ref_uid] = float(ext_val)
+            else:
+                pass
         else:
             pass
 
-    for uid, val in working_diff_init_guess.items():
-        if uid in uid2idx_diff:
-            dx[uid2idx_diff[uid]] = val
-        else:
-            pass
-
-    for uid, val in working_event_param_init_dict.items():
-        if uid in uid2idx_event_params and val is not None:
-            event_params_array[uid2idx_event_params[uid]] = val
-        else:
-            pass
-
-
-    dic_total: Dict[Var, Union[Expr, Const]]
-    dependencies: Dict[Var, List[Var]]
-    topo_order: List[Var]
-    init_event: Dict[Var, Union[Expr, Const]]
-    cycle_rejected_uids: set[int] | None = None if circular_init_report is None else set()
-    dic_total, dependencies, topo_order, init_event = build_explicit_init_graph(
-        mdl=mdl,
-        preserved_var_uids=set(working_init_guess.keys()),
-        cycle_rejected_uids=cycle_rejected_uids,
-    )
+    # Resolve the block using ChainMap overlays so we do not copy full-system dicts per device
+    # and keep the pre-loop ``init_guess`` untouched until commit.
+    delta_init_guess: Dict[int, float | int | complex | None] = dict()
+    delta_diff_init_guess: Dict[int, float | int | complex | None] = dict()
+    delta_event_param_init_dict: Dict[int, float | int | complex | None] = dict()
+    saved_event_param_eqs: Dict[int, Union[Expr, Const]] = dict()
+    working_init_guess: MutableMapping[int, float | int | complex | None] = ChainMap(delta_init_guess, init_guess)
+    working_diff_init_guess: MutableMapping[int, float | int | complex | None] = ChainMap(delta_diff_init_guess, diff_init_guess)
+    working_event_param_init_dict: MutableMapping[int, float | int | complex | None] = ChainMap(delta_event_param_init_dict, event_param_init_dict)
+    working_event_parameters_eqs: List[Union[Expr, Const]] = event_parameters_eqs
 
     # A runtime parameter with a resolved value is taken as is (see the loop below), not evaluated.
     evaluated_event_uids: set[int] = set(
@@ -2090,11 +2144,16 @@ def init_explicit_common(
                     external_uid_values=external_uid_values,
                 )
             event_params_array[uid2idx_event_params[var.uid]] = result
+            ev_eq_idx: int = uid2idx_event_params[var.uid]
+            if ev_eq_idx not in saved_event_param_eqs:
+                saved_event_param_eqs[ev_eq_idx] = working_event_parameters_eqs[ev_eq_idx]
+            else:
+                pass
             store_resolved_event_parameter(
                 event_param=var,
                 event_params_init_dict=working_event_param_init_dict,
                 event_parameters_eqs=working_event_parameters_eqs,
-                event_eq_idx=uid2idx_event_params[var.uid],
+                event_eq_idx=ev_eq_idx,
                 result=result,
             )
 
@@ -2154,6 +2213,7 @@ def init_explicit_common(
                         x[target_idx] = result
                         working_init_guess[var.uid] = result
                     else:
+                        _rollback_event_param_eqs(working_event_parameters_eqs, saved_event_param_eqs)
                         failure_message: str = (
                             f"Self-implicit initialization did not converge for '{var.name}': "
                             f"status={self_implicit_result.status}, "
@@ -2184,6 +2244,7 @@ def init_explicit_common(
                         dx[target_idx] = result
                         working_diff_init_guess[var.uid] = result
                     else:
+                        _rollback_event_param_eqs(working_event_parameters_eqs, saved_event_param_eqs)
                         failure_message = (
                             f"Self-implicit initialization did not converge for '{var.name}': "
                             f"status={self_implicit_result.status}, "
@@ -2207,23 +2268,6 @@ def init_explicit_common(
                 pass
 
 
-    # An unseeded output/state identity can otherwise read a work-vector one
-    # and incorrectly turn it into an authoritative differential state. Use
-    # only resolved bindings to recognize that case, then replay the original
-    # graph so every dependent state and sampled startup parameter is refreshed.
-    resolved_values: Dict[int, float] = dict()
-    value_store: Dict[int, float | int | complex | None] | Dict[int, float]
-    for value_store in (init_guess, event_param_init_dict,
-                        external_uid_values if external_uid_values is not None else dict()):
-        for uid, val in value_store.items():
-            if val is not None and not isinstance(val, complex):
-                resolved_values[uid] = float(val)
-            else:
-                pass
-    parameter_uid: int
-    parameter_index: int
-    for parameter_uid, parameter_index in uid2idx_params.items():
-        resolved_values[parameter_uid] = float(numeric_params_array[parameter_index])
     # Propagate knowledge through the declared graph as well as values. A
     # downstream expression evaluated from an unresolved work-vector entry
     # must not qualify as evidence for another state's equilibrium.
@@ -2244,39 +2288,37 @@ def init_explicit_common(
         mdl=mdl, declared_initializers=dic_total, initial_seeds=init_guess,
         resolved_values=resolved_values)
     if identity_seeds:
+        _rollback_event_param_eqs(working_event_parameters_eqs, saved_event_param_eqs)
         replay_init_guess: Dict[int, float | int | complex | None] = dict(init_guess)
         replay_init_guess.update(identity_seeds)
-        working_event_param_init_dict = dict(event_param_init_dict)
-        working_event_parameters_eqs = list(event_parameters_eqs)
-        working_diff_init_guess = dict(diff_init_guess)
+        working_event_param_init_dict_copy: Dict[int, float | int | complex | None] = dict(event_param_init_dict)
+        working_event_parameters_eqs_copy: List[Union[Expr, Const]] = list(event_parameters_eqs)
+        working_diff_init_guess_copy: Dict[int, float | int | complex | None] = dict(diff_init_guess)
         replay_result: ExplicitInitializationResult = init_explicit_common(
             mdl=mdl, sys_vars=sys_vars, sys_diff_vars=sys_diff_vars,
-            variable_parameters=variable_parameters, event_parameters_eqs=working_event_parameters_eqs,
+            variable_parameters=variable_parameters, event_parameters_eqs=working_event_parameters_eqs_copy,
             constant_parameters=constant_parameters, init_guess=replay_init_guess,
-            event_param_init_dict=working_event_param_init_dict, diff_init_guess=working_diff_init_guess,
+            event_param_init_dict=working_event_param_init_dict_copy, diff_init_guess=working_diff_init_guess_copy,
             uid2idx_vars=uid2idx_vars, uid2idx_diff=uid2idx_diff, uid2idx_params=uid2idx_params,
             uid2idx_event_params=uid2idx_event_params, params_array=params_array,
             compile_single_equation=compile_single_equation, external_uid_values=external_uid_values,
             event_params_array_seed=event_params_array_seed, verbose=verbose)
         if replay_result.converged:
-            working_init_guess = replay_result.init_guess
-            working_diff_init_guess = replay_result.diff_init_guess
+            init_guess.clear()
+            init_guess.update(replay_result.init_guess)
+            diff_init_guess.clear()
+            diff_init_guess.update(replay_result.diff_init_guess)
+            event_param_init_dict.clear()
+            event_param_init_dict.update(working_event_param_init_dict_copy)
+            event_equation_index: int
+            for event_equation_index in range(len(event_parameters_eqs)):
+                event_parameters_eqs[event_equation_index] = working_event_parameters_eqs_copy[event_equation_index]
         else:
             return replay_result
     else:
-        pass
-
-    # Commit all problem-facing stores together only after every explicit
-    # equation has completed successfully.
-    init_guess.clear()
-    init_guess.update(working_init_guess)
-    diff_init_guess.clear()
-    diff_init_guess.update(working_diff_init_guess)
-    event_param_init_dict.clear()
-    event_param_init_dict.update(working_event_param_init_dict)
-    event_equation_index: int
-    for event_equation_index in range(len(event_parameters_eqs)):
-        event_parameters_eqs[event_equation_index] = working_event_parameters_eqs[event_equation_index]
+        init_guess.update(delta_init_guess)
+        diff_init_guess.update(delta_diff_init_guess)
+        event_param_init_dict.update(delta_event_param_init_dict)
 
     if circular_init_report is None:
         pass

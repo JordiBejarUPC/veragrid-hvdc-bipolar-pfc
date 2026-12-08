@@ -13,7 +13,7 @@ from llvmlite import ir
 from numba import types
 from numba.extending import intrinsic
 from numba.typed import List
-from VeraGridEngine.Utils.Sparse.csc_numba import csc_mat_vec_ff
+from VeraGridEngine.Utils.Sparse.csc_numba import all_finite_f64 as _all_finite_f64, csc_mat_vec_ff
 
 
 class Ordering(Enum):
@@ -3614,7 +3614,7 @@ class _FactoredMatrix:
             rhs: np.ndarray = np.asarray(b, dtype=np.float64)
         except (ValueError, TypeError, OverflowError):
             raise ValueError("right-hand side must be numeric")
-        if rhs.shape != (self._order,) or not np.all(np.isfinite(rhs)):
+        if rhs.shape != (self._order,) or not _all_finite_f64(rhs):
             raise ValueError("right-hand side must be finite and match matrix order")
         else:
             pass
@@ -3622,6 +3622,15 @@ class _FactoredMatrix:
             raise RuntimeError("factors are invalid")
         else:
             pass
+        return self._solve_unchecked(rhs, workspace)
+
+    def _solve_unchecked(self, rhs: np.ndarray, workspace: Workspace | None = None) -> np.ndarray:
+        """Solve with retained factors assuming caller already validated rhs and workspace.
+
+        :param rhs: Contiguous finite float64 right-hand side of factor order.
+        :param workspace: Optional reusable pivot-order scratch.
+        :return: Original-column-order solution.
+        """
         if self._tiny_dense:
             return _solve_tiny(self._tiny_lu, self._tiny_scales, self._tiny_rows, rhs)
         else:
@@ -3902,14 +3911,14 @@ def solve(A: sp.spmatrix | Numeric, b: np.ndarray,
             pass
         if (rhs.shape != (factors._order,) or output.shape != rhs.shape
                 or output.dtype != np.float64 or not output.flags.writeable
-                or not np.all(np.isfinite(rhs))):
+                or not _all_finite_f64(rhs)):
             return Status.INVALID_INPUT
         else:
             pass
         try:
-            result: np.ndarray = factors.solve(rhs, workspace)
+            result: np.ndarray = factors._solve_unchecked(rhs, workspace)
             output[:] = result
-            return Status.SUCCESS if np.all(np.isfinite(result)) else Status.NUMERICAL_FAILURE
+            return Status.SUCCESS if _all_finite_f64(result) else Status.NUMERICAL_FAILURE
         except (FloatingPointError, np.linalg.LinAlgError):
             return Status.NUMERICAL_FAILURE
     else:
@@ -4085,6 +4094,8 @@ def _as_float64_csc(A: sp.spmatrix | _CscBufferView) -> sp.csc_matrix | _CscBuff
         return A
     elif isinstance(A, sp.csc_matrix) and A.dtype == np.float64:
         return A
+    elif hasattr(A, "indptr") and hasattr(A, "indices") and hasattr(A, "data") and hasattr(A, "shape") and not sp.issparse(A):
+        return _CscBufferView(int(A.shape[0]), A.indptr, A.indices, np.asarray(A.data, dtype=np.float64))
     else:
         return sp.csc_matrix(A, dtype=np.float64)
 
@@ -4105,7 +4116,7 @@ class BasicFactorizer:
         :param use_equilibration: Whether to apply Ruiz row/column equilibration.
         :return: Nothing.
         """
-        self._raw_matrix: sp.csc_matrix | None = None if A is None else sp.csc_matrix(A)
+        self._raw_matrix: sp.csc_matrix | _CscBufferView | None = None if A is None else _as_float64_csc(A)
         self._matrix: sp.csc_matrix | None = self._raw_matrix
         source: Options = Options() if options is None else options
         self._options: Options = Options(source.ordering, source.use_block_triangular_form,

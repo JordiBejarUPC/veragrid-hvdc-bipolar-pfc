@@ -5,12 +5,22 @@
 import numpy as np
 import time
 from typing import Dict
-import scipy.sparse as sp
 from numba import njit
-from scipy.sparse import csc_matrix
 from collections.abc import Callable
 
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_diags_numba,
+    csc_from_coo,
+    csc_lsqr,
+)
+
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     get_adaptive_recompute_threshold,
     needs_confirming_correction,
@@ -18,7 +28,6 @@ from VeraGridEngine.Utils.NumericalMethods.newton_factor_reuse import (
     factorization_inputs_changed,
     needs_factor_refresh,
 )
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state,
@@ -174,7 +183,7 @@ class BackEulerImplicitIntegration:
             pass
 
         resolved_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider()
+            CluNumbaSparseBackendProvider()
             if self._sparse_solver_backend_provider is None
             else self._sparse_solver_backend_provider
         )
@@ -212,7 +221,7 @@ class BackEulerImplicitIntegration:
     def _jacobian_implicit(self,
                            x: Vec,
                            dx: Vec,
-                           h: float) -> sp.csc_matrix:
+                           h: float) -> Csc:
         """Form the Backward Euler Newton matrix from raw problem derivatives."""
         t0 = time.time()
         derivative_bases = self._derivative_base_indices
@@ -224,11 +233,14 @@ class BackEulerImplicitIntegration:
                 fixed_pattern=self._fixed_jacobian_pattern)
         elif derivative_bases is not None:
             j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
-            positions = np.arange(derivative_bases.size)
-            chain = sp.csc_matrix(
-                (h ** (-self._derivative_orders.astype(float)),
-                 (positions, derivative_bases)),
-                shape=(positions.size, self.problem.get_all_vars_number())
+            positions = np.arange(derivative_bases.size, dtype=np.int32)
+            chain = csc_from_coo(
+                positions.size,
+                self.problem.get_all_vars_number(),
+                positions,
+                np.asarray(derivative_bases, dtype=np.int32),
+                np.asarray(h ** (-self._derivative_orders.astype(float)), dtype=np.float64),
+                dtype=np.float64,
             )
             matrix = assembler.assemble_jacobian_implicit_partials(
                 self.problem.get_states_number(), h,
@@ -237,12 +249,12 @@ class BackEulerImplicitIntegration:
         else:
             j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
             n_states = self.problem.get_states_number()
-            matrix = (j22 if n_states == 0 else
+            matrix = (as_csc(j22) if n_states == 0 else
                       assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22))
         self._timings["jacobian_blocks_time"] += time.time() - t0
-        return matrix
+        return as_csc(matrix)
 
-    def _solve_linear_correction(self, jacobian: sp.csc_matrix, residual: Vec,
+    def _solve_linear_correction(self, jacobian: Csc, residual: Vec,
                                  reference_column: int | None, direct_failed: bool = False) -> Vec:
         """Try the direct solve (unless the caller has just seen it fail), regularization, then least squares."""
         delta = np.full(jacobian.shape[1], np.nan)
@@ -263,11 +275,13 @@ class BackEulerImplicitIntegration:
             return delta
 
         if jacobian.shape[0] == jacobian.shape[1]:
+            jac_csc: Csc = as_csc(jacobian)
             lam = 1e-4
             while lam <= 1e-1:
                 try:
+                    reg_diag: Csc = csc_diags_numba(np.full(jacobian.shape[0], lam, dtype=np.float64))
                     delta = solve_sparse_system_once(
-                        (jacobian + lam * sp.eye(jacobian.shape[0], format="csc")).tocsc(),
+                        jac_csc + reg_diag,
                         -residual,
                         self._sparse_solver_backend_provider,
                         self._regularized_linear_solver,
@@ -279,7 +293,7 @@ class BackEulerImplicitIntegration:
                 lam *= 1000.0
 
         try:
-            delta = sp.linalg.lsqr(jacobian, -residual)[0]
+            delta = csc_lsqr(jacobian, -residual)
         except (RuntimeError, ValueError, np.linalg.LinAlgError):
             pass
         return delta
@@ -379,7 +393,7 @@ class BackEulerImplicitIntegration:
         self._last_forced_factorization_invalidations = 0
         self._last_inherited_factor_retries = 0
         self._last_confirming_corrections = 0
-        cached_jacobian: sp.csc_matrix | None = None
+        cached_jacobian: Csc | None = None
         factorization_step: float = 0.0
         factorization_reference: tuple[int, int] | None = None
         last_macro_iterations: int = 0
@@ -648,7 +662,7 @@ class BackEulerImplicitIntegration:
                                                                 get_adaptive_recompute_threshold(last_macro_iterations),
                                                                 tol, self.max_iter_0 - n_iter)
                                         or (confirming_pending and confirming_fresh))
-                                Jf: sp.csc_matrix
+                                Jf: Csc
                                 if refresh_factors:
                                     jac_start = time.time()
                                     if allow_reuse:
@@ -705,13 +719,34 @@ class BackEulerImplicitIntegration:
                                 # misses tolerance. Compare with direct LU reuse on a disturbed grid.
                                 # The direct solve owns the retained factors; try it first in both cases.
                                 try:
-                                    delta = solve_rms_newton_correction(
-                                        jacobian=Jf,
-                                        residual=rhs,
-                                        reference_column=reference_column,
-                                        sparse_solver_backend_provider=self._sparse_solver_backend_provider,
-                                        linear_solver=self._sparse_linear_solver,
-                                    )
+                                    if (not refresh_factors
+                                            and direct_eligible
+                                            and self._sparse_linear_solver._factorization_manager is not None
+                                            and self._sparse_linear_solver._factorization_manager.has_factorization()):
+                                        if Jf.shape[0] == Jf.shape[1]:
+                                            delta = self._sparse_linear_solver.solve_retained(-rhs)
+                                        elif self._sparse_linear_solver._last_gauge_scales is not None:
+                                            row_scaling, column_scaling = self._sparse_linear_solver._last_gauge_scales
+                                            aug_rhs = np.empty(rhs.size + 1, dtype=np.float64)
+                                            aug_rhs[:rhs.size] = -rhs * row_scaling[:rhs.size]
+                                            aug_rhs[rhs.size] = 0.0
+                                            delta = column_scaling * self._sparse_linear_solver.solve_retained(aug_rhs)
+                                        else:
+                                            delta = solve_rms_newton_correction(
+                                                jacobian=Jf,
+                                                residual=rhs,
+                                                reference_column=reference_column,
+                                                sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+                                                linear_solver=self._sparse_linear_solver,
+                                            )
+                                    else:
+                                        delta = solve_rms_newton_correction(
+                                            jacobian=Jf,
+                                            residual=rhs,
+                                            reference_column=reference_column,
+                                            sparse_solver_backend_provider=self._sparse_solver_backend_provider,
+                                            linear_solver=self._sparse_linear_solver,
+                                        )
                                 except (RuntimeError, ValueError, np.linalg.LinAlgError):
                                     delta = np.full(Jf.shape[1], np.nan)
                                 if refresh_factors and not np.all(np.isfinite(delta)):

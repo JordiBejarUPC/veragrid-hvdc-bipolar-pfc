@@ -7,9 +7,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from operator import itemgetter
 import numpy as np
-import scipy.linalg as la
 from numba import njit
-from scipy import sparse
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_from_coo,
+    csc_hstack_numba,
+    csc_vstack_numba,
+    csc_zeros,
+)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import RmsProblemPhasor
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var, Const, BinOp, UnOp, get_expr_factors
 
@@ -198,8 +204,8 @@ class MultilinearCpnApproximator:
 
     def __init__(
             self,
-            S: sparse.csc_matrix,
-            Phi: sparse.csr_matrix,
+            S: Csc,
+            Phi: Csc,
     ) -> None:
         """
         Create the approximator from the exact sparse multilinear matrices.
@@ -211,15 +217,8 @@ class MultilinearCpnApproximator:
         Phi
             Equation-by-monomial coefficient matrix with shape ``(n_eq, n_mon)``.
         """
-        if sparse.isspmatrix_csc(S):
-            self.S = S
-        else:
-            self.S = S.tocsc()
-
-        if sparse.isspmatrix_csr(Phi):
-            self.Phi = Phi
-        else:
-            self.Phi = Phi.tocsr()
+        self.S = as_csc(S)
+        self.Phi = as_csc(Phi)
 
         self.n_vars, self.n_mon = self.S.shape
         self.n_eq, n_mon_phi = self.Phi.shape
@@ -768,8 +767,8 @@ class RmsProblemMultilinear(RmsProblemPhasor):
     )
 
     def __init__(self, *args, **kwargs) -> None:
-        self.Phi: sparse.csr_matrix | None = None
-        self.S: sparse.csc_matrix | None = None
+        self.Phi: Csc | None = None
+        self.S: Csc | None = None
         self._last_cp_tensor: MultilinearCpTensor | None = None
         self._last_cpn_approximator: MultilinearCpnApproximator | None = None
         self._ml_all_basis_vars: list[Var] | None = None
@@ -795,7 +794,7 @@ class RmsProblemMultilinear(RmsProblemPhasor):
         self._ml_idx_vars = [self._uid2idx_vars[v.uid] for v in all_vars_sa]
         self._ml_uid_to_basis_idx = {v.uid: i for i, v in enumerate(all_basis_vars)}
 
-    def build_multilinear_matrices(self) -> tuple[sparse.csc_matrix, sparse.csr_matrix]:
+    def build_multilinear_matrices(self) -> tuple[Csc, Csc]:
         """
         Build (S, Phi) multilinear matrices from problem equations.
 
@@ -870,8 +869,20 @@ class RmsProblemMultilinear(RmsProblemPhasor):
                 p_col.append(j)
                 p_val.append(val)
 
-        S = sparse.csc_matrix((s_val, (s_row, s_col)), shape=(n_vars, n_mon))
-        Phi = sparse.csr_matrix((p_val, (p_row, p_col)), shape=(n_eq, n_mon))
+        S = csc_from_coo(
+            n_vars, n_mon,
+            np.asarray(s_row, dtype=np.int32),
+            np.asarray(s_col, dtype=np.int32),
+            np.asarray(s_val, dtype=np.float64),
+            dtype=np.float64,
+        )
+        Phi = csc_from_coo(
+            n_eq, n_mon,
+            np.asarray(p_row, dtype=np.int32),
+            np.asarray(p_col, dtype=np.int32),
+            np.asarray(p_val, dtype=np.float64),
+            dtype=np.float64,
+        )
         self.S = S
         self.Phi = Phi
         return S, Phi
@@ -1029,14 +1040,8 @@ class RmsProblemMultilinear(RmsProblemPhasor):
         SparseCoefficientTensor
             Sparse coordinate representation of H.
         """
-        S = self.S
-        Phi = self.Phi
-
-        if not sparse.isspmatrix_csc(S):
-            S = S.tocsc()
-
-        if not sparse.isspmatrix_csr(Phi):
-            Phi = Phi.tocsr()
+        S = as_csc(self.S)
+        Phi = as_csc(self.Phi)
 
         n_vars, n_mon_s = S.shape
         n_eq, n_mon_phi = Phi.shape
@@ -1227,10 +1232,7 @@ class RmsProblemMultilinear(RmsProblemPhasor):
         np.ndarray
             Monomial basis vector with shape ``(n_mon,)``.
         """
-        if sparse.isspmatrix_csc(self.S):
-            S_csc = self.S
-        else:
-            S_csc = self.S.tocsc()
+        S_csc = as_csc(self.S)
 
         n_vars, n_mon = S_csc.shape
 
@@ -1278,7 +1280,7 @@ class RmsProblemMultilinear(RmsProblemPhasor):
             self,
             x: np.ndarray | None = None,
             sparse_output: bool = False,
-    ) -> tuple[np.ndarray | sparse.csc_matrix, np.ndarray | sparse.csc_matrix, np.ndarray | sparse.csc_matrix]:
+    ) -> tuple[np.ndarray | Csc, np.ndarray | Csc, np.ndarray | Csc]:
         """
         Linearize using multilinear matrices S/Phi and return (E, A, EABC).
         """
@@ -1314,11 +1316,11 @@ class RmsProblemMultilinear(RmsProblemPhasor):
         A_sparse = EABC_sparse[:, idx_vars_ordered[:cols_to_take]].tocsc()
         if A_sparse.shape[0] != dim or A_sparse.shape[1] != dim:
             if A_sparse.shape[1] < dim:
-                right_pad = sparse.csc_matrix((A_sparse.shape[0], dim - A_sparse.shape[1]), dtype=float)
-                A_sparse = sparse.hstack([A_sparse, right_pad], format="csc")
+                right_pad = csc_zeros(A_sparse.shape[0], dim - A_sparse.shape[1])
+                A_sparse = csc_hstack_numba([as_csc(A_sparse), right_pad])
             if A_sparse.shape[0] < dim:
-                bottom_pad = sparse.csc_matrix((dim - A_sparse.shape[0], dim), dtype=float)
-                A_sparse = sparse.vstack([A_sparse, bottom_pad], format="csc")
+                bottom_pad = csc_zeros(dim - A_sparse.shape[0], dim)
+                A_sparse = csc_vstack_numba([as_csc(A_sparse), bottom_pad])
 
         # Build descriptor E with explicit projection matrix using the same
         # diff->base convention as get_E_matrix.
@@ -1340,24 +1342,32 @@ class RmsProblemMultilinear(RmsProblemPhasor):
             p_col.append(dest_col)
             p_val.append(1.0)
 
-        P = sparse.csc_matrix((p_val, (p_row, p_col)), shape=(EABC_sparse.shape[1], cols_to_take), dtype=float)
+        P = csc_from_coo(
+            EABC_sparse.shape[1], cols_to_take,
+            np.asarray(p_row, dtype=np.int32),
+            np.asarray(p_col, dtype=np.int32),
+            np.asarray(p_val, dtype=np.float64),
+            dtype=np.float64,
+        )
 
-        E_sparse = (EABC_sparse @ P).tocsc()
+        E_sparse = as_csc(EABC_sparse) @ P
 
         n_states = len(self._state_vars)
         if n_states > 0:
-            diag_rows = np.arange(n_states, dtype=np.int64)
-            I_state = sparse.csc_matrix((np.ones(n_states, dtype=float), (diag_rows, diag_rows)), shape=(dim, dim))
+            diag_rows = np.arange(n_states, dtype=np.int32)
+            I_state = csc_from_coo(
+                dim, dim, diag_rows, diag_rows, np.ones(n_states, dtype=np.float64), dtype=np.float64
+            )
         else:
-            I_state = sparse.csc_matrix((dim, dim), dtype=float)
+            I_state = csc_zeros(dim, dim)
 
         if E_sparse.shape[0] != dim or E_sparse.shape[1] != dim:
             if E_sparse.shape[1] < dim:
-                right_pad = sparse.csc_matrix((E_sparse.shape[0], dim - E_sparse.shape[1]), dtype=float)
-                E_sparse = sparse.hstack([E_sparse, right_pad], format="csc")
+                right_pad = csc_zeros(E_sparse.shape[0], dim - E_sparse.shape[1])
+                E_sparse = csc_hstack_numba([E_sparse, right_pad])
             if E_sparse.shape[0] < dim:
-                bottom_pad = sparse.csc_matrix((dim - E_sparse.shape[0], dim), dtype=float)
-                E_sparse = sparse.vstack([E_sparse, bottom_pad], format="csc")
+                bottom_pad = csc_zeros(dim - E_sparse.shape[0], dim)
+                E_sparse = csc_vstack_numba([E_sparse, bottom_pad])
 
         E_sparse = E_sparse - I_state
 
@@ -1375,11 +1385,11 @@ class RmsProblemMultilinear(RmsProblemPhasor):
         return A
 
     @staticmethod
-    def _compute_jacobian_sparse_from_S(S: sparse.csc_matrix, v: np.ndarray) -> sparse.csc_matrix:
+    def _compute_jacobian_sparse_from_S(S: Csc, v: np.ndarray) -> Csc:
         """Sparse multilinear Jacobian equivalent to PolynomialMatrixBuilder logic."""
         data: np.ndarray
         indices: np.ndarray
         indptr: np.ndarray
         data, indices, indptr = _multilinear_jacobian_csc_numba(
             S.data, S.indices, S.indptr, np.asarray(v, dtype=np.float64))
-        return sparse.csc_matrix((data, indices, indptr), shape=S.shape)
+        return Csc(S.shape[0], S.shape[1], indptr, indices, data)

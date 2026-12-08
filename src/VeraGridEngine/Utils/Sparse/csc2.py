@@ -1367,9 +1367,9 @@ class CooAccumulator:
             else:
                 return csc_zeros(self.nrows, self.ncols)
         elif np.iscomplexobj(arr):
-            return cx_triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.complex128))
+            return cx_triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.complex128), len(arr))
         else:
-            return triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.float64))
+            return triplets_to_csc(self.nrows, self.ncols, ti, tj, np.asarray(arr, dtype=np.float64), len(arr))
 
 
 class CluLinearSolver:

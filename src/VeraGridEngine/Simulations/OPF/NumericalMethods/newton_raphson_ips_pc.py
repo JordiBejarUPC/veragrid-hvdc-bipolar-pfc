@@ -6,6 +6,7 @@ from typing import List, Tuple, Callable, Union
 import timeit
 import numpy as np
 import pandas as pd
+from scipy.sparse import csc_matrix as csc
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.Utils.Sparse.csc_numba import csc_mat_vec_ff, csc_transpose
 from VeraGridEngine.enumerations import SparseSolver

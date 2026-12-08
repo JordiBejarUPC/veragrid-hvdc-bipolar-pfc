@@ -35,6 +35,7 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 
 # Import libraries for utils
 import ast
+import itertools
 import sys
 import numpy as np
 from abc import ABC, abstractmethod
@@ -3238,6 +3239,24 @@ class EagerEquationCompiler(EquationCompiler):
         GENERATED_KERNEL_CACHE.set_entry("class", cache_key, GeneratedKernelCacheEntry(py_func, signature_tpe))
         return py_func, signature_tpe
 
+class BindingNameScanCache:
+    """
+    Incremental cache of identifier names read by compiler binding strings.
+    """
+
+    __slots__ = ("binding_names_memo", "reserved_names", "scanned_count")
+
+    def __init__(self) -> None:
+        """
+        Initialize an empty binding-name scan cache with baseline reserved names.
+
+        :return: None.
+        """
+        self.binding_names_memo: Dict[str, Tuple[str, ...]] = dict()
+        self.reserved_names: Set[str] = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
+        self.scanned_count: int = 0
+
+
 # ==============================================================================
 # 7. RMS Native Compiler (Continuous Time & Sparse Jacobians)
 # ==============================================================================
@@ -3260,7 +3279,8 @@ class RMSCompiler(EquationCompiler):
                  c_params: List[Var],
                  compiler_names_dict: Dict[int, str],
                  block_string_cache: BlockStringCache | None = None,
-                 binding_names_memo: Dict[str, Tuple[str, ...]] | None = None) -> None:
+                 binding_names_memo: Dict[str, Tuple[str, ...]] | None = None,
+                 binding_scan_cache: BindingNameScanCache | None = None) -> None:
         """
         Initializes the RMS Compiler with the system's mathematical components.
 
@@ -3285,37 +3305,70 @@ class RMSCompiler(EquationCompiler):
         self.compiler_names_dict[self.dt_var.uid] = 'h'
         # Discover scalar aliases once: temporaries must not overwrite a binding
         # used by a later equation, even when that binding is absent from this one.
-        reserved_names: Set[str] = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
-        if binding_names_memo is None:
-            names_memo: Dict[str, Tuple[str, ...]] = dict()
-        else:
-            names_memo = binding_names_memo
-        binding: str
-        for binding in self.compiler_names_dict.values():
-            binding_names: Tuple[str, ...] | None = names_memo.get(binding, None)
-            if binding_names is None:
-                # Parse each distinct binding once; its names depend only on the string.
-                # The walk order is kept so the reserved set is filled in the same order.
-                walked_names: List[str] = list()
-                try:
-                    parsed_binding: ast.AST = ast.parse(binding, mode="eval")
-                except SyntaxError:
-                    pass
-                else:
-                    binding_node: ast.AST
-                    for binding_node in ast.walk(parsed_binding):
-                        if isinstance(binding_node, ast.Name):
-                            walked_names.append(binding_node.id)
-                        else:
-                            pass
-                binding_names = tuple(walked_names)
-                names_memo[binding] = binding_names
+        if binding_scan_cache is not None:
+            total_bindings: int = len(self.compiler_names_dict)
+            if total_bindings < binding_scan_cache.scanned_count:
+                binding_scan_cache.scanned_count = 0
+                binding_scan_cache.reserved_names = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
             else:
                 pass
-            binding_name: str
-            for binding_name in binding_names:
-                reserved_names.add(binding_name)
-        self._expression_reserved_names: Tuple[str, ...] = tuple(reserved_names)
+            binding_str: str
+            for binding_str in itertools.islice(self.compiler_names_dict.values(), binding_scan_cache.scanned_count, None):
+                cached_names: Tuple[str, ...] | None = binding_scan_cache.binding_names_memo.get(binding_str, None)
+                if cached_names is None:
+                    scanned_names: List[str] = list()
+                    try:
+                        parsed_expr: ast.AST = ast.parse(binding_str, mode="eval")
+                    except SyntaxError:
+                        pass
+                    else:
+                        ast_node: ast.AST
+                        for ast_node in ast.walk(parsed_expr):
+                            if isinstance(ast_node, ast.Name):
+                                scanned_names.append(ast_node.id)
+                            else:
+                                pass
+                    cached_names = tuple(scanned_names)
+                    binding_scan_cache.binding_names_memo[binding_str] = cached_names
+                else:
+                    pass
+                ident: str
+                for ident in cached_names:
+                    binding_scan_cache.reserved_names.add(ident)
+            binding_scan_cache.scanned_count = total_bindings
+            self._expression_reserved_names: Tuple[str, ...] = tuple(binding_scan_cache.reserved_names)
+        else:
+            reserved_names: Set[str] = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
+            if binding_names_memo is None:
+                names_memo: Dict[str, Tuple[str, ...]] = dict()
+            else:
+                names_memo = binding_names_memo
+            binding: str
+            for binding in self.compiler_names_dict.values():
+                binding_names: Tuple[str, ...] | None = names_memo.get(binding, None)
+                if binding_names is None:
+                    # Parse each distinct binding once; its names depend only on the string.
+                    # The walk order is kept so the reserved set is filled in the same order.
+                    walked_names: List[str] = list()
+                    try:
+                        parsed_binding: ast.AST = ast.parse(binding, mode="eval")
+                    except SyntaxError:
+                        pass
+                    else:
+                        binding_node: ast.AST
+                        for binding_node in ast.walk(parsed_binding):
+                            if isinstance(binding_node, ast.Name):
+                                walked_names.append(binding_node.id)
+                            else:
+                                pass
+                    binding_names = tuple(walked_names)
+                    names_memo[binding] = binding_names
+                else:
+                    pass
+                binding_name: str
+                for binding_name in binding_names:
+                    reserved_names.add(binding_name)
+            self._expression_reserved_names: Tuple[str, ...] = tuple(reserved_names)
 
     def render_expression_source(self, expression: Expr) -> List[str]:
         """Render a scalar DAG as ordered assignments followed by its value.

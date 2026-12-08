@@ -120,16 +120,24 @@ class _MultilinearJacobianEvaluator:
             history2=history2,
         )
 
-        dvarphi_dz = self._problem._compute_jacobian_sparse_from_S(self._S, basis)
+        dvarphi_dz_csc = self._problem._compute_jacobian_sparse_from_S(self._S, basis)
+        dvarphi_dz = sparse.csc_matrix(
+            (dvarphi_dz_csc.data, dvarphi_dz_csc.indices, dvarphi_dz_csc.indptr),
+            shape=dvarphi_dz_csc.shape,
+        )
         residual_jac = (self._Phi @ dvarphi_dz.T).tocsc()
         alpha = self._alpha(step)
         jac_state_alg = residual_jac[:, :self._n_state_alg]
         jac_diff = residual_jac[:, self._n_state_alg:]
         jac: sparse.csc_matrix = (jac_state_alg + alpha * (jac_diff @ self._diff_to_state_alg)).tocsc()
-        return self._assembler.assemble_jacobian_bdf(
+        assembled = self._assembler.assemble_jacobian_bdf(
             self._n_states, alpha,
             jac[:self._n_states, :self._n_states].tocsc(), jac[:self._n_states, self._n_states:].tocsc(),
             jac[self._n_states:, :self._n_states].tocsc(), jac[self._n_states:, self._n_states:].tocsc(),
+        )
+        return sparse.csc_matrix(
+            (assembled.data, assembled.indices, assembled.indptr),
+            shape=assembled.shape,
         )
 
 

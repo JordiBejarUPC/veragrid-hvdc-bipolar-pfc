@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import numba as nb
 from numba.typed import List as NumbaList
-from scipy.sparse import csc_matrix
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp import RmsCategoryAdCompiler, compile_category_coordinator
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
@@ -228,7 +228,7 @@ class CategoryAdPlan:
             self.positions[index] = lookups[contribution.block][(contribution.row, contribution.column)]
             self.weights[index] = contribution.weight
 
-    def evaluate(self, inputs: list[np.ndarray], h: float, blocks: tuple[csc_matrix, ...]) -> None:
+    def evaluate(self, inputs: list[np.ndarray], h: float, blocks: tuple[Csc, ...]) -> None:
         """Execute all colors and instances with a single native call.
 
         :param inputs: Existing FullVec variable/derivative/parameter gather matrices.
@@ -383,7 +383,7 @@ class NewtonCscAssembler:
 
     __slots__ = ("_matrix", "_positions", "_offsets", "_diagonal")
 
-    def __init__(self, blocks: tuple[csc_matrix, ...], state_count: int) -> None:
+    def __init__(self, blocks: tuple[Csc, ...], state_count: int) -> None:
         """Reserve all block coordinates and differential identity entries once.
 
         :param blocks: Canonical, fixed-pattern derivative blocks.
@@ -399,7 +399,7 @@ class NewtonCscAssembler:
         column: int
         entry: int
         row: int
-        block: csc_matrix
+        block: Csc
         for block_index, block in enumerate(blocks):
             for column in range(block.shape[1]):
                 for entry in range(block.indptr[column], block.indptr[column + 1]):
@@ -416,8 +416,7 @@ class NewtonCscAssembler:
             indptr[column + 1] += 1
             lookup[(column, row)] = entry
         np.cumsum(indptr, out=indptr)
-        self._matrix: csc_matrix = csc_matrix(
-            (np.zeros(len(ordered), dtype=np.float64), indices, indptr), shape=(size, size))
+        self._matrix: Csc = Csc(size, size, indptr, indices, np.zeros(len(ordered), dtype=np.float64))
         # Resolve every scatter address before Newton iterations begin.
         self._offsets: np.ndarray = np.zeros(5, dtype=np.int64)
         for block_index, block in enumerate(blocks):
@@ -436,7 +435,7 @@ class NewtonCscAssembler:
         fill_newton_values(blocks[0].data, blocks[1].data, blocks[2].data, blocks[3].data,
                            self._positions, self._offsets, self._diagonal, 0.0, self._matrix.data)
 
-    def evaluate(self, blocks: tuple[csc_matrix, ...], h: float) -> csc_matrix:
+    def evaluate(self, blocks: tuple[Csc, ...], h: float) -> Csc:
         """Refresh values while preserving the matrix object and all CSC storage.
 
         :param blocks: Updated category derivative blocks with the prepared patterns.
@@ -519,7 +518,7 @@ class FullVecCategoryAdJacobian:
             (state_count, state_count), (state_count, algebraic_count),
             (algebraic_count, state_count), (algebraic_count, algebraic_count),
         )
-        matrices: list[csc_matrix] = list()
+        matrices: list[Csc] = list()
         lookups: list[dict[tuple[int, int], int]] = list()
         block_index: int
         for block_index in range(4):
@@ -534,9 +533,10 @@ class FullVecCategoryAdJacobian:
                 indptr[column + 1] += 1
                 lookup[(row, column)] = index
             np.cumsum(indptr, out=indptr)
-            matrices.append(csc_matrix((np.zeros(len(ordered)), indices, indptr), shape=shapes[block_index]))
+            matrices.append(Csc(shapes[block_index][0], shapes[block_index][1],
+                                indptr, indices, np.zeros(len(ordered), dtype=np.float64)))
             lookups.append(lookup)
-        self._blocks: tuple[csc_matrix, ...] = tuple(matrices)
+        self._blocks: tuple[Csc, ...] = tuple(matrices)
         self._newton_assembler: NewtonCscAssembler = NewtonCscAssembler(self._blocks, state_count)
         for plan in self._plans:
             plan.bind_positions(lookups)
@@ -708,7 +708,7 @@ class FullVecCategoryAdJacobian:
         self._rhs_evaluation_count += 1
         return self._implicit_residual
 
-    def evaluate(self, inputs_by_category: dict[int, list[np.ndarray]], h: float) -> tuple[csc_matrix, ...]:
+    def evaluate(self, inputs_by_category: dict[int, list[np.ndarray]], h: float) -> tuple[Csc, ...]:
         """Recompute all four blocks without rebuilding any matrix or scatter map.
 
         :param inputs_by_category: Current FullVec gathered inputs.
@@ -724,7 +724,7 @@ class FullVecCategoryAdJacobian:
         self._evaluate_native_jacobian(h, False)
         return self._blocks
 
-    def evaluate_newton(self, inputs_by_category: dict[int, list[np.ndarray]], h: float) -> csc_matrix:
+    def evaluate_newton(self, inputs_by_category: dict[int, list[np.ndarray]], h: float) -> Csc:
         """Evaluate category derivatives once and refill the fixed Newton matrix.
 
         :param inputs_by_category: Gathered inputs for every model category.

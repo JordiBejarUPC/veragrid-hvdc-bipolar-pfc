@@ -21,6 +21,11 @@ from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import greedy_color_column
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Func, Func2, UnOp, Var
 
 
+_CATEGORY_BODY_CACHE: dict[tuple[str, int], list[str]] = dict()
+_CATEGORY_RESIDUAL_KERNEL_CACHE: dict[str, CPUDispatcher] = dict()
+_CATEGORY_AD_KERNEL_CACHE: dict[str, CPUDispatcher] = dict()
+
+
 class CategoryAdArrayBindings(ast.NodeTransformer):
     """Convert scalar residual/AD input slots to per-instance matrix slots."""
 
@@ -73,6 +78,12 @@ def build_category_instance_body(python_function: FunctionType, runtime_count: i
     :param runtime_count: Boundary between variable and constant parameter slots.
     :return: Statements accessing the current instance's input column.
     """
+    cache_key: tuple[str, int] = (python_function.__name__, runtime_count)
+    cached_body: list[str] | None = _CATEGORY_BODY_CACHE.get(cache_key, None)
+    if cached_body is not None:
+        return cached_body
+    else:
+        pass
     definition: ast.stmt = ast.parse(inspect.getsource(python_function)).body[0]
     if isinstance(definition, ast.FunctionDef):
         pass
@@ -85,6 +96,7 @@ def build_category_instance_body(python_function: FunctionType, runtime_count: i
     for statement in definition.body:
         transformed: ast.AST = transformer.visit(statement)
         body.append(ast.unparse(ast.fix_missing_locations(transformed)))
+    _CATEGORY_BODY_CACHE[cache_key] = body
     return body
 
 
@@ -120,6 +132,11 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
     ))
     source = "\n".join(lines)
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
+    cached_kernel: CPUDispatcher | None = _CATEGORY_RESIDUAL_KERNEL_CACHE.get(digest, None)
+    if cached_kernel is not None:
+        return cached_kernel
+    else:
+        pass
     name: str = f"rms_category_rhs_{digest}"
     source = source.replace("def category_residual(", f"def {name}(", 1)
     python_kernel: FunctionType = compile_to_file(source, name)
@@ -130,6 +147,7 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
                               integers, integers, integers, vector, vector, vector)
     # NumPy error semantics allow the existing solver guards to reject invalid candidates.
     native_kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+    _CATEGORY_RESIDUAL_KERNEL_CACHE[digest] = native_kernel
     return native_kernel
 
 
@@ -244,17 +262,22 @@ class RmsCategoryAdCompiler:
         ))
         source: str = "\n".join(lines)
         digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
-        name: str = f"rms_category_ad_{digest}"
-        source = source.replace("def category_kernel(", f"def {name}(", 1)
-        python_kernel: FunctionType = compile_to_file(source, name)
-        vector: nb.types.Array = nb.float64[::1]
-        matrix: nb.types.Array = nb.float64[:, ::1]
-        integers: nb.types.Array = nb.int64[::1]
-        signature: Signature = nb.void(
-            matrix, matrix, matrix, matrix, nb.float64, matrix, nb.int64[:, ::1],
-            integers, nb.int8[::1], integers, vector, vector, vector, vector, vector, vector,
-        )
-        self.kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+        cached_ad_kernel: CPUDispatcher | None = _CATEGORY_AD_KERNEL_CACHE.get(digest, None)
+        if cached_ad_kernel is not None:
+            self.kernel: CPUDispatcher = cached_ad_kernel
+        else:
+            name: str = f"rms_category_ad_{digest}"
+            source = source.replace("def category_kernel(", f"def {name}(", 1)
+            python_kernel: FunctionType = compile_to_file(source, name)
+            vector: nb.types.Array = nb.float64[::1]
+            matrix: nb.types.Array = nb.float64[:, ::1]
+            integers: nb.types.Array = nb.int64[::1]
+            signature: Signature = nb.void(
+                matrix, matrix, matrix, matrix, nb.float64, matrix, nb.int64[:, ::1],
+                integers, nb.int8[::1], integers, vector, vector, vector, vector, vector, vector,
+            )
+            self.kernel = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+            _CATEGORY_AD_KERNEL_CACHE[digest] = self.kernel
         self.residual_kernel: CPUDispatcher = compile_category_residual(compiler, equations, len(runtime))
 
 

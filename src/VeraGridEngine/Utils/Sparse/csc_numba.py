@@ -6,6 +6,7 @@
 
 
 import numpy as np
+import numpy.typing as npt
 import numba as nb
 from numba.typed import List
 import math
@@ -1892,6 +1893,24 @@ class Csc:
 
     __slots__ = ("shape", "indptr", "indices", "data", "nnz", "dtype")
 
+    format = "csc"
+    has_canonical_format = True
+
+    def sort_indices(self) -> None:
+        """Sort row indices per column in-place."""
+        if self.is_complex:
+            cp, ci, cx = _csc_canonicalize_cx(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+        else:
+            cp, ci, cx = _csc_canonicalize_f(self.shape[0], self.shape[1], self.indptr, self.indices, self.data)
+        self.indptr = cp
+        self.indices = ci
+        self.data = cx
+        self.nnz = int(cp[self.shape[1]]) if self.shape[1] >= 0 else 0
+
+    def sum_duplicates(self) -> None:
+        """Sum duplicate entries and sort row indices per column in-place."""
+        self.sort_indices()
+
     def __init__(self,
                  m: int,
                  n: int,
@@ -2059,12 +2078,14 @@ class Csc:
                 a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
                 b.shape[0], b.shape[1], b.indptr, b.indices, b.data,
                 1.0 + 0.0j, 1.0 + 0.0j)
+            cp, ci, cx = _csc_canonicalize_cx(cm, cn, cp, ci, cx)
             return Csc(cm, cn, cp, ci, cx)
         else:
             cm, cn, cp, ci, cx = csc_add_ff(
                 self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
                 other.shape[0], other.shape[1], other.indptr, other.indices, other.data,
                 1.0, 1.0)
+            cp, ci, cx = _csc_canonicalize_f(cm, cn, cp, ci, cx)
             return Csc(cm, cn, cp, ci, cx)
 
     def __sub__(self, other: "Csc") -> "Csc":
@@ -2080,12 +2101,14 @@ class Csc:
                 a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
                 b.shape[0], b.shape[1], b.indptr, b.indices, b.data,
                 1.0 + 0.0j, -1.0 + 0.0j)
+            cp, ci, cx = _csc_canonicalize_cx(cm, cn, cp, ci, cx)
             return Csc(cm, cn, cp, ci, cx)
         else:
             cm, cn, cp, ci, cx = csc_add_ff(
                 self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
                 other.shape[0], other.shape[1], other.indptr, other.indices, other.data,
                 1.0, -1.0)
+            cp, ci, cx = _csc_canonicalize_f(cm, cn, cp, ci, cx)
             return Csc(cm, cn, cp, ci, cx)
 
     def __matmul__(self, other: Union["Csc", np.ndarray]) -> Union["Csc", np.ndarray]:
@@ -2101,11 +2124,13 @@ class Csc:
                 cm, cn, cp, ci, cx = csc_multiply_cx(
                     a.shape[0], a.shape[1], a.indptr, a.indices, a.data,
                     b.shape[0], b.shape[1], b.indptr, b.indices, b.data)
+                cp, ci, cx = _csc_canonicalize_cx(cm, cn, cp, ci, cx)
                 return Csc(cm, cn, cp, ci, cx)
             else:
                 cm, cn, cp, ci, cx, _ = csc_multiply_ff(
                     self.shape[0], self.shape[1], self.indptr, self.indices, self.data,
                     other.shape[0], other.shape[1], other.indptr, other.indices, other.data)
+                cp, ci, cx = _csc_canonicalize_f(cm, cn, cp, ci, cx)
                 return Csc(cm, cn, cp, ci, cx)
         else:
             vec: np.ndarray = np.asarray(other)
@@ -2127,19 +2152,39 @@ class Csc:
         """
         return self @ other
 
-    def __getitem__(self, key: Tuple[Union[IntVec, slice], Union[IntVec, slice]]) -> "Csc":
-        """Slice rows (``mat[rows, :]``), columns (``mat[:, cols]``), or both.
+    def __getitem__(self, key: Tuple[Union[IntVec, slice, int], Union[IntVec, slice, int]]) -> Union["Csc", float, complex]:
+        """Slice rows (``mat[rows, :]``), columns (``mat[:, cols]``), or read a scalar ``mat[i, j]``.
 
         :param key: 2-tuple of row selector and column selector.
-        :return: Sliced ``Csc`` matrix.
+        :return: Sliced ``Csc`` matrix or scalar entry.
         """
         row_sel, col_sel = key
+        if isinstance(row_sel, (int, np.integer)) and isinstance(col_sel, (int, np.integer)):
+            r: int = int(row_sel)
+            c: int = int(col_sel)
+            if r < 0:
+                r += self.shape[0]
+            if c < 0:
+                c += self.shape[1]
+            start: int = int(self.indptr[c])
+            end: int = int(self.indptr[c + 1])
+            col_rows: IntVec = self.indices[start:end]
+            pos: int = int(np.searchsorted(col_rows, r))
+            if pos < (end - start) and col_rows[pos] == r:
+                val = self.data[start + pos]
+                return complex(val) if self.is_complex else float(val)
+            else:
+                return 0.0j if self.is_complex else 0.0
         row_all: bool = isinstance(row_sel, slice) and row_sel == slice(None)
         col_all: bool = isinstance(col_sel, slice) and col_sel == slice(None)
         if row_all and col_all:
             return self.copy()
         elif col_all:
-            rows: IntVec = np.asarray(row_sel, dtype=np.int32)
+            rows: IntVec = (
+                np.arange(*row_sel.indices(self.shape[0]), dtype=np.int32)
+                if isinstance(row_sel, slice)
+                else np.asarray(row_sel, dtype=np.int32).ravel()
+            )
             if self.is_complex:
                 nm, nn, bp, bi, bx = csc_sub_matrix_rows_cx(
                     self.shape[1], self.nnz, self.indptr, self.indices, self.data, rows)
@@ -2149,7 +2194,11 @@ class Csc:
                     self.shape[1], self.nnz, self.indptr, self.indices, self.data, rows)
                 return Csc(nm, nn, bp, bi, bx)
         elif row_all:
-            cols: IntVec = np.asarray(col_sel, dtype=np.int32)
+            cols: IntVec = (
+                np.arange(*col_sel.indices(self.shape[1]), dtype=np.int32)
+                if isinstance(col_sel, slice)
+                else np.asarray(col_sel, dtype=np.int32).ravel()
+            )
             if self.is_complex:
                 nm, nn, bp, bi, bx = _csc_sub_matrix_cols_cx(
                     self.shape[0], self.indptr, self.indices, self.data, cols)
@@ -2162,7 +2211,7 @@ class Csc:
             return self[row_sel, :][:, col_sel]
 
 
-def as_csc(mat: object) -> Csc:
+def as_csc(mat: Csc) -> Csc:
     """Wrap any CSC-compatible sparse object as a ``Csc`` instance without SciPy.
 
     :param mat: A ``Csc`` matrix or any object exposing ``shape``, ``indptr``, ``indices``, and ``data``.
@@ -2171,10 +2220,17 @@ def as_csc(mat: object) -> Csc:
     if isinstance(mat, Csc):
         return mat
     else:
+        fmt = getattr(mat, "format", "csc")
+        if fmt != "csc" and hasattr(mat, "tocsc"):
+            mat = mat.tocsc()
+        if not getattr(mat, "has_canonical_format", True) and hasattr(mat, "sum_duplicates"):
+            mat = mat.copy()
+            mat.sum_duplicates()
+            mat.sort_indices()
         return Csc(mat.shape[0], mat.shape[1], mat.indptr, mat.indices, mat.data)
 
 
-def csc_zeros(m: int, n: int, dtype: object = np.float64) -> Csc:
+def csc_zeros(m: int, n: int, dtype: npt.DTypeLike = np.float64) -> Csc:
     """Create an empty ``Csc`` matrix of shape ``(m, n)``.
 
     :param m: Number of rows.
@@ -2190,7 +2246,7 @@ def csc_from_coo(m: int,
                  rows: IntVec,
                  cols: IntVec,
                  data: Union[Vec, CxVec],
-                 dtype: object = None) -> Csc:
+                 dtype: Union[npt.DTypeLike, None] = None) -> Csc:
     """Build a canonical ``Csc`` matrix from COO triplets, summing duplicates.
 
     :param m: Number of rows.
@@ -2205,7 +2261,7 @@ def csc_from_coo(m: int,
     tj: IntVec = np.asarray(cols, dtype=np.int32)
     arr: np.ndarray = np.asarray(data) if dtype is None else np.asarray(data, dtype=dtype)
     if len(arr) == 0:
-        out_dtype: object = np.complex128 if np.iscomplexobj(arr) else np.float64
+        out_dtype: npt.DTypeLike = np.complex128 if np.iscomplexobj(arr) else np.float64
         return csc_zeros(m, n, dtype=out_dtype)
     elif np.iscomplexobj(arr):
         cp, ci, cx = coo_to_csc_canonical_cx(m, n, ti, tj, np.asarray(arr, dtype=np.complex128))
@@ -2296,3 +2352,143 @@ def csc_vstack_numba(blocks: PyList[Csc]) -> Csc:
         cx, ci, cp, nr, nc = csc_stack_2d_ff_row_major(
             mats_data, mats_indptr, mats_indices, mats_cols, mats_rows, len(blocks), 1)
         return Csc(nr, nc, cp, ci, cx)
+
+
+def csc_stack_2x2(A11: Csc, A12: Csc, A21: Csc, A22: Csc) -> Csc:
+    """Stack four ``Csc`` blocks ``[[A11, A12], [A21, A22]]`` into one ``Csc`` matrix.
+
+    :param A11: Top-left block.
+    :param A12: Top-right block.
+    :param A21: Bottom-left block.
+    :param A22: Bottom-right block.
+    :return: Stacked 2x2 ``Csc`` block matrix.
+    """
+    top: Csc = csc_hstack_numba([A11, A12])
+    bot: Csc = csc_hstack_numba([A21, A22])
+    return csc_vstack_numba([top, bot])
+
+
+@nb.njit(cache=True)
+def csc_lsqr_numba(m: int,
+                   n: int,
+                   Ap: np.ndarray,
+                   Ai: np.ndarray,
+                   Ax: np.ndarray,
+                   Atp: np.ndarray,
+                   Ati: np.ndarray,
+                   Atx: np.ndarray,
+                   b: np.ndarray,
+                   tol: float = 1e-8,
+                   max_iter: int = 0) -> np.ndarray:
+    """Undamped Golub-Kahan LSQR on CSC buffers for minimum-norm ``min ||A x - b||_2``.
+
+    :param m: Number of rows of ``A``.
+    :param n: Number of columns of ``A``.
+    :param Ap: CSC column pointers of ``A``.
+    :param Ai: CSC row indices of ``A``.
+    :param Ax: CSC values of ``A``.
+    :param Atp: CSC column pointers of ``A^T``.
+    :param Ati: CSC row indices of ``A^T``.
+    :param Atx: CSC values of ``A^T``.
+    :param b: Right-hand side vector of length ``m``.
+    :param tol: Relative stopping tolerance.
+    :param max_iter: Maximum iterations (``0`` selects ``2 * n``).
+    :return: Least-squares solution vector of length ``n``.
+    """
+    result: np.ndarray = np.zeros(n, dtype=np.float64)
+    u: np.ndarray = b.copy()
+    beta: float = np.linalg.norm(u)
+    if beta == 0.0 or n == 0:
+        return result
+    else:
+        pass
+    u /= beta
+    v: np.ndarray = csc_mat_vec_ff(n, m, Atp, Ati, Atx, u)
+    alpha: float = np.linalg.norm(v)
+    if alpha == 0.0:
+        return result
+    else:
+        pass
+    v /= alpha
+    w: np.ndarray = v.copy()
+    rhs_norm: float = beta
+    rho_bar: float = alpha
+    phi_bar: float = beta
+    a_norm: float = 0.0
+    dd_norm: float = 0.0
+    limit: int = 2 * n if max_iter == 0 else max_iter
+    eps: float = np.finfo(np.float64).eps
+    for _ in range(limit):
+        u = csc_mat_vec_ff(m, n, Ap, Ai, Ax, v) - alpha * u
+        beta = np.linalg.norm(u)
+        if beta > 0.0:
+            u /= beta
+            a_norm = np.hypot(a_norm, np.hypot(alpha, beta))
+            v = csc_mat_vec_ff(n, m, Atp, Ati, Atx, u) - beta * v
+            alpha = np.linalg.norm(v)
+            if alpha > 0.0:
+                v /= alpha
+            else:
+                pass
+        else:
+            pass
+        rho: float = np.hypot(rho_bar, beta)
+        if rho == 0.0:
+            break
+        else:
+            pass
+        c: float = rho_bar / rho
+        s: float = beta / rho
+        theta: float = s * alpha
+        rho_bar = -c * alpha
+        phi: float = c * phi_bar
+        phi_bar *= s
+        dd_norm += float(np.dot(w, w)) / (rho * rho)
+        result += (phi / rho) * w
+        w = v - (theta / rho) * w
+
+        r_norm: float = abs(phi_bar)
+        ar_norm: float = alpha * abs(s * phi)
+        cond: float = a_norm * np.sqrt(dd_norm)
+        r_test: float = r_norm / rhs_norm
+        ar_test: float = ar_norm / (a_norm * r_norm + eps)
+        r_tol: float = tol * (1.0 + a_norm * np.linalg.norm(result) / rhs_norm)
+        if r_test <= r_tol or ar_test <= tol or cond >= 1e8:
+            break
+        else:
+            pass
+    return result
+
+
+def csc_lsqr(A: Csc, b: Vec, tol: float = 1e-8, max_iter: int = 0) -> Vec:
+    """Solve ``min ||A x - b||_2`` for a real sparse CSC matrix via Numba LSQR.
+
+    :param A: Real sparse matrix (``Csc`` or SciPy sparse matrix).
+    :param b: Right-hand side vector.
+    :param tol: Relative stopping tolerance.
+    :param max_iter: Maximum iterations (``0`` selects ``2 * n``).
+    :return: Least-squares solution vector.
+    """
+    mat: Csc = as_csc(A)
+    m: int = mat.shape[0]
+    n: int = mat.shape[1]
+    ax: Vec = np.asarray(mat.data, dtype=np.float64)
+    _, _, atp, ati, atx = csc_transpose(m, n, mat.indptr, mat.indices, ax)
+    rhs: Vec = np.asarray(b, dtype=np.float64).ravel()
+    return csc_lsqr_numba(m, n, mat.indptr, mat.indices, ax, atp, ati, atx, rhs, tol, max_iter)
+
+
+@nb.njit(cache=True)
+def all_finite_f64(arr: Vec) -> bool:
+    """Return True if every element of a 1D float64 array is finite.
+
+    :param arr: 1D float64 array.
+    :return: True when all entries are finite.
+    """
+    n: int = arr.shape[0]
+    for i in range(n):
+        if not math.isfinite(arr[i]):
+            return False
+        else:
+            pass
+    return True

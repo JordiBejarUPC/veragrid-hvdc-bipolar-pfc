@@ -3,13 +3,23 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
-import scipy.sparse as sp
 from numba import njit
+
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_from_coo,
+    csc_lsqr,
+    dense_to_csc_numba,
+)
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
@@ -67,7 +77,7 @@ class MidpointImplicitIntegration:
         else:
             pass
         resolved_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            CluNumbaSparseBackendProvider() if self._sparse_solver_backend_provider is None
             else self._sparse_solver_backend_provider)
         # Each temporal integrator owns its own factors; projections own another phase.
         self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
@@ -99,22 +109,26 @@ class MidpointImplicitIntegration:
     def _jacobian_implicit(self,
                            x_mid: Vec,
                            dx: Vec,
-                           h: float) -> sp.csc_matrix:
+                           h: float) -> Csc:
         n_states = self.problem.get_states_number()
         assembler = self._jacobian_assembler
         if self.problem.get_diff_var_number():
             if not self.problem.supports_derivative_jacobian_partials():
                 raise ValueError("Midpoint requires separate derivative-variable Jacobian blocks")
             bases = self._derivative_base_indices
-            chain = sp.csc_matrix(
-                (h ** (-self._derivative_orders.astype(float)),
-                 (np.arange(bases.size), bases)),
-                shape=(bases.size, self.problem.get_all_vars_number()))
+            chain = csc_from_coo(
+                bases.size,
+                self.problem.get_all_vars_number(),
+                np.arange(bases.size, dtype=np.int32),
+                np.asarray(bases, dtype=np.int32),
+                np.asarray(h ** (-self._derivative_orders.astype(float)), dtype=np.float64),
+                dtype=np.float64,
+            )
             blocks = self.problem.evaluate_jacobian_partials(x_mid, dx)
             return assembler.assemble_jacobian_midpoint_partials(n_states, h, *blocks, chain)
         blocks = self.problem.evaluate_jacobian_blocks(x_mid, dx, h)
         if n_states == 0:
-            return (0.5 * blocks[3]).tocsc()
+            return 0.5 * as_csc(blocks[3])
         return assembler.assemble_jacobian_midpoint_blocks(n_states, h, *blocks)
 
     def _jacobian_fd(self,
@@ -122,7 +136,7 @@ class MidpointImplicitIntegration:
                      x_prev: Vec,
                      dx_last: Vec,
                      h_eff: float,
-                     rhs_base: Vec) -> sp.csc_matrix:
+                     rhs_base: Vec) -> Csc:
         n = x_new.size
         m = rhs_base.size
         J = np.zeros((m, n), dtype=float)
@@ -136,7 +150,8 @@ class MidpointImplicitIntegration:
             rhs_pert, _ = self._rhs_implicit(x_pert, x_prev, dx_pert, h_eff)
             J[:, j] = (rhs_pert - rhs_base) / step
 
-        return sp.csc_matrix(J)
+        data, indices, indptr = dense_to_csc_numba(J, 0.0)
+        return Csc(m, n, indptr, indices, data)
 
     def simulate(self):
         converged: bool = False
@@ -265,7 +280,7 @@ class MidpointImplicitIntegration:
                             delta: Vec = solve_sparse_system_once(Jf, -rhs, self._sparse_solver_backend_provider, self._sparse_linear_solver)
                             solved = np.all(np.isfinite(delta))
                             if not solved:
-                                delta, *_ = sp.linalg.lsqr(Jf, -rhs)
+                                delta = csc_lsqr(Jf, -rhs)
                                 solved = np.all(np.isfinite(delta))
                             if not solved:
                                 break

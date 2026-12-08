@@ -1158,6 +1158,7 @@ def interior_point_solver(problem,
 
             if feas_cond1 > feas_cond and gradcond1 > calc_grad_cond(lx=lx, lam=lam, mu=mu):
                 l0 = f + np.dot(lam, G) + np.dot(mu, H + z) - gamma * np.sum(np.log(z))
+                lxx = fxx + Gxx + Hxx
                 alpha = trust
                 for _ in range(20):
                     dx1 = alpha * dx
