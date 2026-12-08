@@ -222,7 +222,13 @@ class CircularInitializationReport:
 
 
 def _mark_circular_explicit_initialization(
-        dic_total: Dict[Var, Union[Expr, Const]],
+        # -------------------------------------------------------------------------
+    # Step 1: Resolve this device's internal initialization DAG first.
+    # Each dynamic device in a large grid (hundreds of machines/controllers)
+    # only couples to its own internal states and terminal bus measurements, so
+    # walking the DAG upfront tells us the exact ~20 symbols it actually reads.
+    # -------------------------------------------------------------------------
+    dic_total: Dict[Var, Union[Expr, Const]],
         topo_order: List[Var],
         init_event: Dict[Var, Union[Expr, Const]],
         evaluated_event_uids: set[int],
@@ -1950,6 +1956,12 @@ def init_explicit_common(
     """
     _ = constant_parameters
 
+    # -------------------------------------------------------------------------
+    # Step 1: Resolve this device's internal initialization DAG first.
+    # Each dynamic device in a large grid (hundreds of machines/controllers)
+    # only couples to its own internal states and terminal bus measurements, so
+    # walking the DAG upfront tells us the exact ~20 symbols it actually reads.
+    # -------------------------------------------------------------------------
     dic_total: Dict[Var, Union[Expr, Const]]
     dependencies: Dict[Var, List[Var]]
     topo_order: List[Var]
@@ -1961,8 +1973,12 @@ def init_explicit_common(
         cycle_rejected_uids=cycle_rejected_uids,
     )
 
-    # Collect only the symbols referenced by this device's initialization graph so
-    # per-device setup scales with the device (~20 symbols) rather than the full grid (~8000).
+    # -------------------------------------------------------------------------
+    # Step 2: Populate the system-wide work vectors only at the coordinates
+    # this device reads. The compiled equation evaluators expect global indices,
+    # but touching only this device's symbol footprint keeps grid assembly O(1)
+    # per device instead of scanning thousands of unrelated network variables.
+    # -------------------------------------------------------------------------
     referenced_vars: set[Var] = set()
     expr_item: Union[Expr, Const]
     for expr_item in dic_total.values():
@@ -2053,8 +2069,12 @@ def init_explicit_common(
         else:
             pass
 
-    # Resolve the block using ChainMap overlays so we do not copy full-system dicts per device
-    # and keep the pre-loop ``init_guess`` untouched until commit.
+    # -------------------------------------------------------------------------
+    # Step 3: Isolate uncommitted device writes behind ChainMap overlays.
+    # Explicit initialization must be atomic per device: if a self-implicit loop
+    # fails to converge, partial values cannot leak to downstream devices, and
+    # identity-detection needs the clean pre-device seeds before committing.
+    # -------------------------------------------------------------------------
     delta_init_guess: Dict[int, float | int | complex | None] = dict()
     delta_diff_init_guess: Dict[int, float | int | complex | None] = dict()
     delta_event_param_init_dict: Dict[int, float | int | complex | None] = dict()

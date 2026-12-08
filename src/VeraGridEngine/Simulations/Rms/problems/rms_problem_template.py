@@ -437,6 +437,72 @@ def build_runtime_expression_from_single_rms_event(time_var: Var,
                          default_value=base_expression)
 
 
+class GlobalJacobianBlock:
+    """Prebuilt sparse CSC template and per-category scatter indices for one global Jacobian block."""
+
+    __slots__ = ("template", "scatter_map")
+
+    def __init__(self, template: Csc, scatter_map: Dict[int, np.ndarray]) -> None:
+        """Store a pre-sorted global CSC template and category-to-data scatter arrays.
+
+        :param template: Pre-sorted global CSC template for the Jacobian block.
+        :param scatter_map: Mapping from model type UID to CSC data-position indices.
+        :return: None.
+        """
+        self.template: Csc = template
+        self.scatter_map: Dict[int, np.ndarray] = scatter_map
+
+
+class GlobalJacobianTemplates:
+    """Structured container holding the prebuilt CSC templates for all Jacobian blocks."""
+
+    __slots__ = (
+        "j11", "j12", "j21", "j22",
+        "j11_raw", "j12_raw", "j13_raw", "j21_raw", "j22_raw", "j23_raw",
+    )
+
+    def __init__(self) -> None:
+        """Initialize empty slots for the 4 DAE Jacobian blocks and 6 raw derivative partials.
+
+        :return: None.
+        """
+        self.j11: GlobalJacobianBlock | None = None
+        self.j12: GlobalJacobianBlock | None = None
+        self.j21: GlobalJacobianBlock | None = None
+        self.j22: GlobalJacobianBlock | None = None
+        self.j11_raw: GlobalJacobianBlock | None = None
+        self.j12_raw: GlobalJacobianBlock | None = None
+        self.j13_raw: GlobalJacobianBlock | None = None
+        self.j21_raw: GlobalJacobianBlock | None = None
+        self.j22_raw: GlobalJacobianBlock | None = None
+        self.j23_raw: GlobalJacobianBlock | None = None
+
+
+class RmsProfTimings:
+    """Fixed-slot runtime profiler accumulators for vectorized RMS evaluations."""
+
+    __slots__ = (
+        "total_gather_time",
+        "rhs_state_filler_total",
+        "rhs_state_scatter_total",
+        "rhs_algeb_filler_total",
+        "rhs_algeb_scatter_total",
+        "jac_filler_total",
+    )
+
+    def __init__(self) -> None:
+        """Zero all runtime evaluation and scatter accumulators.
+
+        :return: None.
+        """
+        self.total_gather_time: float = 0.0
+        self.rhs_state_filler_total: float = 0.0
+        self.rhs_state_scatter_total: float = 0.0
+        self.rhs_algeb_filler_total: float = 0.0
+        self.rhs_algeb_scatter_total: float = 0.0
+        self.jac_filler_total: float = 0.0
+
+
 class RmsProblemTemplate(ABC):
     """
     Abstract base class for RMS dynamic simulation problems.

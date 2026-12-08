@@ -4,9 +4,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import time
 import numpy as np
-# old: import scipy.sparse as sp
-# old: from VeraGridEngine.Utils.Sparse.sparse_solve import get_linear_solver
-# old: from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Utils.Sparse.csc2 import (
@@ -17,7 +14,8 @@ from VeraGridEngine.Utils.Sparse.csc2 import (
 )
 from VeraGridEngine.basic_structures import Logger
 
-# old: linear_solver = get_linear_solver()
+# Nonlinear power-flow solver kept in strict CSC tuple format so every iteration stays
+# inside native Numba kernels and CLU factorization without Python/SciPy conversion overhead.
 
 
 def levenberg_marquardt_fx(problem: PfFormulationTemplate,
@@ -71,7 +69,8 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
         nu = 2.0
         obj_val_prev = 1e9  # very large number
 
-        # old: J = mat_to_scipy(problem.Jacobian())
+        # problem.Jacobian() already returns a strict CSC CscTuple (m, n, indices, indptr, data),
+        # avoiding any scipy.sparse conversion overhead.
         J: CscTuple = problem.Jacobian()
 
         if J[0] != J[1]:
@@ -83,9 +82,9 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
                              value=len(f), expected_value=J[0])
             return problem.get_solution(elapsed=time.time() - start, iterations=iter_)
 
-        # system matrix and gradient: (J^T J + mu I, mu, J^T f) in a single Numba kernel
-        # old: Jt = J.T; A = Jt @ J; mu = 1e-3 * A.diagonal().max()
-        # old: Idn = sp.diags(np.full(J.shape[0], mu)); sys_mat = (A + Idn).tocsc(); g = Jt @ f
+        # Form the normal equations A = J^T J, initial trust damping mu = 1e-3 * max(diag(A)),
+        # damped Hessian (A + mu I), and steepest-descent gradient g = J^T f together so we
+        # never allocate temporary transpose or diagonal matrices inside the solver loop.
         sys_mat: CscTuple
         mu: float
         g: np.ndarray
@@ -94,6 +93,8 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
         # objective function to minimize
         obj_val = 0.5 * f @ f
 
+        # Amortize symbolic fill-reducing ordering across trust-region steps: the sparsity
+        # pattern of (J^T J + mu I) is fixed while numeric damping mu changes every iteration.
         clu_solver: CluLinearSolver = CluLinearSolver()
 
         while not converged and iter_ < max_iter:
@@ -108,8 +109,7 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
 
             try:
 
-                # Solve the increment
-                # old: dx = linear_solver(sys_mat, g)
+                # Solve (J^T J + mu I) dx = J^T f via CLU Numba with automatic fallback if ill-conditioned.
                 dx, ok = solve_csc_tuple_with_fallback(sys_mat, g, clu_solver)
                 if not ok:
                     logger.add_error(f"Levenberg-Marquardt's system matrix is singular @iter {iter_}:")
@@ -145,8 +145,7 @@ def levenberg_marquardt_fx(problem: PfFormulationTemplate,
                 # objective function to minimize
                 obj_val = 0.5 * f @ f
 
-                # update Jacobian and system matrix
-                # old: J = mat_to_scipy(problem.Jacobian())
+                # Refresh Jacobian as a CscTuple directly from the formulation
                 J = problem.Jacobian()
 
                 if J[0] != J[1]:

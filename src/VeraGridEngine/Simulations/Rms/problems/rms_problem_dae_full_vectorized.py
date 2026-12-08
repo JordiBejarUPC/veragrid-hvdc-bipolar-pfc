@@ -35,6 +35,9 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    GlobalJacobianBlock,
+    GlobalJacobianTemplates,
+    RmsProfTimings,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -407,7 +410,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # Global Jacobian templates and scatter maps for Vec assembly
         # Each entry: (csc_template, scatter_map)
         # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
-        self._jac_global_data: Dict[str, Tuple[Csc, Dict[int, np.ndarray]]] = dict()
+        self._jac_global_data: GlobalJacobianTemplates = GlobalJacobianTemplates()
         self._raw_partial_fns_by_type = {}
         self._j13_fn_by_types = {}
         self._j23_fn_by_types = {}
@@ -482,7 +485,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._fmu_me_adapters: List[object] = list()
         self._fmu_me_initialized: bool = False
         self._fmu_me_evaluation_budget: FmuMeEvaluationBudget | None = None
-        self._prof_timings: Dict[str, float] = dict()
+        self._prof_timings: RmsProfTimings = RmsProfTimings()
 
         # --------------------------------------------------------------------------------------------------------------
         # Initialize the RMS problem
@@ -1669,123 +1672,139 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._refresh_aligned_event_times()
         self.set_initialize_flag()
 
-    def _build_global_jacobian_templates(self):
+    def _build_one_global_jacobian_template(
+            self,
+            fn_dict: Dict[int, Any],
+            wrt_vars_dict: Dict[int, List[Var]],
+            row_off_dict: Dict[int, int],
+            algeb_rows: bool,
+            algeb_cols: bool,
+            diff_cols: bool,
+    ) -> GlobalJacobianBlock:
+        """Build one pre-sorted global CSC template and category scatter map.
+
+        :param fn_dict: Compiled per-category Jacobian evaluators for this block.
+        :param wrt_vars_dict: Per-category differentiation variables matching the block columns.
+        :param row_off_dict: Global starting row offset per model instance UID.
+        :param algeb_rows: ``True`` if rows belong to algebraic equations, else differential state equations.
+        :param algeb_cols: ``True`` if columns index into algebraic variables rather than state variables.
+        :param diff_cols: ``True`` if columns index into differential derivative variables.
+        :return: Populated ``GlobalJacobianBlock`` struct.
+        """
         n_states = self.get_states_number()
         n_algebraic = self._n_algebraic
+        entries = []
+        nnz_per_type = {}
 
-        # Each Jacobian block references variables that are NOT necessarily
-        # contiguous in the global variable vector (bus branch algebraic
-        # variables sit at local positions 0..n_bus_vars-1, then block state
-        # vars, then block algebraic vars).  We therefore build a column
-        # index mapping per (local_col, instance) from _x_gather_idx instead
-        # of using a single offset per instance.
-        block_specs = [
-            ("j11", self._j11_fn_by_types, self._model_state_eq_start_idx, False, False, False),
-            ("j12", self._j12_fn_by_types, self._model_state_eq_start_idx, False, True, False),
-            ("j21", self._j21_fn_by_types, self._model_algebraic_eq_start_idx, True, False, False),
-            ("j22", self._j22_fn_by_types, self._model_algebraic_eq_start_idx, True, True, False),
-        ]
+        for model_type, fn in fn_dict.items():
+            if fn is None:
+                continue
+            indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
+            nnz_type = len(indices)
+            if nnz_type == 0:
+                continue
+
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            n_inst = len(model_uids)
+            nnz_per_type[model_type] = (nnz_type, n_inst)
+
+            local_rows = np.asarray(indices, dtype=np.intp)
+            col_counts = np.diff(indptr)
+            local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
+
+            wrt_vars_list = wrt_vars_dict.get(model_type, [])
+            uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
+            x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
+            if x_gather is None:
+                continue
+            col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
+            for lc, var in enumerate(wrt_vars_list):
+                local_pos = uid2pos.get(var.uid, 0)
+                col_idx[lc, :] = x_gather[local_pos, :n_inst]
+                if algeb_cols:
+                    col_idx[lc, :] -= n_states
+
+            for j, uid in enumerate(model_uids):
+                row_off = row_off_dict.get(uid, 0)
+                for i in range(nnz_type):
+                    gr = local_rows[i] + row_off
+                    gc = col_idx[local_cols[i], j]
+                    entries.append((gc, gr, model_type, j, i))
+
+        entries.sort(key=itemgetter(0, 1))
+        n_rows_global = n_algebraic if algeb_rows else n_states
+        n_cols_global = (self.get_diff_var_number() if diff_cols else
+                         (n_algebraic if algeb_cols else n_states))
+
+        if entries:
+            nnz_total = len(entries)
+            j_data = np.zeros(nnz_total, dtype=np.float64)
+            csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
+            csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
+            for e in entries:
+                csc_indptr[e[0] + 1] += 1
+            np.cumsum(csc_indptr, out=csc_indptr)
+            csc = Csc(n_rows_global, n_cols_global, csc_indptr, csc_indices, j_data)
+        else:
+            csc = csc_zeros(n_rows_global, n_cols_global)
+
+        scatter_map = {}
+        for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
+            if mt not in scatter_map:
+                nnz_t, n_i = nnz_per_type[mt]
+                scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
+            scatter_map[mt][i, j] = data_idx
+
+        return GlobalJacobianBlock(csc, scatter_map)
+
+    def _build_global_jacobian_templates(self) -> None:
+        """Build pre-sorted global CSC templates and scatter maps for all Jacobian blocks.
+
+        :return: None.
+        """
+        self._jac_global_data.j11 = self._build_one_global_jacobian_template(
+            self._j11_fn_by_types, self._state_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, False, False,
+        )
+        self._jac_global_data.j12 = self._build_one_global_jacobian_template(
+            self._j12_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, True, False,
+        )
+        self._jac_global_data.j21 = self._build_one_global_jacobian_template(
+            self._j21_fn_by_types, self._state_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, False, False,
+        )
+        self._jac_global_data.j22 = self._build_one_global_jacobian_template(
+            self._j22_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, True, False,
+        )
         if self._diff_vars:
-            block_specs.extend((name, self._raw_partial_fns_by_type[name],
-                                self._model_algebraic_eq_start_idx if name.startswith("j2")
-                                else self._model_state_eq_start_idx,
-                                name.startswith("j2"), name in ("j12_raw", "j22_raw"),
-                                name in ("j13_raw", "j23_raw"))
-                               for name in self._raw_partial_fns_by_type)
-
-        # Map block to the wrk_vars dict used during compilation
-        wrt_vars_map = {
-            "j11": self._state_vars_equiv_class_dict,
-            "j12": self._algebraic_vars_equiv_class_dict,
-            "j21": self._state_vars_equiv_class_dict,
-            "j22": self._algebraic_vars_equiv_class_dict,
-        }
-        if self._diff_vars:
-            wrt_vars_map.update({
-                "j11_raw": self._state_vars_equiv_class_dict,
-                "j12_raw": self._algebraic_vars_equiv_class_dict,
-                "j13_raw": self._diff_vars_equiv_class_dict,
-                "j21_raw": self._state_vars_equiv_class_dict,
-                "j22_raw": self._algebraic_vars_equiv_class_dict,
-                "j23_raw": self._diff_vars_equiv_class_dict,
-            })
-
-        for block_name, fn_dict, row_off_dict, algeb_rows, algeb_cols, diff_cols in block_specs:
-
-            entries = []
-            nnz_per_type = {}
-
-            for model_type, fn in fn_dict.items():
-                if fn is None:
-                    continue
-                indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
-                nnz_type = len(indices)
-                if nnz_type == 0:
-                    continue
-
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_inst = len(model_uids)
-                nnz_per_type[model_type] = (nnz_type, n_inst)
-
-                local_rows = np.asarray(indices, dtype=np.intp)
-                col_counts = np.diff(indptr)
-                local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
-
-                # Build column index map: (lc, inst) -> global column index
-                wrt_vars_list = wrt_vars_map[block_name].get(model_type, [])
-                uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
-                x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
-                if x_gather is None:
-                    continue
-                col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
-                for lc, var in enumerate(wrt_vars_list):
-                    local_pos = uid2pos.get(var.uid, 0)
-                    col_idx[lc, :] = x_gather[local_pos, :n_inst]
-                    if algeb_cols:
-                        col_idx[lc, :] -= n_states
-
-                for j, uid in enumerate(model_uids):
-                    row_off = row_off_dict.get(uid, 0)
-                    for i in range(nnz_type):
-                        gr = local_rows[i] + row_off
-                        gc = col_idx[local_cols[i], j]
-                        entries.append((gc, gr, model_type, j, i))
-
-            # Sort by (col, row) to establish CSC data order
-            entries.sort(key=itemgetter(0, 1))
-
-            # Build CSC matrix directly from sorted entries.
-            # We must NOT use sp.coo_matrix here because it merges duplicate
-            # (row, col) entries, which would shrink the data array and break
-            # the scatter-map indexing.  Entries are already sorted by (col, row).
-            n_rows_global = n_algebraic if algeb_rows else n_states
-            n_cols_global = (self.get_diff_var_number() if diff_cols else
-                             (n_algebraic if algeb_cols else n_states))
-
-            if entries:
-                nnz_total = len(entries)
-                j_data = np.zeros(nnz_total, dtype=np.float64)
-                csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
-                csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
-                for e in entries:
-                    csc_indptr[e[0] + 1] += 1
-                np.cumsum(csc_indptr, out=csc_indptr)
-                csc = Csc(
-                    n_rows_global, n_cols_global, csc_indptr, csc_indices, j_data
-                )
-            else:
-                csc = csc_zeros(n_rows_global, n_cols_global)
-
-            # Build scatter map: for each model type, 2D array (nnz_type, n_inst)
-            # of indices into the CSC data array (same order as sorted entries).
-            scatter_map = {}
-            for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
-                if mt not in scatter_map:
-                    nnz_t, n_i = nnz_per_type[mt]
-                    scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
-                scatter_map[mt][i, j] = data_idx
-
-            self._jac_global_data[block_name] = (csc, scatter_map)
+            self._jac_global_data.j11_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j11_raw"], self._state_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, False,
+            )
+            self._jac_global_data.j12_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j12_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, True, False,
+            )
+            self._jac_global_data.j13_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j13_raw"], self._diff_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, True,
+            )
+            self._jac_global_data.j21_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j21_raw"], self._state_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, False,
+            )
+            self._jac_global_data.j22_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j22_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, True, False,
+            )
+            self._jac_global_data.j23_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j23_raw"], self._diff_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, True,
+            )
+        else:
+            pass
 
     def _precompute_balance_jacobian_templates(self) -> None:
         n_states = self.get_states_number()
@@ -3275,7 +3294,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             cp_gather = self._cp_gather_idx.get(model_type)
             if cp_gather is not None:
                 self._input_matrices_by_model[model_type][3] = self._constant_params[cp_gather]
-        self._prof_timings['total_gather_time'] = self._prof_timings.get('total_gather_time', 0.0) + time.time() - _t0
+        self._prof_timings.total_gather_time += time.time() - _t0
 
 
 
@@ -3298,8 +3317,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 scatter_idx = self._rhs_state_scatter_idx.get(model_type)
                 if scatter_idx is not None:
                     complete_rhs_state[scatter_idx] = rhs_state
-                self._prof_timings['rhs_state_filler_total'] = self._prof_timings.get('rhs_state_filler_total', 0.0) + _t1 - _t0
-                self._prof_timings['rhs_state_scatter_total'] = self._prof_timings.get('rhs_state_scatter_total', 0.0) + time.time() - _t1
+                self._prof_timings.rhs_state_filler_total += _t1 - _t0
+                self._prof_timings.rhs_state_scatter_total += time.time() - _t1
 
         return complete_rhs_state
 
@@ -3333,8 +3352,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 complete_rhs_algeb[scatter_idx] = rhs_algeb[source_rows, :]
             else:
                 pass
-            self._prof_timings['rhs_algeb_filler_total'] = self._prof_timings.get('rhs_algeb_filler_total', 0.0) + _t1 - _t0
-            self._prof_timings['rhs_algeb_scatter_total'] = self._prof_timings.get('rhs_algeb_scatter_total', 0.0) + time.time() - _t1
+            self._prof_timings.rhs_algeb_filler_total += _t1 - _t0
+            self._prof_timings.rhs_algeb_scatter_total += time.time() - _t1
 
             # Only root device-equivalence classes contribute to the network
             # power balance. Internal sub-block classes can have algebraic RHS
@@ -3373,22 +3392,31 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         return complete_rhs_algeb
 
-    def _fill_jacobian_block(self, block_name: str, fn_key: str, h: float) -> Csc:
-        csc_template, scatter_map = self._jac_global_data[block_name]
+    def _fill_jacobian_block(
+            self,
+            block_entry: GlobalJacobianBlock | None,
+            fn_dict: Dict[int, Any],
+            h: float,
+    ) -> Csc:
+        """Evaluate one global Jacobian block by scattering per-category partials into its CSC template.
+
+        :param block_entry: Prebuilt global CSC template and scatter map for this block.
+        :param fn_dict: Per-category compiled Jacobian evaluators for this block.
+        :param h: Integration step size.
+        :return: Populated global CSC Jacobian block.
+        """
+        if block_entry is None:
+            raise ValueError("Global Jacobian block not built")
+        else:
+            pass
+        csc_template: Csc = block_entry.template
+        scatter_map: Dict[int, np.ndarray] = block_entry.scatter_map
         if csc_template.nnz == 0:
             return csc_template
 
         csc_template.data[:] = 0.0
 
         _t0 = time.time()
-        fn_dict_map = {
-            "_j11_fn_by_types": self._j11_fn_by_types,
-            "_j12_fn_by_types": self._j12_fn_by_types,
-            "_j21_fn_by_types": self._j21_fn_by_types,
-            "_j22_fn_by_types": self._j22_fn_by_types,
-        }
-        fn_dict = (self._raw_partial_fns_by_type[fn_key] if fn_key.endswith("_raw")
-                   else fn_dict_map[fn_key])
         for model_type, fn in fn_dict.items():
             if fn is None:
                 continue
@@ -3405,24 +3433,24 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             if smap is not None:
                 csc_template.data[smap] = data_out
         _t1 = time.time()
-        self._prof_timings['jac_filler_' + block_name] = self._prof_timings.get('jac_filler_' + block_name, 0.0) + _t1 - _t0
+        self._prof_timings.jac_filler_total += _t1 - _t0
 
         return csc_template
 
     def get_j11_vec(self, h: float) -> Csc:
-        if not self._jac_global_data.get("j11"):
+        if self._jac_global_data.j11 is None:
             raise ValueError("J11 templates not built")
-        return self._fill_jacobian_block("j11", "_j11_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j11, self._j11_fn_by_types, h)
 
     def get_j12_vec(self, h: float) -> Csc:
-        if not self._jac_global_data.get("j12"):
+        if self._jac_global_data.j12 is None:
             raise ValueError("J12 templates not built")
-        return self._fill_jacobian_block("j12", "_j12_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j12, self._j12_fn_by_types, h)
 
     def get_j21_vec(self, x: Vec, dx: Vec, h: float) -> Csc:
-        if not self._jac_global_data.get("j21"):
+        if self._jac_global_data.j21 is None:
             raise ValueError("J21 templates not built")
-        j21 = self._fill_jacobian_block("j21", "_j21_fn_by_types", h)
+        j21 = self._fill_jacobian_block(self._jac_global_data.j21, self._j21_fn_by_types, h)
         if self._jbalance_state_fn is not None and self._jbalance_state_template is not None:
             j_bal = self._jbalance_state_fn(x, dx, self._variable_parameters_values, self._constant_params, h)
             if j_bal.nnz > 0:
@@ -3444,8 +3472,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         return bal_block
 
     def get_j22_vec(self, x: Vec, dx: Vec, h: float) -> Csc:
-        if self._jac_global_data.get("j22"):
-            j22 = self._fill_jacobian_block("j22", "_j22_fn_by_types", h)
+        if self._jac_global_data.j22 is not None:
+            j22 = self._fill_jacobian_block(self._jac_global_data.j22, self._j22_fn_by_types, h)
         else:
             j22 = csc_zeros(self._n_algebraic, self._n_algebraic)
 
@@ -3503,9 +3531,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         if not self.get_diff_var_number():
             return super().evaluate_jacobian_partials(x, dx, derivative_base_indices)
         self.update_input_matrices_by_model(x, dx)
-        blocks = [self._fill_jacobian_block(name, name, 0.0).copy()
-                  for name in ("j11_raw", "j12_raw", "j13_raw",
-                               "j21_raw", "j22_raw", "j23_raw")]
+        blocks = [
+            self._fill_jacobian_block(self._jac_global_data.j11_raw, self._raw_partial_fns_by_type["j11_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j12_raw, self._raw_partial_fns_by_type["j12_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j13_raw, self._raw_partial_fns_by_type["j13_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j21_raw, self._raw_partial_fns_by_type["j21_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j22_raw, self._raw_partial_fns_by_type["j22_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j23_raw, self._raw_partial_fns_by_type["j23_raw"], 0.0).copy(),
+        ]
         if self._raw_balance_fns is not None:
             n_model_rows = self._n_algebraic - len(self._balance_equations)
             for block_index, balance_fn in ((3, self._raw_balance_fns[0]),

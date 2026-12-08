@@ -6,7 +6,6 @@ import time
 import numpy as np
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-# old: from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, spsolve_csc
 from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, CluLinearSolver, solve_csc_tuple_with_fallback
 from VeraGridEngine.basic_structures import Logger
 
@@ -73,6 +72,8 @@ def newton_raphson_fx(problem: PfFormulationTemplate,
         if verbose > 1:
             print("x0:\n", problem.get_x_df(x))
 
+        # Power-flow Jacobians keep the same sparsity structure across Newton iterations;
+        # reusing one solver lets CLU reuse its symbolic fill-reducing ordering and workspace.
         clu_solver: CluLinearSolver = CluLinearSolver()
 
         while not converged and iteration < max_iter:
@@ -105,8 +106,8 @@ def newton_raphson_fx(problem: PfFormulationTemplate,
 
             try:
 
-                # compute update step: J x Δx = Δg
-                # old: dx, ok = spsolve_csc(J, -f)
+                # Solve the linearized power-flow correction J * dx = -f directly on the strict CSC tuple,
+                # falling back gracefully if a stressed operating point hits a near-singular Jacobian.
                 dx, ok = solve_csc_tuple_with_fallback(J, -f, clu_solver)
 
             except RuntimeError:
