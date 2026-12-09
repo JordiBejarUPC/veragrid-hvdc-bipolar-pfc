@@ -1888,6 +1888,35 @@ class RmsProblemDae(RmsProblemTemplate):
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
             pass
+
+    def locate_condition_change(self, t_prev: float, t_curr: float, x_prev: Vec, x_new: Vec,
+                                time_tolerance: float) -> bool:
+        """Locate where the procedural logic conditions changed inside a converged step.
+
+        A threshold crossing inside the step becomes a forced event time just past
+        it, so the caller solves the step again up to there and the procedural
+        logic is refreshed right after the crossing.
+
+        :param t_prev: Time of the accepted point at the start of the step.
+        :param t_curr: Time at the end of the step.
+        :param x_prev: Accepted solution at the start of the step.
+        :param x_new: Converged solution at the end of the step.
+        :param time_tolerance: Time (s) placed between a crossing and its step boundary.
+        :return: True when the step must be solved again.
+        """
+        updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
+        if updater is None:
+            return False
+        else:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
+            else:
+                constant_params = self._constant_params
+            # Procedural expressions index runtime and constant parameters in one vector.
+            full_params: Vec = np.concatenate((self._variable_parameters_values, constant_params))
+            return updater.locate_condition_change(
+                float(t_prev), float(t_curr), x_prev, x_new, full_params, time_tolerance)
+
     def get_forced_event_times(self) -> list[float]:
         """Return aligned parameter events and clock-driven controller crossings."""
         event_times: set[float] = {

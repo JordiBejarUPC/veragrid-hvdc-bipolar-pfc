@@ -130,12 +130,14 @@ class RmsSimulationDriver(SimulationDriverTemplate):
 
     def _build_back_euler_solver(self,
                                  problem: RmsProblemTemplate,
-                                 provider: SparseLinearSolverBackendProvider) -> BackEulerImplicitIntegration:
+                                 provider: SparseLinearSolverBackendProvider,
+                                 theta: float) -> BackEulerImplicitIntegration:
         """
         Build the shared Backward Euler solver for the configured RMS problem type.
 
         :param problem: RMS problem built for the configured problem type.
         :param provider: Sparse LU provider used by the Newton corrections.
+        :param theta: Implicit weight of the theta method (1: Backward Euler, 1/2: trapezoidal).
         :return: Backward Euler solver for the problem.
         :raises ValueError: When the problem type has no Backward Euler solver.
         """
@@ -143,6 +145,13 @@ class RmsSimulationDriver(SimulationDriverTemplate):
             raise ValueError("Backward Euler uses the residual norm for every RMS problem type")
         if self.options.problem_type not in RMS_POWER_BALANCE_DAE_TYPES:
             raise ValueError("The RMS problem type " + self.options.problem_type.value + " has no Backward Euler solver")
+        # Procedural logic conditions place step boundaries where they change; only the
+        # scalar DAE problem exposes its procedural logic to the solver.
+        discrete_event_time_tolerance: float | None
+        if isinstance(problem, RmsProblemDae) and self.options.locate_logic_events:
+            discrete_event_time_tolerance = self.options.logic_event_time_tolerance
+        else:
+            discrete_event_time_tolerance = None
         return BackEulerImplicitIntegration(
             problem=problem,
             t0=0,
@@ -152,6 +161,9 @@ class RmsSimulationDriver(SimulationDriverTemplate):
             tolerance=self.options.tolerance,
             cancel_checker=self.is_cancel,
             sparse_solver_backend_provider=provider,
+            theta=theta,
+            discrete_event_time_tolerance=discrete_event_time_tolerance,
+            limit_newton_correction=self.options.limit_newton_correction,
         )
 
     def run_time_simulation(self):
@@ -288,7 +300,20 @@ class RmsSimulationDriver(SimulationDriverTemplate):
                     )
 
                     solver: BackEulerImplicitIntegration = (
-                        self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider))
+                        self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
+                                                      theta=1.0))
+
+                elif self.options.integration_method == DynamicIntegrationMethod.DaeTrapezoidal:
+
+                    self.report_text(
+                        f"Simulating RMS event group  {rms_events_group.name} with "
+                        f"{self.options.integration_method.value}"
+                    )
+
+                    # The trapezoidal rule is the theta method with theta = 1/2
+                    # on the same event-aware Newton solver.
+                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
+                                                           theta=0.5)
 
                 else:
                     self.logger.add_info("Falling back to DAE-BackEuler method")
@@ -297,7 +322,8 @@ class RmsSimulationDriver(SimulationDriverTemplate):
                         f"Simulating RMS event group  {rms_events_group.name} with back euler as fallback"
                     )
 
-                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider)
+                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
+                                                           theta=1.0)
 
                 native_session: ManufacturerNativeRuntimeSession | None = None
                 if len(self.grid.manufacturer_native_models) > 0:

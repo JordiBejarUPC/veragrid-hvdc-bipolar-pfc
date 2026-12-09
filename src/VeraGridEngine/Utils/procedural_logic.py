@@ -350,6 +350,40 @@ def _remap_var_uid(var_uid: int | None, var_mapping: VarRemap) -> int | None:
     return var_uid
 
 
+def _collect_comparison_args(expr: Expr, comparison_args_by_uid: Dict[int, Expr], args: List[Expr]) -> None:
+    """Collect the arguments of the threshold comparisons that decide a boolean expression.
+
+    A logic condition is a product, sum or negation of comparisons, either written
+    inline as ``heaviside(arg)`` or read through a variable defined as one
+    comparison. The arguments are the signed distances to the thresholds, and
+    the condition can only change where one of them changes sign.
+
+    :param expr: Normalized boolean expression of a logic condition.
+    :param comparison_args_by_uid: Comparison arguments of variables defined as one comparison.
+    :param args: Output list receiving the comparison arguments.
+    :return: None.
+    """
+    if isinstance(expr, Func):
+        if expr.op == "heaviside":
+            args.append(expr.arg)
+        else:
+            pass
+    elif isinstance(expr, BinOp):
+        # Boolean combinations are arithmetic on 0/1 values, so both operands may hold comparisons.
+        _collect_comparison_args(expr.left, comparison_args_by_uid, args)
+        _collect_comparison_args(expr.right, comparison_args_by_uid, args)
+    elif isinstance(expr, UnOp):
+        _collect_comparison_args(expr.operand, comparison_args_by_uid, args)
+    elif isinstance(expr, Var):
+        comparison_arg: Expr | None = comparison_args_by_uid.get(expr.uid, None)
+        if comparison_arg is None:
+            pass
+        else:
+            args.append(comparison_arg)
+    else:
+        pass
+
+
 class _ProceduralVarIndex:
     """
     Variables reachable from one block tree, indexed once per procedural binding.
@@ -358,7 +392,7 @@ class _ProceduralVarIndex:
     is walked once and each lookup is a dictionary access.
     """
 
-    __slots__ = ["vars_by_uid", "vars_by_name"]
+    __slots__ = ["vars_by_uid", "vars_by_name", "comparison_args_by_uid"]
 
     def __init__(self, block: Block) -> None:
         """
@@ -369,6 +403,8 @@ class _ProceduralVarIndex:
         """
         self.vars_by_uid: Dict[int, Var] = dict()
         self.vars_by_name: Dict[str, List[Var]] = dict()
+        # Algebraic variables defined as one comparison, ``v = heaviside(arg)``, keyed to ``arg``.
+        self.comparison_args_by_uid: Dict[int, Expr] = dict()
         var: Var
         for var in _iter_block_vars(block):
             if var.uid in self.vars_by_uid:
@@ -381,6 +417,23 @@ class _ProceduralVarIndex:
                     named_vars: List[Var] = list()
                     named_vars.append(var)
                     self.vars_by_name[var.name] = named_vars
+
+        # A DSL boolean such as ``set = Vdc > limit`` becomes the residual
+        # ``set - heaviside(Vdc - limit)``. Recording its argument lets the logic
+        # that reads ``set`` find where the comparison changes inside a step.
+        pending_blocks: List[Block] = [block]
+        while len(pending_blocks) > 0:
+            current_block: Block = pending_blocks.pop()
+            equation: Expr
+            for equation in current_block.algebraic_eqs:
+                if (isinstance(equation, BinOp) and equation.op == "-" and isinstance(equation.left, Var)
+                        and isinstance(equation.right, Func) and equation.right.op == "heaviside"):
+                    self.comparison_args_by_uid[equation.left.uid] = equation.right.arg
+                else:
+                    pass
+            child_block: Block
+            for child_block in current_block.children:
+                pending_blocks.append(child_block)
 
 
 def _get_expr_like_field(data: ProceduralLogicData, key: str) -> ProceduralLogicData:
@@ -949,6 +1002,31 @@ class ProceduralLogicBase:
         self._sample_time = float(t_prev)
         _unused = t_target
         return None
+
+    def get_condition_exprs(self) -> List[Expr | Comparison]:
+        """
+        Return the boolean conditions whose changes this entry reacts to.
+
+        The solver places a step boundary where a threshold comparison inside
+        one of them changes, so the entry is refreshed right after the change.
+
+        :return: Conditions read by the entry; none by default.
+        """
+        return list()
+
+    def can_change_output(self, t: float, x: Vec, params: Vec) -> bool:
+        """
+        Tell whether a refresh at this point could change the entry output.
+
+        A located threshold crossing only needs a step boundary when the entry
+        would react to it. Entries without a cheap answer react to every crossing.
+
+        :param t: Time of the point.
+        :param x: Solution at the point.
+        :param params: Runtime parameter vector.
+        :return: True unless the entry knows its output would stay unchanged.
+        """
+        return True
 
     def remap(self, var_mapping: VarRemap) -> "ProceduralLogicBase":
         """
@@ -2424,6 +2502,17 @@ class TimeDelayLogic(ProceduralLogicBase):
         else:
             return None
 
+    def get_condition_exprs(self) -> List[Expr | Comparison]:
+        """
+        Return the delayed signal, whose comparisons start and cancel the timer.
+
+        :return: Delayed signal.
+        """
+        if isinstance(self.source_expr, (Expr, Comparison)):
+            return [self.source_expr]
+        else:
+            return list()
+
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """Advance either a history delay or a cancellable sustained timer.
 
@@ -2796,6 +2885,37 @@ class FlipFlopLogic(ProceduralLogicBase):
         self.state = 0.0
         self.initialized = False
 
+    def get_condition_exprs(self) -> List[Expr | Comparison]:
+        """
+        Return the set and reset inputs of the latch.
+
+        :return: Set and reset conditions.
+        """
+        return [self.set_expr, self.reset_expr]
+
+    def can_change_output(self, t: float, x: Vec, params: Vec) -> bool:
+        """
+        Tell whether the latch would move if refreshed at this point.
+
+        A latch only moves on a pure SET while low or a pure RESET while high, so
+        a SET input falling back while the latch is already high changes nothing.
+
+        :param t: Time of the point.
+        :param x: Solution at the point.
+        :param params: Runtime parameter vector.
+        :return: True when the refresh rules of ``update`` would change the state.
+        """
+        set_on: bool = self._eval_bool(self.set_expr, t, x, params)
+        reset_on: bool = self._eval_bool(self.reset_expr, t, x, params)
+        if not self.initialized:
+            return True
+        elif set_on and not reset_on:
+            return self.state != 1.0
+        elif (not set_on) and reset_on:
+            return self.state != 0.0
+        else:
+            return False
+
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
         Apply set/reset semantics and write the resulting latch state.
@@ -3057,6 +3177,14 @@ class PickupDropoffLogic(ProceduralLogicBase):
         :return: Non-negative evaluated delay.
         """
         return max(0.0, self.evaluate_numeric_expression(expr, t, x, params))
+
+    def get_condition_exprs(self) -> List[Expr | Comparison]:
+        """
+        Return the driving condition of the relay.
+
+        :return: Pickup/dropoff condition.
+        """
+        return [self.bool_expr]
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
         """
@@ -6245,6 +6373,10 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         "_expression_mode",
         "_preparing_interval",
         "_pwm_pending_commit",
+        "_event_indicators",
+        "_indicator_owners",
+        "_indicator_compiler",
+        "_pending_event_time",
     ]
 
     def __init__(self,
@@ -6271,6 +6403,13 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         self.runtime_initialized: bool = False
         self._preparing_interval: bool = False
         self._pwm_pending_commit: bool = False
+        # Compiled threshold distances of the conditions read by the entries.
+        self._event_indicators: List[Callable[..., float]] = list()
+        # Entries reading each indicator, asked whether a crossing would move them.
+        self._indicator_owners: List[List[ProceduralLogicBase]] = list()
+        self._indicator_compiler: ProceduralExpressionCompiler | None = None
+        # Step boundary placed just past the earliest located indicator sign change.
+        self._pending_event_time: float | None = None
         self._output_parameter_indices: set[int] = set()
         if self.runtime_session is not None:
             if self.model_mode is None:
@@ -6298,6 +6437,45 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         var_index: _ProceduralVarIndex = _ProceduralVarIndex(block=problem.sys_block)
         for logic in self.logic_entries:
             logic._bind_with_var_index(problem, binding_mode, var_index)
+
+        # Every threshold comparison an entry reacts to is an event indicator: the
+        # entry's conditions can only change where one of them changes sign.
+        # Clock comparisons are excluded, the clock boundaries already place them.
+        # The updater compiles its own kernels: an entry's compiled expressions are
+        # reset whenever another updater binds the same entry.
+        indicator_index_by_code: Dict[str, int] = dict()
+        for logic in self.logic_entries:
+            condition: Expr | Comparison
+            for condition in logic.get_condition_exprs():
+                comparison_args: List[Expr] = list()
+                _collect_comparison_args(logic._get_normalized_expr(condition), var_index.comparison_args_by_uid,
+                                         comparison_args)
+                comparison_arg: Expr
+                for comparison_arg in comparison_args:
+                    reads_clock: bool = False
+                    arg_var: Var
+                    for arg_var in comparison_arg.get_vars():
+                        if arg_var.name == "glob_time" or arg_var.uid == problem.glob_time.uid:
+                            reads_clock = True
+                        else:
+                            pass
+                    if reads_clock:
+                        pass
+                    else:
+                        if self._indicator_compiler is None:
+                            self._indicator_compiler = problem.get_procedural_expression_compiler()
+                        else:
+                            pass
+                        indicator_code: str = self._indicator_compiler.render(comparison_arg)
+                        known_index: int | None = indicator_index_by_code.get(indicator_code, None)
+                        if known_index is None:
+                            indicator_index_by_code[indicator_code] = len(self._event_indicators)
+                            self._event_indicators.append(self._indicator_compiler.compile(comparison_arg))
+                            self._indicator_owners.append([logic])
+                        elif logic in self._indicator_owners[known_index]:
+                            pass
+                        else:
+                            self._indicator_owners[known_index].append(logic)
 
         self._refresh_output_parameter_indices()
         if self.runtime_session is None and expression_mode == ProceduralExpressionMode.Compiled:
@@ -6513,6 +6691,11 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
                     candidates.append(candidate)
                 else:
                     pass
+        # A located condition change ends a step just past it.
+        if self._pending_event_time is not None and t_prev < self._pending_event_time <= t_target:
+            candidates.append(self._pending_event_time)
+        else:
+            pass
         if self.runtime_session is not None:
             native_candidate: float | None = self.runtime_session.get_next_sample_time(t_prev, t_target)
             if native_candidate is not None:
@@ -6525,6 +6708,74 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             return None
         else:
             return min(candidates)
+
+    def locate_condition_change(self, t_prev: float, t_curr: float, x_prev: Vec, x_new: Vec, params: Vec,
+                                time_tolerance: float) -> bool:
+        """
+        Locate the earliest threshold crossing of the entries' conditions inside a converged step.
+
+        The entries were refreshed at the step start and held through it. When a
+        threshold distance changed sign inside the step, the crossing time is
+        interpolated linearly between both ends; up to the crossing the solved
+        trajectory is valid, so the interpolation lies on it. A step boundary is
+        then placed ``time_tolerance`` past the crossing, so the step is solved
+        again up to just after it and the entries are refreshed there by their
+        own rules. A crossing that none of its entries would react to at the step
+        end (a latch input falling back while the latch holds) needs no boundary,
+        and neither does one the step end already lies close past.
+
+        :param t_prev: Time of the accepted point at the start of the step.
+        :param t_curr: Time at the end of the step.
+        :param x_prev: Accepted solution at the start of the step.
+        :param x_new: Converged solution at the end of the step.
+        :param params: Runtime parameter vector of the step.
+        :param time_tolerance: Time (s) placed between a crossing and its boundary.
+        :return: True when the step must be solved again up to the new boundary.
+        """
+        # A boundary placed for an earlier attempt was either reached by this step or replaced below.
+        self._pending_event_time = None
+
+        # heaviside(distance) is on for a positive distance, so a condition can only
+        # change where a distance crosses zero.
+        earliest: float | None = None
+        if self._indicator_compiler is None:
+            fixed_values: Vec = np.zeros(0, dtype=float)
+        else:
+            fixed_values = self._indicator_compiler.fixed_values
+        indicator_index: int
+        for indicator_index in range(len(self._event_indicators)):
+            indicator: Callable[..., float] = self._event_indicators[indicator_index]
+            distance_prev: float = float(indicator(x_prev, params, fixed_values, float(t_prev), float(t_prev)))
+            distance_new: float = float(indicator(x_new, params, fixed_values, float(t_curr), float(t_curr)))
+            if (distance_prev > 0.0) != (distance_new > 0.0):
+                # Only a crossing that moves an entry output needs the logic refreshed at it.
+                reacts: bool = False
+                owner: ProceduralLogicBase
+                for owner in self._indicator_owners[indicator_index]:
+                    if owner.can_change_output(float(t_curr), x_new, params):
+                        reacts = True
+                    else:
+                        pass
+                if reacts:
+                    crossing: float = t_prev + distance_prev / (distance_prev - distance_new) * (t_curr - t_prev)
+                    if earliest is None or crossing < earliest:
+                        earliest = crossing
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+
+        if earliest is None:
+            return False
+        elif t_curr - earliest <= 2.0 * time_tolerance:
+            # The step end already lies just past the crossing (a re-solved step re-estimates
+            # it a few nanoseconds apart): refresh there instead of solving the step again.
+            return False
+        else:
+            self._pending_event_time = earliest + time_tolerance
+            return True
 
     def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
         """Commit retained assignments and native controllers after an accepted step.

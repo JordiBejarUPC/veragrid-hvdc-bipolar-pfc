@@ -394,7 +394,7 @@ def _helper_solver(problem_type: RmsProblemTypes, provider: SparseLinearSolverBa
     problem: RmsProblemTemplate = build_rms_problem(grid=built.grid, options=options, pf_results=built.pf_results, logger=driver.logger)
     problem.set_events_group(built.grid.rms_events_groups[0])
     problem.reset_boundary_update_state(0.0)
-    return driver._build_back_euler_solver(problem=problem, provider=provider)
+    return driver._build_back_euler_solver(problem=problem, provider=provider, theta=1.0)
 
 
 def _simulate(solver: BackEulerImplicitIntegration) -> Mat:
@@ -581,7 +581,7 @@ def test_build_back_euler_solver_rejects_types_without_back_euler(problem_type: 
     """
     driver: RmsSimulationDriver = RmsSimulationDriver(grid=MultiCircuit(), options=RmsOptions(problem_type=problem_type), pf_results=None)
     with pytest.raises(ValueError, match=problem_type.value):
-        driver._build_back_euler_solver(problem=None, provider=SuperLUSparseBackendProvider())
+        driver._build_back_euler_solver(problem=None, provider=SuperLUSparseBackendProvider(), theta=1.0)
 
 
 @pytest.mark.parametrize("problem_type", [RmsProblemTypes.PowerBalance, RmsProblemTypes.PowerBalanceVectorized,

@@ -40,6 +40,28 @@ def discretize_residual(values: np.ndarray, previous: np.ndarray, h: float,
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
+def discretize_theta_residual(values: np.ndarray, previous: np.ndarray, h: float, theta: float,
+                              previous_slope: np.ndarray, state_count: int, output: np.ndarray) -> None:
+    """Replace raw differential equation rows with theta-method residuals.
+
+    x - x_prev - h * (theta * f(x) + (1 - theta) * f(x_prev)); theta = 1/2 is
+    the trapezoidal rule.
+
+    :param values: Candidate variables (states first).
+    :param previous: Accepted variables of the previous point.
+    :param h: Step size (s).
+    :param theta: Implicit weight of the new slope.
+    :param previous_slope: State slopes at the accepted point, with its parameters.
+    :param state_count: Number of differential rows.
+    :param output: Raw equations on entry, discretized residual on exit.
+    :return: None.
+    """
+    for row in range(state_count):
+        output[row] = (values[row] - previous[row]
+                       - h * (theta * output[row] + (1.0 - theta) * previous_slope[row]))
+
+
+@njit(cache=True, fastmath=False, error_model="numpy")
 def discretize_jacobian(raw: np.ndarray, rows: np.ndarray, diagonal: np.ndarray,
                         h: float, state_count: int, output: np.ndarray) -> None:
     """Fill a fixed CSC Newton matrix from raw equation derivatives."""
@@ -232,18 +254,22 @@ class BackEulerLocalStep:
 class NewtonAttemptState:
     """Progress of one Newton attempt on a local step."""
 
-    __slots__ = ("index", "iterations", "residual", "last_residual", "rhs", "reused_factors",
+    __slots__ = ("index", "theta", "limited", "iterations", "residual", "last_residual", "rhs", "reused_factors",
                  "confirming_done", "confirming_pending", "confirming_fresh", "converged")
 
-    def __init__(self, index: int, converged: bool) -> None:
+    def __init__(self, index: int, theta: float, limited: bool, converged: bool) -> None:
         """
         Start an attempt.
 
-        :param index: Attempt number (0: may reuse factors, 1: fresh factors).
+        :param index: Attempt number (0: may reuse factors, later attempts use fresh factors).
+        :param theta: Implicit weight of the attempt (1 on a Backward Euler retry).
+        :param limited: Whether each Newton correction is scaled so no entry exceeds 1.
         :param converged: Whether the step is already settled (an FMI state event retry).
         :return: None.
         """
         self.index: int = index
+        self.theta: float = theta
+        self.limited: bool = limited
         self.iterations: int = 0
         self.residual: float = 0.0
         self.last_residual: float = 1.0
@@ -256,11 +282,15 @@ class NewtonAttemptState:
 
     def is_final(self) -> bool:
         """
-        Tell whether a failure of this attempt ends the step (no fresh-factor retry follows).
+        Tell whether a failure of this attempt ends the step.
+
+        A fresh-factor retry follows a failure on reused factors, a Backward
+        Euler retry follows a failure of a theta < 1 attempt, and a retry with
+        limited corrections follows a failure of an unlimited Backward Euler attempt.
 
         :return: True when the failure must be reported.
         """
-        return not self.reused_factors or self.index > 0
+        return (not self.reused_factors or self.index > 0) and self.theta == 1.0 and self.limited
 
 
 class BackEulerImplicitIntegration:
@@ -291,6 +321,11 @@ class BackEulerImplicitIntegration:
         "_derivative_orders",
         "_residual",
         "_fixed_jacobian_pattern",
+        "_theta",
+        "_step_theta",
+        "_previous_slope",
+        "_discrete_event_time_tolerance",
+        "_limit_newton_correction",
     )
 
     def __init__(self,
@@ -301,7 +336,10 @@ class BackEulerImplicitIntegration:
                  max_iter: int,
                  tolerance: float = 1e-7,
                  cancel_checker: Callable[[], bool] | None = None,
-                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> None:
+                 sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+                 theta: float = 1.0,
+                 discrete_event_time_tolerance: float | None = None,
+                 limit_newton_correction: bool = False) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.
@@ -324,6 +362,19 @@ class BackEulerImplicitIntegration:
         :type cancel_checker: Callable[[], bool] | None
         :param sparse_solver_backend_provider: Sparse LU provider; None inherits the problem selection or uses SuperLU.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
+        :param theta: Implicit weight of the theta method: 1 is Backward Euler,
+            1/2 the trapezoidal rule (as PowerFactory's RMS integration).
+        :type theta: float
+        :param discrete_event_time_tolerance: When given, a threshold comparison read by the
+            procedural logic that changes inside a step places a step boundary this time (s)
+            past the crossing; the step is solved again up to there and the logic is refreshed
+            right after the change. ``None`` refreshes the logic on the step grid only. The
+            problem must provide ``locate_condition_change``.
+        :type discrete_event_time_tolerance: float | None
+        :param limit_newton_correction: Scale each Newton correction so no entry exceeds 1,
+            which keeps faulted networks away from the zero-voltage root at the cost of one
+            iteration per unit moved by large controller corrections.
+        :type limit_newton_correction: bool
         :return: None
         :rtype: None
         """
@@ -358,6 +409,17 @@ class BackEulerImplicitIntegration:
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         self._jacobian_assembler: JacobianAssembler = JacobianAssembler()
         self._residual = np.empty(0, dtype=float)
+        if not (0.5 <= theta <= 1.0):
+            raise ValueError("The theta method is A-stable only for 1/2 <= theta <= 1")
+        else:
+            pass
+        self._theta: float = float(theta)
+        # Theta of the current Newton attempt: theta, or 1 on a Backward Euler retry.
+        self._step_theta: float = float(theta)
+        # State slopes at the accepted point of the current local step (theta < 1 only).
+        self._previous_slope: Vec = np.zeros(problem.get_states_number(), dtype=float)
+        self._discrete_event_time_tolerance: float | None = discrete_event_time_tolerance
+        self._limit_newton_correction: bool = limit_newton_correction
         self._fixed_jacobian_pattern = problem.has_fixed_equation_jacobian_pattern()
         self._derivative_base_indices = None
         self._derivative_orders = None
@@ -403,7 +465,11 @@ class BackEulerImplicitIntegration:
             self._residual = np.empty_like(equations)
         residual = self._residual
         residual[:] = equations
-        discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
+        if self._step_theta == 1.0:
+            discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
+        else:
+            discretize_theta_residual(x, xn, h, self._step_theta, self._previous_slope,
+                                      self.problem.get_states_number(), residual)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
         return residual
 
@@ -418,7 +484,7 @@ class BackEulerImplicitIntegration:
         if self.problem.get_diff_var_number() == 0:
             raw = self.problem.evaluate_equation_jacobian(x, dx)
             matrix = assembler.assemble_jacobian_implicit_raw(
-                self.problem.get_states_number(), h, raw,
+                self.problem.get_states_number(), self._step_theta * h, raw,
                 fixed_pattern=self._fixed_jacobian_pattern)
         elif derivative_bases is not None:
             j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
@@ -429,14 +495,14 @@ class BackEulerImplicitIntegration:
                 shape=(positions.size, self.problem.get_all_vars_number())
             )
             matrix = assembler.assemble_jacobian_implicit_partials(
-                self.problem.get_states_number(), h,
+                self.problem.get_states_number(), self._step_theta * h,
                 j11, j12, j13, j21, j22, j23, chain
             )
         else:
             j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
             n_states = self.problem.get_states_number()
             matrix = (j22 if n_states == 0 else
-                      assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22))
+                      assembler.assemble_jacobian_implicit(n_states, self._step_theta * h, j11, j12, j21, j22))
         self._timings["jacobian_blocks_time"] += time.time() - t0
         return matrix
 
@@ -696,6 +762,12 @@ class BackEulerImplicitIntegration:
         else:
             pass
 
+        # The theta method needs the slopes at the accepted point with
+        # its own parameters, before the target-time update below.
+        if self._theta != 1.0 and self.problem.get_states_number() > 0:
+            self._previous_slope = np.array(self.problem.rhs_state(step.x_prev, step.dx_last), dtype=float)
+        else:
+            pass
         # Continuous controls use the local target so a step at an
         # accepted boundary drives the immediately following
         # interval. Scheduled modes retain the previous time view
@@ -713,8 +785,23 @@ class BackEulerImplicitIntegration:
         else:
             factors.drop()
 
+        # A procedural logic condition that changed inside this step gets a step
+        # boundary just past the change: the step is solved again up to there.
+        # External FMI devices have already advanced and cannot repeat the step.
+        solve_again: bool = False
+        if (attempt.converged and step.state_event_retry_time is None
+                and self._discrete_event_time_tolerance is not None and run.reuse_enabled):
+            solve_again = self.problem.locate_condition_change(
+                t_prev=float(step.t_prev), t_curr=float(step.t_curr), x_prev=step.x_prev, x_new=step.x_new,
+                time_tolerance=self._discrete_event_time_tolerance)
+        else:
+            pass
+
         if attempt.converged:
-            if step.state_event_retry_time is None:
+            if solve_again:
+                # Start again from the accepted point; the next local step ends past the change.
+                step.x_new = step.x_prev.copy()
+            elif step.state_event_retry_time is None:
                 if run.has_fmu_me:
                     self.problem.resolve_fmu_me_devices(accepted=True)
                 else:
@@ -796,27 +883,52 @@ class BackEulerImplicitIntegration:
     def _solve_local_step(self, step: BackEulerLocalStep, run: BackEulerRunState,
                           factors: RetainedNewtonFactors) -> NewtonAttemptState:
         """
-        Solve the local step with Newton, retrying once with fresh factors when reused ones failed.
+        Solve the local step with Newton, retrying when the attempt failed.
+
+        A failure on reused factors retries once with fresh Jacobians. A failed
+        theta < 1 attempt then retries once with Backward Euler: the trapezoidal
+        rule does not damp the fast modes excited by a discontinuity, Backward
+        Euler does (as EMT programs do at discontinuities). A failed unlimited
+        Backward Euler attempt finally retries once with each correction scaled
+        so no entry exceeds 1: a full Newton step at a switch can overshoot far
+        enough to diverge, while small steps walk to the solution.
 
         :param step: Local step state; its candidate holds the solution on return.
         :param run: Values carried across the run.
         :param factors: Retained Newton factors.
         :return: The last Newton attempt.
         """
-        attempt: NewtonAttemptState = NewtonAttemptState(0, step.state_event_retry_time is not None)
+        theta: float = self._theta
+        # Unlimited corrections first: they converge fastest when the step is benign.
+        limited: bool = self._limit_newton_correction
+        attempt: NewtonAttemptState = NewtonAttemptState(0, theta, limited, step.state_event_retry_time is not None)
         attempt_index: int
-        for attempt_index in range(2):
-            attempt = NewtonAttemptState(attempt_index, step.state_event_retry_time is not None)
+        for attempt_index in range(4):
+            attempt = NewtonAttemptState(attempt_index, theta, limited, step.state_event_retry_time is not None)
+            self._step_theta = theta
             self._run_newton_attempt(step, attempt, run, factors)
-            if (attempt.converged or not attempt.reused_factors or attempt_index > 0
-                    or step.state_event_retry_time is not None):
+            if attempt.converged or step.state_event_retry_time is not None:
                 break
-            else:
+            elif attempt.reused_factors and attempt_index == 0:
                 # Retained factors failed: retry from the seed with fresh Jacobians.
                 step.x_new[:] = run.attempt_seed
                 factors.drop()
                 self._regularized_linear_solver.invalidate()
                 self._last_inherited_factor_retries += 1
+            elif theta != 1.0:
+                # The trapezoidal attempt failed: retry from the seed with Backward Euler.
+                theta = 1.0
+                step.x_new[:] = run.attempt_seed
+                factors.drop()
+                self._regularized_linear_solver.invalidate()
+            elif not limited:
+                # Unlimited Backward Euler diverged: retry from the seed with limited corrections.
+                limited = True
+                step.x_new[:] = run.attempt_seed
+                factors.drop()
+                self._regularized_linear_solver.invalidate()
+            else:
+                break
         return attempt
 
     def _run_newton_attempt(self, step: BackEulerLocalStep, attempt: NewtonAttemptState,
@@ -1036,8 +1148,8 @@ class BackEulerImplicitIntegration:
             if attempt.confirming_pending:
                 self._restore_confirmed_candidate(step, run)
                 return NewtonIterationOutcome.Converged
-            elif attempt.reused_factors and attempt.index == 0:
-                # Retry with fresh Jacobians before reporting a failure.
+            elif not attempt.is_final():
+                # Retry with fresh Jacobians or with Backward Euler before reporting a failure.
                 return NewtonIterationOutcome.Failed
             else:
                 nonfinite_rhs: list[int] = np.flatnonzero(~np.isfinite(attempt.rhs)).tolist()
@@ -1058,11 +1170,18 @@ class BackEulerImplicitIntegration:
         else:
             pass
 
-        # Bound large Newton corrections at discontinuities. A full
-        # step can jump to the zero-voltage power-balance root.
-        correction_max: float = float(np.max(np.abs(delta)))
-        if correction_max > 1.0:
-            delta = delta / correction_max
+        # Bound large Newton corrections when the attempt asks for it: always with
+        # limit_newton_correction (in a faulted network a full step can jump to the
+        # zero-voltage power-balance root), otherwise only on the last retry of a
+        # step whose unlimited attempts diverged. Unlimited by default because the
+        # bound slows large legitimate moves (high-gain controllers at a switch)
+        # to one iteration per unit, which exhausts max_iter at small steps.
+        if attempt.limited:
+            correction_max: float = float(np.max(np.abs(delta)))
+            if correction_max > 1.0:
+                delta = delta / correction_max
+            else:
+                pass
         else:
             pass
         previous_candidate: Vec = step.x_new.copy()

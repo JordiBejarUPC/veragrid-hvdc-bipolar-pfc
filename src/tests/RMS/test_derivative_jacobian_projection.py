@@ -64,6 +64,8 @@ class SmallDae(RmsProblemTemplate):
 def test_backward_euler_projects_first_and_second_derivative_columns():
     problem = SmallDae()
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
+    solver._theta = 1.0
+    solver._step_theta = 1.0
     solver.problem = problem
     solver._jacobian_assembler = JacobianAssembler()
     solver._derivative_base_indices = np.array([0, 0])

@@ -96,7 +96,8 @@ def run(path: Path, mode: str, step: float, output: Path) -> dict:
         pf = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9,max_iter=100,use_stored_guess=False))
         if not pf.converged: raise ValueError('Load flow did not converge')
         options = RmsOptions(time_step=step,simulation_time=.5,max_iter=100,tolerance=1e-8,
-                             initialization_method=RmsInitializationMethod.Explicit,verbose=0)
+                             initialization_method=RmsInitializationMethod.Explicit,verbose=0,
+                             limit_newton_correction=True)
         problem = RmsProblemDae(grid=grid,options=options,pf_results=pf,logger=logger)
         problem.set_events_group(RmsEventsGroup(name='Probe initialized ports'))
         group = RmsEventsGroup(name='ElmSym '+mode);grid.add_rms_events_group(group)
@@ -127,7 +128,8 @@ def run(path: Path, mode: str, step: float, output: Path) -> dict:
         report['compiled_storage_conflicts'] = len(overlap)
         if overlap:
             raise ValueError(f'{len(overlap)} UIDs occupy both unknown and event-parameter storage')
-        solver = BackEulerImplicitIntegration(problem=problem,t0=0.,t_end=.5,h=step,max_iter=100,tolerance=1e-8)
+        solver = BackEulerImplicitIntegration(problem=problem,t0=0.,t_end=.5,h=step,max_iter=100,tolerance=1e-8,
+                                              limit_newton_correction=options.limit_newton_correction)
         times,values,initialized,converged = solver.simulate()
         report.update(initialized=bool(initialized),converged=bool(converged),
                       finite=bool(np.isfinite(values).all()),samples=len(times),final_time_s=float(times[-1]),
