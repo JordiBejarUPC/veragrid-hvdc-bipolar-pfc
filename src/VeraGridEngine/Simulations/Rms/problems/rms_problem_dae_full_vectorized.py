@@ -34,6 +34,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    add_balance_term,
+    RmsBusClosure,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -237,7 +239,7 @@ class RmsVectorizedMappedPowerBalanceLayout:
                 raise ValueError("RMS mapped active-power layout has inconsistent instance count")
             active_instance_index: int = 0
             while active_instance_index < len(active_buses):
-                setP(
+                add_balance_term(
                     active_power_balance,
                     active_power_balance_used,
                     active_buses[active_instance_index],
@@ -258,7 +260,7 @@ class RmsVectorizedMappedPowerBalanceLayout:
                 raise ValueError("RMS mapped reactive-power layout has inconsistent instance count")
             reactive_instance_index: int = 0
             while reactive_instance_index < len(reactive_buses):
-                setQ(
+                add_balance_term(
                     reactive_power_balance,
                     reactive_power_balance_used,
                     reactive_buses[reactive_instance_index],
@@ -296,38 +298,6 @@ def _tic():
 
 def _toc(t0):
     return time.perf_counter() - t0
-
-
-def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
-    """
-
-    :param P:
-    :param P_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not P_used[k]:
-        P[k] = val
-        P_used[k] = True
-    else:
-        P[k] += val
-
-
-def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
-    """
-
-    :param Q:
-    :param Q_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not Q_used[k]:
-        Q[k] = val
-        Q_used[k] = True
-    else:
-        Q[k] += val
 
 
 def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, List[int]]) -> List[int]:
@@ -1382,13 +1352,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._finalize_mapped_power_layouts()
 
         # add the nodal balance equations
-        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
-        self.release_deenergised_bus_balances(P_used, Q_used)
+        # The template decides once how each bus is closed: its nodal balances, or, for an isolated or
+        # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
+        closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if not P_used[i] and not Q_used[i]:
+            if closures[i] != RmsBusClosure.NodalBalance:
                 # An isolated bus, active (de-energized by topology) or not, keeps its voltage
                 # variables square with the same fixed-voltage boundary as the scalar problem.
-                if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
+                if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     # Retain the capacitive state and close its power bridge at zero.
                     P[i] = Const(0.0)
                     P_used[i] = True
@@ -1420,7 +1391,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     pass
             else:
                 pass
-            if P_used[i] or Q_used[i]:
+            if closures[i] != RmsBusClosure.FixedVoltage:
                 if elm.is_dc:
                     dc_balance_equation: Expr | Const = build_dc_bus_nodal_power_equation(
                         bus_rms_model=elm.rms_model,

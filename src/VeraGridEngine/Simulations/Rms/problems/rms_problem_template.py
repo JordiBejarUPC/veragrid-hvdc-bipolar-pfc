@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 from abc import ABC
+from enum import Enum
 from typing import Dict, List, Optional, Set, Tuple
 from pathlib import Path
 import numpy as np
@@ -13,6 +14,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, 
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Templates.bus_templates import dc_bus_rms_model_has_capacitive_state
 from VeraGridEngine.enumerations import StaticGeneratorControlMode, VarPowerFlowReferenceType, DeviceType
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, hard_sat, piecewise
@@ -428,6 +430,31 @@ def build_runtime_expression_from_single_rms_event(time_var: Var,
                          t_events=np.asarray([float(event_item.time)], dtype=np.float64),
                          new_values=np.asarray([float(event_item.value)], dtype=np.float64),
                          default_value=base_expression)
+
+
+def add_balance_term(balance: ObjVec, used: BoolVec, k: int, term: Expr | Var | Const) -> None:
+    """Add one device term to the nodal balance of bus ``k``.
+
+    The first term replaces the empty entry and marks the balance as used; later terms are summed onto it.
+
+    :param balance: Per-bus balance expressions (active or reactive power).
+    :param used: Per-bus flags marking a balance with at least one term; updated in place.
+    :param k: Bus index.
+    :param term: Term to add.
+    :return: None.
+    """
+    if used[k]:
+        balance[k] += term
+    else:
+        balance[k] = term
+        used[k] = True
+
+
+class RmsBusClosure(Enum):
+    """How the RMS problem closes the equations of one bus."""
+    NodalBalance = "NodalBalance"
+    CapacitiveDcZeroPower = "CapacitiveDcZeroPower"
+    FixedVoltage = "FixedVoltage"
 
 
 class IdealConnectorEdge:
@@ -1398,7 +1425,7 @@ class RmsProblemTemplate(ABC):
         de-energised is omitted: it lies inside a dead island and has no operating point, and leaving it out lets
         the island's buses receive the fixed-voltage boundary equations of an isolated bus. A branch that reaches a
         de-energised bus from an energised one (an out-of-service transformer, an open switch) keeps its model; the
-        de-energised bus is closed by release_deenergised_bus_balances. With the exclusion disabled every branch
+        de-energised bus is closed by get_bus_closures. With the exclusion disabled every branch
         takes part.
 
         :param elm: Branch device.
@@ -1467,32 +1494,35 @@ class RmsProblemTemplate(ABC):
             pass
         return self._deenergised_buses
 
-    def release_deenergised_bus_balances(self, active_power_balance_used: BoolVec,
-                                         reactive_power_balance_used: BoolVec) -> None:
-        """Hand every de-energised bus to the isolated-bus boundary instead of its nodal power balance.
+    def get_bus_closures(self, active_power_balance_used: BoolVec,
+                         reactive_power_balance_used: BoolVec) -> List[RmsBusClosure]:
+        """Decide once how each bus of the problem is closed.
 
-        Once its injections are excluded, a de-energised bus may still receive balance terms from branches that
-        reach it, typically an out-of-service transformer whose conduction status zeroes its flow. Those terms do
-        not depend on the bus voltage, so its balance rows would leave the voltage pair structurally free and the
-        initial Jacobian singular. Clearing the bus's used flags makes the nodal-balance loop of every problem close
-        it with the fixed-voltage boundary it already applies to buses without connections; the branch models keep
-        their own equations. A grid without de-energised buses is left untouched.
+        A bus keeps its nodal power balances when some assembled model wrote into them. A bus without any balance
+        term is isolated, and so is a bus the AC snapshot left de-energised (see get_deenergised_buses): its
+        remaining terms come from branches whose flow does not depend on its voltage, typically an out-of-service
+        transformer, so its balance rows would leave the voltage pair free and the Jacobian singular. An isolated
+        capacitive DC bus keeps its voltage state and closes its power bridge at zero; any other isolated bus gets
+        the fixed-voltage boundary. Every problem emits its equations from this one decision.
 
-        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance; updated in place.
-        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance; updated in
-            place.
+        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance.
+        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance.
+        :return: Closure of every grid bus, in grid bus order.
         """
         deenergised: frozenset[Bus] = self.get_deenergised_buses()
-        if len(deenergised) > 0:
-            # The flags are indexed like the grid buses, so the bus position selects the entries to clear.
-            for i, bus in enumerate(self.grid.buses):
-                if bus in deenergised:
-                    active_power_balance_used[i] = False
-                    reactive_power_balance_used[i] = False
-                else:
-                    pass
-        else:
-            pass
+        closures: List[RmsBusClosure] = list()
+        i: int
+        bus: Bus
+        for i, bus in enumerate(self.grid.buses):
+            isolated: bool = bus in deenergised or (not active_power_balance_used[i]
+                                                    and not reactive_power_balance_used[i])
+            if not isolated:
+                closures.append(RmsBusClosure.NodalBalance)
+            elif bus.is_dc and dc_bus_rms_model_has_capacitive_state(bus_rms_model=bus.rms_model):
+                closures.append(RmsBusClosure.CapacitiveDcZeroPower)
+            else:
+                closures.append(RmsBusClosure.FixedVoltage)
+        return closures
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
         """Seed the terminal flows of ideal connectors so every original-bus balance holds.
