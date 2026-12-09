@@ -148,6 +148,7 @@ def convert_controllable_shunt(elm: ControllableShunt,
     fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
     fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
     fill_profile(sh.Vset, elm.Vset_prof, use_time_series, time_indices, n_time, elm.Vset, scn_idx=scn_idx)
+    sh.active_steps = np.asarray(elm.active_steps, dtype=int).tolist()
 
     return sh
 

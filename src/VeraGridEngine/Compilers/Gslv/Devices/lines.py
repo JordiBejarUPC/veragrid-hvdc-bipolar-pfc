@@ -81,6 +81,10 @@ def convert_line(elm: Line,
     )
 
     lne.group = branch_groups_dict.get(elm.group, None)
+    lne.G0 = float(elm.G0)
+    lne.G2 = float(elm.G2)
+    lne.coupling_group = str(elm.coupling_group)
+    lne.coupling_reversed = bool(elm.coupling_reversed)
 
     fill_profile(gslv_profile=lne.active,
                  gc_profile=elm.active_prof,

@@ -16,7 +16,9 @@ def convert_region(country: Region) -> "pg.Region":
     :param country:
     :return:
     """
-    return pg.Region(idtag=country.idtag, code=str(country.code), name=country.name)
+    region = pg.Region(idtag=country.idtag, code=str(country.code), name=country.name)
+    region.color = str(country.color)
+    return region
 
 
 def add_regions(circuit: MultiCircuit,
