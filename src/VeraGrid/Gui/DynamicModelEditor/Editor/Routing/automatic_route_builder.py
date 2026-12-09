@@ -45,6 +45,7 @@ class AutomaticRouteBuilder:
         "_search_margin",
         "_hard_edge_validation_cache",
         "_edge_crossing_count_cache",
+        "_edges_along_other_wires",
         "_spatial_index",
     )
 
@@ -69,18 +70,45 @@ class AutomaticRouteBuilder:
         self._search_margin: float = 250.0
         self._hard_edge_validation_cache: dict[tuple[float, float, float, float], bool] = dict()
         self._edge_crossing_count_cache: dict[tuple[float, float, float, float], int] = dict()
+        # Visibility edges of the current search graph that run along another
+        # wire. Clean crossings are allowed while such edges are not.
+        self._edges_along_other_wires: set[int] = set()
         self._spatial_index: RoutingSpatialIndex = RoutingSpatialIndex(
             connection_geometry=connection_geometry,
         )
 
     def build_alternative(self) -> RoutingGraph | None:
         """
+        Build a valid replacement that keeps as much of the current route as possible.
+
+        The smallest replacement window that admits a valid route wins, so
+        the geometry placed by the user outside it is preserved.
+
+        :return: Detached alternative graph, or ``None`` when no route exists.
+        """
+        return self._build_alternative(widest_window_only=False)
+
+    def build_simplest_alternative(self) -> RoutingGraph | None:
+        """
+        Build the valid route with the fewest bends between the stub continuations.
+
+        A new route has no geometry placed by the user, so the search uses
+        the whole central part of the route at once instead of keeping the
+        default shape around a small repaired window.
+
+        :return: Detached alternative graph, or ``None`` when no route exists.
+        """
+        return self._build_alternative(widest_window_only=True)
+
+    def _build_alternative(self, widest_window_only: bool) -> RoutingGraph | None:
+        """
         Build a valid replacement while preserving both port attachments.
 
-        Strict search runs before wire crossings are relaxed. A candidate is
-        returned only after complete graph and constraint validation under the
-        policy that produced it.
+        Bends weigh first, as in Simulink: a route may cross other wires
+        cleanly to save bends. A candidate is returned only after complete
+        graph and constraint validation under the policy that produced it.
 
+        :param widest_window_only: Whether only the whole central window is searched.
         :return: Detached alternative graph, or ``None`` when no route exists.
         """
         # Cache lifetime is exactly one automatic-routing request. Scene
@@ -120,6 +148,12 @@ class AutomaticRouteBuilder:
             conflict_interval=conflict_interval,
             ordered_node_count=len(ordered_nodes),
         )
+        if widest_window_only and len(replacement_intervals) > 0:
+            # The last window spans every central segment, so its best route
+            # is the best route between the two stub continuations.
+            replacement_intervals = replacement_intervals[-1:]
+        else:
+            pass
         replacement_interval: tuple[int, int]
         for replacement_interval in replacement_intervals:
             interval_candidate: RoutingGraph | None = self._build_interval_alternative(
@@ -139,19 +173,13 @@ class AutomaticRouteBuilder:
 
         Interval repairs and endpoint updates preserve existing elbows, so a
         route can keep a detour after its cause has disappeared. A candidate is
-        simpler when it has fewer real bends and no more foreign-wire crossings.
+        simpler when it has fewer real bends; clean crossings of other wires
+        never justify keeping a bend.
 
         :param candidate_graph: Valid complete route for the same endpoints.
         :return: ``True`` when the candidate should replace the current route.
         """
-        # Crossings are the dominant term of the complete-route cost, so a
-        # simplification must never trade bends for additional crossings.
-        current_crossing_count: int = self._build_complete_graph_cost(graph=self._graph)[0]
-        candidate_crossing_count: int = self._build_complete_graph_cost(graph=candidate_graph)[0]
-        if candidate_crossing_count > current_crossing_count:
-            return False
-        else:
-            return candidate_graph.count_bends() < self._graph.count_bends()
+        return candidate_graph.count_bends() < self._graph.count_bends()
 
     def _build_progressive_replacement_intervals(
             self,
@@ -261,63 +289,50 @@ class AutomaticRouteBuilder:
         else:
             pass
 
-        strict_visibility_candidate: RoutingGraph | None = self._build_valid_search_candidate(
-            search_graph=visibility_graph,
-            start_node_id=visibility_start_node_id,
-            end_node_id=visibility_end_node_id,
-            crossing_count_by_segment_id=crossing_count_by_segment_id,
-            routing_policy=AutomaticRoutingPolicy.STRICT,
-            ordered_nodes=ordered_nodes,
-            first_conflict_index=first_conflict_index,
-            last_conflict_index=last_conflict_index,
-            incoming_axis=incoming_axis,
-            outgoing_axis=outgoing_axis,
-        )
-        strict_corridor_candidate: RoutingGraph | None = self._build_best_exterior_corridor_candidate(
-            start_position=search_start_anchor.get_position(),
-            end_position=search_end_anchor.get_position(),
-            local_geometry=local_geometry,
-            exterior_margins=exterior_margins,
-            ordered_nodes=ordered_nodes,
-            first_conflict_index=first_conflict_index,
-            last_conflict_index=last_conflict_index,
-            routing_policy=AutomaticRoutingPolicy.STRICT,
-        )
-        strict_candidate: RoutingGraph | None = self._select_best_candidate(
-            first_candidate=strict_visibility_candidate,
-            second_candidate=strict_corridor_candidate,
-        )
-        if strict_candidate is not None:
-            return strict_candidate
-        else:
-            pass
-
-        relaxed_visibility_candidate: RoutingGraph | None = self._build_valid_search_candidate(
-            search_graph=visibility_graph,
-            start_node_id=visibility_start_node_id,
-            end_node_id=visibility_end_node_id,
-            crossing_count_by_segment_id=crossing_count_by_segment_id,
-            routing_policy=AutomaticRoutingPolicy.ALLOW_WIRE_CROSSINGS,
-            ordered_nodes=ordered_nodes,
-            first_conflict_index=first_conflict_index,
-            last_conflict_index=last_conflict_index,
-            incoming_axis=incoming_axis,
-            outgoing_axis=outgoing_axis,
-        )
-        relaxed_corridor_candidate: RoutingGraph | None = self._build_best_exterior_corridor_candidate(
-            start_position=search_start_anchor.get_position(),
-            end_position=search_end_anchor.get_position(),
-            local_geometry=local_geometry,
-            exterior_margins=exterior_margins,
-            ordered_nodes=ordered_nodes,
-            first_conflict_index=first_conflict_index,
-            last_conflict_index=last_conflict_index,
-            routing_policy=AutomaticRoutingPolicy.ALLOW_WIRE_CROSSINGS,
-        )
-        return self._select_best_candidate(
-            first_candidate=relaxed_visibility_candidate,
-            second_candidate=relaxed_corridor_candidate,
-        )
+        # Bends weigh before crossings. The search that may cross wires finds
+        # the route with the fewest bends, and the fewest crossings among
+        # those; every crossing-free route is one of its options, so it is
+        # never worse than the strict search. Its result is kept when every
+        # crossing is clean (perpendicular and inside both wires). Otherwise
+        # the strict search avoids the wires, and only when no route avoids
+        # them may a route touch or overlap another wire.
+        routing_policy: AutomaticRoutingPolicy
+        for routing_policy in (
+                AutomaticRoutingPolicy.ALLOW_PROPER_CROSSINGS,
+                AutomaticRoutingPolicy.STRICT,
+                AutomaticRoutingPolicy.ALLOW_WIRE_CROSSINGS,
+        ):
+            visibility_candidate: RoutingGraph | None = self._build_valid_search_candidate(
+                search_graph=visibility_graph,
+                start_node_id=visibility_start_node_id,
+                end_node_id=visibility_end_node_id,
+                crossing_count_by_segment_id=crossing_count_by_segment_id,
+                routing_policy=routing_policy,
+                ordered_nodes=ordered_nodes,
+                first_conflict_index=first_conflict_index,
+                last_conflict_index=last_conflict_index,
+                incoming_axis=incoming_axis,
+                outgoing_axis=outgoing_axis,
+            )
+            corridor_candidate: RoutingGraph | None = self._build_best_exterior_corridor_candidate(
+                start_position=search_start_anchor.get_position(),
+                end_position=search_end_anchor.get_position(),
+                local_geometry=local_geometry,
+                exterior_margins=exterior_margins,
+                ordered_nodes=ordered_nodes,
+                first_conflict_index=first_conflict_index,
+                last_conflict_index=last_conflict_index,
+                routing_policy=routing_policy,
+            )
+            policy_candidate: RoutingGraph | None = self._select_best_candidate(
+                first_candidate=visibility_candidate,
+                second_candidate=corridor_candidate,
+            )
+            if policy_candidate is not None:
+                return policy_candidate
+            else:
+                pass
+        return None
 
     def _select_best_candidate(
             self,
@@ -328,17 +343,17 @@ class AutomaticRouteBuilder:
 
         :param first_candidate: First independently validated candidate.
         :param second_candidate: Second independently validated candidate.
-        :return: Candidate with fewer crossings, nodes and route length.
+        :return: Candidate with fewer bends, crossings and route length.
         """
         if first_candidate is None:
             return second_candidate
         elif second_candidate is None:
             return first_candidate
         else:
-            first_cost: tuple[int, int, int, int, float, int, float] = self._build_complete_graph_cost(
+            first_cost: tuple[int, int, int, int, int, float, float] = self._build_complete_graph_cost(
                 graph=first_candidate,
             )
-            second_cost: tuple[int, int, int, int, float, int, float] = self._build_complete_graph_cost(
+            second_cost: tuple[int, int, int, int, int, float, float] = self._build_complete_graph_cost(
                 graph=second_candidate,
             )
             if first_cost <= second_cost:
@@ -442,7 +457,7 @@ class AutomaticRouteBuilder:
             )),
         )
         best_candidate: RoutingGraph | None = None
-        best_cost: tuple[int, int, int, int, float, int, float] | None = None
+        best_cost: tuple[int, int, int, int, int, float, float] | None = None
         corridor_points: list[RoutingPoint]
         for corridor_points in corridor_point_sets:
             normalized_points: list[RoutingPoint] = self._normalize_corridor_points(
@@ -458,7 +473,7 @@ class AutomaticRouteBuilder:
                     graph=candidate_graph,
                     routing_policy=routing_policy,
             ):
-                candidate_cost: tuple[int, int, int, int, float, int, float] = self._build_complete_graph_cost(
+                candidate_cost: tuple[int, int, int, int, int, float, float] = self._build_complete_graph_cost(
                     graph=candidate_graph,
                 )
                 if best_cost is None or candidate_cost < best_cost:
@@ -491,12 +506,15 @@ class AutomaticRouteBuilder:
     def _build_complete_graph_cost(
             self,
             graph: RoutingGraph,
-    ) -> tuple[int, int, int, int, float, int, float]:
+    ) -> tuple[int, int, int, int, int, float, float]:
         """Return the central persistence-aware complete-route cost.
 
+        Bends weigh first, then crossings of other wires, then the changes to
+        the reference route and the length.
+
         :param graph: Valid candidate route.
-        :return: Crossings, removed elbows, created elbows, moved elbows,
-            displacement, bends and total length.
+        :return: Bends, crossings, removed elbows, created elbows, moved
+            elbows, displacement and total length.
         """
         crossing_count: int = 0
         total_length: float = 0.0
@@ -544,12 +562,12 @@ class AutomaticRouteBuilder:
          total_elbow_displacement) = self._build_persistence_cost(graph=graph)
         bend_count: int = max(0, len(graph.get_ordered_nodes()) - 2)
         return (
+            bend_count,
             crossing_count,
             removed_elbow_count,
             created_elbow_count,
             moved_elbow_count,
             total_elbow_displacement,
-            bend_count,
             total_length,
         )
 
@@ -720,7 +738,7 @@ class AutomaticRouteBuilder:
         :param last_conflict_index: Last central segment to replace.
         :param incoming_axis: Axis entering the preserved source continuation.
         :param outgoing_axis: Axis leaving the preserved destination continuation.
-        :param prefer_persistence: Whether unchanged reference geometry precedes bends and length.
+        :param prefer_persistence: Whether unchanged reference geometry precedes length.
         :return: Fully validated candidate or ``None``.
         """
         replacement_points: list[RoutingPoint] | None
@@ -1057,8 +1075,8 @@ class AutomaticRouteBuilder:
         incoming_axis_code: int = self._build_axis_code(axis=incoming_axis)
         outgoing_axis_code: int = self._build_axis_code(axis=outgoing_axis)
         start_state: tuple[int, int, int] = (start_node_id, incoming_axis_code, 0)
-        initial_cost: tuple[int, int, int, int, float, int, float] = (0, 0, 0, 0, 0.0, 0, 0.0)
-        distances: dict[tuple[int, int, int], tuple[int, int, int, int, float, int, float]] = dict(
+        initial_cost: tuple[int, int, int, int, int, float, float] = (0, 0, 0, 0, 0, 0.0, 0.0)
+        distances: dict[tuple[int, int, int], tuple[int, int, int, int, int, float, float]] = dict(
             ((start_state, initial_cost),)
         )
         previous_states: dict[tuple[int, int, int], tuple[int, int, int] | None] = dict(
@@ -1067,15 +1085,15 @@ class AutomaticRouteBuilder:
         assigned_reference_by_state: dict[tuple[int, int, int], tuple[int, int | None] | None] = dict(
             ((start_state, None),)
         )
-        queue: list[tuple[int, int, int, int, float, int, float, int, int, int]] = list((
-            (0, 0, 0, 0, 0.0, 0, 0.0, start_node_id, incoming_axis_code, 0),
+        queue: list[tuple[int, int, int, int, int, float, float, int, int, int]] = list((
+            (0, 0, 0, 0, 0, 0.0, 0.0, start_node_id, incoming_axis_code, 0),
         ))
 
         while len(queue) > 0:
-            queue_entry: tuple[int, int, int, int, float, int, float, int, int, int] = heapq.heappop(queue)
-            current_cost: tuple[int, int, int, int, float, int, float] = queue_entry[:7]
+            queue_entry: tuple[int, int, int, int, int, float, float, int, int, int] = heapq.heappop(queue)
+            current_cost: tuple[int, int, int, int, int, float, float] = queue_entry[:7]
             current_state: tuple[int, int, int] = (queue_entry[7], queue_entry[8], queue_entry[9])
-            known_cost: tuple[int, int, int, int, float, int, float] | None = distances.get(
+            known_cost: tuple[int, int, int, int, int, float, float] | None = distances.get(
                 current_state,
                 None,
             )
@@ -1128,15 +1146,15 @@ class AutomaticRouteBuilder:
             route_segment: RoutingSegment,
             current_state: tuple[int, int, int],
             neighbour_node_id: int,
-            current_cost: tuple[int, int, int, int, float, int, float],
+            current_cost: tuple[int, int, int, int, int, float, float],
             crossing_count_by_segment_id: dict[int, int],
             routing_policy: AutomaticRoutingPolicy,
             start_node_id: int,
             reference_elbows: list[RoutingNode],
-            distances: dict[tuple[int, int, int], tuple[int, int, int, int, float, int, float]],
+            distances: dict[tuple[int, int, int], tuple[int, int, int, int, int, float, float]],
             previous_states: dict[tuple[int, int, int], tuple[int, int, int] | None],
             assigned_reference_by_state: dict[tuple[int, int, int], tuple[int, int | None] | None],
-            queue: list[tuple[int, int, int, int, float, int, float, int, int, int]],
+            queue: list[tuple[int, int, int, int, int, float, float, int, int, int]],
     ) -> None:
         """Relax one visibility edge for every valid reference correspondence.
 
@@ -1162,6 +1180,9 @@ class AutomaticRouteBuilder:
             return
         elif routing_policy == AutomaticRoutingPolicy.STRICT and crossing_count > 0:
             return
+        elif (routing_policy == AutomaticRoutingPolicy.ALLOW_PROPER_CROSSINGS
+              and route_segment.get_segment_id() in self._edges_along_other_wires):
+            return
         else:
             pass
 
@@ -1182,12 +1203,12 @@ class AutomaticRouteBuilder:
                 previous_state=current_state,
                 assignment=None,
                 candidate_cost=(
-                    current_cost[0] + crossing_count,
-                    current_cost[1],
+                    current_cost[0] + (1 if creates_bend else 0),
+                    current_cost[1] + crossing_count,
                     current_cost[2],
                     current_cost[3],
                     current_cost[4],
-                    current_cost[5] + (1 if creates_bend else 0),
+                    current_cost[5],
                     current_cost[6] + segment_length,
                 ),
                 distances=distances,
@@ -1204,12 +1225,12 @@ class AutomaticRouteBuilder:
                 previous_state=current_state,
                 assignment=(current_state[0], None),
                 candidate_cost=(
-                    current_cost[0] + crossing_count,
-                    current_cost[1],
-                    current_cost[2] + 1,
-                    current_cost[3],
+                    current_cost[0] + 1,
+                    current_cost[1] + crossing_count,
+                    current_cost[2],
+                    current_cost[3] + 1,
                     current_cost[4],
-                    current_cost[5] + 1,
+                    current_cost[5],
                     current_cost[6] + segment_length,
                 ),
                 distances=distances,
@@ -1231,12 +1252,12 @@ class AutomaticRouteBuilder:
                     previous_state=current_state,
                     assignment=(current_state[0], reference_elbow.get_node_id()),
                     candidate_cost=(
-                        current_cost[0] + crossing_count,
-                        current_cost[1] + reference_index - current_state[2],
-                        current_cost[2],
-                        current_cost[3] + moved_count,
-                        current_cost[4] + displacement,
-                        current_cost[5] + 1,
+                        current_cost[0] + 1,
+                        current_cost[1] + crossing_count,
+                        current_cost[2] + reference_index - current_state[2],
+                        current_cost[3],
+                        current_cost[4] + moved_count,
+                        current_cost[5] + displacement,
                         current_cost[6] + segment_length,
                     ),
                     distances=distances,
@@ -1250,11 +1271,11 @@ class AutomaticRouteBuilder:
             next_state: tuple[int, int, int],
             previous_state: tuple[int, int, int],
             assignment: tuple[int, int | None] | None,
-            candidate_cost: tuple[int, int, int, int, float, int, float],
-            distances: dict[tuple[int, int, int], tuple[int, int, int, int, float, int, float]],
+            candidate_cost: tuple[int, int, int, int, int, float, float],
+            distances: dict[tuple[int, int, int], tuple[int, int, int, int, int, float, float]],
             previous_states: dict[tuple[int, int, int], tuple[int, int, int] | None],
             assigned_reference_by_state: dict[tuple[int, int, int], tuple[int, int | None] | None],
-            queue: list[tuple[int, int, int, int, float, int, float, int, int, int]],
+            queue: list[tuple[int, int, int, int, int, float, float, int, int, int]],
     ) -> None:
         """Store one better reference-aware Dijkstra transition.
 
@@ -1268,7 +1289,7 @@ class AutomaticRouteBuilder:
         :param queue: Mutable priority queue.
         :return: None.
         """
-        existing_cost: tuple[int, int, int, int, float, int, float] | None = distances.get(next_state, None)
+        existing_cost: tuple[int, int, int, int, int, float, float] | None = distances.get(next_state, None)
         if existing_cost is None or candidate_cost < existing_cost:
             distances[next_state] = candidate_cost
             previous_states[next_state] = previous_state
@@ -1282,7 +1303,7 @@ class AutomaticRouteBuilder:
             end_node_id: int,
             outgoing_axis_code: int,
             reference_elbow_count: int,
-            distances: dict[tuple[int, int, int], tuple[int, int, int, int, float, int, float]],
+            distances: dict[tuple[int, int, int], tuple[int, int, int, int, int, float, float]],
     ) -> tuple[int, int, int] | None:
         """Select the complete reference-aware destination state.
 
@@ -1293,22 +1314,22 @@ class AutomaticRouteBuilder:
         :return: Best destination state including remaining removals and exit bend.
         """
         best_state: tuple[int, int, int] | None = None
-        best_cost: tuple[int, int, int, int, float, int, float] | None = None
+        best_cost: tuple[int, int, int, int, int, float, float] | None = None
         candidate_state: tuple[int, int, int]
-        internal_cost: tuple[int, int, int, int, float, int, float]
+        internal_cost: tuple[int, int, int, int, int, float, float]
         for candidate_state, internal_cost in distances.items():
             if candidate_state[0] != end_node_id:
                 pass
             else:
                 remaining_removals: int = reference_elbow_count - candidate_state[2]
                 exit_bend_count: int = 0 if candidate_state[1] == outgoing_axis_code else 1
-                complete_cost: tuple[int, int, int, int, float, int, float] = (
-                    internal_cost[0],
-                    internal_cost[1] + remaining_removals,
-                    internal_cost[2],
+                complete_cost: tuple[int, int, int, int, int, float, float] = (
+                    internal_cost[0] + exit_bend_count,
+                    internal_cost[1],
+                    internal_cost[2] + remaining_removals,
                     internal_cost[3],
                     internal_cost[4],
-                    internal_cost[5] + exit_bend_count,
+                    internal_cost[5],
                     internal_cost[6],
                 )
                 if best_cost is None or complete_cost < best_cost:
@@ -1376,11 +1397,15 @@ class AutomaticRouteBuilder:
         """
         Count foreign-wire intersections once for every visibility edge.
 
+        Edges that intersect another wire are also checked for running along
+        it, which no route may do while clean crossings are allowed.
+
         :param search_graph: Block-safe reusable visibility graph.
         :param local_geometry: Filtered foreign-wire geometry.
         :return: Segment identifier to crossing-count lookup.
         """
         crossing_count_by_segment_id: dict[int, int] = dict()
+        self._edges_along_other_wires = set()
         constraint_engine: RoutingConstraintEngine = RoutingConstraintEngine(
             graph=search_graph,
             spatial_index=self._spatial_index,
@@ -1404,6 +1429,13 @@ class AutomaticRouteBuilder:
                 else:
                     crossing_count = cached_crossing_count
             crossing_count_by_segment_id[route_segment.get_segment_id()] = crossing_count
+            if crossing_count > 0 and constraint_engine.segment_runs_along_other_connection(
+                    segment=route_segment,
+                    connection_geometry=local_geometry,
+            ):
+                self._edges_along_other_wires.add(route_segment.get_segment_id())
+            else:
+                pass
         return crossing_count_by_segment_id
 
     def _build_edge_cache_key(
@@ -2026,10 +2058,11 @@ class AutomaticRouteBuilder:
         Run Dijkstra with optional manual-geometry persistence priority.
 
         Python compares tuples lexicographically. Consequently, no reduction
-        in bends or length can compensate for one additional crossing, and no
-        reduction in length can compensate for one additional bend. During
-        the preferred phase, leaving reference geometry is ordered before
-        bends; the final fallback disables that extra component.
+        in crossings or length can compensate for one additional bend, and no
+        reduction in length can compensate for one additional crossing. During
+        the preferred phase, leaving reference geometry is ordered after
+        crossings and before length; the final fallback disables that extra
+        component.
 
         :param search_graph: Candidate-node graph used for geometry queries.
         :param start_node_id: Search source node identifier.
@@ -2038,7 +2071,7 @@ class AutomaticRouteBuilder:
         :param routing_policy: Strict or crossing-permitted search policy.
         :param incoming_axis: Axis entering the source continuation anchor.
         :param outgoing_axis: Axis leaving the destination continuation anchor.
-        :param prefer_persistence: Whether reference-edge changes precede bends.
+        :param prefer_persistence: Whether reference-edge changes precede length.
         :return: Ordered path node identifiers or ``None``.
         """
         incoming_axis_code: int = self._build_axis_code(axis=incoming_axis)
@@ -2054,23 +2087,23 @@ class AutomaticRouteBuilder:
         # Both possible arrival axes must be evaluated because the final bend
         # belongs to the complete route even though it lies outside the search.
         while len(queue) > 0:
+            current_bend_count: int
             current_crossing_count: int
             current_geometry_change_count: int
-            current_bend_count: int
             current_length: float
             current_node_id: int
             previous_axis_code: int
-            (current_crossing_count,
+            (current_bend_count,
+             current_crossing_count,
              current_geometry_change_count,
-             current_bend_count,
              current_length,
              current_node_id,
              previous_axis_code) = heapq.heappop(queue)
             current_state: tuple[int, int] = (current_node_id, previous_axis_code)
             current_cost: tuple[int, int, int, float] = (
+                current_bend_count,
                 current_crossing_count,
                 current_geometry_change_count,
-                current_bend_count,
                 current_length,
             )
             # The heap and distance lookup store the same ordered tuple. This
@@ -2153,9 +2186,9 @@ class AutomaticRouteBuilder:
                 else:
                     exit_bend_count = 1
                 complete_cost: tuple[int, int, int, float] = (
-                    internal_cost[0],
+                    internal_cost[0] + exit_bend_count,
                     internal_cost[1],
-                    internal_cost[2] + exit_bend_count,
+                    internal_cost[2],
                     internal_cost[3],
                 )
                 if best_cost is None or complete_cost < best_cost:
@@ -2190,7 +2223,7 @@ class AutomaticRouteBuilder:
         :param current_node_id: Current search node identifier.
         :param neighbour_node_id: Candidate neighbour identifier.
         :param previous_axis_code: Axis code used to reach the current node.
-        :param current_cost: Accumulated crossings, changes, bends and length.
+        :param current_cost: Accumulated bends, crossings, changes and length.
         :param crossing_count_by_segment_id: Cached foreign-wire crossings.
         :param routing_policy: Strict or crossing-permitted policy.
         :param prefer_persistence: Whether leaving reference geometry adds cost.
@@ -2214,6 +2247,9 @@ class AutomaticRouteBuilder:
             return
         elif (routing_policy == AutomaticRoutingPolicy.STRICT
               and added_crossing_count > 0):
+            return
+        elif (routing_policy == AutomaticRoutingPolicy.ALLOW_PROPER_CROSSINGS
+              and route_segment.get_segment_id() in self._edges_along_other_wires):
             return
         else:
             pass
@@ -2249,13 +2285,13 @@ class AutomaticRouteBuilder:
             added_geometry_change_count = 1
         else:
             added_geometry_change_count = 0
-        # Crossings remain absolute. In the persistence phase, departing from
-        # manual geometry precedes bends and length; the free fallback sets
-        # this component to zero for every edge.
+        # Bends remain absolute, then crossings. In the persistence phase,
+        # departing from manual geometry precedes length; the free fallback
+        # sets this component to zero for every edge.
         candidate_cost: tuple[int, int, int, float] = (
-            current_cost[0] + added_crossing_count,
-            current_cost[1] + added_geometry_change_count,
-            current_cost[2] + added_bend_count,
+            current_cost[0] + added_bend_count,
+            current_cost[1] + added_crossing_count,
+            current_cost[2] + added_geometry_change_count,
             current_cost[3] + segment_length,
         )
         neighbour_state: tuple[int, int] = (neighbour_node_id, axis_code)
@@ -2463,10 +2499,20 @@ class AutomaticRouteBuilder:
             source_node_id=self._graph.get_source_node_id(),
             destination_node_id=self._graph.get_destination_node_id(),
         )
+        # Preserved nodes are copied without their incident segments: the
+        # candidate numbers its segments afresh, so former segment
+        # identifiers would add phantom connections to these nodes.
         rebuilt_nodes: list[RoutingNode] = list()
         preserved_node: RoutingNode
         for preserved_node in prefix_nodes:
-            rebuilt_nodes.append(preserved_node.clone())
+            rebuilt_nodes.append(
+                RoutingNode(
+                    node_id=preserved_node.get_node_id(),
+                    kind=preserved_node.get_kind(),
+                    position=preserved_node.get_position().copy(),
+                    port_side=preserved_node.get_port_side(),
+                )
+            )
 
         existing_node_ids: list[int] = list(
             route_node.get_node_id() for route_node in self._graph.get_nodes()
@@ -2541,7 +2587,14 @@ class AutomaticRouteBuilder:
             )
 
         for preserved_node in suffix_nodes:
-            rebuilt_nodes.append(preserved_node.clone())
+            rebuilt_nodes.append(
+                RoutingNode(
+                    node_id=preserved_node.get_node_id(),
+                    kind=preserved_node.get_kind(),
+                    position=preserved_node.get_position().copy(),
+                    port_side=preserved_node.get_port_side(),
+                )
+            )
 
         rebuilt_node: RoutingNode
         for rebuilt_node in rebuilt_nodes:

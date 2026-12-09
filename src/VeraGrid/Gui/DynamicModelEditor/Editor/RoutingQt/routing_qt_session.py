@@ -680,6 +680,7 @@ class QtRoutingSession:
             connection_uid: int,
             segment_id: int,
             coordinate_offset: float,
+            alignment_distance: float,
     ) -> bool:
         """
         Move one segment in one registered graph exactly where the user drags it.
@@ -692,6 +693,7 @@ class QtRoutingSession:
         :param connection_uid: Stable connection identifier.
         :param segment_id: Segment identifier.
         :param coordinate_offset: Offset along the allowed drag axis.
+        :param alignment_distance: Largest distance at which the segment snaps onto a parallel neighbour.
         :return: ``True`` when the segment moved.
         """
         routing_graph: RoutingGraph | None = self.get_graph(connection_uid)
@@ -707,6 +709,7 @@ class QtRoutingSession:
         moved: bool = routing_editor.move_segment(
             segment_id=segment_id,
             coordinate_offset=coordinate_offset,
+            alignment_distance=alignment_distance,
         )
         return moved
 

@@ -8969,6 +8969,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     connection_uid=item.con_uid,
                     segment_id=route_segment.get_segment_id(),
                     coordinate_offset=coordinate_offset,
+                    alignment_distance=graph.EditorGraphicsCommonFeatures.SEGMENT_ALIGNMENT_DISTANCE,
                 )
                 if moved:
                     painter_path = self._qt_routing_session.build_connection_path(item.con_uid)
