@@ -26,7 +26,7 @@ from VeraGridEngine.Simulations.dynamic_parameter_results import collect_declare
 from VeraGridEngine.enumerations import DynamicSimulationMode, EngineType, SimulationTypes, DynamicIntegrationMethod
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowResults
 from VeraGridEngine.basic_structures import Vec, StrVec
-from VeraGridEngine.enumerations import PlotSimulationType, RmsProblemTypes
+from VeraGridEngine.enumerations import PlotSimulationType, RmsProblemTypes, ImplicitDiscretization
 from VeraGridEngine.IO.manufacturer_native.runtime_session import ManufacturerNativeRuntimeSession
 from VeraGridEngine.IO.native_runtime import NativeWorkerLimits
 
@@ -131,13 +131,13 @@ class RmsSimulationDriver(SimulationDriverTemplate):
     def _build_back_euler_solver(self,
                                  problem: RmsProblemTemplate,
                                  provider: SparseLinearSolverBackendProvider,
-                                 theta: float) -> BackEulerImplicitIntegration:
+                                 discretization: ImplicitDiscretization) -> BackEulerImplicitIntegration:
         """
-        Build the shared Backward Euler solver for the configured RMS problem type.
+        Build the shared fixed-step implicit solver for the configured RMS problem type.
 
         :param problem: RMS problem built for the configured problem type.
         :param provider: Sparse LU provider used by the Newton corrections.
-        :param theta: Implicit weight of the theta method (1: Backward Euler, 1/2: trapezoidal).
+        :param discretization: Backward Euler, trapezoidal or midpoint discretization.
         :return: Backward Euler solver for the problem.
         :raises ValueError: When the problem type has no Backward Euler solver.
         """
@@ -161,7 +161,7 @@ class RmsSimulationDriver(SimulationDriverTemplate):
             tolerance=self.options.tolerance,
             cancel_checker=self.is_cancel,
             sparse_solver_backend_provider=provider,
-            theta=theta,
+            discretization=discretization,
             discrete_event_time_tolerance=discrete_event_time_tolerance,
             limit_newton_correction=self.options.limit_newton_correction,
         )
@@ -301,7 +301,7 @@ class RmsSimulationDriver(SimulationDriverTemplate):
 
                     solver: BackEulerImplicitIntegration = (
                         self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
-                                                      theta=1.0))
+                                                      discretization=ImplicitDiscretization.BackwardEuler))
 
                 elif self.options.integration_method == DynamicIntegrationMethod.DaeTrapezoidal:
 
@@ -310,10 +310,20 @@ class RmsSimulationDriver(SimulationDriverTemplate):
                         f"{self.options.integration_method.value}"
                     )
 
-                    # The trapezoidal rule is the theta method with theta = 1/2
-                    # on the same event-aware Newton solver.
+                    # The trapezoidal rule runs on the same event-aware Newton solver.
                     solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
-                                                           theta=0.5)
+                                                           discretization=ImplicitDiscretization.Trapezoidal)
+
+                elif self.options.integration_method == DynamicIntegrationMethod.DaeMidpoint:
+
+                    self.report_text(
+                        f"Simulating RMS event group  {rms_events_group.name} with "
+                        f"{self.options.integration_method.value}"
+                    )
+
+                    # The implicit midpoint rule runs on the same event-aware Newton solver.
+                    solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
+                                                           discretization=ImplicitDiscretization.Midpoint)
 
                 else:
                     self.logger.add_info("Falling back to DAE-BackEuler method")
@@ -323,7 +333,7 @@ class RmsSimulationDriver(SimulationDriverTemplate):
                     )
 
                     solver = self._build_back_euler_solver(problem=problem, provider=sparse_solver_backend_provider,
-                                                           theta=1.0)
+                                                           discretization=ImplicitDiscretization.BackwardEuler)
 
                 native_session: ManufacturerNativeRuntimeSession | None = None
                 if len(self.grid.manufacturer_native_models) > 0:

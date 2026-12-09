@@ -12,8 +12,8 @@ import scipy.sparse as sp
 
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.midpoint import MidpointImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import TrapezoidalImplicitIntegration
+from VeraGridEngine.enumerations import ImplicitDiscretization
+from tests.RMS.test_midpoint_trapezoidal_formulations import make_bare_solver
 from VeraGridEngine.Simulations.Rms.numerical.adaptive_bdf12 import AdaptiveBdf12Integration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 
@@ -64,8 +64,8 @@ class SmallDae(RmsProblemTemplate):
 def test_backward_euler_projects_first_and_second_derivative_columns():
     problem = SmallDae()
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
-    solver._theta = 1.0
-    solver._step_theta = 1.0
+    solver._discretization = ImplicitDiscretization.BackwardEuler
+    solver._step_discretization = ImplicitDiscretization.BackwardEuler
     solver.problem = problem
     solver._jacobian_assembler = JacobianAssembler()
     solver._derivative_base_indices = np.array([0, 0])
@@ -86,13 +86,11 @@ def test_backward_euler_projects_first_and_second_derivative_columns():
     np.testing.assert_allclose(jacobian.toarray(), numerical, rtol=1e-8, atol=1e-6)
 
 
-@pytest.mark.parametrize("solver_type", (MidpointImplicitIntegration,
-                                          TrapezoidalImplicitIntegration))
-def test_second_order_schemes_project_derivative_columns(solver_type):
+@pytest.mark.parametrize("discretization", (ImplicitDiscretization.Midpoint,
+                                            ImplicitDiscretization.Trapezoidal))
+def test_second_order_schemes_project_derivative_columns(discretization):
     problem = SmallDae()
-    solver = solver_type.__new__(solver_type)
-    solver.problem = problem
-    solver._jacobian_assembler = JacobianAssembler()
+    solver = make_bare_solver(problem, discretization, np.array([0.4]))
     solver._derivative_base_indices = problem.get_diff_var_base_indices()
     solver._derivative_orders = problem.get_diff_var_orders()
     previous = np.array([1.0, -0.2])
@@ -103,13 +101,11 @@ def test_second_order_schemes_project_derivative_columns(solver_type):
     def residual(values):
         dx = np.array([(values[0] - previous[0]) / h,
                        (values[0] - 2 * previous[0] + older[0]) / h**2])
-        if solver_type is MidpointImplicitIntegration:
-            return solver._rhs_implicit(values, previous, dx, h)[0]
-        return solver._rhs_implicit(values, dx, previous, h, np.array([0.4]))[0]
+        return solver._rhs_implicit(values, dx, previous, h).copy()
 
     dx = np.array([(x[0] - previous[0]) / h,
                    (x[0] - 2 * previous[0] + older[0]) / h**2])
-    evaluation = 0.5 * (x + previous) if solver_type is MidpointImplicitIntegration else x
+    evaluation = 0.5 * (x + previous) if discretization == ImplicitDiscretization.Midpoint else x
     actual = solver._jacobian_implicit(evaluation, dx, h)
     assert sp.isspmatrix_csc(actual)
     numerical = np.column_stack([

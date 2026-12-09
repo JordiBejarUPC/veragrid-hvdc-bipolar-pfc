@@ -11,20 +11,20 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowRes
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
-from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, SparseSolver
+from VeraGridEngine.enumerations import RmsInitializationMethod, RmsProblemTypes, SparseSolver, ImplicitDiscretization
 
-from VeraGridEngine.Simulations.Rms.numerical.midpoint import MidpointImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import TrapezoidalImplicitIntegration
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from tests.RMS.test_rms_sparse_lu_selection import CountingProvider
 
 
-@pytest.mark.parametrize("solver_class", (BackEulerImplicitIntegration, MidpointImplicitIntegration, TrapezoidalImplicitIntegration))
+@pytest.mark.parametrize("discretization", (ImplicitDiscretization.BackwardEuler, ImplicitDiscretization.Midpoint,
+                                            ImplicitDiscretization.Trapezoidal))
 @pytest.mark.parametrize("step,tolerance", ((1e-3, 1e-6), (1e-4, 1e-3)))
-def test_kundur_equilibrium_requires_no_newton_corrections(solver_class: type, step: float, tolerance: float) -> None:
+def test_kundur_equilibrium_requires_no_newton_corrections(discretization: ImplicitDiscretization, step: float,
+                                                            tolerance: float) -> None:
     """Keep the initialized four-machine grid unchanged without Newton work.
 
-    :param solver_class: Fixed-step RMS integrator.
+    :param discretization: Discretization of the fixed-step RMS integrator.
     :param step: Macro timestep in seconds.
     :param tolerance: Existing absolute residual tolerance.
     :return: None; assert the trajectory and absence of Jacobian/factor work.
@@ -44,9 +44,10 @@ def test_kundur_equilibrium_requires_no_newton_corrections(solver_class: type, s
     problem.reset_boundary_update_state(0.0)
     # No perturbation or event is applied: residual noise must not advance states.
     provider: CountingProvider = CountingProvider(SuperLUSparseBackendProvider())
-    solver: BackEulerImplicitIntegration | MidpointImplicitIntegration | TrapezoidalImplicitIntegration = solver_class(
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
         problem=problem, t0=0.0, t_end=options.simulation_time, h=step,
-        max_iter=options.max_iter, tolerance=tolerance, sparse_solver_backend_provider=provider)
+        max_iter=options.max_iter, tolerance=tolerance, sparse_solver_backend_provider=provider,
+        discretization=discretization)
     times: np.ndarray
     values: np.ndarray
     initialized: bool

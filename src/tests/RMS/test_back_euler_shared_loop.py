@@ -16,6 +16,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsProblemTemplate,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+from VeraGridEngine.enumerations import ImplicitDiscretization
 
 
 class _NoDerivativeProblem(RmsProblemTemplate):
@@ -42,8 +43,8 @@ class _NoDerivativeProblem(RmsProblemTemplate):
 def test_no_derivative_problem_uses_solver_owned_discretization():
     problem = _NoDerivativeProblem()
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
-    solver._theta = 1.0
-    solver._step_theta = 1.0
+    solver._discretization = ImplicitDiscretization.BackwardEuler
+    solver._step_discretization = ImplicitDiscretization.BackwardEuler
     solver.problem = problem
     solver._timings = {"rhs_evaluation_time": 0.0, "jacobian_blocks_time": 0.0}
     solver._jacobian_assembler = JacobianAssembler()
@@ -76,8 +77,8 @@ class _ReusableRawProblem(_NoDerivativeProblem):
 def test_reusable_raw_jacobian_keeps_cached_implicit_pattern():
     problem = _ReusableRawProblem()
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
-    solver._theta = 1.0
-    solver._step_theta = 1.0
+    solver._discretization = ImplicitDiscretization.BackwardEuler
+    solver._step_discretization = ImplicitDiscretization.BackwardEuler
     solver.problem = problem
     solver._timings = {"rhs_evaluation_time": 0.0, "jacobian_blocks_time": 0.0}
     solver._jacobian_assembler = JacobianAssembler()
@@ -111,8 +112,8 @@ def test_linear_fallback_reaches_lsqr_after_failed_direct_and_regularized_solves
     monkeypatch.setattr(back_euler_fx, "solve_sparse_system_once", regularized)
     monkeypatch.setattr(back_euler_fx.sp.linalg, "lsqr", least_squares)
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
-    solver._theta = 1.0
-    solver._step_theta = 1.0
+    solver._discretization = ImplicitDiscretization.BackwardEuler
+    solver._step_discretization = ImplicitDiscretization.BackwardEuler
     solver._sparse_solver_backend_provider = None
     solver._sparse_linear_solver = None
     solver._regularized_linear_solver = None
@@ -130,8 +131,8 @@ def test_failed_initial_projection_without_logger_returns_initial_sample(monkeyp
     monkeypatch.setattr(back_euler_fx, "project_initial_algebraic_state",
                         Mock(return_value=(np.array([1.0]), False, 1.0)))
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
-    solver._theta = 1.0
-    solver._step_theta = 1.0
+    solver._discretization = ImplicitDiscretization.BackwardEuler
+    solver._step_discretization = ImplicitDiscretization.BackwardEuler
     solver.problem = problem
     solver.t0 = 0.0
     solver.tol = 1e-7

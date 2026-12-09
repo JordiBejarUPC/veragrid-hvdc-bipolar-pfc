@@ -27,8 +27,10 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
 )
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
+from VeraGridEngine.enumerations import ImplicitDiscretization
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
+from VeraGridEngine.Simulations.Rms.numerical.fmu_step_coordinator import FmuStepCoordinator
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
@@ -93,6 +95,15 @@ class NewtonIterationOutcome(Enum):
     Continue = 0
     Converged = 1
     Failed = 2
+
+
+class StepRestartReason(Enum):
+    """Why a converged local step is discarded and solved again from its accepted point."""
+    NoRestart = 0
+    # An FMI Model Exchange state event lies inside the step: the next step ends at the event.
+    FmuStateEvent = 1
+    # A procedural logic condition changed inside the step: the next step ends just past the change.
+    LogicCrossing = 2
 
 
 class RetainedNewtonFactors:
@@ -176,16 +187,18 @@ class RetainedNewtonFactors:
 class BackEulerRunState:
     """Values carried across the steps of one ``simulate`` call."""
 
-    __slots__ = ("has_fmu_me", "has_fmu_cs", "reuse_enabled", "state_count", "initial_equations",
+    __slots__ = ("fmu", "reuse_enabled", "state_count", "initial_equations",
                  "initial_condition_unchanged", "last_macro_iterations", "dx0", "dx", "residual",
                  "runtime_count", "constant_count", "full_parameters", "attempt_seed",
                  "confirming_state", "confirming_derivatives", "completed_samples", "converged")
 
-    def __init__(self, x0: Vec, dx0: Vec, reuse_enabled: bool, state_count: int, initial_equations: Vec,
-                 initial_condition_unchanged: bool, runtime_count: int, constant_count: int) -> None:
+    def __init__(self, fmu: FmuStepCoordinator, x0: Vec, dx0: Vec, reuse_enabled: bool, state_count: int,
+                 initial_equations: Vec, initial_condition_unchanged: bool, runtime_count: int,
+                 constant_count: int) -> None:
         """
         Allocate the run buffers.
 
+        :param fmu: FMI devices of the problem.
         :param x0: Projected initial solution.
         :param dx0: Initial differential values.
         :param reuse_enabled: Whether Newton factors may be retained (no external FMI adapters).
@@ -196,9 +209,7 @@ class BackEulerRunState:
         :param constant_count: Number of constant parameters.
         :return: None.
         """
-        # External FMI devices are detected once the run starts.
-        self.has_fmu_me: bool = False
-        self.has_fmu_cs: bool = False
+        self.fmu: FmuStepCoordinator = fmu
         self.reuse_enabled: bool = reuse_enabled
         self.state_count: int = state_count
         self.initial_equations: Vec = initial_equations
@@ -224,7 +235,7 @@ class BackEulerLocalStep:
     """One local step between accepted points, possibly shorter than the macro step at forced events."""
 
     __slots__ = ("step_idx", "t_prev", "t_curr", "h", "aligned", "x_prev", "x_new", "dx_last",
-                 "is_first", "reference", "co_simulation_advanced", "state_event_retry_time")
+                 "is_first", "reference", "state_event_retry_time")
 
     def __init__(self, step_idx: int, t_prev: float, x_prev: Vec, dx_last: Vec) -> None:
         """
@@ -247,28 +258,28 @@ class BackEulerLocalStep:
         self.dx_last: Vec = dx_last
         self.is_first: bool = True
         self.reference: tuple[int, int] | None = None
-        self.co_simulation_advanced: bool = False
         self.state_event_retry_time: float | None = None
 
 
 class NewtonAttemptState:
     """Progress of one Newton attempt on a local step."""
 
-    __slots__ = ("index", "theta", "limited", "iterations", "residual", "last_residual", "rhs", "reused_factors",
+    __slots__ = ("index", "discretization", "limited", "iterations", "residual", "last_residual", "rhs", "reused_factors",
                  "confirming_done", "confirming_pending", "confirming_fresh", "converged")
 
-    def __init__(self, index: int, theta: float, limited: bool, converged: bool) -> None:
+    def __init__(self, index: int, discretization: ImplicitDiscretization, limited: bool,
+                 converged: bool) -> None:
         """
         Start an attempt.
 
         :param index: Attempt number (0: may reuse factors, later attempts use fresh factors).
-        :param theta: Implicit weight of the attempt (1 on a Backward Euler retry).
+        :param discretization: Discretization of the attempt (Backward Euler on a retry).
         :param limited: Whether each Newton correction is scaled so no entry exceeds 1.
         :param converged: Whether the step is already settled (an FMI state event retry).
         :return: None.
         """
         self.index: int = index
-        self.theta: float = theta
+        self.discretization: ImplicitDiscretization = discretization
         self.limited: bool = limited
         self.iterations: int = 0
         self.residual: float = 0.0
@@ -285,17 +296,23 @@ class NewtonAttemptState:
         Tell whether a failure of this attempt ends the step.
 
         A fresh-factor retry follows a failure on reused factors, a Backward
-        Euler retry follows a failure of a theta < 1 attempt, and a retry with
-        limited corrections follows a failure of an unlimited Backward Euler attempt.
+        Euler retry follows a failure of a trapezoidal or midpoint attempt, and a
+        retry with limited corrections follows a failure of an unlimited Backward
+        Euler attempt.
 
         :return: True when the failure must be reported.
         """
-        return (not self.reused_factors or self.index > 0) and self.theta == 1.0 and self.limited
+        return ((not self.reused_factors or self.index > 0)
+                and self.discretization == ImplicitDiscretization.BackwardEuler and self.limited)
 
 
 class BackEulerImplicitIntegration:
     """
-    Backward Euler implicit integration solver.
+    Fixed-step implicit RMS solver: Backward Euler, trapezoidal or midpoint discretization.
+
+    The discretization only changes the residual of the differential rows and the
+    Newton matrix; Jacobian reuse, the retry policy, FMI devices and the procedural
+    logic boundaries are shared by all three.
     """
     __slots__ = (
         "problem",
@@ -321,8 +338,8 @@ class BackEulerImplicitIntegration:
         "_derivative_orders",
         "_residual",
         "_fixed_jacobian_pattern",
-        "_theta",
-        "_step_theta",
+        "_discretization",
+        "_step_discretization",
         "_previous_slope",
         "_discrete_event_time_tolerance",
         "_limit_newton_correction",
@@ -337,7 +354,7 @@ class BackEulerImplicitIntegration:
                  tolerance: float = 1e-7,
                  cancel_checker: Callable[[], bool] | None = None,
                  sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
-                 theta: float = 1.0,
+                 discretization: ImplicitDiscretization = ImplicitDiscretization.BackwardEuler,
                  discrete_event_time_tolerance: float | None = None,
                  limit_newton_correction: bool = False) -> None:
         """
@@ -362,9 +379,9 @@ class BackEulerImplicitIntegration:
         :type cancel_checker: Callable[[], bool] | None
         :param sparse_solver_backend_provider: Sparse LU provider; None inherits the problem selection or uses SuperLU.
         :type sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None
-        :param theta: Implicit weight of the theta method: 1 is Backward Euler,
-            1/2 the trapezoidal rule (as PowerFactory's RMS integration).
-        :type theta: float
+        :param discretization: Backward Euler, trapezoidal (as PowerFactory's RMS
+            integration) or midpoint discretization of the differential equations.
+        :type discretization: ImplicitDiscretization
         :param discrete_event_time_tolerance: When given, a threshold comparison read by the
             procedural logic that changes inside a step places a step boundary this time (s)
             past the crossing; the step is solved again up to there and the logic is refreshed
@@ -409,14 +426,10 @@ class BackEulerImplicitIntegration:
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = sparse_solver_backend_provider
         self._jacobian_assembler: JacobianAssembler = JacobianAssembler()
         self._residual = np.empty(0, dtype=float)
-        if not (0.5 <= theta <= 1.0):
-            raise ValueError("The theta method is A-stable only for 1/2 <= theta <= 1")
-        else:
-            pass
-        self._theta: float = float(theta)
-        # Theta of the current Newton attempt: theta, or 1 on a Backward Euler retry.
-        self._step_theta: float = float(theta)
-        # State slopes at the accepted point of the current local step (theta < 1 only).
+        self._discretization: ImplicitDiscretization = discretization
+        # Discretization of the current Newton attempt: the configured one, or Backward Euler on a retry.
+        self._step_discretization: ImplicitDiscretization = discretization
+        # State slopes at the accepted point of the current local step (trapezoidal only).
         self._previous_slope: Vec = np.zeros(problem.get_states_number(), dtype=float)
         self._discrete_event_time_tolerance: float | None = discrete_event_time_tolerance
         self._limit_newton_correction: bool = limit_newton_correction
@@ -458,18 +471,37 @@ class BackEulerImplicitIntegration:
                       dx: Vec,
                       xn: Vec,
                       h: float) -> Vec:
-        """Return a solver-owned residual buffer, overwritten on the next call."""
+        """
+        Evaluate the discretized residual of a candidate.
+
+        Backward Euler and trapezoidal evaluate the equations at the candidate, midpoint at the average of
+        the candidate and the accepted point. The buffer is owned by the solver and overwritten on the
+        next call.
+
+        :param x: Candidate solution.
+        :param dx: Differential values of the candidate.
+        :param xn: Accepted solution of the previous point.
+        :param h: Step size (s).
+        :return: Residual vector.
+        """
         _t0 = time.time()
-        equations = self.problem.evaluate_equations(x, dx)
+        equations: Vec
+        if self._step_discretization == ImplicitDiscretization.Midpoint:
+            equations = self.problem.evaluate_equations(0.5 * (x + xn), dx)
+        else:
+            equations = self.problem.evaluate_equations(x, dx)
         if self._residual.shape != equations.shape:
             self._residual = np.empty_like(equations)
-        residual = self._residual
-        residual[:] = equations
-        if self._step_theta == 1.0:
-            discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
         else:
-            discretize_theta_residual(x, xn, h, self._step_theta, self._previous_slope,
+            pass
+        residual: Vec = self._residual
+        residual[:] = equations
+        # The differential rows become x - xn - h * slope, with the slope of each discretization.
+        if self._step_discretization == ImplicitDiscretization.Trapezoidal:
+            discretize_theta_residual(x, xn, h, 0.5, self._previous_slope,
                                       self.problem.get_states_number(), residual)
+        else:
+            discretize_residual(x, xn, h, self.problem.get_states_number(), residual)
         self._timings["rhs_evaluation_time"] += time.time() - _t0
         return residual
 
@@ -477,14 +509,32 @@ class BackEulerImplicitIntegration:
                            x: Vec,
                            dx: Vec,
                            h: float) -> sp.csc_matrix:
-        """Form the Backward Euler Newton matrix from raw problem derivatives."""
+        """
+        Form the Newton matrix of the current discretization from raw problem derivatives.
+
+        :param x: Evaluation point of the equations: the candidate, or for midpoint the average of the
+            candidate and the accepted point.
+        :param dx: Differential values of the candidate.
+        :param h: Step size (s).
+        :return: Newton matrix.
+        """
+        if self._step_discretization == ImplicitDiscretization.Midpoint:
+            return self._jacobian_midpoint(x, dx, h)
+        else:
+            pass
+        # The trapezoidal differential rows weigh the new slope by 1/2.
+        h_slope: float
+        if self._step_discretization == ImplicitDiscretization.Trapezoidal:
+            h_slope = 0.5 * h
+        else:
+            h_slope = h
         t0 = time.time()
         derivative_bases = self._derivative_base_indices
         assembler = self._jacobian_assembler
         if self.problem.get_diff_var_number() == 0:
             raw = self.problem.evaluate_equation_jacobian(x, dx)
             matrix = assembler.assemble_jacobian_implicit_raw(
-                self.problem.get_states_number(), self._step_theta * h, raw,
+                self.problem.get_states_number(), h_slope, raw,
                 fixed_pattern=self._fixed_jacobian_pattern)
         elif derivative_bases is not None:
             j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x, dx)
@@ -495,14 +545,100 @@ class BackEulerImplicitIntegration:
                 shape=(positions.size, self.problem.get_all_vars_number())
             )
             matrix = assembler.assemble_jacobian_implicit_partials(
-                self.problem.get_states_number(), self._step_theta * h,
+                self.problem.get_states_number(), h_slope,
                 j11, j12, j13, j21, j22, j23, chain
             )
         else:
             j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x, dx, h)
             n_states = self.problem.get_states_number()
             matrix = (j22 if n_states == 0 else
-                      assembler.assemble_jacobian_implicit(n_states, self._step_theta * h, j11, j12, j21, j22))
+                      assembler.assemble_jacobian_implicit(n_states, h_slope, j11, j12, j21, j22))
+        self._timings["jacobian_blocks_time"] += time.time() - t0
+        return matrix
+
+    def _build_newton_matrix(self, step: BackEulerLocalStep, run: BackEulerRunState) -> sp.csc_matrix:
+        """
+        Build the Newton matrix of the candidate for the discretization of the current attempt.
+
+        Midpoint needs derivative-variable columns separate from the Backward Euler chain; a problem that
+        cannot provide them gets a finite-difference matrix of the midpoint residual instead.
+
+        :param step: Local step holding the candidate and the accepted point.
+        :param run: Values carried across the run (differential values of the candidate).
+        :return: Newton matrix.
+        """
+        if (self._step_discretization == ImplicitDiscretization.Midpoint and self.problem.get_diff_var_number()
+                and not self.problem.supports_derivative_jacobian_partials()):
+            return self._jacobian_finite_difference(step)
+        else:
+            return self._jacobian_implicit(self._evaluation_point(step), run.dx, step.h)
+
+    def _jacobian_finite_difference(self, step: BackEulerLocalStep) -> sp.csc_matrix:
+        """
+        Differentiate the discretized residual column by column with forward differences.
+
+        :param step: Local step holding the candidate and the accepted point.
+        :return: Newton matrix.
+        """
+        x_new: Vec = step.x_new
+        dx_base: Vec = self.problem.get_dx(x_new, step.x_prev, step.dx_last, step.h)
+        base: Vec = self._rhs_implicit(x_new, dx_base, step.x_prev, step.h).copy()
+        matrix: Mat = np.zeros((base.size, x_new.size), dtype=float)
+        column: int
+        for column in range(x_new.size):
+            # Relative perturbation keeps the difference above round-off for large entries.
+            perturbation: float = 1e-7 * (1.0 + abs(float(x_new[column])))
+            perturbed: Vec = x_new.copy()
+            perturbed[column] += perturbation
+            dx_perturbed: Vec = self.problem.get_dx(perturbed, step.x_prev, step.dx_last, step.h)
+            matrix[:, column] = (self._rhs_implicit(perturbed, dx_perturbed, step.x_prev, step.h) - base) / perturbation
+        return sp.csc_matrix(matrix)
+
+    def _evaluation_point(self, step: BackEulerLocalStep) -> Vec:
+        """
+        Point where the equations of the current attempt are evaluated.
+
+        :param step: Local step holding the candidate and the accepted point.
+        :return: The candidate, or for midpoint the average of the candidate and the accepted point.
+        """
+        if self._step_discretization == ImplicitDiscretization.Midpoint:
+            return 0.5 * (step.x_new + step.x_prev)
+        else:
+            return step.x_new
+
+    def _jacobian_midpoint(self, x_mid: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+        """
+        Form the midpoint Newton matrix, whose equations are evaluated at the average point.
+
+        Every derivative with respect to the candidate carries the factor 1/2 of the average.
+
+        :param x_mid: Average of the candidate and the accepted point.
+        :param dx: Differential values of the candidate.
+        :param h: Step size (s).
+        :return: Newton matrix.
+        """
+        t0: float = time.time()
+        n_states: int = self.problem.get_states_number()
+        assembler: JacobianAssembler = self._jacobian_assembler
+        matrix: sp.csc_matrix
+        if self.problem.get_diff_var_number():
+            if not self.problem.supports_derivative_jacobian_partials():
+                raise ValueError("Midpoint requires separate derivative-variable Jacobian blocks")
+            else:
+                pass
+            bases: np.ndarray = self._derivative_base_indices
+            chain: sp.csc_matrix = sp.csc_matrix(
+                (h ** (-self._derivative_orders.astype(float)), (np.arange(bases.size), bases)),
+                shape=(bases.size, self.problem.get_all_vars_number()))
+            j11, j12, j13, j21, j22, j23 = self.problem.evaluate_jacobian_partials(x_mid, dx)
+            matrix = assembler.assemble_jacobian_midpoint_partials(n_states, h, j11, j12, j13, j21, j22, j23,
+                                                                   chain)
+        else:
+            j11, j12, j21, j22 = self.problem.evaluate_jacobian_blocks(x_mid, dx, h)
+            if n_states == 0:
+                matrix = (0.5 * j22).tocsc()
+            else:
+                matrix = assembler.assemble_jacobian_midpoint_blocks(n_states, h, j11, j12, j21, j22)
         self._timings["jacobian_blocks_time"] += time.time() - t0
         return matrix
 
@@ -595,8 +731,8 @@ class BackEulerImplicitIntegration:
         # External adapters carry state beyond the numerical snapshot. Avoid
         # evaluating their equations before the finite-candidate guards and
         # preserve their fresh-Jacobian convergence path.
-        reuse_enabled: bool = (len(self.problem.fmu_me_adapters) == 0
-                               and len(self.problem.fmu_cs_adapters) == 0)
+        fmu: FmuStepCoordinator = FmuStepCoordinator(self.problem)
+        reuse_enabled: bool = not fmu.has_external_devices()
         state_count: int = self.problem.get_states_number()
         initial_equations: Vec
         initial_condition_unchanged: bool
@@ -643,23 +779,13 @@ class BackEulerImplicitIntegration:
         else:
             constant_count = self.problem.constant_params.shape[0]
         run: BackEulerRunState = BackEulerRunState(
-            x0=x0, dx0=dx0, reuse_enabled=reuse_enabled, state_count=state_count,
+            fmu=fmu, x0=x0, dx0=dx0, reuse_enabled=reuse_enabled, state_count=state_count,
             initial_equations=initial_equations, initial_condition_unchanged=initial_condition_unchanged,
             runtime_count=runtime_count, constant_count=constant_count)
         factors: RetainedNewtonFactors = RetainedNewtonFactors(runtime_count + constant_count,
                                                                self._sparse_linear_solver)
 
-        # A problem without the FMI entry points has no external devices to drive.
-        run.has_fmu_cs = True
-        run.has_fmu_me = True
-        try:
-            self.problem.initialize_fmu_cs_devices(x0, self.t0)
-        except AttributeError:
-            run.has_fmu_cs = False
-        try:
-            self.problem.initialize_fmu_me_devices(x0, self.t0)
-        except AttributeError:
-            run.has_fmu_me = False
+        fmu.initialize(x0, self.t0)
 
         try:
             step_idx: int
@@ -679,14 +805,7 @@ class BackEulerImplicitIntegration:
                 else:
                     break
         finally:
-            if run.has_fmu_cs:
-                self.problem.close_fmu_cs_devices()
-            else:
-                pass
-            if run.has_fmu_me:
-                self.problem.close_fmu_me_devices()
-            else:
-                pass
+            fmu.close()
 
         return (self.t[:run.completed_samples],
                 self.y[:run.completed_samples, :],
@@ -729,7 +848,8 @@ class BackEulerImplicitIntegration:
     def _advance_local_step(self, step: BackEulerLocalStep, t_macro_target: float,
                             run: BackEulerRunState, factors: RetainedNewtonFactors) -> bool:
         """
-        Solve the next local step and accept it, or prepare an FMI state event retry.
+        Solve the next local step and accept it, or discard it when a discrete change inside it
+        requires a shorter step (see StepRestartReason).
 
         :param step: Local step state, advanced in place when the step is accepted.
         :param t_macro_target: End of the macro step.
@@ -762,9 +882,10 @@ class BackEulerImplicitIntegration:
         else:
             pass
 
-        # The theta method needs the slopes at the accepted point with
+        # The trapezoidal rule needs the slopes at the accepted point with
         # its own parameters, before the target-time update below.
-        if self._theta != 1.0 and self.problem.get_states_number() > 0:
+        if (self._discretization == ImplicitDiscretization.Trapezoidal
+                and self.problem.get_states_number() > 0):
             self._previous_slope = np.array(self.problem.rhs_state(step.x_prev, step.dx_last), dtype=float)
         else:
             pass
@@ -774,83 +895,66 @@ class BackEulerImplicitIntegration:
         # because their latches own separate boundary semantics.
         self.problem.update_variable_params(t=step.t_curr, x_snapshot=step.x_new, scheduled_t=step.t_prev)
         self.problem.update_with_current_parameters(step.t_curr, step.x_new)
-        self._advance_external_devices(step, run)
+        step.state_event_retry_time = run.fmu.begin_step(t_prev=step.t_prev, x_prev=step.x_prev, h=step.h)
         self._check_retained_factors(step, run, factors)
 
         run.attempt_seed[:] = step.x_new
         attempt: NewtonAttemptState = self._solve_local_step(step, run, factors)
 
-        if attempt.converged and step.state_event_retry_time is None:
+        restart: StepRestartReason = self._get_restart_reason(step, run, attempt)
+        if attempt.converged and restart == StepRestartReason.NoRestart:
             run.last_macro_iterations = attempt.iterations
-        else:
+            run.fmu.resolve(accepted=True)
+            self.problem.resolve_manufacturer_native_boundary(t=float(step.t_curr), x=step.x_new)
+            step.dx_last = run.dx.copy()
+            step.x_prev = step.x_new.copy()
+            step.t_prev = step.t_curr
+            step.is_first = False
+            return True
+        elif restart == StepRestartReason.LogicCrossing:
+            # The network did not change: the factors stay valid for the shorter step.
+            run.last_macro_iterations = attempt.iterations
+            step.x_new = step.x_prev.copy()
+            return True
+        elif restart == StepRestartReason.FmuStateEvent:
+            # The FMI devices will be re-advanced to the event, so nothing is retained.
             factors.drop()
-
-        # A procedural logic condition that changed inside this step gets a step
-        # boundary just past the change: the step is solved again up to there.
-        # External FMI devices have already advanced and cannot repeat the step.
-        solve_again: bool = False
-        if (attempt.converged and step.state_event_retry_time is None
-                and self._discrete_event_time_tolerance is not None and run.reuse_enabled):
-            solve_again = self.problem.locate_condition_change(
-                t_prev=float(step.t_prev), t_curr=float(step.t_curr), x_prev=step.x_prev, x_new=step.x_new,
-                time_tolerance=self._discrete_event_time_tolerance)
-        else:
-            pass
-
-        if attempt.converged:
-            if solve_again:
-                # Start again from the accepted point; the next local step ends past the change.
-                step.x_new = step.x_prev.copy()
-            elif step.state_event_retry_time is None:
-                if run.has_fmu_me:
-                    self.problem.resolve_fmu_me_devices(accepted=True)
-                else:
-                    pass
-                self.problem.resolve_manufacturer_native_boundary(t=float(step.t_curr), x=step.x_new)
-                step.dx_last = run.dx.copy()
-                step.x_prev = step.x_new.copy()
-                step.t_prev = step.t_curr
-                step.is_first = False
-            else:
-                # Keep the accepted network point unchanged; the
-                # next local iteration targets the localized event.
-                step.x_new = step.x_prev.copy()
+            step.x_new = step.x_prev.copy()
             return True
         else:
-            if run.has_fmu_me:
-                self.problem.resolve_fmu_me_devices(accepted=False)
-            else:
-                pass
+            factors.drop()
+            run.fmu.resolve(accepted=False)
             print(f"Failed to converge at step {step.step_idx} and n_iter is {attempt.iterations}")
             print(f"Residual is {run.residual}")
             run.converged = False
             return False
 
-    def _advance_external_devices(self, step: BackEulerLocalStep, run: BackEulerRunState) -> None:
+    def _get_restart_reason(self, step: BackEulerLocalStep, run: BackEulerRunState,
+                            attempt: NewtonAttemptState) -> StepRestartReason:
         """
-        Advance the FMI devices over the local step before the network is solved.
+        Decide whether a converged local step must be solved again over a shorter interval.
 
-        A Model Exchange state event inside the step is localized first; Co-Simulation
-        devices only advance on a step that will not be retried.
+        An FMI state event found while solving takes precedence. Otherwise a procedural logic
+        condition that changed inside the step registers a step boundary just past the change.
+        That location is only used without external FMI devices, which have already advanced
+        and cannot repeat the step.
 
-        :param step: Local step state receiving the state event time.
+        :param step: Local step holding the converged candidate.
         :param run: Values carried across the run.
-        :return: None.
+        :param attempt: Last Newton attempt of the step.
+        :return: The restart reason, NoRestart when the step can be accepted.
         """
-        if run.has_fmu_me:
-            self.problem.advance_fmu_me_devices(t=step.t_prev, x_snapshot=step.x_prev, h=step.h)
-            step.state_event_retry_time = self.problem.prepare_fmu_me_state_event_retry()
+        if not attempt.converged:
+            return StepRestartReason.NoRestart
+        elif step.state_event_retry_time is not None:
+            return StepRestartReason.FmuStateEvent
+        elif (self._discrete_event_time_tolerance is not None and run.reuse_enabled
+              and self.problem.locate_condition_change(
+                  t_prev=float(step.t_prev), t_curr=float(step.t_curr), x_prev=step.x_prev, x_new=step.x_new,
+                  time_tolerance=self._discrete_event_time_tolerance)):
+            return StepRestartReason.LogicCrossing
         else:
-            step.state_event_retry_time = None
-        step.co_simulation_advanced = False
-        if run.has_fmu_cs and step.state_event_retry_time is None:
-            step.co_simulation_advanced = self.problem.advance_fmu_cs_devices(
-                t=step.t_prev,
-                x_snapshot=step.x_prev,
-                h=step.h,
-            )
-        else:
-            pass
+            return StepRestartReason.NoRestart
 
     def _check_retained_factors(self, step: BackEulerLocalStep, run: BackEulerRunState,
                                 factors: RetainedNewtonFactors) -> None:
@@ -886,8 +990,8 @@ class BackEulerImplicitIntegration:
         Solve the local step with Newton, retrying when the attempt failed.
 
         A failure on reused factors retries once with fresh Jacobians. A failed
-        theta < 1 attempt then retries once with Backward Euler: the trapezoidal
-        rule does not damp the fast modes excited by a discontinuity, Backward
+        trapezoidal or midpoint attempt then retries once with Backward Euler: those
+        rules do not damp the fast modes excited by a discontinuity, Backward
         Euler does (as EMT programs do at discontinuities). A failed unlimited
         Backward Euler attempt finally retries once with each correction scaled
         so no entry exceeds 1: a full Newton step at a switch can overshoot far
@@ -898,14 +1002,16 @@ class BackEulerImplicitIntegration:
         :param factors: Retained Newton factors.
         :return: The last Newton attempt.
         """
-        theta: float = self._theta
+        discretization: ImplicitDiscretization = self._discretization
         # Unlimited corrections first: they converge fastest when the step is benign.
         limited: bool = self._limit_newton_correction
-        attempt: NewtonAttemptState = NewtonAttemptState(0, theta, limited, step.state_event_retry_time is not None)
+        attempt: NewtonAttemptState = NewtonAttemptState(0, discretization, limited,
+                                                         step.state_event_retry_time is not None)
         attempt_index: int
         for attempt_index in range(4):
-            attempt = NewtonAttemptState(attempt_index, theta, limited, step.state_event_retry_time is not None)
-            self._step_theta = theta
+            attempt = NewtonAttemptState(attempt_index, discretization, limited,
+                                         step.state_event_retry_time is not None)
+            self._step_discretization = discretization
             self._run_newton_attempt(step, attempt, run, factors)
             if attempt.converged or step.state_event_retry_time is not None:
                 break
@@ -915,9 +1021,9 @@ class BackEulerImplicitIntegration:
                 factors.drop()
                 self._regularized_linear_solver.invalidate()
                 self._last_inherited_factor_retries += 1
-            elif theta != 1.0:
-                # The trapezoidal attempt failed: retry from the seed with Backward Euler.
-                theta = 1.0
+            elif discretization != ImplicitDiscretization.BackwardEuler:
+                # The trapezoidal or midpoint attempt failed: retry from the seed with Backward Euler.
+                discretization = ImplicitDiscretization.BackwardEuler
                 step.x_new[:] = run.attempt_seed
                 factors.drop()
                 self._regularized_linear_solver.invalidate()
@@ -1105,11 +1211,11 @@ class BackEulerImplicitIntegration:
             jac_start: float = time.time()
             if run.reuse_enabled:
                 # Own the retained matrix; the assembler may hand back a reused buffer.
-                jacobian = self._jacobian_implicit(step.x_new, run.dx, step.h).copy()
+                jacobian = self._build_newton_matrix(step, run).copy()
                 factors.keep(jacobian)
             else:
                 # Reuse disabled (active FMI adapters): nothing is retained.
-                jacobian = self._jacobian_implicit(step.x_new, run.dx, step.h)
+                jacobian = self._build_newton_matrix(step, run)
             self._timings["jacobian_time"] += time.time() - jac_start
             self._last_jacobian_evaluations += 1
             factors.record_inputs(run.full_parameters, step.h, step.reference)
@@ -1206,25 +1312,15 @@ class BackEulerImplicitIntegration:
         else:
             pass
 
-        outcome: NewtonIterationOutcome = NewtonIterationOutcome.Continue
-        if run.has_fmu_me:
-            # Replace the candidate with outputs evaluated
-            # from the corrected network iterate before the
-            # next residual is formed.
-            self.problem.advance_fmu_me_devices(t=step.t_prev, x_snapshot=step.x_new, h=step.h)
-            step.state_event_retry_time = self.problem.prepare_fmu_me_state_event_retry()
-            if step.state_event_retry_time is not None:
-                if step.co_simulation_advanced:
-                    raise RuntimeError(
-                        "RMS FMI ME state event cannot retry after "
-                        f"Co-Simulation devices advanced at {step.t_curr:g} s"
-                    )
-                else:
-                    outcome = NewtonIterationOutcome.Converged
-            else:
-                pass
+        # ME outputs follow the corrected network iterate before the next residual is formed;
+        # a state event found there ends the attempt so the step is retried shortened.
+        step.state_event_retry_time = run.fmu.refresh_candidate(t_prev=step.t_prev, x_candidate=step.x_new,
+                                                                h=step.h, t_curr=step.t_curr)
+        outcome: NewtonIterationOutcome
+        if step.state_event_retry_time is not None:
+            outcome = NewtonIterationOutcome.Converged
         else:
-            pass
+            outcome = NewtonIterationOutcome.Continue
         attempt.last_residual = attempt.residual
         attempt.iterations += 1
         return outcome
