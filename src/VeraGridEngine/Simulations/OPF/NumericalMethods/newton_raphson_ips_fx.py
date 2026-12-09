@@ -1166,7 +1166,7 @@ def interior_point_solver(problem,
 
                     f1, G1, H1 = problem.update(x1)
                     l1 = f1 + lam.T @ G1 + mu.T @ (H1 + z) - gamma * np.sum(np.log(z))
-                    rho = (l1 - l0) / (lx @ dx1 + 0.5 * dx1.T @ lxx @ dx1)
+                    rho = (l1 - l0) / (lx @ dx1 + 0.5 * (dx1 @ (lxx @ dx1)))
 
                     if rho_lower < rho < rho_upper:
                         break
@@ -1179,6 +1179,15 @@ def interior_point_solver(problem,
 
         # Compute the maximum step allowed
         alpha_p = step_calculation(z, dz, tau=xi)
+        nbus_cap: int = getattr(problem, "nbus", 0)
+        if nbus_cap > 0 and 2 * nbus_cap <= problem.NV:
+            v_step: float = max_abs(dx[:2 * nbus_cap])
+            if v_step > 1.0:
+                alpha_p *= 1.0 / v_step
+            else:
+                pass
+        else:
+            pass
         alpha_d = step_calculation(mu, dmu, tau=xi)
 
         if (not np.isfinite(alpha_p)) or (not np.isfinite(alpha_d)) or alpha_p <= 0.0 or alpha_d <= 0.0:
@@ -1211,6 +1220,11 @@ def interior_point_solver(problem,
             barrier_accuracy: float = (0.1 * min(tol, np.sqrt(np.finfo(float).eps))
                                        * min(1.0, (1.0 + state_norm) / problem.nineq))
             gamma = max(sigma_iter * complementarity_sum / problem.nineq, barrier_accuracy)
+            if gamma > 0.0:
+                kappa_sigma: float = 1e10
+                mu = np.clip(mu, gamma / (kappa_sigma * z), (kappa_sigma * gamma) / z)
+            else:
+                pass
         else:
             gamma = 0.0
 

@@ -236,8 +236,8 @@ def csc_multiply_ff(Am, An, Ap, Ai, Ax,
     Cn = Bn
 
     t = nb
-    w = np.zeros(Cn, dtype=t.int32)  # ialloc(m)  # get workspace
-    x = np.empty(Cn, dtype=t.float64)  # xalloc(m)  # get workspace
+    w = np.zeros(Cm, dtype=t.int32)  # ialloc(m)  # get workspace
+    x = np.empty(Cm, dtype=t.float64)  # xalloc(m)  # get workspace
 
     # allocate result
 

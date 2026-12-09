@@ -4324,7 +4324,7 @@ class BasicFactorizer:
             pass
 
         if status is Status.SUCCESS and _has_acceptable_backward_error_csc(
-                n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-10):
+                n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-13):
             return Status.SUCCESS
         else:
             pass
@@ -4341,25 +4341,31 @@ class BasicFactorizer:
             else:
                 pass
             if status is Status.SUCCESS and _has_acceptable_backward_error_csc(
-                    n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-10):
+                    n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-13):
                 return Status.SUCCESS
             else:
                 pass
             if status is Status.SUCCESS:
-                residual = rhs - csc_mat_vec_ff(n, n, raw.indptr, raw.indices, raw.data, output)
-                scaled_res = self._row_equil * residual if self._use_equilibration else residual
-                correction = np.empty(n, dtype=np.float64)
-                if self.solve(scaled_res, correction) is Status.SUCCESS and np.all(np.isfinite(correction)):
-                    if self._use_equilibration:
-                        correction *= self._col_equil
-                    else:
-                        pass
-                    output += correction
+                for _ in range(2):
                     if _has_acceptable_backward_error_csc(
-                            n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-10):
+                            n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-13):
                         return Status.SUCCESS
                     else:
                         pass
+                    residual = rhs - csc_mat_vec_ff(n, n, raw.indptr, raw.indices, raw.data, output)
+                    scaled_res = self._row_equil * residual if self._use_equilibration else residual
+                    correction = np.empty(n, dtype=np.float64)
+                    if self.solve(scaled_res, correction) is Status.SUCCESS and np.all(np.isfinite(correction)):
+                        if self._use_equilibration:
+                            correction *= self._col_equil
+                        else:
+                            pass
+                        output += correction
+                    else:
+                        break
+                if _has_acceptable_backward_error_csc(
+                        n, raw.indptr, raw.indices, raw.data, rhs, output, 1e-13):
+                    return Status.SUCCESS
                 else:
                     pass
             else:

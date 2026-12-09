@@ -1327,9 +1327,10 @@ class NonLinearOptimalPfProblem:
 
         if self.options.ips_control_q_limits:  # if reactive power control...
             v_g = self.Vm[self.gen_bus_idx[self.gen_disp_idx]]
-            ctrlq_ineq = (np.power(self.Qg[:self.n_gen_disp], 2.0)
-                          + np.power(self.Pg[:self.n_gen_disp], 2.0)
-                          - np.power(v_g * self.Inom, 2.0))
+            inv_inom2 = np.where(self.Inom > 0.0, 1.0 / np.power(self.Inom, 2.0), 1.0)
+            ctrlq_ineq = ((np.power(self.Qg[:self.n_gen_disp], 2.0)
+                           + np.power(self.Pg[:self.n_gen_disp], 2.0)) * inv_inom2
+                          - np.power(v_g, 2.0))
         else:
             ctrlq_ineq = np.zeros(0)
 
@@ -1990,12 +1991,11 @@ class NonLinearOptimalPfProblem:
 
         if self.options.ips_control_q_limits:  # if reactive power control...
             # tanmax curves (simplified capability curves of generators)
-            Hqmaxp = 2 * self.Pg[:self.n_gen_disp]
-            Hqmaxq = 2 * self.Qg[:self.n_gen_disp]
+            inv_inom2 = np.where(self.Inom > 0.0, 1.0 / np.power(self.Inom, 2.0), 1.0)
+            Hqmaxp = 2 * self.Pg[:self.n_gen_disp] * inv_inom2
+            Hqmaxq = 2 * self.Qg[:self.n_gen_disp] * inv_inom2
 
-            # Hqmaxv = - 2 * diags(np.power(self.Inom, 2.0)) * self.Cdispgen_t @ diags(
-            #     self.Vm)
-            Hqmaxv_data = np.power(self.Inom, 2) * self.Vm[self.gen_bus_idx[self.gen_disp_idx]]
+            Hqmaxv_data = self.Vm[self.gen_bus_idx[self.gen_disp_idx]]
             Hqmaxv = csc_from_coo(self.n_gen_disp, self.nbus, np.arange(self.n_gen_disp, dtype=np.int32),
                                   self.gen_bus_idx[self.gen_disp_idx], -2 * Hqmaxv_data, dtype=np.float64)
 
@@ -2376,13 +2376,12 @@ class NonLinearOptimalPfProblem:
             if self.options.ips_control_q_limits:  # using reactive power control
                 q_start: int = len(mu) - self.n_gen_disp - 2 * self.n_disp_hvdc
                 mu_q: Vec = mu[q_start: q_start + self.n_gen_disp]
-                q_diag: Vec = 2.0 * mu_q
+                inv_inom2 = np.where(self.Inom > 0.0, 1.0 / np.power(self.Inom, 2.0), 1.0)
+                q_diag: Vec = 2.0 * mu_q * inv_inom2
 
                 Hqpgpg = csc_diags_numba(np.r_[q_diag, np.zeros(self.nsh)])
                 Hqqgqg = csc_diags_numba(np.r_[q_diag, np.zeros(self.nsh)])
-                # old: Hqvmvm = (self.Cdispgen @ diags(mu_q) @ (- 2 * diags(np.power(self.Inom, 2.0)) * self.Cdispgen_t))
-                Hqvmvm = (self.Cdispgen @ csc_diags_numba(mu_q)
-                          @ ((-2) * csc_diags_numba(np.power(self.Inom, 2.0)) @ self.Cdispgen_t))
+                Hqvmvm = (self.Cdispgen @ csc_diags_numba(-2.0 * mu_q) @ self.Cdispgen_t)
             else:
                 Hqpgpg = csc_zeros(self.n_gen_disp_sh, self.n_gen_disp_sh)
                 Hqqgqg = csc_zeros(self.n_gen_disp_sh, self.n_gen_disp_sh)
