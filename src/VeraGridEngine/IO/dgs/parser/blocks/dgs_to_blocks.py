@@ -35,7 +35,7 @@ from enum import IntEnum
 from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 
 from VeraGridEngine.IO.dgs.parser.blocks.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
 from VeraGridEngine.IO.dgs.parser.graphical.dgs_graphical_interfaces import (
@@ -4654,6 +4654,57 @@ def _project_dgs_startup_seed(state: Var, seed: Expr, lower: Expr, upper: Expr, 
         return seed
 
 
+def _build_dgs_connection_sources(factory: VarFactory) -> Dict[int, int]:
+    """Invert the factory connection graph into one source per substituted variable.
+
+    The factory stores each edge under its incoming (source) variable. Walking
+    a connected chain upstream needs the opposite direction, so the map is
+    built once for the whole materialization instead of scanning the graph at
+    every step.
+
+    :param factory: Assembly factory holding every applied connection.
+    :return: Stable identity of the source keyed by the stable identity of its substituted target.
+    """
+    sources_by_target: Dict[int, int] = dict()
+    source_non_mutable_uid: int
+    connections: List[Connection]
+    connection: Connection
+    for source_non_mutable_uid, connections in factory.get_connections_dict().items():
+        for connection in connections:
+            # Keep the first registered source, matching the upstream walk of
+            # VarFactory.get_connection_source_non_mutable_uid().
+            if connection.non_mutable_uid in sources_by_target:
+                pass
+            else:
+                sources_by_target[connection.non_mutable_uid] = source_non_mutable_uid
+    return sources_by_target
+
+
+def _find_dgs_connection_root(non_mutable_uid: int, sources_by_target: Dict[int, int]) -> Tuple[int, int]:
+    """Locate the uppermost variable of a connected chain and the distance to it.
+
+    The root is the only variable of the chain whose identity was never
+    substituted. Its distance orders competing inc() declarations: the
+    smaller the distance, the higher the declaring variable sits in the chain.
+
+    :param non_mutable_uid: Stable identity of the variable carrying an inc().
+    :param sources_by_target: Inverted connection graph from _build_dgs_connection_sources().
+    :return: Stable identity of the chain root and number of edges from the variable up to it.
+    """
+    current: int = non_mutable_uid
+    depth: int = 0
+    visited: Set[int] = set()
+    source: int | None = sources_by_target.get(current, None)
+    # A malformed cycle has no unique root; stopping at the first repeated
+    # identity keeps the walk finite, as in the factory's own upstream walk.
+    while source is not None and current not in visited:
+        visited.add(current)
+        current = source
+        depth += 1
+        source = sources_by_target.get(current, None)
+    return current, depth
+
+
 class DgsGraphicalInitialization:
     """Keep instance initialization expressions pending until wiring is complete."""
 
@@ -4731,6 +4782,14 @@ class DgsGraphicalInitialization:
         limits_by_uid: Dict[int, Tuple[Expr, Expr]] = dict(
             (state.uid, (lower, upper)) for state, lower, upper in self.limited_states)
         parameter_uids: Set[int] = _get_dgs_startup_parameter_uids(owners) if limits_by_uid else set()
+        # Connected variables share one effective UID, so an inc() declared by
+        # several models of one chain (e.g. producer output and consumer input)
+        # would seed one signal more than once. Only the inc() of the uppermost
+        # declaring variable of each chain is kept, keyed by the chain root.
+        sources_by_target: Dict[int, int] = _build_dgs_connection_sources(self.factory)
+        selected_conditions: Dict[int, Tuple[int, Block, Var, Expr]] = dict()
+        chain_root: int
+        depth: int
         for owner, conditions in self.pending:
             # Materialize both sides using the final executable variables. The
             # pending lists never used mutable-UID variables as dictionary keys.
@@ -4768,7 +4827,23 @@ class DgsGraphicalInitialization:
                     owner.event_dict[canonical] = expression.subs(operands)
                     held_helpers.append(canonical)
                 else:
-                    owner.init_eqs[canonical] = expression.subs(operands)
+                    # Compete with the other inc() declarations of the same
+                    # chain. At equal distance the later declaration replaces
+                    # the earlier one, preserving the previous overwrite order.
+                    chain_root, depth = _find_dgs_connection_root(variable.non_mutable_uid, sources_by_target)
+                    selected: Tuple[int, Block, Var, Expr] | None = selected_conditions.get(chain_root, None)
+                    if selected is None or depth <= selected[0]:
+                        selected_conditions[chain_root] = (depth, owner, canonical, expression.subs(operands))
+                    else:
+                        pass
+
+        # Each chain seeds its signal once, in the model of its winning declaration.
+        selected_depth: int
+        selected_owner: Block
+        selected_variable: Var
+        selected_expression: Expr
+        for selected_depth, selected_owner, selected_variable, selected_expression in selected_conditions.values():
+            selected_owner.init_eqs[selected_variable] = selected_expression
 
         if held_helpers:
             # A child may read a held helper only inside its equations, through
