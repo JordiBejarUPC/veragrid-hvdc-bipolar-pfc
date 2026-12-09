@@ -194,6 +194,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_algebraic_vars",
         "_algebraic_eqs",
         "_algebraic_eq_source_ids",
+        "_replaced_pole_balances",
         "_small_signal_reference_row",
         "_small_signal_reference_column",
         "_state_vars",
@@ -321,6 +322,8 @@ class RmsProblemDae(RmsProblemTemplate):
         self._algebraic_vars: List[Var] = list()
         self._algebraic_eqs: List[Expr] = list()
         self._algebraic_eq_source_ids: List[str | None] = list()
+        # Power balances of negative DC poles that the pole symmetry condition replaced, kept for checking.
+        self._replaced_pole_balances: Dict[Bus, Expr] = dict()
         self._small_signal_reference_row: int | None = None
         self._small_signal_reference_column: int | None = None
         # when vectorizing this will be a list of lists
@@ -1257,7 +1260,12 @@ class RmsProblemDae(RmsProblemTemplate):
         # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
         closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if closures[i] != RmsBusClosure.NodalBalance:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's.
+                self._algebraic_eqs.append(self.get_pole_symmetry_equation(elm))
+                self._algebraic_eq_source_ids.append(None)
+                self._replaced_pole_balances[elm] = P[i]
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
                 if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     # With no connected power, Pbus=0 keeps the voltage state
                     # constant without leaving its algebraic bridge variable free.
@@ -2981,6 +2989,16 @@ class RmsProblemDae(RmsProblemTemplate):
                             self._variable_parameters_values,
                             self._constant_params,
                             h)
+
+    def get_replaced_pole_balances(self) -> Dict[Bus, Expr]:
+        """Power balances of negative DC poles that the pole symmetry condition replaced.
+
+        The symmetry condition is only valid if each of these stays zero along the solution, because the pair's
+        balances repeat each other; evaluating them checks that claim.
+
+        :return: Lookup from the negative-pole bus to its unsolved power balance.
+        """
+        return self._replaced_pole_balances
 
     def get_j22(self, x: Vec, dx: Vec, h: float):
 

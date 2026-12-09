@@ -15,7 +15,7 @@ from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Topology.topology import find_islands
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Mat, CxMat, StrVec, Logger
 from VeraGridEngine.enumerations import (BusMode, ContingencyOperationTypes, GeneratorControlMode,
-                                         IslandReferencePolicy, ShuntControlMode)
+                                         IslandReferencePolicy, ShuntControlMode, ConverterControlType)
 import VeraGridEngine.Topology.topology as tp
 import VeraGridEngine.Topology.simulation_indices as si
 import VeraGridEngine.Topology.admittance_matrices as ycalc
@@ -692,6 +692,71 @@ class NumericalCircuit:
         :return: Complex admittance vector in p.u.
         """
         return self.shunt_data.get_injections_per_bus() / self.Sbase + self.bus_data.Y_shunt
+
+    def get_pole_voltage_difference_converters(self) -> IntVec:
+        """Bipolar converters whose DC voltage control regulates the pole-to-pole voltage.
+
+        A converter with a negative-pole bus that controls Vm_dc sets the difference between its two pole voltages,
+        not the voltage of one pole against earth. When both control slots hold Vm_dc, the first one counts, so the
+        slot is control1 where control1_int is Vm_dc and control2 otherwise.
+
+        :return: Indices of those converters.
+        """
+        data: ConverterData = self.converter_data
+        vm_dc: int = ConverterControlType.Vm_dc.idx()
+        eligible: BoolVec = data.active.astype(bool) & (data.F_dcn > -1)
+        # Either control slot may carry the Vm_dc setpoint.
+        selected: BoolVec = eligible & ((data.control1_int == vm_dc) | (data.control2_int == vm_dc))
+        return np.flatnonzero(selected).astype(int)
+
+    def get_floating_dc_pole_converters(self, converters: IntVec, is_vm_controlled: BoolVec,
+                                        S0: CxVec, I0: CxVec, Y0: CxVec) -> IntVec:
+        """Pole-to-pole converters whose DC pole pair has no reference to earth.
+
+        When everything on a converter's two DC poles is connected pole to pole, every equation depends only on the
+        difference of the pole voltages: their average is a free coordinate and one pole balance repeats the other.
+        A pair counts as floating when no pole is grounded or already voltage-controlled, no passive branch reaches
+        a pole, every converter attached to the poles is this one, no power, admittance or shunt sits on a pole,
+        and the current injections on the two poles cancel (a two-terminal current source). Simulations then fix
+        the free coordinate with one gauge condition instead of an invented connection to earth.
+
+        :param converters: Candidate converter indices, normally from get_pole_voltage_difference_converters.
+        :param is_vm_controlled: Per-bus flags of buses whose voltage magnitude is already fixed.
+        :param S0: Per-bus constant-power injections in p.u.
+        :param I0: Per-bus constant-current injections in p.u.
+        :param Y0: Per-bus constant-admittance injections in p.u.
+        :return: The candidate converters whose pole pair floats.
+        """
+        passive: BoolVec = self.passive_branch_data.active.astype(bool)
+        attached_active: BoolVec = self.converter_data.active.astype(bool)
+        shunt: CxVec = self.get_Yshunt_bus_pu()
+        floating: List[int] = list()
+        converter_idx: int
+        for converter_idx in converters:
+            positive_bus: int = int(self.converter_data.F[converter_idx])
+            negative_bus: int = int(self.converter_data.F_dcn[converter_idx])
+            pair: IntVec = np.array([positive_bus, negative_bus], dtype=int)
+            # Any passive branch touching a pole could lead to earth, so it disqualifies the pair.
+            incident: BoolVec = (np.isin(self.passive_branch_data.F, pair) | np.isin(self.passive_branch_data.T, pair))
+            # Every converter attached to either pole must be this same pole-to-pole converter.
+            attached: BoolVec = attached_active & (np.isin(self.converter_data.F, pair)
+                                                   | np.isin(self.converter_data.F_dcn, pair))
+            same_pair: BoolVec = (self.converter_data.F == positive_bus) & (self.converter_data.F_dcn == negative_bus)
+            is_floating: bool = bool(
+                positive_bus != negative_bus
+                and not np.any(self.bus_data.is_grounded[pair])
+                and not np.any(is_vm_controlled[pair])
+                and not np.any(passive & incident)
+                and np.all(same_pair[attached])
+                and np.all(np.abs(S0[pair]) < 1.0e-12)
+                and np.all(np.abs(Y0[pair]) < 1.0e-12)
+                and np.all(np.abs(shunt[pair]) < 1.0e-12)
+                and abs(np.sum(I0[pair])) < 1.0e-12)
+            if is_floating:
+                floating.append(converter_idx)
+            else:
+                pass
+        return np.array(floating, dtype=int)
 
     def consolidate_information(self) -> None:
         """

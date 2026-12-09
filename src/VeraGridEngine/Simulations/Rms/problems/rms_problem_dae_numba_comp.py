@@ -1111,7 +1111,10 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
         closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if closures[i] != RmsBusClosure.NodalBalance:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's.
+                self._algebraic_eqs.append(self.get_pole_symmetry_equation(elm))
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
                 if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     # With no connected power, Pbus=0 keeps the voltage state
                     # constant without leaving its algebraic bridge variable free.

@@ -14,8 +14,10 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, 
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Templates.bus_templates import dc_bus_rms_model_has_capacitive_state
-from VeraGridEngine.enumerations import StaticGeneratorControlMode, VarPowerFlowReferenceType, DeviceType
+from VeraGridEngine.enumerations import (StaticGeneratorControlMode, VarPowerFlowReferenceType, DeviceType,
+                                         ConverterControlType)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, hard_sat, piecewise
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -27,6 +29,8 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import Vec, IntVec, ObjVec, BoolVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -455,6 +459,7 @@ class RmsBusClosure(Enum):
     NodalBalance = "NodalBalance"
     CapacitiveDcZeroPower = "CapacitiveDcZeroPower"
     FixedVoltage = "FixedVoltage"
+    PoleSymmetry = "PoleSymmetry"
 
 
 class IdealConnectorEdge:
@@ -549,6 +554,7 @@ class RmsProblemTemplate(ABC):
         "_circular_init_report",
         "_aligned_event_times",
         "_deenergised_buses",
+        "_floating_dc_pole_pairs",
         "_mode_event_cursor",
     )
 
@@ -598,6 +604,8 @@ class RmsProblemTemplate(ABC):
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
         # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
         self._deenergised_buses: frozenset[Bus] | None = None
+        # Negative pole -> positive pole of every DC pole pair without a path to earth; resolved on first use.
+        self._floating_dc_pole_pairs: Dict[Bus, Bus] | None = None
         self._mode_event_cursor: Dict[object, int] = dict()
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
@@ -1434,6 +1442,88 @@ class RmsProblemTemplate(ABC):
         deenergised: frozenset[Bus] = self.get_deenergised_buses()
         return elm.bus_from not in deenergised or elm.bus_to not in deenergised
 
+    def get_floating_dc_pole_pairs(self) -> Dict[Bus, Bus]:
+        """DC pole pairs that have no reference to earth, resolved once per problem.
+
+        A bipolar converter whose poles carry only pole-to-pole equipment leaves the average of its two pole
+        voltages undetermined: one pole balance repeats the other and nothing sets that coordinate, so the
+        algebraic Jacobian is singular. The detection is the power flow's (NumericalCircuit
+        get_floating_dc_pole_converters), so both studies agree on which pairs float. RMS additionally treats a pole
+        whose bus model stores charge against earth as referenced. The negative pole of each pair is then closed by
+        the symmetry condition the power flow used to place the poles (see get_bus_closures).
+
+        :return: Lookup from the negative-pole bus to the positive-pole bus of each floating pair.
+        """
+        if self._floating_dc_pole_pairs is None:
+            pairs: Dict[Bus, Bus] = dict()
+            has_bipolar_converter: bool = False
+            converter_device: VSC
+            for converter_device in self.grid.vsc_devices:
+                if converter_device.bus_dc_n is not None:
+                    has_bipolar_converter = True
+                else:
+                    pass
+
+            # Compiling a numerical circuit is only worth it when some converter has two poles.
+            if has_bipolar_converter:
+                nc: NumericalCircuit = compile_numerical_circuit_at(
+                    circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx,
+                    bus_dict=self.grid.get_bus_index_dict(), logger=Logger())
+                converters: IntVec = nc.get_pole_voltage_difference_converters()
+                # As in the power flow, the pole a converter regulates is not a fixed voltage. The regulated bus is
+                # the one named by the control slot that holds Vm_dc (control1 first).
+                on_side1: BoolVec = nc.converter_data.control1_int[converters] == ConverterControlType.Vm_dc.idx()
+                regulated_bus: IntVec = np.where(on_side1, nc.converter_data.control1_bus_idx[converters],
+                                                 nc.converter_data.control2_bus_idx[converters]).astype(int)
+                is_vm_controlled: BoolVec = nc.bus_data.is_vm_controlled.copy()
+                is_vm_controlled[regulated_bus[regulated_bus > -1]] = False
+                floating: IntVec = nc.get_floating_dc_pole_converters(
+                    converters=converters, is_vm_controlled=is_vm_controlled, S0=nc.get_power_injections_pu(),
+                    I0=nc.get_current_injections_pu(), Y0=nc.get_admittance_injections_pu())
+
+                deenergised: frozenset[Bus] = self.get_deenergised_buses()
+                converter_idx: int
+                for converter_idx in floating:
+                    positive: Bus = self.grid.buses[int(nc.converter_data.F[converter_idx])]
+                    negative: Bus = self.grid.buses[int(nc.converter_data.F_dcn[converter_idx])]
+                    # Both poles need a modelled voltage, must take part, and must not store charge against earth.
+                    usable: bool = (
+                        VarPowerFlowReferenceType.Vdc in positive.rms_model.external_mapping
+                        and VarPowerFlowReferenceType.Vdc in negative.rms_model.external_mapping
+                        and positive not in deenergised and negative not in deenergised
+                        and not dc_bus_rms_model_has_capacitive_state(bus_rms_model=positive.rms_model)
+                        and not dc_bus_rms_model_has_capacitive_state(bus_rms_model=negative.rms_model))
+                    if usable:
+                        pairs[negative] = positive
+                        if self.logger is not None:
+                            self.logger.add_info(
+                                "RMS placed a DC pole pair without earth reference symmetrically around zero",
+                                device=positive.name + ", " + negative.name)
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+            self._floating_dc_pole_pairs = pairs
+        else:
+            pass
+        return self._floating_dc_pole_pairs
+
+    def get_pole_symmetry_equation(self, negative_pole: Bus) -> Expr:
+        """Symmetry condition that closes the negative pole of a floating pair.
+
+        V+ + (Vnom- / Vnom+) V- = 0 in per unit of each pole, which is V+ + V- = 0 in kV: the poles sit
+        symmetrically around zero, as the power flow and PowerFactory place them.
+
+        :param negative_pole: Negative-pole bus of a pair from get_floating_dc_pole_pairs.
+        :return: Residual expression of the symmetry condition.
+        """
+        positive_pole: Bus = self.get_floating_dc_pole_pairs()[negative_pole]
+        base_ratio: float = float(negative_pole.Vnom) / float(positive_pole.Vnom)
+        return (positive_pole.rms_model.E(VarPowerFlowReferenceType.Vdc)
+                + base_ratio * negative_pole.rms_model.E(VarPowerFlowReferenceType.Vdc))
+
     def get_classified_branches(self) -> List[BRANCH_TYPES]:
         """Branches whose models the vectorized problems classify into equivalence classes.
 
@@ -1503,20 +1593,26 @@ class RmsProblemTemplate(ABC):
         remaining terms come from branches whose flow does not depend on its voltage, typically an out-of-service
         transformer, so its balance rows would leave the voltage pair free and the Jacobian singular. An isolated
         capacitive DC bus keeps its voltage state and closes its power bridge at zero; any other isolated bus gets
-        the fixed-voltage boundary. Every problem emits its equations from this one decision.
+        the fixed-voltage boundary. The negative pole of a floating DC pole pair (see get_floating_dc_pole_pairs)
+        is closed by the pole symmetry condition instead of its balance. Every problem emits its equations from
+        this one decision.
 
         :param active_power_balance_used: Per-bus flags marking an assembled active-power balance.
         :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance.
         :return: Closure of every grid bus, in grid bus order.
         """
         deenergised: frozenset[Bus] = self.get_deenergised_buses()
+        floating_negative_poles: Dict[Bus, Bus] = self.get_floating_dc_pole_pairs()
         closures: List[RmsBusClosure] = list()
         i: int
         bus: Bus
         for i, bus in enumerate(self.grid.buses):
             isolated: bool = bus in deenergised or (not active_power_balance_used[i]
                                                     and not reactive_power_balance_used[i])
-            if not isolated:
+            if not isolated and bus in floating_negative_poles:
+                # The pair's two balances repeat each other; the symmetry condition replaces this one.
+                closures.append(RmsBusClosure.PoleSymmetry)
+            elif not isolated:
                 closures.append(RmsBusClosure.NodalBalance)
             elif bus.is_dc and dc_bus_rms_model_has_capacitive_state(bus_rms_model=bus.rms_model):
                 closures.append(RmsBusClosure.CapacitiveDcZeroPower)

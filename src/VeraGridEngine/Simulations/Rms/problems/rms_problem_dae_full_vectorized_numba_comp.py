@@ -1357,7 +1357,21 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
         closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if closures[i] != RmsBusClosure.NodalBalance:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's, so the symmetry
+                # condition V+ + r V- = 0 takes its row.
+                positive_pole: Bus = self.get_floating_dc_pole_pairs()[elm]
+                symmetry_equation: Expr = self.get_pole_symmetry_equation(elm)
+                self._algebraic_eqs.append(symmetry_equation)
+                self._balance_equations.append(symmetry_equation)
+                self._nodal_balance_layout.add_row(
+                    kind=RmsVectorizedNodalBalanceKind.POLE_SYMMETRY,
+                    bus_index=i, local_power_variable_uid=None,
+                    fixed_voltage_variable_uid=elm.rms_model.E(VarPowerFlowReferenceType.Vdc).uid,
+                    symmetry_positive_variable_uid=positive_pole.rms_model.E(VarPowerFlowReferenceType.Vdc).uid,
+                    symmetry_negative_ratio=float(elm.Vnom) / float(positive_pole.Vnom),
+                )
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
                 # An isolated bus, active (de-energized by topology) or not, keeps its voltage
                 # variables square with the same fixed-voltage boundary as the scalar problem.
                 if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
@@ -1392,7 +1406,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                     pass
             else:
                 pass
-            if closures[i] != RmsBusClosure.FixedVoltage:
+            if closures[i] == RmsBusClosure.NodalBalance or closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                 if elm.is_dc:
                     dc_balance_equation: Expr | Const = build_dc_bus_nodal_power_equation(
                         bus_rms_model=elm.rms_model,
@@ -1876,6 +1890,20 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                     constant_entries.append((
                         nodal_start + index, -self._nodal_balance_layout._fixed_voltage_initial_values[index],
                     ))
+            elif kind is RmsVectorizedNodalBalanceKind.POLE_SYMMETRY:
+                # The symmetry row V+ + r V- is linear: two constant derivatives and no balance contribution.
+                negative_uid: int | None = self._nodal_balance_layout._fixed_voltage_variable_uids[index]
+                positive_uid: int | None = self._nodal_balance_layout._symmetry_positive_variable_uids[index]
+                negative_index: int | None = (
+                    self._uid2idx_vars.get(negative_uid, None) if negative_uid is not None else None)
+                positive_index: int | None = (
+                    self._uid2idx_vars.get(positive_uid, None) if positive_uid is not None else None)
+                if negative_index is None or positive_index is None:
+                    raise ValueError("Pole-symmetry coordinates are not compiled")
+                else:
+                    fixed_entries.append((nodal_start + index, positive_index, 1.0))
+                    fixed_entries.append((nodal_start + index, negative_index,
+                                          self._nodal_balance_layout._symmetry_negative_ratios[index]))
             else:
                 nodal_lookup[(bus, kind)] = (nodal_start + index, 1.0)
 
