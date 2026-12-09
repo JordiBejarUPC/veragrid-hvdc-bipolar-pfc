@@ -1179,9 +1179,8 @@ def interior_point_solver(problem,
 
         # Compute the maximum step allowed
         alpha_p = step_calculation(z, dz, tau=xi)
-        nbus_cap: int = getattr(problem, "nbus", 0)
-        if nbus_cap > 0 and 2 * nbus_cap <= problem.NV:
-            v_step: float = max_abs(dx[:2 * nbus_cap])
+        if problem.nbus > 0 and 2 * problem.nbus <= problem.NV:
+            v_step: float = max_abs(dx[:2 * problem.nbus])
             if v_step > 1.0:
                 alpha_p *= 1.0 / v_step
             else:
