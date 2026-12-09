@@ -333,6 +333,7 @@ def _import_test_dynamic_models(source: DgsCircuit, grid: MultiCircuit, logger: 
     else:
         pass
     parser.complete_model_references()
+    parser.dynamic_model_import.add_network_measurement_blocks_to_devices()
     parser.dynamic_model_import.report_inputs_without_source()
     return parser
 
@@ -396,6 +397,355 @@ def test_import_reports_current_meter_with_invalid_terminal(terminal_index: int,
                and entry.value == meter.ID for entry in logger.entries)
     assert not any(block.name == "Current meter " + meter.ID
                    for device in grid.vsc_devices for block in device.rms_model.get_all_blocks())
+
+
+# Dynamic contract: an output without a PowerFactory cable is no editor port.
+def test_dgs_slot_outputs_without_cable_stay_internal_variables() -> None:
+    """Draw no unconnected port for a slot output that the source diagram leaves unused.
+
+    The V/f controller of each converter computes ``cosref`` and ``sinref``,
+    which no cable of the exported composite reads, while its ``uconv``
+    outputs feed the converter. The unused outputs must stop being ports, so
+    the editor does not draw them unconnected, and remain variables of the
+    controller, so they can still be plotted.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+
+    # The source diagram itself confirms that no cable reads these outputs.
+    connection_map: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
+    uncabled: set[str] = set()
+    index: int
+    declaration: DgsDynamicVariable
+    for index, declaration in enumerate(connection_map.variables):
+        group_inputs: tuple[int, ...] = connection_map.group_details[
+            connection_map.group_by_variable[index]].input_variables
+        if declaration.name in ("cosref", "sinref", "uconv_r") and len(group_inputs) == 0:
+            uncabled.add(declaration.name)
+        else:
+            pass
+    assert uncabled == {"cosref", "sinref"}
+
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    _import_test_dynamic_models(source, grid, Logger())
+    controllers: list[Block] = list(
+        block for device in grid.vsc_devices for block in device.rms_model.get_all_blocks()
+        if block.name == "V_f Control BlkDef")
+    assert len(controllers) == 2
+    controller: Block
+    for controller in controllers:
+        output_names: set[str] = set(variable.name for variable in controller.out_vars)
+        internal_names: set[str] = set(variable.name for variable in controller.algebraic_vars)
+        assert "cosref" not in output_names and "sinref" not in output_names
+        assert {"cosref", "sinref"} <= internal_names
+        assert {"uconv_r", "uconv_i"} <= output_names
+
+
+# Dynamic contract: a frame cable ending on a slot limit connector feeds the limit input.
+def test_dgs_slot_limit_connector_cable_feeds_the_limit_input() -> None:
+    """Join a controller output to the limit input that a frame cable draws on a slot.
+
+    In each converter control, the P/Vdc controller outputs ``dPmarge_SI_up``
+    and ``dPmarge_SI_down``, and two frame cables carry them to the upper and
+    lower limit connectors of the Synthetic Inertia slot. The limit inputs of
+    the inertia controller must read those outputs, and the outputs must stay
+    ports because a cable reads them.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    logger: Logger = Logger()
+    _import_test_dynamic_models(source, grid, logger)
+
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        blocks: dict[str, Block] = dict((block.name, block) for block in device.rms_model.children)
+        power_control: Block = blocks["P_Vdc Control BlkDef"]
+        inertia: Block = blocks["si_Synthetic Inertia BlkDef"]
+        margins: dict[str, int] = dict(
+            (variable.name, variable.uid) for variable in power_control.out_vars
+            if variable.name in ("dPmarge_SI_up", "dPmarge_SI_down"))
+        assert len(margins) == 2
+        inertia_inputs: set[int] = set(variable.uid for variable in inertia.in_vars)
+        assert set(margins.values()) <= inertia_inputs
+    assert not any(entry.msg == "DGS dynamic model inputs without source" for entry in logger.entries)
+
+
+# Dynamic contract: native adapter outputs that PowerFactory does not declare are not ports.
+def test_dgs_unread_native_adapter_outputs_stay_internal_variables() -> None:
+    """Keep the extra native adapter outputs internal when no block reads them.
+
+    The VSC adapter computes an equipment DC current observer that the
+    PowerFactory ElmVsc does not declare and no controller of these converters
+    reads. It must not be drawn as an output port, but it must remain an
+    algebraic variable of the equipment.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    logger: Logger = Logger()
+    _import_test_dynamic_models(source, grid, logger)
+
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        equipment: list[Block] = list(
+            block for block in device.rms_model.children
+            if any(variable.name == "ElmVsc_iDC_equipment" for variable in block.algebraic_vars))
+        assert len(equipment) == 1
+        assert "ElmVsc_iDC_equipment" not in set(variable.name for variable in equipment[0].out_vars)
+        # The DC current that PowerFactory declares keeps its port.
+        assert "iDC" in set(variable.name for variable in equipment[0].out_vars)
+
+
+# Dynamic contract: signals exchanged with another device are wired from a block of their level.
+def test_dgs_signals_of_another_device_are_wired_from_a_signal_block() -> None:
+    """Expose the remote signals of the opposite converter in a block beside their readers.
+
+    Each HVDC control fills its remote signal calculation and remote
+    protection slots with the controllers of the other converter. The import
+    links both models by UID; each model must then show one block that
+    outputs exactly the signals read from the other converter, sharing their
+    UID with that converter's producers, and one block that reads the
+    signals only the other converter reads.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    logger: Logger = Logger()
+    _import_test_dynamic_models(source, grid, logger)
+
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        other: VSC = grid.vsc_devices[1] if device is grid.vsc_devices[0] else grid.vsc_devices[0]
+        blocks: dict[str, Block] = dict((block.name, block) for block in device.rms_model.children)
+        received: Block = blocks[f"Signals from {other.name}"]
+        sent: Block = blocks[f"Signals to {other.name}"]
+        assert set(variable.name for variable in received.out_vars) == {"f_fast", "fn", "f_slow", "block", "trip"}
+        assert set(variable.name for variable in sent.in_vars) == {"trip"}
+        # Every received signal is an output of a controller of the other converter.
+        other_outputs: set[int] = set(
+            variable.uid for block in other.rms_model.get_all_blocks()
+            if block is not other.rms_model and not block.name.startswith("Signals ")
+            for variable in block.out_vars)
+        assert set(variable.uid for variable in received.out_vars) <= other_outputs
+        # Every received signal is read by a controller of this converter.
+        own_inputs: set[int] = set(
+            variable.uid for block in device.rms_model.children for variable in block.in_vars)
+        assert set(variable.uid for variable in received.out_vars) <= own_inputs
+
+
+# Dynamic contract: an uncabled frame input is held at the inc() value of its reader.
+def test_dgs_uncabled_frame_inputs_are_held_at_their_initial_value() -> None:
+    """Hold the composite frame inputs that nothing outside the frame feeds.
+
+    The HVDC control frame cables its frame inputs ``mode_P_cmd``,
+    ``udc_ref`` and ``P_ref`` to the P/Vdc controller, but a top-level
+    composite frame has no cable outside it, so PowerFactory runs them at
+    the inc() value of the controller. They must be held setpoints of the
+    controller and no longer ports of the controller or of the device.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    logger: Logger = Logger()
+    _import_test_dynamic_models(source, grid, logger)
+
+    held_names: set[str] = {"mode_P_cmd", "udc_ref", "P_ref"}
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        blocks: dict[str, Block] = dict((block.name, block) for block in device.rms_model.children)
+        power_control: Block = blocks["P_Vdc Control BlkDef"]
+        assert held_names <= set(variable.name for variable in power_control.event_dict)
+        assert held_names.isdisjoint(variable.name for variable in power_control.in_vars)
+        assert held_names.isdisjoint(variable.name for variable in device.rms_model.in_vars)
+
+
+def test_dgs_dc_chopper_meters_drive_the_chopper_controller() -> None:
+    """Feed the DC chopper controller from its native rail meters.
+
+    The chopper composite has no physical host: its controller is installed
+    on the first chopper branch once both branches are moved onto their
+    rails. Its voltage meters measure the DC rails, and its current meters
+    sit on the cubicles of valves that were not exported; the branch that
+    replaced each valve carries the same series current. Every controller
+    measurement input must be driven by such a meter, and every meter input
+    must be wired in the controller level. The controller commands end, as in
+    PowerFactory, on the port blocks of the resistance and valve slots.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+                                        dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    branches: dict[str, SeriesReactance] = dict(
+        (device.name, device) for device in grid.series_reactances if device.name.startswith("DC Chopper"))
+    plus: SeriesReactance = branches["DC Chopper P Resistance"]
+    minus: SeriesReactance = branches["DC Chopper M Resistance"]
+    blocks: dict[str, Block] = dict((block.name, block) for block in plus.rms_model.get_all_blocks())
+    controller: Block = blocks["Chopper Controller R (RMS)"]
+    inputs: dict[str, int] = dict((variable.name, variable.uid) for variable in controller.in_vars)
+    assert {"udcp", "udcm", "Idcp", "Idcm"} <= set(inputs)
+
+    # Each measurement input comes out of the meter of its rail or valve.
+    rail_plus: Bus = plus.bus_from if plus.bus_to.name == "TDC Chopper N" else plus.bus_to
+    rail_minus: Bus = minus.bus_to if minus.bus_from.name == "TDC Chopper N" else minus.bus_from
+    expected_sources: dict[str, int] = {
+        "udcp": rail_plus.rms_model.external_mapping[VarPowerFlowReferenceType.Vdc].uid,
+        "udcm": rail_minus.rms_model.external_mapping[VarPowerFlowReferenceType.Vdc].uid,
+        "Idcp": plus.rms_model.external_mapping[VarPowerFlowReferenceType.If_dc].uid,
+        "Idcm": minus.rms_model.external_mapping[VarPowerFlowReferenceType.If_dc].uid,
+    }
+    meters: list[Block] = list(block for block in blocks.values() if " meter " in block.name)
+    name: str
+    source_uid: int
+    for name, source_uid in expected_sources.items():
+        producers: list[Block] = list(meter for meter in meters
+                                      if inputs[name] in set(variable.uid for variable in meter.out_vars))
+        assert len(producers) == 1
+        assert source_uid in set(variable.uid for variable in producers[0].in_vars)
+
+    # The meters read network variables, drawn from a measurement block of their level.
+    scope: Block = blocks["Chopper Control"]
+    supplied: set[int] = set(variable.uid for variable in scope.in_vars)
+    child: Block
+    for child in scope.children:
+        supplied.update(variable.uid for variable in child.out_vars)
+    meter: Block
+    for meter in meters:
+        assert all(variable.uid in supplied for variable in meter.in_vars)
+
+    # The frame cables R to both resistance slots and gate to both valve
+    # slots; the valves are not exported, yet their slots still end the cable.
+    outputs: dict[str, int] = dict((variable.name, variable.uid) for variable in controller.out_vars)
+    slot_commands: dict[str, str] = {"DC Chopper Resistance Plus": "R", "DC Chopper Resistance Minus": "R",
+                                     "DC Chopper Valve Plus": "gate", "DC Chopper Valve Minus": "gate"}
+    slot_name: str
+    command: str
+    for slot_name, command in slot_commands.items():
+        assert slot_name in set(child.name for child in scope.children)
+        assert set(variable.uid for variable in blocks[slot_name].in_vars) == {outputs[command]}
+
+
+def test_dgs_switch_and_disabled_meter_slots_feed_their_receivers() -> None:
+    """Give every signal cabled from a switch slot or an out-of-service meter slot a source.
+
+    Each converter frame cables the ``closed`` output of its two DC breaker
+    slots to the protection, and its second PoC meters, out of service, to the
+    signal calculation. The breaker signal is the position the protection
+    commands through its switch events; the disabled meters run their
+    receivers at zero, which they declare as startup value. Both must be
+    computed by a block named after the slot or meter, and must no longer be
+    unknowns without equation of the frame.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+                                        dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    signal_names: set[str] = {"DC_switch1_closed", "DC_switch2_closed",
+                              "u1r_poc2", "u1i_poc2", "i1r_poc2", "i1i_poc2"}
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        blocks: list[Block] = device.rms_model.get_all_blocks()
+        sources: dict[str, Block] = dict()
+        block: Block
+        for block in blocks:
+            variable: Var
+            for variable in block.out_vars:
+                if variable.name in signal_names and len(block.algebraic_eqs) > 0:
+                    sources[variable.name] = block
+                else:
+                    pass
+        assert set(sources) == signal_names
+        assert sources["DC_switch1_closed"].name == "DC_Breaker_1"
+        assert sources["DC_switch2_closed"].name == "DC_Breaker_2"
+        assert sources["u1r_poc2"].name.endswith("(out of service)")
+        assert sources["i1r_poc2"].name.endswith("(out of service)")
+
+        # The breaker follows the mode its protection switch event commands.
+        protection: Block = next(block for block in blocks if block.name == "Protection ACDC (Pos Seq) BlkDef")
+        modes: set[int] = set(variable.uid for variable in protection.mode_dict)
+        name: str
+        for name in ("DC_switch1_closed", "DC_switch2_closed"):
+            source_vars: set[int] = set(variable.uid for equation in sources[name].algebraic_eqs
+                                        for variable in equation.get_vars())
+            assert len(source_vars & modes) == 1
+        for name in ("u1r_poc2", "u1i_poc2", "i1r_poc2", "i1i_poc2"):
+            target: Var = next(variable for variable in sources[name].out_vars if variable.name == name)
+            initial: Expr = sources[name].init_eqs[target]
+            assert isinstance(initial, Const) and float(initial.value) == 0.0
+
+        # No wrapper keeps them as unknowns without equation.
+        for block in blocks:
+            if len(block.algebraic_eqs) == 0:
+                assert signal_names.isdisjoint(variable.name for variable in block.algebraic_vars)
+            else:
+                pass
+
+
+# Dynamic contract: a remote native meter is wired from a measurement block of its level.
+def test_dgs_remote_meter_inputs_are_wired_from_a_measurement_block() -> None:
+    """Draw a cable to every input of a meter that measures another network element.
+
+    Each converter of the export measures the voltage of the AC terminal and
+    the flow of the converter transformer, neither of which is the converter
+    itself. Their variables must come out of one measurement block per measured
+    element, placed next to the meters, without becoming device inputs.
+
+    :return: None.
+    """
+    path: Path = _get_complete_hvdc_vsc_dgs_path("hvdc_vsc_v3_complete_static_dynamic.dgs")
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
+    _import_test_dynamic_models(source, grid, Logger())
+
+    assert len(grid.vsc_devices) == 2
+    device: VSC
+    for device in grid.vsc_devices:
+        model: Block = device.rms_model
+        measurement_names: set[str] = set(
+            child.name for child in model.children if child.name.startswith("Measurements "))
+        assert measurement_names == {"Measurements Terminal A", "Measurements HVDC Transformer A"} or (
+            measurement_names == {"Measurements Terminal B", "Measurements HVDC Transformer B"})
+
+        # Every meter input is supplied in its own level, by identity.
+        supplied: set[int] = set(variable.uid for variable in model.in_vars)
+        child: Block
+        for child in model.children:
+            supplied.update(variable.uid for variable in child.out_vars)
+        meters: list[Block] = list(child for child in model.children if " meter " in child.name)
+        assert len(meters) > 0
+        meter: Block
+        for meter in meters:
+            assert all(variable.uid in supplied for variable in meter.in_vars)
+
+        # The remote variables are not device inputs: the root interface keeps
+        # only the converter's own terminals.
+        remote_uids: set[int] = set(
+            variable.uid for child in model.children if child.name.startswith("Measurements ")
+            for variable in child.out_vars)
+        assert remote_uids.isdisjoint(variable.uid for variable in model.in_vars)
 
 
 class DgsSwitchEventProblem(EmtProblemTemplate):
@@ -5578,7 +5928,9 @@ def test_hvdc_vsc_runtime_templates_are_configured_from_their_host_converter(
         assert template is not None
         constants: list[float] = list()
         equation: Expr
-        for equation in template.block.algebraic_eqs + template.block.state_eqs:
+        # The converter equations are the first child of the model, beside its controllers.
+        equipment: Block = template.block.children[0]
+        for equation in equipment.algebraic_eqs + equipment.state_eqs:
             _collect_constant_values(equation, constants)
         if uses_system_base:
             expected: float = float(converter.x_series) * float(circuit.Sbase) / float(converter.rate)
@@ -7082,9 +7434,13 @@ def test_graphical_limit_port_binds_the_limit_input_not_the_limit_parameter(conn
 
     assert graphical_tree is not None
     limited: Block = next(child for child in graphical_tree.view_block.children if child.name == child_name)
-    expected: list[str] = ["yi", "r_max", "up_lim", "r_min", "low_lim"]
+    # Limit parameters have no port: only the signal inputs are runtime inputs.
+    expected: list[str] = ["yi", "up_lim", "low_lim"]
     expected[expected.index(bound_input)] = "second_x"
     assert [var.name.rsplit("__", 1)[-1] for var in limited.in_vars] == expected
+    # The limit parameters keep their value as runtime parameters.
+    parameter_names: set[str] = set(var.name.rsplit("__", 1)[-1] for var in limited.event_dict)
+    assert {"r_max", "r_min"} <= parameter_names
 
 
 def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_the_parameter() -> None:
@@ -7180,12 +7536,17 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     children: dict[str, Block] = {child.name: child for child in graphical_tree.view_block.children}
     producer: Block = children[producer_reference.cdisName]
     limited: Block = children[limited_reference.cdisName]
-    assert limited.in_vars[2] is producer.out_vars[0]
-    assert limited.in_vars[1] is not producer.out_vars[1]
-    assert limited.in_vars[1] in limited.event_dict
+    # The routed cable reaches the limit input, the only limit port.
+    assert len(limited.in_vars) == 2
+    assert limited.in_vars[1] is producer.out_vars[0]
     unwired: Block = children[unwired_reference.cdisName]
-    assert unwired.in_vars[1] is not producer.out_vars[1]
-    assert unwired.in_vars[1] in unwired.event_dict
+    assert len(unwired.in_vars) == 2
+    # The limit parameter is no port and keeps the value the BlkRef sets, not the producer's r_max.
+    block: Block
+    for block in (limited, unwired):
+        limit_parameter: Var = next(var for var in block.event_dict if var.name.rsplit("__", 1)[-1] == "r_max")
+        assert limit_parameter not in block.in_vars
+        assert limit_parameter is not producer.out_vars[1]
 
 
 @pytest.mark.parametrize(

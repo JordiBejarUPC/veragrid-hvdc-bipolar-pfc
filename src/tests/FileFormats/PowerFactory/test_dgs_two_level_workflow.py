@@ -195,7 +195,9 @@ def test_cable_725_connects_native_vector_commands_by_exact_endpoints() -> None:
     assembled: Block = assemble_native_dgs_model(
         NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, native, dgs_dev.PowerFactoryVscType.TwoLevel),
         equipment, direct, circuit, Logger())
-    dependencies: set[int] = set(variable.uid for expression in assembled.algebraic_eqs for variable in expression.get_vars())
+    # The converter equations are the first child of the model, beside its controllers.
+    assert assembled.children[0] is equipment
+    dependencies: set[int] = set(variable.uid for expression in equipment.algebraic_eqs for variable in expression.get_vars())
     assert pmr.uid in dependencies
     assert pmi.uid in dependencies
     assert original_pmr_uid not in dependencies

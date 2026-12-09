@@ -112,57 +112,6 @@ class DgsSlotSignalDirection(IntEnum):
     Output = 2
 
 
-def _build_ordinary_graphical_input_index(
-        input_names: List[str],
-        upper_limit_input_names: List[str] | None = None,
-        lower_limit_input_names: List[str] | None = None,
-        upper_limit_param_names: List[str] | None = None,
-        lower_limit_param_names: List[str] | None = None,
-) -> Dict[Tuple[DgsGraphicalConnectorKind, int], int]:
-    """
-    Map ordinary graphical input pins to compact runtime indices.
-
-    The runtime order is inputs, upper limit parameters, upper limit inputs,
-    lower limit parameters, lower limit inputs. PowerFactory draws only the
-    limit inputs as ports: a limit parameter keeps its runtime slot but has no
-    graphical port, so limit port 0 is the first limit input.
-
-    :param input_names: Runtime input names in compact order.
-    :param upper_limit_input_names: Upper limit input signals in port order.
-    :param lower_limit_input_names: Lower limit input signals in port order.
-    :param upper_limit_param_names: Upper limit parameters (no port).
-    :param lower_limit_param_names: Lower limit parameters (no port).
-    :return: Runtime indices keyed by connector category and raw port index.
-    """
-    input_index_by_connector: Dict[
-        Tuple[DgsGraphicalConnectorKind, int],
-        int,
-    ] = dict()
-
-    # Ordinary block inputs preserve their zero-based order directly.
-    input_index: int
-    for input_index in range(len(input_names)):
-        input_index_by_connector[
-            (DgsGraphicalConnectorKind.Input, input_index)
-        ] = input_index
-    else:
-        pass
-    runtime_index: int = len(input_names) + len(upper_limit_param_names or [])
-    limit_input_index: int
-    for limit_input_index in range(len(upper_limit_input_names or [])):
-        input_index_by_connector[
-            (DgsGraphicalConnectorKind.UpperLimitInput, limit_input_index)
-        ] = runtime_index
-        runtime_index += 1
-    runtime_index += len(lower_limit_param_names or [])
-    for limit_input_index in range(len(lower_limit_input_names or [])):
-        input_index_by_connector[
-            (DgsGraphicalConnectorKind.LowerLimitInput, limit_input_index)
-        ] = runtime_index
-        runtime_index += 1
-    return input_index_by_connector
-
-
 def _safe_name(name: str) -> str:
     """
 
@@ -4875,6 +4824,27 @@ class DgsGraphicalInitialization:
         else:
             pass
 
+        # A held input is owned by the block holding it, so no enclosing frame
+        # receives it through a port: PowerFactory runs an uncabled frame input
+        # at the inc() value of the definitions reading it.
+        held_uids: Set[int] = set(variable.uid for variable in self.held_inputs.values())
+        if len(held_uids) > 0:
+            for owner in owners:
+                held_below: Set[int] = set()
+                descendant: Block
+                for descendant in owner.get_all_blocks():
+                    if descendant is owner:
+                        pass
+                    else:
+                        held_below.update(variable.uid for variable in descendant.event_dict
+                                          if variable.uid in held_uids)
+                if len(held_below) > 0:
+                    owner.in_vars = list(variable for variable in owner.in_vars if variable.uid not in held_below)
+                else:
+                    pass
+        else:
+            pass
+
 
 def build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
@@ -5181,22 +5151,16 @@ def build_block_from_parsed(
         algebraic_vars=algebraic_vars,
         algebraic_eqs=algebraic_eqs,
         inequalities=parameter_limits,
+        # Limit parameters are not ports: PowerFactory draws no pin for them
+        # and their resolved value already lives in event_dict.
         in_vars=[
             shared_signals[name]
             for name in parsed.blkdef.inputs
             if name in shared_signals
         ] + [
-            param_var_map[name]
-            for name in parsed.blkdef.upper_limit_params
-            if name in param_var_map
-        ] + [
             shared_signals[name]
             for name in parsed.blkdef.upper_limit_inputs
             if name in shared_signals
-        ] + [
-            param_var_map[name]
-            for name in parsed.blkdef.lower_limit_params
-            if name in param_var_map
         ] + [
             shared_signals[name]
             for name in parsed.blkdef.lower_limit_inputs
@@ -5330,6 +5294,7 @@ def internalize_initialized_dgs_slot_inputs(
     else:
         pass
     retained_inputs: List[Var] = list()
+    held_by_uid: Dict[int, Var] = dict()
     input_var: Var
     for input_var in block.in_vars:
         is_definition_input: bool = input_var.name in definition_input_names
@@ -5351,6 +5316,7 @@ def internalize_initialized_dgs_slot_inputs(
             else:
                 block.event_dict[input_var] = initial_expression
                 block.init_eqs.pop(input_var, None)
+                held_by_uid[input_var.uid] = input_var
                 if initialization is not None:
                     initialization.held_inputs[input_var.non_mutable_uid] = input_var
                     if initialization.bindings is not None:
@@ -5368,6 +5334,37 @@ def internalize_initialized_dgs_slot_inputs(
     # Pending held conditions stay pending: materialize replaces their operands
     # with the executable variables once every alias is wired.
     block.in_vars = retained_inputs
+
+    # Inside a macro, the cable from a held input port to its consumers carries
+    # the held value, not a signal, so their copy of it is no input port either.
+    # The consumers first adopt the held Var itself: their copy is a distinct
+    # object joined only by a connection, which would be lost once it is no
+    # longer declared and the template is duplicated.
+    if len(held_by_uid) > 0:
+        substitutions: Dict[Var, Var] = dict()
+        descendant: Block
+        for descendant in block.get_all_blocks():
+            if descendant is block:
+                pass
+            else:
+                consumer_var: Var
+                for consumer_var in descendant.in_vars:
+                    held_var: Var | None = held_by_uid.get(consumer_var.uid, None)
+                    if held_var is not None and consumer_var is not held_var:
+                        substitutions[consumer_var] = held_var
+                    else:
+                        pass
+        child: Block
+        for child in block.children:
+            child.update_model_bulk(substitutions)
+        for descendant in block.get_all_blocks():
+            if descendant is block:
+                pass
+            else:
+                descendant.in_vars = list(
+                    variable for variable in descendant.in_vars if variable.uid not in held_by_uid)
+    else:
+        pass
 
 
 def _build_dependency_graph(parsed_blocks: Dict[str, ParsedDgsBlockDefinition]) -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]]:
@@ -5880,14 +5877,13 @@ def build_direct_root_elmcomp_block(
             pass
 
         if not entry_is_dynamic_instance:
-            if (
-                    not entry.element_reference_is_resolved
-                    or entry.slot_id is None
-            ):
+            if entry.slot_id is None:
                 pass
             else:
                 # The built-in element occupies its slot like any DSL, so the
-                # BlkSig ordinals wire it regardless of the cable labels.
+                # BlkSig ordinals wire it regardless of the cable labels. A slot
+                # left empty by the export still ends the frame cables drawn to
+                # it, so it gets the same ports under its own slot identity.
                 port_block: Block | None = _build_dgs_equipment_slot_port_block(
                     entry=entry,
                 )
@@ -5895,8 +5891,12 @@ def build_direct_root_elmcomp_block(
                     pass
                 else:
                     equipment_block_by_slot_id[entry.slot_id] = port_block
-                    if variable_bindings is not None and entry.element_id is not None:
+                    if variable_bindings is None:
+                        pass
+                    elif entry.element_reference_is_resolved and entry.element_id is not None:
                         variable_bindings.register_interface(root_path + (entry.element_id,), port_block)
+                    elif not entry.element_reference_is_resolved:
+                        variable_bindings.register_interface(root_path + (entry.slot_id,), port_block)
                     else:
                         pass
         else:
@@ -7877,15 +7877,6 @@ def _extract_graphical_instance_tree(
                     blk.name = _graphic_node_label(node_obj)
                     child_blocks.append(blk)
                     child_blocks_by_node[node_id] = blk
-                    child_input_index_by_connector[node_id] = (
-                        _build_ordinary_graphical_input_index(
-                            input_names=list(parsed.blkdef.inputs),
-                            upper_limit_input_names=list(parsed.blkdef.upper_limit_inputs),
-                            lower_limit_input_names=list(parsed.blkdef.lower_limit_inputs),
-                            upper_limit_param_names=list(parsed.blkdef.upper_limit_params),
-                            lower_limit_param_names=list(parsed.blkdef.lower_limit_params),
-                        )
-                    )
                     child_node_ids.append(node_id)
             elif isinstance(node_obj, BlkSum):
                 blk, input_specs, output_specs = _build_sum_block_from_graphic_node(node_obj, circuit)

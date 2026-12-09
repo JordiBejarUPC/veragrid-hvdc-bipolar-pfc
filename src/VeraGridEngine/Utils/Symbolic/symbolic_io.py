@@ -3663,7 +3663,8 @@ def _duplicate_block(block: Block,
                      var_factory: VarFactory,
                      source_non_mutable_uid_to_new_var: Dict[int, Var],
                      old_to_new_const: Dict[int, Const],
-                     old_to_new_block_uid: Dict[int, int]) -> Block:
+                     old_to_new_block_uid: Dict[int, int],
+                     ancestor_source_vars: Dict[int, Var] | None = None) -> Block:
     """
     Duplicate a block using shared maps so child/parent variable links remain coherent.
 
@@ -3672,9 +3673,22 @@ def _duplicate_block(block: Block,
     :param source_non_mutable_uid_to_new_var: Clone map keyed by stable source identity.
     :param old_to_new_const: UID-to-constant clone map shared across the block tree.
     :param old_to_new_block_uid: Source-to-clone block UID map shared across the block tree.
+    :param ancestor_source_vars: Source variables already reached by the enclosing blocks,
+        or ``None`` at the root of the duplication.
     :return: Duplicated block.
     """
     source_vars_by_non_mutable_uid: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
+
+    # Procedural logic may read a variable that only an enclosing block declares,
+    # such as a setpoint held in a parent's event_dict. Its expressions are not
+    # scanned by the collection above, so the remap must also know the source
+    # variables of the enclosing blocks, all of which are cloned with the tree.
+    known_source_vars: Dict[int, Var]
+    if ancestor_source_vars is None:
+        known_source_vars = dict()
+    else:
+        known_source_vars = ancestor_source_vars
+    known_source_vars.update(source_vars_by_non_mutable_uid)
     owned_vars_by_non_mutable_uid: Dict[int, Var] = _collect_owned_block_vars_by_non_mutable_uid(block)
 
     source_non_mutable_uid: int
@@ -3851,13 +3865,14 @@ def _duplicate_block(block: Block,
             source_non_mutable_uid_to_new_var,
             old_to_new_const,
             old_to_new_block_uid,
+            known_source_vars,
         )
         for child in block.children
     ]
 
     if block.procedural_logic:
         procedural_var_mapping: Dict[Expr | str, Expr] = _build_var_mapping(
-            source_vars_by_non_mutable_uid,
+            known_source_vars,
             source_non_mutable_uid_to_new_var,
         )
         new_procedural_logic: List[ProceduralLogicBase] = list(

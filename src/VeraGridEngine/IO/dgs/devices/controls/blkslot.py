@@ -26,6 +26,8 @@ class BlkSlot(DGSElement):
         "filtmod",
         "outputs",
         "inputs",
+        "upper_limit_inputs",
+        "lower_limit_inputs",
         "chr_name",
         "for_name",
         "dat_src",
@@ -86,6 +88,9 @@ class BlkSlot(DGSElement):
         self.filtmod: str = ''
         self.outputs: List[str] = list()
         self.inputs: List[str] = list()
+        # Signals drawn on the upper and lower limit connectors of the slot.
+        self.upper_limit_inputs: List[str] = list()
+        self.lower_limit_inputs: List[str] = list()
         self.chr_name: str | None = None
         self.for_name: str | None = None
         self.dat_src: str | None = None
@@ -143,4 +148,13 @@ class BlkSlot(DGSElement):
         raw_inputs = dgs_symbol_text(parts, header_map, 'sInput')
         if raw_inputs is not None and raw_inputs.strip() not in {'', '*'}:
             obj.inputs = [item.strip() for item in raw_inputs.split(',') if item.strip()]
+        # Limit connectors are separate slot ports, read like the ordinary inputs.
+        if obj.sUpLimInp is not None and obj.sUpLimInp.strip() not in {'', '*'}:
+            obj.upper_limit_inputs = [item.strip() for item in obj.sUpLimInp.split(',') if item.strip()]
+        else:
+            pass
+        if obj.sLowLimInp is not None and obj.sLowLimInp.strip() not in {'', '*'}:
+            obj.lower_limit_inputs = [item.strip() for item in obj.sLowLimInp.split(',') if item.strip()]
+        else:
+            pass
         return obj

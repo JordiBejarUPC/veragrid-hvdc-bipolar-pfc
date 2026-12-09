@@ -187,11 +187,16 @@ def test_assembly_connects_declared_commands_without_legacy_builders(kind: Nativ
     source: DgsCircuit = _source_for_native_assembly(direct)
     result: Block = assemble_native_dgs_model(
         NativeDgsEquipmentPlan(kind, physical_entry), equipment, direct, source, Logger())
-    assert result is equipment
-    assert result.children[0] is root
+    # The controller frame is the root; the equipment is drawn beside the controller.
+    assert result is root
+    assert result.children[0] is equipment
+    assert result.children[1] is controller
+    assert len(equipment.children) == 0
     assert len(result.external_mapping) > 0
+    # The commands are cables from the controller into the equipment, not model inputs.
     assert all(variable not in result.in_vars for variable in commands)
-    assert commands[0] in result.init_eqs
+    assert all(variable in equipment.in_vars for variable in commands)
+    assert commands[0] in equipment.init_eqs
 
 
 def test_physical_construction_uses_host_bases() -> None:

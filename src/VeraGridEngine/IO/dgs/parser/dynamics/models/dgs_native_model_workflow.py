@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import copy
+
 from VeraGridEngine.IO.dgs.devices.base.powerfactoryvsctype import PowerFactoryVscType
 from VeraGridEngine.IO.dgs.devices.controls.blksig import BlkSig
 from VeraGridEngine.IO.dgs.devices.controls.elmcomp import ElmComp
@@ -847,13 +849,67 @@ def assemble_native_dgs_model(
             known_inputs.add(variable.uid)
         else:
             pass
-    if controller_scope is None:
-        equipment.in_vars = external_inputs
-    else:
-        # In a partition the native equipment is drawn as a child block, so
-        # command ports remain visible for local and interconnection cables.
-        pass
     logger.add_info(msg="DGS native equipment constructed and assembled", device=plan.entry.element_name,
                     device_class=plan.entry.element_kind, value=plan.entry.element_id,
                     expected_value=f"{plan.kind.name}; protected_blocks={protected_count}")
-    return equipment
+    if controller_scope is None:
+        return _place_native_equipment_beside_controls(plan=plan, equipment=equipment, control=control,
+                                                       external_inputs=external_inputs)
+    else:
+        # In a partition the caller builds the root: the native equipment is
+        # drawn as a child block, so command ports remain visible for cables.
+        return equipment
+
+
+def _place_native_equipment_beside_controls(plan: NativeDgsEquipmentPlan, equipment: Block, control: Block,
+                                            external_inputs: list[Var]) -> Block:
+    """Make the controller frame the model root, with the equipment as one more child.
+
+    A root holding the physical equations and the controllers below them is
+    drawn without the equipment, so every cable between both ends nowhere.
+    PowerFactory draws the frame with the equipment slot and its controllers
+    side by side; this layout does the same. The simulation flattens the
+    hierarchy, so moving the equations changes no equation.
+
+    :param plan: Native slot being implemented.
+    :param equipment: Assembled equipment whose only child is ``control``.
+    :param control: Controller frame, which becomes the model root.
+    :param external_inputs: Inputs no block of the model produces.
+    :return: The model root.
+    """
+    # The root interface is the one the equipment exposed until now.
+    interface_outputs: list[Var] = list(equipment.out_vars)
+    equipment.children = list()
+
+    # Equipment values read by a controller are equipment outputs, so the
+    # diagram wires them; command inputs fed by controllers stay equipment inputs.
+    owned_vars: list[Var] = list()
+    collection: Iterable[Var]
+    for collection in (equipment.state_vars, equipment.algebraic_vars, equipment.parameters.keys(),
+                       equipment.event_dict.keys()):
+        owned_vars.extend(collection)
+    # A command held at its initial value (no controller drives it) is an
+    # equipment parameter, not a port.
+    owned_uids: set[int] = set(variable.uid for variable in owned_vars)
+    equipment.in_vars = list(variable for variable in equipment.in_vars if variable.uid not in owned_uids)
+    read_uids: set[int] = set(variable.uid for child in control.get_all_blocks() for variable in child.in_vars)
+    output_uids: set[int] = set(variable.uid for variable in equipment.out_vars)
+    variable: Var
+    for variable in owned_vars:
+        if variable.uid in read_uids and variable.uid not in output_uids:
+            equipment.out_vars.append(variable)
+            output_uids.add(variable.uid)
+        else:
+            pass
+    equipment.name = str(plan.entry.element_name or plan.entry.slot_name or plan.kind.value)
+
+    # The frame takes over the model interface and the power-flow references,
+    # which the simulation and the bus connection read on the model root.
+    external_mapping: dict[VarPowerFlowReferenceType, Var | None] = dict(control.external_mapping)
+    external_mapping.update(equipment.external_mapping)
+    control.external_mapping = external_mapping
+    control.dynamic_model_contract = copy.deepcopy(equipment.dynamic_model_contract)
+    control.in_vars = external_inputs
+    control.out_vars = interface_outputs
+    control.children.insert(0, equipment)
+    return control

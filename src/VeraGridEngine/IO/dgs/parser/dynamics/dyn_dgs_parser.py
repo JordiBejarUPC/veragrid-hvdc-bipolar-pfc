@@ -590,6 +590,16 @@ class DynDgsParser:
                     # other pole references its variables in the final RMS graph.
                     branch_plans[0].line.rms_model.add(controller_block)
                     self.conversion_result.models_by_root_dgs_id[root_id] = controller_block
+                    # The rails and branches now carry their models: drive the
+                    # controller inputs from its native DC meters.
+                    actuator_lines: List[Line | SeriesReactance] = list(plan.line for plan in branch_plans)
+                    common_bus: Bus | None = find_common_passive_bus(lines=actuator_lines)
+                    if common_bus is not None:
+                        self.dynamic_model_import.add_logical_actuator_measurements(
+                            root_id=root_id, controller=controller_block,
+                            branches=actuator_lines, common_bus=common_bus)
+                    else:
+                        pass
                     gate_expression: Expr = heaviside(controller_gate_vars[0])
                     branch_plan: DgsLogicalActuatorBranchBindingPlan
                     for branch_plan in branch_plans:
