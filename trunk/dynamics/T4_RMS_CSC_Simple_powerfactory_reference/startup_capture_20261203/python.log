@@ -1,0 +1,17 @@
+[    0.0 s] starting PowerFactory 2024
+[   42.7 s] PowerFactory started
+[   52.4 s] import 0
+[   53.4 s] active \PC.IntUser\VeraGrid startup capture 58e3370cb6\T4_RMS_CSC_Simple_mdlWIP.IntPrj\Study Cases.IntPrjfolder\Study Case.IntCase
+[   54.1 s] balanced load flow 0
+[  109.5 s] balanced variables requested 16723, accepted 16723
+[  142.5 s] balanced ComInc 0
+[  146.9 s] balanced ComSim 0
+[  182.3 s] balanced native export 0
+[  304.2 s] balanced series written, stride 11
+[  304.4 s] three_phase load flow 0
+[  357.6 s] three_phase variables requested 16723, accepted 16723
+[  357.7 s] three_phase ComInc 0
+[  363.5 s] three_phase ComSim 0
+[  423.8 s] three_phase native export 0
+[  535.2 s] three_phase series written, stride 19
+[  535.3 s] done

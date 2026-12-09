@@ -1,0 +1,11 @@
+{
+  "Runtime": "powershell",
+  "Entrypoint": "scripts\\run.ps1",
+  "Arguments": ["read_vsc_q_control.py"],
+  "TimeoutSeconds": 1800,
+  "RequestedCpu": 1,
+  "RequestedMemoryGiB": 4,
+  "Outputs": [
+    "output/**"
+  ]
+}
