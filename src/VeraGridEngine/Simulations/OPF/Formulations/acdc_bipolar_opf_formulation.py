@@ -291,6 +291,8 @@ class NonlinearBipolarOPFProblem:
         "dc_bus_idx",
         "ac_bus_idx",
         "n_dc_bus",
+        "grounded_idx",
+        "n_grounded",
         "vsc_idx",
         "nvsc",
         "F_vsc",
@@ -424,8 +426,16 @@ class NonlinearBipolarOPFProblem:
         self.pf = nc.generator_data.get_pf()
         self.tanmax = ((1 - self.pf ** 2) ** (1 / 2)) / (self.pf + 1e-15)
 
-        self.pv = np.flatnonzero(self.Vm_max == self.Vm_min)
-        self.pq = np.flatnonzero(self.Vm_max != self.Vm_min)
+        # Grounded DC buses (only flagged when compiled with consider_grounded_buses=True).
+        # As in the power flow (bus_data.set_bus_mode), Vm is fixed to 0 and P is free: the ground
+        # absorbs the current. Their real nodal-balance row is replaced by Vm = 0 in update(), so
+        # they are left out of the pv / pq voltage constraints.
+        is_grounded = np.asarray(nc.bus_data.is_grounded, dtype=bool)
+        self.grounded_idx = np.flatnonzero(is_grounded)
+        self.n_grounded = len(self.grounded_idx)
+
+        self.pv = np.flatnonzero((self.Vm_max == self.Vm_min) & ~is_grounded)
+        self.pq = np.flatnonzero((self.Vm_max != self.Vm_min) & ~is_grounded)
 
         # AC/DC + VSC extension -------------------------------------------------------------
         # DC buses: identified by the is_dc flag. Their voltage angle is meaningless, so the
@@ -679,6 +689,10 @@ class NonlinearBipolarOPFProblem:
         # DC bus voltage angle is meaningless and is fixed to 0 by an equality constraint
         if self.n_dc_bus:
             self.Va[self.dc_bus_idx] = 0.0
+
+        # Grounded buses start at their fixed value Vm = 0
+        if self.n_grounded:
+            self.Vm[self.grounded_idx] = 0.0
 
         # A strictly-positive It keeps the subblock Jacobian way from singularity
         self.Pt_vsc = np.zeros(self.nvsc)
@@ -961,6 +975,11 @@ class NonlinearBipolarOPFProblem:
         if self.n_dc_bus:
             g_imag[self.dc_bus_idx] = self.Va[self.dc_bus_idx]
 
+        # Grounded buses: Vm fixed to 0 and P free (the ground absorbs the current)
+        g_real = dS.real.copy()
+        if self.n_grounded:
+            g_real[self.grounded_idx] = self.Vm[self.grounded_idx]
+
         # VSC equality constraints (It auxiliary-variable formulation):
         #   loss:   a1 + a2*It + a3*It^2 - Pt - Pf = 0     (== pf_generalized loss_vsc)
         #   curdef: It^2 * Vm[T]^2 - (Pt^2 + Qt^2) = 0     (It = sqrt(Pt^2+Qt^2)/Vm[T])
@@ -976,7 +995,7 @@ class NonlinearBipolarOPFProblem:
             loss_vsc = np.zeros(0)
             curdef_vsc = np.zeros(0)
 
-        gval = np.r_[dS.real, g_imag, self.Va[self.slack],
+        gval = np.r_[g_real, g_imag, self.Va[self.slack],
                self.Vm[self.pv] - self.Vm_max[self.pv],
                loss_vsc, curdef_vsc]
 
@@ -1079,6 +1098,10 @@ class NonlinearBipolarOPFProblem:
         if compute_hessians and self.n_dc_bus:
             lam = np.array(lam, dtype=float, copy=True)
             lam[self.nbus + self.dc_bus_idx] = 0.0
+
+        if compute_hessians and self.n_grounded:
+            lam = np.array(lam, dtype=float, copy=True)
+            lam[self.grounded_idx] = 0.0
 
         # Number of variables of the typical power flow (V, th, P, Q). Used to ease readability
         npfvar = 2 * self.nbus + 2 * self.n_gen_disp_sh
@@ -1279,6 +1302,16 @@ class NonlinearBipolarOPFProblem:
             GS_imag = sp.diags(keep) @ GS_imag
             GS_imag = GS_imag + csc_matrix(
                 (np.ones(self.n_dc_bus), (self.dc_bus_idx, self.dc_bus_idx)),
+                shape=(self.nbus, self.NV))
+
+        # Grounded buses: replace their real nodal-balance row with the linear constraint
+        # Vm[gnd] = 0 (a single 1 at the Vm[gnd] column)
+        if self.n_grounded:
+            keep = np.ones(self.nbus)
+            keep[self.grounded_idx] = 0.0
+            GS_real = sp.diags(keep) @ GS_real
+            GS_real = GS_real + csc_matrix(
+                (np.ones(self.n_grounded), (self.grounded_idx, self.nbus + self.grounded_idx)),
                 shape=(self.nbus, self.NV))
 
         # VSC equality rows: loss and current Ilim definition (curdef)
@@ -2276,8 +2309,10 @@ class NonlinearBipolarOPFProblem:
         is_dc = np.zeros(self.nbus, dtype=bool)
         is_dc[self.dc_bus_idx] = True
 
-        rows = [f"dP[{i}]" for i in range(self.nbus)]
-        # DC buses: the imaginary balance row is replaced by Va[dc] = 0
+        is_grounded = np.zeros(self.nbus, dtype=bool)
+        is_grounded[self.grounded_idx] = True
+
+        rows = [f"dVm_gnd[{i}]" if is_grounded[i] else f"dP[{i}]" for i in range(self.nbus)]
         rows += [f"dVa_dc[{i}]" if is_dc[i] else f"dQ[{i}]" for i in range(self.nbus)]
         rows += [f"dVa_slack[{i}]" for i in range(self.n_slack)]
         rows += [f"dVm_pv[{i}]" for i in range(self.npv)]

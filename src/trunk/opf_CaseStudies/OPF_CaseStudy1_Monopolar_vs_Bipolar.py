@@ -86,7 +86,7 @@ grid_bip.add_bus(bus5)
 bus6 = gce.Bus(name="Bus6", Vnom=Ub, is_dc=True, is_grounded=True, Vm0=0.000000001, Va0=0.000000001)
 grid_bip.add_bus(bus6)
 
-bus7 = gce.Bus(name="Bus7", Vnom=Ub, is_dc=True, Vm0=0.000000001, Va0=0.000000001)
+bus7 = gce.Bus(name="Bus7", Vnom=Ub, is_dc=True, vmin=-0.1, vmax=0.1, Vm0=0.000000001, Va0=0.000000001)  # DMR: Vm close to 0, either sign
 grid_bip.add_bus(bus7)
 
 bus8 = gce.Bus(name="Bus8", Vnom=Ub, is_slack=True)
@@ -235,7 +235,7 @@ except Exception as e:
 # ----------------------------------------------------------------------------------------------------------------------
 # 4. Bipolar grid, bipolar formulation (expected to fail until phase 3)
 # ----------------------------------------------------------------------------------------------------------------------
-nc_bip = compile_numerical_circuit_at(grid_bip, t_idx=None)
+nc_bip = compile_numerical_circuit_at(grid_bip, t_idx=None, consider_grounded_buses=True)  # Bus6 -> Vm = 0
 island_bip = nc_bip.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
 try:
     problem_bip_bipolar = NonlinearBipolarOPFProblem(nc=island_bip,
