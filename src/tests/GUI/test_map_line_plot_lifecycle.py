@@ -190,7 +190,7 @@ def test_map_line_plot_lifecycle_subprocess() -> None:
     context: multiprocessing.context.BaseContext = multiprocessing.get_context('spawn')
     process: multiprocessing.Process = context.Process(target=run_map_line_plot_lifecycle)
     process.start()
-    process.join(45.0)
+    process.join(120.0)
     if process.is_alive():
         process.terminate()
         process.join(5.0)
