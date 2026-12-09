@@ -1042,6 +1042,39 @@ def _assert_the_table_survives_a_dgs_file(tmp_path: Path, grid: dev.MultiCircuit
     assert imported.tap_changer.tap_modules_array == pytest.approx(table)
 
 
+@pytest.mark.parametrize("sbase_mva", [40.0, 100.0])
+@pytest.mark.parametrize("pfe_kw, i0_pct", [(30.0, 0.5), (0.0, 0.5), (30.0, 0.075)])
+def test_dgs_transformer_preserves_datasheet_values(tmp_path: Path, sbase_mva: float,
+                                                    pfe_kw: float, i0_pct: float) -> None:
+    """Export the rated transformer test values independently of the system base.
+
+    :param tmp_path: Isolated pytest directory for the DGS file.
+    :param sbase_mva: System base power in MVA.
+    :param pfe_kw: Datasheet iron losses in kW.
+    :param i0_pct: Datasheet no-load current in percent.
+    :return: None.
+    """
+    grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=sbase_mva)
+    hv: dev.Bus = grid.add_bus(dev.Bus(name="HV", Vnom=110.0))
+    lv: dev.Bus = grid.add_bus(dev.Bus(name="LV", Vnom=20.0))
+    transformer: dev.Transformer2W = dev.Transformer2W(bus_from=hv, bus_to=lv, nominal_power=40.0, rate=60.0)
+    transformer.fill_design_properties(Pcu=180.0, Pfe=pfe_kw, I0=i0_pct, Vsc=10.0, Sbase=grid.Sbase)
+    grid.add_transformer2w(transformer)
+
+    path: Path = tmp_path / "transformer.dgs"
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
+    dgs.write_dgs(path=str(path))
+    imported: DgsCircuit = DgsCircuit()
+    imported.parse_dgs(str(path))
+    transformer_type: dgs_dev.TypTr2 = imported.typtr2s[0]
+
+    assert transformer_type.strn == pytest.approx(40.0)
+    assert transformer_type.pfe == pytest.approx(pfe_kw)
+    assert transformer_type.curmg == pytest.approx(i0_pct)
+    assert transformer_type.pcutr == pytest.approx(180.0)
+    assert transformer_type.uktr == pytest.approx(10.0)
+
+
 @pytest.mark.parametrize("neutral", [8, 5])
 @pytest.mark.parametrize("hv_at_from", [True, False])
 @pytest.mark.parametrize("shape", ["rising", "falling", "falling_on_the_to_bus", "rising_on_the_to_bus"])
