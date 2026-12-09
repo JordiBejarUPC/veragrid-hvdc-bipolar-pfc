@@ -181,7 +181,8 @@ def test_bus_with_only_an_out_of_service_injection_is_fixed(problem_class: type)
     delta: np.ndarray = np.array(problem.rhs_algebraic(shifted, dx), dtype=float) - residual
     assert int(np.sum(np.abs(delta) > 1.0e-9)) == 1
     assert float(np.max(np.abs(delta))) == pytest.approx(0.125, abs=1.0e-9)
-    jacobian: sp.csc_matrix = sp.csc_matrix(problem.get_j22(x0, dx, 1.0))
+    j22_raw = problem.get_j22(x0, dx, 1.0)
+    jacobian: sp.csc_matrix = sp.csc_matrix((j22_raw.data, j22_raw.indices, j22_raw.indptr), shape=j22_raw.shape)
     jacobian.eliminate_zeros()
     matched: np.ndarray = maximum_bipartite_matching((jacobian != 0).astype(np.int8).tocsc(), perm_type="row")
     assert matched[index - n_states] >= 0
@@ -219,7 +220,8 @@ def test_isolated_capacitive_dc_bus_keeps_its_voltage_state(problem_class: type)
     delta: np.ndarray = np.array(problem.rhs_algebraic(shifted, dx), dtype=float) - residual
     assert int(np.sum(np.abs(delta) > 1.0e-9)) == 1
     assert float(np.max(np.abs(delta))) == pytest.approx(0.125, abs=1.0e-9)
-    jacobian: sp.csc_matrix = sp.csc_matrix(problem.get_j22(x0, dx, 1.0))
+    j22_raw = problem.get_j22(x0, dx, 1.0)
+    jacobian: sp.csc_matrix = sp.csc_matrix((j22_raw.data, j22_raw.indices, j22_raw.indptr), shape=j22_raw.shape)
     jacobian.eliminate_zeros()
     matched: np.ndarray = maximum_bipartite_matching((jacobian != 0).astype(np.int8).tocsc(), perm_type="row")
     assert matched[bridge - n_states] >= 0
@@ -332,7 +334,8 @@ def test_dynamic_model_on_deenergised_bus_is_excluded(problem_class: type) -> No
     assert x0[island_vm] > 0.5
     # The island bus voltage pair is structurally determined although the out-of-service transformer touches it.
     n_states: int = len(problem.state_vars)
-    jacobian: sp.csc_matrix = sp.csc_matrix(problem.get_j22(x0, dx, 1.0))
+    j22_raw = problem.get_j22(x0, dx, 1.0)
+    jacobian: sp.csc_matrix = sp.csc_matrix((j22_raw.data, j22_raw.indices, j22_raw.indptr), shape=j22_raw.shape)
     jacobian.eliminate_zeros()
     matched: np.ndarray = maximum_bipartite_matching((jacobian != 0).astype(np.int8).tocsc(), perm_type="row")
     assert int(np.sum(matched < 0)) == 0

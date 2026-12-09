@@ -9,12 +9,19 @@ from copy import copy, deepcopy
 from typing import Dict, List, Set, Tuple
 import numpy as np
 
-import scipy.sparse as sp
-from scipy.sparse.linalg import MatrixRankWarning
-
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_lsqr,
+    csc_zeros,
+    dense_to_csc_numba,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicVector, SymbolicParamsVector, SymbolicDerivative, SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.symbolic import eval_uid as eval_expr_uid, get_expression_vars
@@ -1192,7 +1199,7 @@ class PseudoTransientInitProblem:
             copy=True,
         )
 
-    def _compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def _compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Differentiate the prepared residual, including equilibrium updates.
 
@@ -1203,7 +1210,7 @@ class PseudoTransientInitProblem:
         """
         n_total: int = self._n_vars
         if n_total == 0:
-            return sp.csc_matrix((0, 0))
+            return csc_zeros(0, 0)
         else:
             pass
 
@@ -1214,7 +1221,7 @@ class PseudoTransientInitProblem:
         )
         if not active_updates and self._jacobian_fn is not None:
             try:
-                return self._jacobian_fn(x, dx, self._variable_parameters_values, self._constant_params, h).tocsc()
+                return as_csc(self._jacobian_fn(x, dx, self._variable_parameters_values, self._constant_params, h))
             except Exception:
                 # Retain the existing numerical fallback if compilation cannot
                 # evaluate this candidate; each probe still observes one point.
@@ -1238,7 +1245,8 @@ class PseudoTransientInitProblem:
             rhs_minus: Vec = self._compute_rhs_full(x_minus, dx, h)
             jacobian_dense[:, column] = (rhs_plus - rhs_minus) / (2.0 * step)
 
-        return sp.csc_matrix(jacobian_dense)
+        data, indices, indptr = dense_to_csc_numba(jacobian_dense, 0.0)
+        return Csc(row_count, n_total, indptr, indices, data)
 
     def _compute_rhs_full(self, x: Vec, dx: Vec, h: float) -> Vec:
         """
@@ -1278,7 +1286,7 @@ class PseudoTransientInitProblem:
             return np.array(self._rhs_fn(x, dx, self._variable_parameters_values, self._constant_params),
                             dtype=float, copy=True)
 
-    def get_j11(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j11(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Jacobian of state equations w.r.t. state variables.
         :param x:
@@ -1287,11 +1295,11 @@ class PseudoTransientInitProblem:
         :return:
         """
         if self._n_states == 0:
-            return sp.csc_matrix((0, 0))
+            return csc_zeros(0, 0)
         J_full = self._compute_numerical_jacobian(x, dx, h)
         return J_full[:self._n_states, :self._n_states]
 
-    def get_j12(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j12(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Jacobian of state equations w.r.t. algebraic variables.
         :param x:
@@ -1300,12 +1308,12 @@ class PseudoTransientInitProblem:
         :return:
         """
         if self._n_states == 0:
-            return sp.csc_matrix((0, self.get_algebraic_var_number()))
+            return csc_zeros(0, self.get_algebraic_var_number())
         J_full = self._compute_numerical_jacobian(x, dx, h)
         n_alg = self.get_algebraic_var_number()
         return J_full[:self._n_states, self._n_states:self._n_states + n_alg]
 
-    def get_j21(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j21(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Jacobian of algebraic equations w.r.t. state variables.
         :param x:
@@ -1315,11 +1323,11 @@ class PseudoTransientInitProblem:
         """
         n_alg = self.get_algebraic_var_number()
         if self._n_states == 0 or n_alg == 0:
-            return sp.csc_matrix((n_alg, self._n_states))
+            return csc_zeros(n_alg, self._n_states)
         J_full = self._compute_numerical_jacobian(x, dx, h)
         return J_full[self._n_states:, :self._n_states]
 
-    def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j22(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Jacobian of algebraic equations w.r.t. algebraic variables.
         :param x:
@@ -1329,7 +1337,7 @@ class PseudoTransientInitProblem:
         """
         n_alg = self.get_algebraic_var_number()
         if n_alg == 0:
-            return sp.csc_matrix((0, 0))
+            return csc_zeros(0, 0)
         if self._n_states == 0:
             return self._compute_numerical_jacobian(x, dx, h)
         J_full = self._compute_numerical_jacobian(x, dx, h)
@@ -1372,7 +1380,7 @@ class PseudoTransientInitProblem:
         """Return indices of equilibrium reference variables to freeze during Newton steps."""
         return self._equilibrium_reference_update_indices
 
-    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Compute the numerical Jacobian for the prepared local residual."""
         return self._compute_numerical_jacobian(x, dx, h)
 
@@ -1432,7 +1440,7 @@ def init_pseudo_transient(mdl: Block,
     :raises RuntimeError: If attempts fail the residual guard and best effort is disabled.
     """
     local_provider: SparseLinearSolverBackendProvider = (
-        SuperLUSparseBackendProvider() if sparse_solver_backend_provider is None
+        CluNumbaSparseBackendProvider() if sparse_solver_backend_provider is None
         else sparse_solver_backend_provider)
     # Newton polish cannot borrow pseudo-transient factors or another device's state.
     polish_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(local_provider)
@@ -1831,13 +1839,7 @@ def init_pseudo_transient(mdl: Block,
             J_nr = problem._compute_numerical_jacobian(x_nr, dx_newton, h=1.0)
             use_lsqr = False
             try:
-                with warnings.catch_warnings(record=True) as w:
-                    warnings.simplefilter("always", MatrixRankWarning)
-                    delta: Vec = solve_sparse_system_once(J_nr, rhs_nr, local_provider, polish_linear_solver)
-                    if any(issubclass(wi.category, MatrixRankWarning) for wi in w):
-                        use_lsqr = True
-                    else:
-                        pass
+                delta: Vec = solve_sparse_system_once(J_nr, rhs_nr, local_provider, polish_linear_solver)
             except Exception:
                 use_lsqr = True
 
@@ -1852,19 +1854,14 @@ def init_pseudo_transient(mdl: Block,
                 pass
 
             if use_lsqr:
-                lsqr_out = sp.linalg.lsqr(
+                delta = csc_lsqr(
                     J_nr,
                     rhs_nr,
-                    atol=1e-12,
-                    btol=1e-12,
-                    iter_lim=4 * max(1, x_nr.size),
+                    tol=1e-12,
+                    max_iter=4 * max(1, x_nr.size),
                 )
-                delta = lsqr_out[0]
                 if verbose:
-                    print(
-                        "[PseudoTransientInit][Newton] spsolve fallback to lsqr: "
-                        f"istop={lsqr_out[1]} itn={lsqr_out[2]} r1norm={lsqr_out[3]:.6e}"
-                    )
+                    print("[PseudoTransientInit][Newton] spsolve fallback to lsqr")
                 else:
                     pass
             else:
@@ -2496,7 +2493,7 @@ def settle_relaxed_initial_point(problem: RmsProblemTemplate,
     steady_dx: Vec = np.zeros(problem.get_diff_var_number(), dtype=float)
     provider: SparseLinearSolverBackendProvider | None = problem.get_sparse_solver_backend_provider()
     if provider is None:
-        provider = SuperLUSparseBackendProvider()
+        provider = CluNumbaSparseBackendProvider()
     else:
         pass
     linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(provider)
@@ -2555,7 +2552,7 @@ def settle_relaxed_initial_point(problem: RmsProblemTemplate,
             elif iterations >= max_iter:
                 step_failed = True
             else:
-                jacobian: sp.csc_matrix = problem.get_jacobian(x_new, dx, h)
+                jacobian: Csc = as_csc(problem.get_jacobian(x_new, dx, h))
                 reference: tuple[int, int] | None = problem.get_small_signal_reference_indices()
                 delta: Vec = np.full(x_new.size, np.nan)
                 linear_solver.invalidate()

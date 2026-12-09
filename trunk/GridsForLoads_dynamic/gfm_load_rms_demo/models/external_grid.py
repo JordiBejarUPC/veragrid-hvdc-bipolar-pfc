@@ -68,10 +68,16 @@ def build_breaker_gradient_limiter_from_library(
 
     The synchronizer supplies a latched binary close command. This block turns
     that command into the continuous switch engagement used by the RMS
-    network. The 100 pu/s rate is a numerical continuation of the topology
-    change, not a model of breaker arcing or contact travel. The symbolic block
-    is materialized by the same Basic-library builder used by VeraGrid; this
-    function only applies the GridForLoads rate values and readable name.
+    network. The 20 pu/s rate is a numerical continuation of the topology
+    change, not a model of breaker arcing or contact travel. The whole ramp
+    lasts 50 ms and the first 0.25 ms step leaves about 20 pu of switch
+    resistance, which the Newton solve accepts from the open state. The
+    partially engaged switch is a pre-insertion resistance, so a slower ramp
+    merges the two networks more gently: in the tests the RES PLL frequency
+    excursion at closure shrank monotonically from the 10 ms to the 20 ms and
+    the 50 ms ramp. The symbolic block is materialized by the same
+    Basic-library builder used by VeraGrid; this function only applies the
+    GridForLoads rate values and readable name.
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Block name shown in the dynamic model editor.
@@ -87,8 +93,8 @@ def build_breaker_gradient_limiter_from_library(
     limiter_parameters: list[Var] = list(limiter_block.event_dict.keys())
     # The official builder declares gradmax first and gradmin second. Keeping
     # those declarations intact preserves the library block's symbolic contract.
-    limiter_block.event_dict[limiter_parameters[0]] = vfactory.add_const(100.0)
-    limiter_block.event_dict[limiter_parameters[1]] = vfactory.add_const(-100.0)
+    limiter_block.event_dict[limiter_parameters[0]] = vfactory.add_const(20.0)
+    limiter_block.event_dict[limiter_parameters[1]] = vfactory.add_const(-20.0)
     return limiter_block
 
 
@@ -96,39 +102,39 @@ def build_rms_breaker_switch(
         vfactory: VarFactory,
         name: str,
         symbol_prefix: str,
-        series_resistance: float,
-        series_reactance: float,
+        closing_conductance: float,
         open_conductance: float,
 ) -> Block:
     """Build the balanced RMS breaker switch with an engagement input.
 
-    The switch is connected in series with the external-grid Thevenin line
-    ``z = series_resistance + j series_reactance``. With ``e`` the engagement,
-    ``y = 1 / z`` and ``g0`` the open-state snubber conductance, the switch
+    The switch is a purely resistive two-terminal element: a breaker has no
+    reactance of its own, and the external-grid Thevenin impedance is a
+    separate Line. With ``e`` the engagement, ``gc`` the closing-conductance
+    reference and ``g0`` the open-state snubber conductance, the switch
     current ``I`` (from the ``from`` to the ``to`` terminal) obeys::
 
-        (1 - e) (y - g0) I = (e y + (1 - e) g0) y (Vf - Vt)
+        (1 - e) I = (e gc + (1 - e) g0) (Vf - Vt)
 
-    * ``e = 0``: the switch is the ``g0`` snubber in series with the line, so
-      the line-plus-switch branch conducts ``g0 y / (y - g0) ~ g0``.
+    * ``e = 0``: the switch is the ``g0`` snubber, ``I = g0 (Vf - Vt)``.
     * ``e = 1``: the left-hand side vanishes and the switch is ideal,
       ``Vf = Vt``, with ``I`` fixed by the network balance.
-    * ``0 < e < 1``: eliminating the intermediate bus gives exactly
-      ``I = (e y + (1 - e) g0) (Vsource - Vpcc)``, i.e. the same engagement
-      law as the former single switched Thevenin branch. The 10 ms closing
-      continuation therefore produces the same network trajectory.
+    * ``0 < e < 1``: the switch is the conductance ``g0 + gc e / (1 - e)``,
+      i.e. a series resistance ``(1 - e) / (e gc)`` that decays to zero. It
+      acts like a pre-insertion resistor: it limits the closing current and
+      damps the exchange between the two networks while they merge.
 
-    The continuation reference ``y`` must equal the admittance of the series
-    line, otherwise the intermediate closing trajectory differs. The current is
-    kept as a rectangular algebraic pair so the closed state is a finite,
+    The partially engaged switch must not be an inductive impedance. A
+    quasi-static reactance is an undamped rotation for the retained dq
+    current states and control loops, so the closing transient rings and the
+    PLL frequencies show large artificial excursions. The current is kept as
+    a rectangular algebraic pair so the closed state is a finite,
     non-singular constraint instead of an infinite conductance.
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Block name shown in the dynamic model editor.
     :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
-    :param series_resistance: Resistance of the series Thevenin line in pu.
-    :param series_reactance: Reactance of the series Thevenin line in pu.
-    :param open_conductance: Open-state snubber conductance in pu.
+    :param closing_conductance: Closing-conductance reference ``gc`` in pu.
+    :param open_conductance: Open-state snubber conductance ``g0`` in pu.
     :return: Switch electrical block.
     """
     # Terminal symbols keep the standard branch references so the switch is
@@ -145,12 +151,10 @@ def build_rms_breaker_switch(
     qf: Var = vfactory.add_var(f"{symbol_prefix}_qf", reference=VarPowerFlowReferenceType.Qf)
     qt: Var = vfactory.add_var(f"{symbol_prefix}_qt", reference=VarPowerFlowReferenceType.Qt)
 
-    # Switch parameters: open-state snubber conductance and the admittance of
-    # the series line used as closing-continuation reference.
+    # Switch parameters: open-state snubber conductance and the conductance
+    # reference that sets the series resistance during the closing ramp.
     open_g: Var = vfactory.add_var(f"{symbol_prefix}_g_open")
-    series_g: Var = vfactory.add_var(f"{symbol_prefix}_g_series")
-    series_b: Var = vfactory.add_var(f"{symbol_prefix}_b_series")
-    impedance_square: float = series_resistance * series_resistance + series_reactance * series_reactance
+    closing_g: Var = vfactory.add_var(f"{symbol_prefix}_g_close")
 
     # Rectangular terminal voltages. The switch equation is linear in the
     # phasors, which keeps the closed-state constraint Vf = Vt exact.
@@ -163,29 +167,18 @@ def build_rms_breaker_switch(
     dv_real: Expr = vf_real - vt_real
     dv_imag: Expr = vf_imag - vt_imag
 
-    # Engagement admittance of the complete branch: e y + (1 - e) g0. The
-    # snubber is purely conductive and vanishes when the switch is closed,
-    # exactly as in the former single-branch breaker model.
-    engaged_g: Expr = engagement_input * series_g + open_fraction * open_g
-    engaged_b: Expr = engagement_input * series_b
-
-    # Left coefficient (1 - e)(y - g0) multiplying the switch current.
-    current_coefficient_real: Expr = open_fraction * (series_g - open_g)
-    current_coefficient_imag: Expr = open_fraction * series_b
-
-    # Right coefficient (e y + (1 - e) g0) y multiplying the voltage drop.
-    voltage_coefficient_real: Expr = engaged_g * series_g - engaged_b * series_b
-    voltage_coefficient_imag: Expr = engaged_g * series_b + engaged_b * series_g
+    # Engaged conductance e gc + (1 - e) g0. It is real, so the current stays
+    # in phase with the voltage across the switch for every engagement. The
+    # snubber term vanishes when the switch is closed.
+    engaged_g: Expr = engagement_input * closing_g + open_fraction * open_g
 
     return Block(
         name=name,
         algebraic_vars=list([current_real, current_imag, pf, pt, qf, qt]),
         algebraic_eqs=list([
-            # Real and imaginary parts of the switch current law.
-            current_coefficient_real * current_real - current_coefficient_imag * current_imag
-            - (voltage_coefficient_real * dv_real - voltage_coefficient_imag * dv_imag),
-            current_coefficient_real * current_imag + current_coefficient_imag * current_real
-            - (voltage_coefficient_real * dv_imag + voltage_coefficient_imag * dv_real),
+            # Real and imaginary parts of the resistive switch current law.
+            open_fraction * current_real - engaged_g * dv_real,
+            open_fraction * current_imag - engaged_g * dv_imag,
             # Terminal powers: Sf = Vf conj(I) and St = -Vt conj(I).
             pf - (vf_real * current_real + vf_imag * current_imag),
             pt + (vt_real * current_real + vt_imag * current_imag),
@@ -198,16 +191,14 @@ def build_rms_breaker_switch(
         out_vars=list([pf, qf, pt, qt]),
         event_dict=dict({
             open_g: vfactory.add_const(open_conductance),
-            series_g: vfactory.add_const(series_resistance / impedance_square),
-            series_b: vfactory.add_const(-series_reactance / impedance_square),
+            closing_g: vfactory.add_const(closing_conductance),
         }),
     )
 
 
 def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
                          symbol_prefix: str = "brk",
-                         series_resistance: float = 0.01,
-                         series_reactance: float = 0.10,
+                         closing_conductance: float = 10.0,
                          open_conductance: float = 1e-8) -> BreakerRmsModel:
     """Build the GUI-composable S0 breaker SwitchDevice hierarchy.
 
@@ -215,12 +206,14 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
     separate rate-limited engagement block. The external-grid Thevenin
     impedance is not part of this device: it is a normal Line with the
     standard RMS line template, connected in series on the source side.
+    The switch is independent of that line: none of its parameters has to
+    follow the line impedance.
 
     :param vfactory: Shared symbolic variable factory.
     :param name: Template name.
     :param symbol_prefix: Short, instance-unique prefix for symbolic variables.
-    :param series_resistance: Resistance of the series Thevenin line in pu.
-    :param series_reactance: Reactance of the series Thevenin line in pu.
+    :param closing_conductance: Closing-conductance reference in pu. The switch
+        series resistance during the closing ramp is ``(1 - e) / (e gc)``.
     :param open_conductance: Open-state snubber conductance in pu.
     :return: Breaker template and close input.
     """
@@ -230,8 +223,7 @@ def get_grid_breaker_rms(vfactory: VarFactory, name: str = "Grid_breaker_RMS",
         vfactory=vfactory,
         name="RMS breaker switch",
         symbol_prefix=symbol_prefix,
-        series_resistance=series_resistance,
-        series_reactance=series_reactance,
+        closing_conductance=closing_conductance,
         open_conductance=open_conductance,
     )
     engagement_block: Block = build_breaker_gradient_limiter_from_library(

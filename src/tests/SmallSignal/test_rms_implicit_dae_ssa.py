@@ -13,6 +13,7 @@ from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import (
     run_dense_small_signal_stability,
 )
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
 from tests.RMS.test_rms_problem_block_hierarchy_diffvars import _build_minimal_pf_grid_with_generator
@@ -113,8 +114,8 @@ def test_compiled_implicit_dae_ssa_matches_analytic_modes(use_phasor: bool) -> N
             pass
     assert constraint_row >= 0
     rows: np.ndarray = np.array((0, constraint_row), dtype=int)
-    raw_mass: np.ndarray | sp.csc_matrix = -problem.get_E_matrix(values, derivatives)
-    mass: np.ndarray = raw_mass.toarray() if sp.issparse(raw_mass) else raw_mass
+    raw_mass: np.ndarray | sp.csc_matrix | Csc = -problem.get_E_matrix(values, derivatives)
+    mass: np.ndarray = raw_mass.toarray() if (isinstance(raw_mass, Csc) or sp.issparse(raw_mass)) else raw_mass
     np.testing.assert_allclose(mass[np.ix_(rows, indices)],
                                np.array(((1.0, -0.5), (0.0, 2.0))))
     # Check the static Jacobian directly so matching modes cannot conceal
@@ -211,8 +212,8 @@ def test_coupled_implicit_dae_ssa_with_interleaved_algebraics(
         (-2., .2, 0., 0., .25), (1., -4., 0., 0., -.1),
         (1., 0., -1., 0., 0.), (0., 1., 0., -3., 0.), (-1., 0., 0., -2., 1.),
     ))
-    raw_mass: np.ndarray | sp.csc_matrix = -problem.get_E_matrix(values, derivatives)
-    mass: np.ndarray = raw_mass.toarray() if sp.issparse(raw_mass) else raw_mass
+    raw_mass: np.ndarray | sp.csc_matrix | Csc = -problem.get_E_matrix(values, derivatives)
+    mass: np.ndarray = raw_mass.toarray() if (isinstance(raw_mass, Csc) or sp.issparse(raw_mass)) else raw_mass
     static_matrix: np.ndarray = problem.get_static_state_matrix(values, derivatives).toarray()
     np.testing.assert_allclose(mass[rows, :], expected_mass, atol=1e-12)
     np.testing.assert_allclose(static_matrix[rows, :], expected_static, atol=1e-9)

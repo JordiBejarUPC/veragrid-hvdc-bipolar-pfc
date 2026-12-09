@@ -597,30 +597,32 @@ class PositiveSequenceControl:
         droop_slopes: Vec = self.static_droop.dq_dvm_per_device(droop_v1)
         sequence_factor: CxVec = self.rotation.conj() / 3.0
         for droop in range(len(droop_power)):
-            if nstatic <= droop < shunt_end:
-                continue  # Both physical shunt laws are differentiated below.
-            phases: IntVec = self.droop_phases[droop]
-            local_voltage: CxVec = voltage[phases]
-            bus: int = original_bus[phases[0]]
-            v1: complex = droop_v1[droop]
-            slope: float = droop_slopes[droop]
-            angle_u1: CxVec = 1j * local_voltage * sequence_factor
-            magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
-            angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
-            magnitude_power: CxVec = 1j * slope * np.real(np.conj(v1) * magnitude_u1) / abs(v1)
-            if droop < nstatic:
-                # Static droop remains a pure I1 injection, including 1/U1.
-                angle_current: CxVec = np.conj(
-                    angle_power / v1 - droop_power[droop] * angle_u1 / v1 ** 2)
-                magnitude_current: CxVec = np.conj(
-                    magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
-                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
-                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
+            if not (nstatic <= droop < shunt_end):
+                phases: IntVec = self.droop_phases[droop]
+                local_voltage: CxVec = voltage[phases]
+                bus: int = original_bus[phases[0]]
+                v1: complex = droop_v1[droop]
+                slope: float = droop_slopes[droop]
+                angle_u1: CxVec = 1j * local_voltage * sequence_factor
+                magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
+                angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
+                magnitude_power: CxVec = 1j * slope * np.real(np.conj(v1) * magnitude_u1) / abs(v1)
+                if droop < nstatic:
+                    # Static droop remains a pure I1 injection, including 1/U1.
+                    angle_current: CxVec = np.conj(
+                        angle_power / v1 - droop_power[droop] * angle_u1 / v1 ** 2)
+                    magnitude_current: CxVec = np.conj(
+                        magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
+                    d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
+                    d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
+                else:
+                    # PQ source derivatives above already include the passive response
+                    # and 1/U1. Add only the synchronous droop power sensitivity.
+                    d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
+                    d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
             else:
-                # PQ source derivatives above already include the passive response
-                # and 1/U1. Add only the synchronous droop power sensitivity.
-                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
-                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
+                # Both physical shunt laws are differentiated below.
+                pass
 
         # For B=Q/mean(|pattern V|^2), both B and the conducting voltage
         # depend on the phases. At a physical B limit only the latter varies.

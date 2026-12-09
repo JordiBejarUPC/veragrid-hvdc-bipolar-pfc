@@ -8,16 +8,15 @@ from collections.abc import Callable
 import warnings
 
 import numpy as np
-import scipy.sparse as sp
 from numba import njit
-from scipy.sparse.linalg import MatrixRankWarning
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_from_coo
 
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
+from VeraGridEngine.Utils.Sparse.sparse_solve import CluNumbaSparseBackendProvider, SparseFactorizationManager
 
 
 @njit(cache=True)
@@ -70,9 +69,14 @@ class AdaptiveBdf12Integration:
                     or np.any(problem.get_diff_var_orders() != 1)):
                 raise ValueError("Adaptive BDF requires first-order independent derivative-variable partials")
             bases = problem.get_diff_var_base_indices()
-            self._derivative_to_variable = sp.csc_matrix(
-                (np.ones(bases.size), (np.arange(bases.size), bases)),
-                shape=(bases.size, problem.get_all_vars_number()))
+            self._derivative_to_variable = csc_from_coo(
+                bases.size,
+                problem.get_all_vars_number(),
+                np.arange(bases.size, dtype=np.int32),
+                np.asarray(bases, dtype=np.int32),
+                np.ones(bases.size, dtype=np.float64),
+                dtype=np.float64,
+            )
             self._derivative_base_indices = bases
         else:
             self._derivative_to_variable = None
@@ -90,7 +94,7 @@ class AdaptiveBdf12Integration:
         else:
             pass
         if sparse_solver_backend_provider is None:
-            sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+            sparse_solver_backend_provider = CluNumbaSparseBackendProvider()
         else:
             pass
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider = sparse_solver_backend_provider
@@ -117,20 +121,20 @@ class AdaptiveBdf12Integration:
         residual[self.state_count:] = equations[self.state_count:]
         return residual
 
-    def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
+    def _jacobian(self, y: np.ndarray, alpha: float) -> Csc:
         problem = self.problem
         dx = self._dx_empty
         if self._uses_derivative_partials:
             j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(y, dx)
-            return self._jacobian_assembler.assemble_jacobian_bdf_partials(
+            return as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
                 self.state_count, alpha, j11, j12, j13, j21, j22, j23,
-                self._derivative_to_variable)
+                self._derivative_to_variable))
         j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(y, dx, 1.0)
         if self.state_count == 0:
-            return j22.tocsc()
-        return self._jacobian_assembler.assemble_jacobian_bdf(
+            return as_csc(j22)
+        return as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
-        )
+        ))
 
     def _residual_converged(self, residual: np.ndarray, alpha: float) -> bool:
         if not np.all(np.isfinite(residual)):
@@ -141,7 +145,7 @@ class AdaptiveBdf12Integration:
                            if self.state_count < len(residual) else 0.0)
         return max(differential_error, algebraic_error) < self.tolerance
 
-    def _factorize(self, jacobian: sp.csc_matrix) -> SparseFactorizationManager:
+    def _factorize(self, jacobian: Csc) -> SparseFactorizationManager:
         """Factorize the Newton matrix once with the selected LU provider, keeping its analysis.
 
         :param jacobian: Current Newton matrix.
@@ -149,7 +153,7 @@ class AdaptiveBdf12Integration:
         """
         if self._factor_manager is None:
             # Own the matrix: a problem may hand back the same template mutated in place on later refreshes.
-            owned: sp.csc_matrix = jacobian.copy()
+            owned: Csc = jacobian.copy()
             self._factor_manager = SparseFactorizationManager(owned, owned.data, self._sparse_solver_backend_provider)
             self._factor_manager.factorize()
         elif not self._factor_manager.update_matrix(jacobian):
@@ -187,12 +191,10 @@ class AdaptiveBdf12Integration:
                             return None
                         self._cached_alpha = alpha
                         self.jacobian_refreshes += 1
-                with warnings.catch_warnings():
-                    warnings.simplefilter("error", MatrixRankWarning)
-                    try:
-                        correction = self._factor_manager.solve(-residual).copy()
-                    except (MatrixRankWarning, RuntimeError, ValueError):
-                        return None
+                try:
+                    correction = self._factor_manager.solve(-residual).copy()
+                except (RuntimeError, ValueError):
+                    return None
                 if not np.all(np.isfinite(correction)):
                     return None
                 scale = self.absolute_tolerance + self.relative_tolerance * np.maximum(

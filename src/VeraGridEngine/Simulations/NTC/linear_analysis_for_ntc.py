@@ -24,7 +24,7 @@ from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Devices.Events.contingency import Contingency
 from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobian
 from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSf_dV_csc
-from VeraGridEngine.Utils.Sparse.csc import dense_to_csc
+from VeraGridEngine.Utils.Sparse.csc2 import dense_to_csc
 import VeraGridEngine.Utils.Sparse.csc2 as csc
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, lpDot1D_changes
 from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType, LccControlType

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from functools import partial
 from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Set, Tuple, Optional
 import hashlib
 import time
@@ -1168,58 +1169,32 @@ class StructuralCompiledBoundaryUpdateWrapper:
         return None
 
 
-class StructuralCompiledPredictor:
+@nb.njit(cache=True)
+def _structural_compiled_predict(
+        x_iter: Vec,
+        x_prev: Vec,
+        dx_prev: Vec,
+        h: float,
+        n_states: int,
+        use_euler: bool,
+) -> Vec:
+    """Write the explicit predictor guess in place using Numba.
+
+    :param x_iter: Destination vector for the predictor guess.
+    :param x_prev: Previous variable vector.
+    :param dx_prev: Previous differential vector.
+    :param h: Local time step.
+    :param n_states: Number of differential states.
+    :param use_euler: Whether explicit Euler predictor is enabled.
+    :return: Updated predictor vector.
     """
-    Explicit predictor used to initialize the Newton iteration.
-    """
-
-    __slots__ = ["_n_states"]
-
-    def __init__(self, n_states: int) -> None:
-        """
-        Create the predictor.
-
-        :param n_states: Number of differential states.
-        :type n_states: int
-        :return: None
-        :rtype: None
-        """
-        self._n_states = n_states
-
-    def predict(
-            self,
-            x_iter: Vec,
-            x_prev: Vec,
-            dx_prev: Vec,
-            h: float,
-            pred_method: DynamicIntegrationMethod | None,
-    ) -> Vec:
-        """
-        Write the predictor guess in place.
-
-        :param x_iter: Destination vector for the predictor guess.
-        :type x_iter: Vec
-        :param x_prev: Previous variable vector.
-        :type x_prev: Vec
-        :param dx_prev: Previous differential vector.
-        :type dx_prev: Vec
-        :param h: Local time step.
-        :type h: float
-        :param pred_method: Predictor integration method.
-        :type pred_method: DynamicIntegrationMethod | None
-        :return: Updated predictor vector.
-        :rtype: Vec
-        """
-        # The default predictor is a no-op copy because it is always safe.
-        x_iter[:] = x_prev
-
-        # Explicit Euler is only applied to the differential subset.
-        if pred_method == DynamicIntegrationMethod.OdeEuler:
-            x_iter[:self._n_states] = x_prev[:self._n_states] + h * dx_prev[:self._n_states]
-        else:
-            pass
-
-        return x_iter
+    n_vars: int = x_prev.size
+    for idx in range(n_vars):
+        x_iter[idx] = x_prev[idx]
+    if use_euler:
+        for idx in range(n_states):
+            x_iter[idx] = x_prev[idx] + h * dx_prev[idx]
+    return x_iter
 
 
 class StructuralCompiledResidualTrialEvaluator:
@@ -1310,6 +1285,51 @@ class StructuralCompiledResidualTrialEvaluator:
         return _max_abs_value(out_res)
 
 
+def _dispatch_master_jacobian(
+        ad_kernel: Callable[..., Any],
+        n_colors: int,
+        states: Vec,
+        seed_matrix: Float64Matrix,
+        params: Vec,
+        history: Vec,
+        d_history: Vec,
+        h: float,
+        history2: Vec,
+        data: Vec,
+        color_ptr: Int32Vector,
+        col_ptr: Int32Vector,
+        row_idx: Int32Vector,
+        data_idx: Int32Vector,
+        work_jvp: Float64Matrix,
+) -> None:
+    """Evaluate one full structural AD sweep and scatter it into CSC storage.
+
+    :param ad_kernel: Generic AD kernel reused across colors.
+    :param n_colors: Number of graph colors.
+    :param states: Current Newton iterate.
+    :param seed_matrix: Coloring seed matrix.
+    :param params: Full parameter vector.
+    :param history: Previous accepted state.
+    :param d_history: Previous derivative vector.
+    :param h: Effective time step.
+    :param history2: Secondary history vector.
+    :param data: CSC numeric data buffer.
+    :param color_ptr: Color-to-column pointer array.
+    :param col_ptr: Column-to-scatter pointer array.
+    :param row_idx: Row indices used by the scatter map.
+    :param data_idx: CSC data positions used by the scatter map.
+    :param work_jvp: Reusable JVP work buffer.
+    :return: None.
+    """
+    color_index: int = 0
+
+    while color_index < n_colors:
+        local_jvp: Float64Vector = work_jvp[color_index]
+        ad_kernel(states, seed_matrix[color_index], params, history, d_history, h, local_jvp, history2)
+        _scatter_color_jvp_to_csc_data(local_jvp, data, color_ptr, col_ptr, row_idx, data_idx, color_index)
+        color_index += 1
+
+
 def _compile_master_jacobian_kernel(
         ad_kernel: Callable[..., Any],
         n_colors: int,
@@ -1327,66 +1347,7 @@ def _compile_master_jacobian_kernel(
     """
     _unused = cache_token
 
-    return StructuralCompiledMasterJacobianDispatcher(ad_kernel=ad_kernel, n_colors=n_colors)
-
-
-class StructuralCompiledMasterJacobianDispatcher:
-    """
-    Callable dispatcher that evaluates structural AD colors into CSC storage.
-    """
-
-    __slots__ = ("_ad_kernel", "_n_colors")
-
-    def __init__(self, ad_kernel: Callable[..., Any], n_colors: int) -> None:
-        """
-        Store the generic AD kernel and the number of graph colors.
-
-        :param ad_kernel: Generic AD kernel reused across colors.
-        :param n_colors: Number of graph colors.
-        :return: None.
-        """
-        self._ad_kernel: Callable[..., Any] = ad_kernel
-        self._n_colors: int = n_colors
-
-    def __call__(self,
-                 states: Vec,
-                 seed_matrix: Float64Matrix,
-                 params: Vec,
-                 history: Vec,
-                 d_history: Vec,
-                 h: float,
-                 history2: Vec,
-                 data: Vec,
-                 color_ptr: Int32Vector,
-                 col_ptr: Int32Vector,
-                 row_idx: Int32Vector,
-                 data_idx: Int32Vector,
-                 work_jvp: Float64Matrix) -> None:
-        """
-        Evaluate one full structural AD sweep and scatter it into CSC storage.
-
-        :param states: Current Newton iterate.
-        :param seed_matrix: Coloring seed matrix.
-        :param params: Full parameter vector.
-        :param history: Previous accepted state.
-        :param d_history: Previous derivative vector.
-        :param h: Effective time step.
-        :param history2: Secondary history vector.
-        :param data: CSC numeric data buffer.
-        :param color_ptr: Color-to-column pointer array.
-        :param col_ptr: Column-to-scatter pointer array.
-        :param row_idx: Row indices used by the scatter map.
-        :param data_idx: CSC data positions used by the scatter map.
-        :param work_jvp: Reusable JVP work buffer.
-        :return: None.
-        """
-        color_index: int = 0
-
-        while color_index < self._n_colors:
-            local_jvp: Float64Vector = work_jvp[color_index]
-            self._ad_kernel(states, seed_matrix[color_index], params, history, d_history, h, local_jvp, history2)
-            _scatter_color_jvp_to_csc_data(local_jvp, data, color_ptr, col_ptr, row_idx, data_idx, color_index)
-            color_index += 1
+    return partial(_dispatch_master_jacobian, ad_kernel, n_colors)
 
 
 def _emit_kernel_binding(name: str, py_func: Callable[..., Any], machine_code: bool) -> List[str]:
@@ -2261,7 +2222,6 @@ class StructuralCompiledSolver:
         "_last_factorization_step",
         "_last_sim_loop_time",
         "_last_runtime_stats",
-        "_predictor",
         "_backend_build_stats",
         "_newton_max_iter",
         "_newton_tolerance",
@@ -2421,7 +2381,6 @@ class StructuralCompiledSolver:
         self._last_macro_newton_iterations = 0
         self._last_sim_loop_time = 0.0
         self._last_runtime_stats: Dict[str, float] = dict()
-        self._predictor = StructuralCompiledPredictor(self._n_state)
         self._backend_build_stats: Dict[str, float] = dict()
         self._progress_signal: DummySignal | None = progress_signal
         self._cancel_checker = cancel_checker
@@ -3037,7 +2996,10 @@ class StructuralCompiledSolver:
 
                 # The first trapezoidal step benefits from a cheap explicit predictor.
                 if step_index == 0 and is_first_local_step and self._method == DynamicIntegrationMethod.DaeTrapezoidal:
-                    self._predictor.predict(x_iter, x_prev, kernel_derivatives, h_eff, self._pred_method)
+                    _structural_compiled_predict(
+                        x_iter, x_prev, kernel_derivatives, h_eff, self._n_state,
+                        self._pred_method == DynamicIntegrationMethod.OdeEuler,
+                    )
                 else:
                     pass
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 import numpy as np
 import scipy.sparse as sp
 
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
+
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
@@ -115,7 +117,7 @@ def _select_submatrix(matrix: Mat | sp.spmatrix, rows: IntVec, columns: IntVec) 
     :return: Dense selected submatrix for descriptor calculations.
     """
     selected: Mat | sp.spmatrix = matrix[rows, :][:, columns]
-    if sp.issparse(selected):
+    if sp.issparse(selected) or isinstance(selected, Csc):
         result: Mat = selected.toarray()
     else:
         result = np.asarray(selected)

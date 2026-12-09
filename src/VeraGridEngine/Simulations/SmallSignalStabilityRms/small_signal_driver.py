@@ -11,7 +11,20 @@ import math
 import time
 import scipy.sparse as sp
 
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc
+
+
 from typing import Union, Any, NamedTuple
+
+def _to_scipy_csc(mat: Union[Csc, sp.spmatrix, np.ndarray]) -> sp.csc_matrix:
+    """Convert a ``Csc`` or SciPy sparse matrix to ``scipy.sparse.csc_matrix``."""
+    if isinstance(mat, Csc):
+        return sp.csc_matrix((mat.data, mat.indices, mat.indptr), shape=mat.shape)
+    elif sp.issparse(mat):
+        return mat.tocsc()
+    else:
+        return sp.csc_matrix(np.asarray(mat, dtype=float))
+
 
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
@@ -65,10 +78,10 @@ def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[
         # engine's bulk-evaluation optimization or an implicit Newton matrix.
         blocks = (problem.get_j11(x, dx, h), problem.get_j12(x, dx, h),
                   problem.get_j21(x, dx, h), problem.get_j22(x, dx, h))
-    fx: sp.csc_matrix = blocks[0].tocsc()
-    fy: sp.csc_matrix = blocks[1].tocsc()
-    gx: sp.csc_matrix = blocks[2].tocsc()
-    gy: sp.csc_matrix = blocks[3].tocsc()
+    fx: sp.csc_matrix = _to_scipy_csc(blocks[0])
+    fy: sp.csc_matrix = _to_scipy_csc(blocks[1])
+    gx: sp.csc_matrix = _to_scipy_csc(blocks[2])
+    gy: sp.csc_matrix = _to_scipy_csc(blocks[3])
 
     # Convert to dense for SVD-based solve (handles singular matrices)
 
@@ -204,8 +217,9 @@ def compute_participation_factors_generalized(v: np.ndarray,
 
     k = v_c.shape[1]
 
-    if sp.issparse(E):
-        Ev = E @ v_c
+    if sp.issparse(E) or isinstance(E, Csc):
+        E_sp: sp.csc_matrix = _to_scipy_csc(E)
+        Ev = E_sp @ v_c
     else:
         E_arr = np.asarray(E, dtype=np.complex128)
         Ev = E_arr @ v_c
@@ -218,8 +232,8 @@ def compute_participation_factors_generalized(v: np.ndarray,
         else:
             pass
 
-    if sp.issparse(E):
-        Etw = E.T @ w_c
+    if sp.issparse(E) or isinstance(E, Csc):
+        Etw = _to_scipy_csc(E).T @ w_c
     else:
         Etw = E_arr.T @ w_c
 
@@ -325,9 +339,9 @@ def run_dense_small_signal_stability(problem: RmsProblemTemplate,
         eig_results = list(la.eig(A_bal, left=True, right=True))
     else:
         E_raw = problem.get_E_matrix(x, dx)
-        E_matrix = E_raw.toarray() if sp.issparse(E_raw) else np.asarray(E_raw, dtype=float)
+        E_matrix = E_raw.toarray() if (sp.issparse(E_raw) or isinstance(E_raw, Csc)) else np.asarray(E_raw, dtype=float)
         A_raw = problem.get_static_state_matrix(x, dx)
-        A_dense = A_raw.toarray() if sp.issparse(A_raw) else np.asarray(A_raw, dtype=float)
+        A_dense = A_raw.toarray() if (sp.issparse(A_raw) or isinstance(A_raw, Csc)) else np.asarray(A_raw, dtype=float)
         A_dense += np.eye(A_dense.shape[0]) * 1e-7
         A_orig = A_dense.copy()
         # Convert to dense for eig
@@ -379,7 +393,7 @@ def run_sparse_small_signal_stability(problem: RmsProblemTemplate,
 
     t0: float = time.perf_counter()
     A_static = problem.get_static_state_matrix(x, dx)
-    J_aug = A_static.tocsc() if sp.issparse(A_static) else sp.csc_matrix(np.asarray(A_static, dtype=float))
+    J_aug = _to_scipy_csc(A_static)
     reference_indices: tuple[int, int] | None = problem.get_small_signal_reference_indices()
     if reference_indices is not None:
         reference_row: int
@@ -491,7 +505,7 @@ def run_sparse_small_signal_stability(problem: RmsProblemTemplate,
     else:
         # Sparse generalized shift-invert using custom LinearOperator.
         E_raw = problem.get_E_matrix(x, dx)
-        E = E_raw.tocsc() if sp.issparse(E_raw) else sp.csc_matrix(E_raw)
+        E = _to_scipy_csc(E_raw)
         # Keep sign convention consistent with dense path:
         # dense solves la.eig(A_dense, -E_matrix, ...)
         E_eff = (-E).tocsc()
@@ -742,7 +756,25 @@ class SmallSignalStabilityRmsDriver(SimulationDriverTemplate):
             RmsSmallSignalStabilityOptions() if sss_options is None else sss_options
         )
 
-        events_group = RmsEventsGroup("simulation1")
+        # The pre-simulation up to the assessment time must apply the events of
+        # the circuit: without them the model never leaves its initial
+        # operating point, so every assessment time would return the modes at
+        # t = 0. The first active group of the circuit is used; a circuit
+        # without an active group keeps an empty one (no events).
+        events_group: RmsEventsGroup = RmsEventsGroup("simulation1")
+        active_group_found: bool = False
+        declared_group: RmsEventsGroup
+        for declared_group in grid.rms_events_groups:
+            if declared_group.active and not active_group_found:
+                events_group = declared_group
+                active_group_found = True
+            else:
+                pass
+
+        if active_group_found:
+            self.logger.add_info(f"RMS small-signal analysis applies the events group '{events_group.name}'")
+        else:
+            pass
 
         self.problem = RmsProblemDae(grid=grid,
                                      options=self.rms_options,

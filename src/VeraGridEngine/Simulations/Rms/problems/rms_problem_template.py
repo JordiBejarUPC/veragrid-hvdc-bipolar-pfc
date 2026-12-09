@@ -8,7 +8,7 @@ from abc import ABC
 from typing import Dict, List, Optional, Set, Tuple
 from pathlib import Path
 import numpy as np
-import scipy.sparse as sp
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_stack_2x2, csc_zeros
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
@@ -437,12 +437,70 @@ def build_runtime_expression_from_single_rms_event(time_var: Var,
                          default_value=base_expression)
 
 
-class CompiledScalarRmsProblem:
-    """Marker for the global compiled RMS residual and Jacobian evaluator."""
+class GlobalJacobianBlock:
+    """Prebuilt sparse CSC template and per-category scatter indices for one global Jacobian block."""
+
+    __slots__ = ("template", "scatter_map")
+
+    def __init__(self, template: Csc, scatter_map: Dict[int, np.ndarray]) -> None:
+        """Store a pre-sorted global CSC template and category-to-data scatter arrays.
+
+        :param template: Pre-sorted global CSC template for the Jacobian block.
+        :param scatter_map: Mapping from model type UID to CSC data-position indices.
+        :return: None.
+        """
+        self.template: Csc = template
+        self.scatter_map: Dict[int, np.ndarray] = scatter_map
 
 
-class CompiledFullVectorizedRmsProblem:
-    """Marker for the category compiled RMS residual and Jacobian evaluator."""
+class GlobalJacobianTemplates:
+    """Structured container holding the prebuilt CSC templates for all Jacobian blocks."""
+
+    __slots__ = (
+        "j11", "j12", "j21", "j22",
+        "j11_raw", "j12_raw", "j13_raw", "j21_raw", "j22_raw", "j23_raw",
+    )
+
+    def __init__(self) -> None:
+        """Initialize empty slots for the 4 DAE Jacobian blocks and 6 raw derivative partials.
+
+        :return: None.
+        """
+        self.j11: GlobalJacobianBlock | None = None
+        self.j12: GlobalJacobianBlock | None = None
+        self.j21: GlobalJacobianBlock | None = None
+        self.j22: GlobalJacobianBlock | None = None
+        self.j11_raw: GlobalJacobianBlock | None = None
+        self.j12_raw: GlobalJacobianBlock | None = None
+        self.j13_raw: GlobalJacobianBlock | None = None
+        self.j21_raw: GlobalJacobianBlock | None = None
+        self.j22_raw: GlobalJacobianBlock | None = None
+        self.j23_raw: GlobalJacobianBlock | None = None
+
+
+class RmsProfTimings:
+    """Fixed-slot runtime profiler accumulators for vectorized RMS evaluations."""
+
+    __slots__ = (
+        "total_gather_time",
+        "rhs_state_filler_total",
+        "rhs_state_scatter_total",
+        "rhs_algeb_filler_total",
+        "rhs_algeb_scatter_total",
+        "jac_filler_total",
+    )
+
+    def __init__(self) -> None:
+        """Zero all runtime evaluation and scatter accumulators.
+
+        :return: None.
+        """
+        self.total_gather_time: float = 0.0
+        self.rhs_state_filler_total: float = 0.0
+        self.rhs_state_scatter_total: float = 0.0
+        self.rhs_algeb_filler_total: float = 0.0
+        self.rhs_algeb_scatter_total: float = 0.0
+        self.jac_filler_total: float = 0.0
 
 
 class RmsProblemTemplate(ABC):
@@ -982,12 +1040,12 @@ class RmsProblemTemplate(ABC):
         return (self.get_j11(x, dx, h), self.get_j12(x, dx, h),
                 self.get_j21(x, dx, h), self.get_j22(x, dx, h))
 
-    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> Csc:
         """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
         j11, j12, _, j21, j22, _ = self.evaluate_jacobian_partials(x, dx)
         if not self.get_states_number():
-            return j22.tocsc()
-        return sp.bmat(((j11, j12), (j21, j22)), format="csc")
+            return as_csc(j22)
+        return csc_stack_2x2(as_csc(j11), as_csc(j12), as_csc(j21), as_csc(j22))
 
     def has_fixed_equation_jacobian_pattern(self) -> bool:
         """Whether each returned CSC object's structure is immutable.
@@ -1009,19 +1067,19 @@ class RmsProblemTemplate(ABC):
         j11, j12, j21, j22 = self.evaluate_jacobian_blocks(x, dx, 1.0)
         n_states = self.get_states_number()
         n_algebraic = j22.shape[0]
-        return (j11, j12, sp.csc_matrix((n_states, 0)),
-                j21, j22, sp.csc_matrix((n_algebraic, 0)))
+        return (j11, j12, csc_zeros(n_states, 0),
+                j21, j22, csc_zeros(n_algebraic, 0))
 
     def supports_derivative_jacobian_partials(self) -> bool:
         """Whether this problem can separate first-order derivative inputs."""
         return False
 
-    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Return the implicit Newton matrix for the current candidate."""
         j11, j12, j21, j22 = self.evaluate_jacobian_blocks(x, dx, h)
         n_states = self.get_states_number()
         if n_states == 0:
-            return j22
+            return as_csc(j22)
         if self._jacobian_assembler is None:
             self._jacobian_assembler = JacobianAssembler()
         return self._jacobian_assembler.assemble_jacobian_implicit(n_states, h, j11, j12, j21, j22)
@@ -1151,7 +1209,7 @@ class RmsProblemTemplate(ABC):
         """Return equilibrium reference parameter indices to freeze during initialization."""
         return tuple()
 
-    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def compute_numerical_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Compute the numerical Jacobian at ``(x, dx)`` for step size ``h``."""
         return self._compute_numerical_jacobian(x, dx, h)
 

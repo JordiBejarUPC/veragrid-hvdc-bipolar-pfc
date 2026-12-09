@@ -25,7 +25,7 @@ from VeraGridEngine.enumerations import (
     BatteryDispatchMode,
     RemedialActionPropertyEnum,
 )
-GSLV_MINIMUM_VERSION: str = "1.0.0"
+GSLV_MINIMUM_VERSION: str = "2.0.0"
 GSLV_RECOMMENDED_VERSION: str = GSLV_MINIMUM_VERSION
 GSLV_VERSION: str = ''
 GSLV_AVAILABLE: bool = False

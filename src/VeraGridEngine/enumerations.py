@@ -4433,6 +4433,19 @@ class ResultTypes(Enum):
     BranchReactiveCurrentToB = 'Iit: Reactive current "to" B'
     BranchReactiveCurrentToC = 'Iit: Reactive current "to" C'
 
+    BranchCurrentModuleFrom = 'Imf: Current module "from"'
+    BranchCurrentModuleFromA = 'Imf: Current module "from" A'
+    BranchCurrentModuleFromB = 'Imf: Current module "from" B'
+    BranchCurrentModuleFromC = 'Imf: Current module "from" C'
+
+    BranchCurrentAngleFrom = 'θIf: Current angle "from"'
+    BranchCurrentAngleFromA = 'θIf: Current angle "from" A'
+    BranchCurrentAngleFromB = 'θIf: Current angle "from" B'
+    BranchCurrentAngleFromC = 'θIf: Current angle "from" C'
+
+    BranchCurrentModuleTo = 'Imt: Current module "to"'
+    BranchCurrentAngleTo = 'θIt: Current angle "to"'
+
     BranchTapModule = 'm: Tap module'
     BranchTapAngle = '𝜏: Tap angle'
     BranchBeq = 'Beq: Equivalent susceptance'
@@ -4629,6 +4642,16 @@ class ResultTypes(Enum):
     BusShortCircuitReactiveCurrentB = 'Short circuit reactive current B'
     BusShortCircuitReactiveCurrentC = 'Short circuit reactive current C'
 
+    BusShortCircuitCurrentModule = 'Short circuit current module'
+    BusShortCircuitCurrentModuleA = 'Short circuit current module A'
+    BusShortCircuitCurrentModuleB = 'Short circuit current module B'
+    BusShortCircuitCurrentModuleC = 'Short circuit current module C'
+
+    BusShortCircuitCurrentAngle = 'Short circuit current angle'
+    BusShortCircuitCurrentAngleA = 'Short circuit current angle A'
+    BusShortCircuitCurrentAngleB = 'Short circuit current angle B'
+    BusShortCircuitCurrentAngleC = 'Short circuit current angle C'
+
     # PTDF
     PTDF = 'PTDF'
     PTDFBusVoltageSensitivity = 'Bus voltage sensitivity'
@@ -4809,6 +4832,8 @@ class ResultTypes(Enum):
     BranchReactivePowerFrom0 = 'Branch reactive power "from" (0)'
     BranchActiveCurrentFrom0 = 'Branch active current "from" (0)'
     BranchReactiveCurrentFrom0 = 'Branch reactive current "from" (0)'
+    BranchCurrentModuleFrom0 = 'Branch current module "from" (0)'
+    BranchCurrentAngleFrom0 = 'Branch current angle "from" (0)'
     BranchLoading0 = 'Branch loading (0)'
     BranchActiveLosses0 = 'Branch active losses (0)'
     BranchReactiveLosses0 = 'Branch reactive losses (0)'
@@ -4819,6 +4844,8 @@ class ResultTypes(Enum):
     BranchReactivePowerFrom1 = 'Branch reactive power "from" (1)'
     BranchActiveCurrentFrom1 = 'Branch active current "from" (1)'
     BranchReactiveCurrentFrom1 = 'Branch reactive current "from" (1)'
+    BranchCurrentModuleFrom1 = 'Branch current module "from" (1)'
+    BranchCurrentAngleFrom1 = 'Branch current angle "from" (1)'
     BranchLoading1 = 'Branch loading (1)'
     BranchActiveLosses1 = 'Branch active losses (1)'
     BranchReactiveLosses1 = 'Branch reactive losses (1)'
@@ -4829,6 +4856,8 @@ class ResultTypes(Enum):
     BranchReactivePowerFrom2 = 'Branch reactive power "from" (2)'
     BranchActiveCurrentFrom2 = 'Branch active current "from" (2)'
     BranchReactiveCurrentFrom2 = 'Branch reactive current "from" (2)'
+    BranchCurrentModuleFrom2 = 'Branch current module "from" (2)'
+    BranchCurrentAngleFrom2 = 'Branch current angle "from" (2)'
     BranchLoading2 = 'Branch loading (2)'
     BranchActiveLosses2 = 'Branch active losses (2)'
     BranchReactiveLosses2 = 'Branch reactive losses (2)'

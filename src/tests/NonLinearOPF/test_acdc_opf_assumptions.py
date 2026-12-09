@@ -413,7 +413,8 @@ def test_acdc_opf_converges_end_to_end():
     opt = gce.OptimalPowerFlowOptions(
         ips_method=gce.SolverType.NR, ips_tolerance=1e-6, ips_iterations=300,
         acopf_mode=gce.AcOpfMode.ACOPFstd, ips_init_with_pf=True,
-        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus)
+        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus,
+        acopf_pf_converged=bool(pf_drv.results.converged))
     res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
 
     assert bool(res.converged)

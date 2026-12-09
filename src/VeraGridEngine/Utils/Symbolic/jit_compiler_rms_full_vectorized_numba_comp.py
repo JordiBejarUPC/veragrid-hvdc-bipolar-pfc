@@ -21,6 +21,13 @@ from VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian import greedy_color_column
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Func, Func2, UnOp, Var
 
 
+_CATEGORY_BODY_CACHE: dict[tuple[str, int], list[str]] = dict()
+_CATEGORY_RESIDUAL_KERNEL_CACHE: dict[str, CPUDispatcher] = dict()
+_CATEGORY_AD_KERNEL_CACHE: dict[str, CPUDispatcher] = dict()
+_CATEGORY_RESIDUAL_COORDINATOR_CACHE: dict[str, CPUDispatcher] = dict()
+_CATEGORY_JACOBIAN_COORDINATOR_CACHE: dict[str, CPUDispatcher] = dict()
+
+
 class CategoryAdArrayBindings(ast.NodeTransformer):
     """Convert scalar residual/AD input slots to per-instance matrix slots."""
 
@@ -73,6 +80,12 @@ def build_category_instance_body(python_function: FunctionType, runtime_count: i
     :param runtime_count: Boundary between variable and constant parameter slots.
     :return: Statements accessing the current instance's input column.
     """
+    cache_key: tuple[str, int] = (python_function.__name__, runtime_count)
+    cached_body: list[str] | None = _CATEGORY_BODY_CACHE.get(cache_key, None)
+    if cached_body is not None:
+        return cached_body
+    else:
+        pass
     definition: ast.stmt = ast.parse(inspect.getsource(python_function)).body[0]
     if isinstance(definition, ast.FunctionDef):
         pass
@@ -85,6 +98,7 @@ def build_category_instance_body(python_function: FunctionType, runtime_count: i
     for statement in definition.body:
         transformed: ast.AST = transformer.visit(statement)
         body.append(ast.unparse(ast.fix_missing_locations(transformed)))
+    _CATEGORY_BODY_CACHE[cache_key] = body
     return body
 
 
@@ -120,6 +134,11 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
     ))
     source = "\n".join(lines)
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
+    cached_kernel: CPUDispatcher | None = _CATEGORY_RESIDUAL_KERNEL_CACHE.get(digest, None)
+    if cached_kernel is not None:
+        return cached_kernel
+    else:
+        pass
     name: str = f"rms_category_rhs_{digest}"
     source = source.replace("def category_residual(", f"def {name}(", 1)
     python_kernel: FunctionType = compile_to_file(source, name)
@@ -130,6 +149,7 @@ def compile_category_residual(compiler: RmsEagerEquationCompiler,
                               integers, integers, integers, vector, vector, vector)
     # NumPy error semantics allow the existing solver guards to reject invalid candidates.
     native_kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+    _CATEGORY_RESIDUAL_KERNEL_CACHE[digest] = native_kernel
     return native_kernel
 
 
@@ -244,18 +264,50 @@ class RmsCategoryAdCompiler:
         ))
         source: str = "\n".join(lines)
         digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
-        name: str = f"rms_category_ad_{digest}"
-        source = source.replace("def category_kernel(", f"def {name}(", 1)
-        python_kernel: FunctionType = compile_to_file(source, name)
-        vector: nb.types.Array = nb.float64[::1]
-        matrix: nb.types.Array = nb.float64[:, ::1]
-        integers: nb.types.Array = nb.int64[::1]
-        signature: Signature = nb.void(
-            matrix, matrix, matrix, matrix, nb.float64, matrix, nb.int64[:, ::1],
-            integers, nb.int8[::1], integers, vector, vector, vector, vector, vector, vector,
-        )
-        self.kernel: CPUDispatcher = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+        cached_ad_kernel: CPUDispatcher | None = _CATEGORY_AD_KERNEL_CACHE.get(digest, None)
+        if cached_ad_kernel is not None:
+            self.kernel: CPUDispatcher = cached_ad_kernel
+        else:
+            name: str = f"rms_category_ad_{digest}"
+            source = source.replace("def category_kernel(", f"def {name}(", 1)
+            python_kernel: FunctionType = compile_to_file(source, name)
+            vector: nb.types.Array = nb.float64[::1]
+            matrix: nb.types.Array = nb.float64[:, ::1]
+            integers: nb.types.Array = nb.int64[::1]
+            signature: Signature = nb.void(
+                matrix, matrix, matrix, matrix, nb.float64, matrix, nb.int64[:, ::1],
+                integers, nb.int8[::1], integers, vector, vector, vector, vector, vector, vector,
+            )
+            self.kernel = nb.njit(signature, cache=True, fastmath=False, error_model="numpy")(python_kernel)
+            _CATEGORY_AD_KERNEL_CACHE[digest] = self.kernel
         self.residual_kernel: CPUDispatcher = compile_category_residual(compiler, equations, len(runtime))
+
+
+def _emit_category_subkernels(kernels: tuple[CPUDispatcher, ...], prefix: str) -> list[str]:
+    """Emit standalone Numba-decorated subkernels for static coordinator unrolling.
+
+    Design decision:
+    Each structural category keeps its own compiled function rather than being
+    merged into one monolithic expression tree or stored in a ``numba.typed.List``.
+    Appending ``CPUDispatcher`` objects into a ``numba.typed.List(FunctionType)``
+    forces Numba to JIT-compile dynamic unboxing wrappers on every fresh Python
+    process startup (bypassing disk caching). Literal tuple indexing inside a
+    generated coordinator lets Numba resolve every category statically and cache
+    the entire native binary on disk via ``cache=True``.
+
+    :param kernels: Prepared category dispatchers in stable order.
+    :param prefix: Unique local function prefix for each emitted subkernel.
+    :return: Python source lines defining all subkernels.
+    """
+    lines: list[str] = list(("import numba as nb",))
+    index: int
+    kernel: CPUDispatcher
+    for index, kernel in enumerate(kernels):
+        source: str = inspect.getsource(kernel.py_func)
+        source = source.replace("def " + kernel.py_func.__name__ + "(", f"def {prefix}_{index}(", 1)
+        lines.append('@nb.njit(cache=True, fastmath=False, error_model="numpy")')
+        lines.append(source)
+    return lines
 
 
 def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispatcher:
@@ -264,15 +316,7 @@ def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispa
     :param kernels: Prepared category residual dispatchers in stable order.
     :return: Numba coordinator; specialized once when its fixed buffers are bound.
     """
-    # Each category remains a separately compiled function; no global symbolic expansion occurs.
-    lines: list[str] = list(("import numba as nb",))
-    index: int
-    kernel: CPUDispatcher
-    for index, kernel in enumerate(kernels):
-        source: str = inspect.getsource(kernel.py_func)
-        source = source.replace("def " + kernel.py_func.__name__ + "(", f"def category_{index}(", 1)
-        lines.append('@nb.njit(cache=True, fastmath=False, error_model="numpy")')
-        lines.append(source)
+    lines: list[str] = _emit_category_subkernels(kernels, "category")
     lines.extend((
         "def category_coordinator(values, derivatives, previous, h, categories, runtime_global,",
         "                         raw, output, fixed_rows, fixed_columns, fixed_weights, constant_rhs, state_count,",
@@ -283,6 +327,7 @@ def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispa
         "    else:",
         "        pass",
     ))
+    index: int
     for index in range(len(kernels)):
         # Literal tuple indexing lets Numba resolve every category statically.
         lines.extend((
@@ -322,9 +367,84 @@ def compile_category_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispa
         "    else:",
         "        pass",
     ))
-    source = "\n".join(lines)
+    source: str = "\n".join(lines)
     digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
+    cached: CPUDispatcher | None = _CATEGORY_RESIDUAL_COORDINATOR_CACHE.get(digest, None)
+    if cached is not None:
+        return cached
+    else:
+        pass
     name: str = f"rms_category_coordinator_{digest}"
     source = source.replace("def category_coordinator(", f"def {name}(", 1)
     function: FunctionType = compile_to_file(source, name)
-    return nb.njit(cache=True, fastmath=False, error_model="numpy")(function)
+    compiled: CPUDispatcher = nb.njit(cache=True, fastmath=False, error_model="numpy")(function)
+    _CATEGORY_RESIDUAL_COORDINATOR_CACHE[digest] = compiled
+    return compiled
+
+
+def compile_category_jacobian_coordinator(kernels: tuple[CPUDispatcher, ...]) -> CPUDispatcher:
+    """Generate a disk-cached native Jacobian coordinator for all structural categories.
+
+    Design decision:
+    Mirroring ``compile_category_coordinator``, this helper unrolls the per-category
+    AD sweep as static calls over a plain Python tuple of category records instead
+    of storing ``CPUDispatcher`` items in a ``numba.typed.List(FunctionType)``.
+    That makes Numba's on-disk ``cache=True`` fully effective across fresh Python
+    processes, eliminating multi-second LLVM wrapper compilation on cold start.
+
+    :param kernels: Prepared category AD dispatchers in stable order.
+    :return: Disk-cached Numba dispatcher for evaluating blocks and assembling Newton.
+    """
+    lines: list[str] = _emit_category_subkernels(kernels, "category_jac")
+    lines.extend((
+        "def category_jacobian_coordinator(categories, blocks, fixed_blocks, fixed_positions,",
+        "                                  fixed_weights, h, assemble, positions, offsets, diagonal, output):",
+        '    """Evaluate all category AD sweeps and optionally assemble the Newton CSC matrix."""',
+        "    # Block 1: Clear persistent derivative arrays before accumulating.",
+        "    blocks[0][:] = 0.0",
+        "    blocks[1][:] = 0.0",
+        "    blocks[2][:] = 0.0",
+        "    blocks[3][:] = 0.0",
+        "    # Block 2: Add direct nodal derivative terms (e.g. fixed-voltage / capacitive DC).",
+        "    for entry in range(fixed_weights.size):",
+        "        blocks[fixed_blocks[entry]][fixed_positions[entry]] += fixed_weights[entry]",
+        "    # Block 3: Evaluate each category statically via literal tuple indexing.",
+    ))
+    index: int
+    for index in range(len(kernels)):
+        lines.extend((
+            f"    data = categories[{index}]",
+            f"    category_jac_{index}(data[0], data[1], data[2], data[3], h, data[4], data[5],",
+            "                        data[6], data[7], data[8], data[9], data[10],",
+            "                        blocks[0], blocks[1], blocks[2], blocks[3])",
+        ))
+    lines.extend((
+        "    # Block 4: Assemble global Backward Euler Newton CSC storage when requested.",
+        "    if assemble:",
+        "        output[:] = 0.0",
+        "        for index in range(blocks[0].size):",
+        "            output[positions[offsets[0] + index]] = -h * blocks[0][index]",
+        "        for index in range(blocks[1].size):",
+        "            output[positions[offsets[1] + index]] = -h * blocks[1][index]",
+        "        for index in range(blocks[2].size):",
+        "            output[positions[offsets[2] + index]] = blocks[2][index]",
+        "        for index in range(blocks[3].size):",
+        "            output[positions[offsets[3] + index]] = blocks[3][index]",
+        "        for index in range(diagonal.size):",
+        "            output[diagonal[index]] += 1.0",
+        "    else:",
+        "        pass",
+    ))
+    source: str = "\n".join(lines)
+    digest: str = hashlib.sha256(source.encode()).hexdigest()[:16]
+    cached: CPUDispatcher | None = _CATEGORY_JACOBIAN_COORDINATOR_CACHE.get(digest, None)
+    if cached is not None:
+        return cached
+    else:
+        pass
+    name: str = f"rms_category_jac_coordinator_{digest}"
+    source = source.replace("def category_jacobian_coordinator(", f"def {name}(", 1)
+    function: FunctionType = compile_to_file(source, name)
+    compiled: CPUDispatcher = nb.njit(cache=True, fastmath=False, error_model="numpy")(function)
+    _CATEGORY_JACOBIAN_COORDINATOR_CACHE[digest] = compiled
+    return compiled

@@ -122,6 +122,24 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
 
         self.device_tree_widget.entryPageRequested.connect(self._open_device_tree_entry)
 
+    def retranslate_ui(self) -> None:
+        """
+        Reapply Qt translations to the workspace window and its open editor pages.
+
+        :return: None.
+        """
+        self.ui.retranslateUi(self)
+        self.refresh_runtime_translations()
+        page: DynamicBlockEditorGUI | DynamicEditorTab | DynamicEventsPage | DynamicPlotsPage | DynamicModelComparisonPage
+        for page in self.pages_iter():
+            if isinstance(page, DynamicBlockEditorGUI):
+                page.ui.retranslateUi(page)
+                page.refresh_runtime_translations()
+            elif isinstance(page, (DynamicEventsPage, DynamicPlotsPage, DynamicModelComparisonPage)):
+                page.ui.retranslateUi(page)
+            else:
+                pass
+
     def changeEvent(self, event: QtCore.QEvent) -> None:
         """
         Refresh runtime-owned workspace strings after a Qt language change.
@@ -132,8 +150,7 @@ class DynamicEditorWorkspaceWindow(QtWidgets.QMainWindow):
         QtWidgets.QMainWindow.changeEvent(self, event)
 
         if event.type() == QtCore.QEvent.Type.LanguageChange:
-            self.ui.retranslateUi(self)
-            self.refresh_runtime_translations()
+            self.retranslate_ui()
         else:
             pass
 

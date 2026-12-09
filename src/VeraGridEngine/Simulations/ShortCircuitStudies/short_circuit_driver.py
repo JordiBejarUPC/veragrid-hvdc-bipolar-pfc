@@ -597,6 +597,7 @@ class ShortCircuitDriver(SimulationDriverTemplate):
                                 if sc_definition.method == MethodShortCircuit.sequences:
 
                                     if self.pf_results is not None:
+                                        errors_before: int = self.logger.error_count()
                                         res = self.single_short_circuit_sequences(
                                             nc=island,
                                             Vpf=self.pf_results.voltage,  # will be slices inside
@@ -613,9 +614,14 @@ class ShortCircuitDriver(SimulationDriverTemplate):
                                                                   island.passive_branch_data.original_idx,
                                                                   island.hvdc_data.original_idx,
                                                                   island.converter_data.original_idx)
-                                        # A bolted fault can drive every solved voltage to zero.
-                                        results.fault_solved[k_sc] = int(np.any(np.abs(
-                                            self.pf_results.voltage[island.bus_data.original_idx]) > 1e-10))
+                                        # A bolted fault can drive every solved voltage to zero,
+                                        # but a singular/failed solve must leave fault_solved as 0.
+                                        solve_ok: bool = self.logger.error_count() == errors_before
+                                        if solve_ok and np.any(np.abs(
+                                                self.pf_results.voltage[island.bus_data.original_idx]) > 1e-10):
+                                            results.fault_solved[k_sc] = 1
+                                        else:
+                                            results.fault_solved[k_sc] = 0
                                     else:
                                         self.logger.add_error("Sequence power flow results missing")
 

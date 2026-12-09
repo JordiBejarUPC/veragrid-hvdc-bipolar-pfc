@@ -303,6 +303,13 @@ class ScriptingWindow(QtWidgets.QWidget):
             self.console.set_light_mode()
             self.code_editor.set_light_mode()
 
+    def retranslate_ui(self) -> None:
+        """Reapply Qt translations to the scripting window.
+
+        :return: None.
+        """
+        self.ui.retranslateUi(self)
+
     def changeEvent(self, event: QtCore.QEvent) -> None:
         """Update translated labels when the application language changes.
 
@@ -311,6 +318,6 @@ class ScriptingWindow(QtWidgets.QWidget):
         """
         super().changeEvent(event)
         if event.type() == QtCore.QEvent.Type.LanguageChange:
-            self.ui.retranslateUi(self)
+            self.retranslate_ui()
         else:
             pass

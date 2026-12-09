@@ -17,8 +17,8 @@ from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3
                                                                                            expand3ph,
                                                                                            expandVoltage3ph)
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledVscAcDc3Ph, CoupledLccAcDc3Ph, DcCurrentBalance3Ph, converter_positive_sequence_currents,
-    compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
+    PfFullAcDc3Ph,
+    converter_positive_sequence_currents, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (floating_star_currents,
                                                                                     floating_star_powers)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
@@ -48,33 +48,32 @@ def initialize_angles_3ph(nc: NumericalCircuit, voltage: CxVec, slack: IntVec) -
     adjacency: list[list[tuple[int, float]]] = [[] for _ in range(nc.nbus)]
     k: int
     for k in range(nc.nbr):
-        if not nc.passive_branch_data.active[k] or nc.passive_branch_data.dc[k]:
-            continue
-        else:
-            pass
-        f: int = nc.passive_branch_data.F[k]
-        t: int = nc.passive_branch_data.T[k]
-        phase: float = 0.0
-        if (nc.passive_branch_data.phA[k] and nc.passive_branch_data.phB[k]
-                and nc.passive_branch_data.phC[k]):
-            # Project both terminal blocks: scalar Z1 may differ from a line's ABC data.
-            # Their no-load voltage ratio includes the effective clock/tap rotation,
-            # also for the reversed orientation of the existing 3W arms.
-            ytf: np.ndarray = nc.passive_branch_data.Ytf3[4 * k + 1:4 * k + 4, 1:4]
-            ytt: np.ndarray = nc.passive_branch_data.Ytt3[4 * k + 1:4 * k + 4, 1:4]
-            denominator: complex = np.vdot(rotation, ytt @ rotation)
-            if np.isfinite(denominator) and abs(denominator) > 0.0:
-                transfer: complex = -np.vdot(rotation, ytf @ rotation) / denominator
-                if np.isfinite(transfer) and abs(transfer) > 0.0:
-                    phase = float(np.angle(transfer))
+        if nc.passive_branch_data.active[k] and not nc.passive_branch_data.dc[k]:
+            f: int = nc.passive_branch_data.F[k]
+            t: int = nc.passive_branch_data.T[k]
+            phase: float = 0.0
+            if (nc.passive_branch_data.phA[k] and nc.passive_branch_data.phB[k]
+                    and nc.passive_branch_data.phC[k]):
+                # Project both terminal blocks: scalar Z1 may differ from a line's ABC data.
+                # Their no-load voltage ratio includes the effective clock/tap rotation,
+                # also for the reversed orientation of the existing 3W arms.
+                ytf: np.ndarray = nc.passive_branch_data.Ytf3[4 * k + 1:4 * k + 4, 1:4]
+                ytt: np.ndarray = nc.passive_branch_data.Ytt3[4 * k + 1:4 * k + 4, 1:4]
+                denominator: complex = np.vdot(rotation, ytt @ rotation)
+                if np.isfinite(denominator) and abs(denominator) > 0.0:
+                    transfer: complex = -np.vdot(rotation, ytf @ rotation) / denominator
+                    if np.isfinite(transfer) and abs(transfer) > 0.0:
+                        phase = float(np.angle(transfer))
+                    else:
+                        pass
                 else:
                     pass
             else:
                 pass
+            adjacency[f].append((t, phase))
+            adjacency[t].append((f, -phase))
         else:
             pass
-        adjacency[f].append((t, phase))
-        adjacency[t].append((f, -phase))
 
     initial: CxVec = voltage.copy()
     visited: BoolVec = np.zeros(nc.nbus, dtype=bool)
@@ -198,20 +197,31 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
                                                  iterations=0,
                                                  elapsed=0)
 
+        has_facts: bool = bool(
+            np.any(island.shunt_data.active & (island.shunt_data.is_statcom | island.shunt_data.is_svc
+                                               | island.shunt_data.is_synchronous_compensator))
+            or np.any(island.passive_branch_data.active & (island.active_branch_data.is_upfc
+                                                            | island.active_branch_data.is_tcsc
+                                                            | island.active_branch_data.is_sssc
+                                                            | island.active_branch_data.is_ipfc))
+            or len(island.load_data.exp_load_idx) > 0
+        )
+        formulation_cls = PfFullAcDc3Ph if has_facts else PfBasicFormulation3Ph
+
         while solver_idx < len(solvers) and not final_solution.converged:
             # get the solver
             solver_type = solvers[solver_idx]
 
             if solver_type == SolverType.LM:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = levenberg_marquardt_fx(problem=problem,
                                                   tol=options.tolerance,
@@ -221,14 +231,14 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
 
             elif solver_type == SolverType.NR:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = newton_raphson_fx(problem=problem,
                                              tol=options.tolerance,
@@ -239,14 +249,14 @@ def __solve_island_limited_support_3ph(island: NumericalCircuit,
 
             elif solver_type == SolverType.PowellDogLeg:
 
-                problem = PfBasicFormulation3Ph(V0=final_solution.V,
-                                                S0=S0,
-                                                Qmin=Qmin,
-                                                Qmax=Qmax,
-                                                nc=island,
-                                                options=options,
-                                                logger=logger,
-                                                additional_Sbus=Shvdc[1::4])
+                problem = formulation_cls(V0=final_solution.V,
+                                          S0=S0,
+                                          Qmin=Qmin,
+                                          Qmax=Qmax,
+                                          nc=island,
+                                          options=options,
+                                          logger=logger,
+                                          additional_Sbus=Shvdc[1::4])
 
                 solution = powell_fx(problem=problem,
                                      tol=options.tolerance,
@@ -513,7 +523,7 @@ def map_original_indices(parent: IntVec, selected: IntVec) -> IntVec:
         return order[position]
 
 
-def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | CoupledLccAcDc3Ph,
+def coupled_acdc_results(nc: NumericalCircuit, problem: PfFullAcDc3Ph,
                          converged: bool, error: float, iterations: int, elapsed: float) -> PowerFlowResults3Ph:
     """Map a solved coupled system to three-phase and DC device results.
 
@@ -528,11 +538,6 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     :param elapsed: Solver time in seconds.
     :return: Three-phase power-flow results in original circuit ordering.
     """
-    if isinstance(problem, CoupledLccAcDc3Ph):
-        base: CoupledVscAcDc3Ph = problem.base
-    else:
-        base = problem
-    ac_nc: NumericalCircuit = base.ac.nc
     results: PowerFlowResults3Ph = PowerFlowResults3Ph(
         n=nc.nbus * 3, m=nc.nbr * 3, n_hvdc=nc.nhvdc, n_vsc=nc.nconv, n_gen=nc.ngen,
         n_batt=nc.nbatt, n_sh=nc.nshunt, n_load=nc.nload, bus_names=nc.bus_data.get_3ph_names(),
@@ -540,29 +545,28 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
         vsc_names=nc.converter_data.names, gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names, sh_names=nc.shunt_data.names, load_names=nc.load_data.names,
         bus_types=nc.bus_data.bus_types)
-    ac_bus_indices: IntVec = map_original_indices(nc.bus_data.original_idx, ac_nc.bus_data.original_idx)
+    ac_bus_indices: IntVec = map_original_indices(nc.bus_data.original_idx, problem.nc.bus_data.original_idx)
     ac_branch_indices: IntVec = map_original_indices(nc.passive_branch_data.original_idx,
-                                                      ac_nc.passive_branch_data.original_idx)
-    ac_solution: NumericPowerFlowResults = base.ac.get_solution(elapsed, iterations)
+                                                      problem.nc.passive_branch_data.original_idx)
+    ac_solution: NumericPowerFlowResults = problem.get_solution(elapsed, iterations)
     results.tap_module[:] = nc.active_branch_data.tap_module
     results.tap_angle[:] = nc.active_branch_data.tap_angle
     results.apply_from_island(ac_solution, ac_bus_indices, ac_branch_indices,
                               np.empty(0, dtype=int), np.empty(0, dtype=int))
     if ac_solution.generator_q_total is not None:
         generator_indices: IntVec = map_original_indices(nc.generator_data.original_idx,
-                                                          ac_nc.generator_data.original_idx)
+                                                          problem.nc.generator_data.original_idx)
         results.gen_q_total[generator_indices] = ac_solution.generator_q_total
     else:
         pass
-    dc: DcCurrentBalance3Ph = base.dc
-    results.voltage_dc[dc.bus_indices] = base.voltage_dc
+    results.voltage_dc[problem.dc_bus_indices] = problem.voltage_dc
     # Phase A also carries scalar DC voltage for consumers of legacy voltage arrays.
-    results.voltage_A[dc.bus_indices] = base.voltage_dc
-    branch: IntVec = dc.branch_indices
-    f: IntVec = dc.bus_lookup[nc.passive_branch_data.F[branch]]
-    t: IntVec = dc.bus_lookup[nc.passive_branch_data.T[branch]]
-    vf: Vec = base.voltage_dc[f]
-    vt: Vec = base.voltage_dc[t]
+    results.voltage_A[problem.dc_bus_indices] = problem.voltage_dc
+    branch: IntVec = problem.dc_branch_indices
+    f: IntVec = problem.dc_bus_lookup[nc.passive_branch_data.F[branch]]
+    t: IntVec = problem.dc_bus_lookup[nc.passive_branch_data.T[branch]]
+    vf: Vec = problem.voltage_dc[f]
+    vt: Vec = problem.voltage_dc[t]
     conductance: Vec = 1.0 / nc.passive_branch_data.R[branch]
     half_shunt: Vec = nc.passive_branch_data.G[branch] / 2.0
     tap_f: Vec = nc.passive_branch_data.virtual_tap_f[branch] * nc.active_branch_data.tap_module[branch]
@@ -577,36 +581,42 @@ def coupled_acdc_results(nc: NumericalCircuit, problem: CoupledVscAcDc3Ph | Coup
     rates: Vec = nc.passive_branch_data.rates[branch]
     results.loading_dc[branch] = np.divide(results.Sf_dc[branch], rates,
                                            out=np.full(len(branch), np.nan), where=rates != 0.0)
+    results.If_A[branch] = current_f
+    results.It_A[branch] = current_t
+    results.Sf_A[branch] = results.Sf_dc[branch]
+    results.St_A[branch] = results.St_dc[branch]
+    results.losses_A[branch] = results.losses_dc[branch]
+    results.loading_A[branch] = results.loading_dc[branch]
     # The converter terminal powers use the balanced solver's entering-current convention.
-    cv: IntVec = dc.converter_indices
-    positive: IntVec = dc.bus_lookup[nc.converter_data.F[cv]]
+    cv: IntVec = problem.dc_converter_indices
+    positive: IntVec = problem.dc_bus_lookup[nc.converter_data.F[cv]]
     negative_bus: IntVec = nc.converter_data.F_dcn[cv]
     has_return: BoolVec = negative_bus >= 0
     negative_voltage: Vec = np.zeros(len(cv))
-    negative_voltage[has_return] = base.voltage_dc[dc.bus_lookup[negative_bus[has_return]]]
-    results.If_vsc[cv] = base.converter_current
-    results.Pfp_vsc[cv] = base.voltage_dc[positive] * base.converter_current * nc.Sbase
-    results.Pfn_vsc[cv] = -negative_voltage * base.converter_current * nc.Sbase
-    results.Vdc_vsc[cv] = base.voltage_dc[positive] - negative_voltage
+    negative_voltage[has_return] = problem.voltage_dc[problem.dc_bus_lookup[negative_bus[has_return]]]
+    results.If_vsc[cv] = problem.converter_current
+    results.Pfp_vsc[cv] = problem.voltage_dc[positive] * problem.converter_current * nc.Sbase
+    results.Pfn_vsc[cv] = -negative_voltage * problem.converter_current * nc.Sbase
+    results.Vdc_vsc[cv] = problem.voltage_dc[positive] - negative_voltage
     dc_bus_power: Vec = np.zeros(nc.nbus)
     np.add.at(dc_bus_power, nc.passive_branch_data.F[branch], results.Sf_dc[branch])
     np.add.at(dc_bus_power, nc.passive_branch_data.T[branch], results.St_dc[branch])
     np.add.at(dc_bus_power, nc.converter_data.F[cv], results.Pfp_vsc[cv])
     np.add.at(dc_bus_power, negative_bus[has_return], results.Pfn_vsc[cv[has_return]])
-    results.Sbus_A[dc.bus_indices] = dc_bus_power[dc.bus_indices]
-    phase_indices: np.ndarray = base.ac.bus_lookup[4 * base.ac_buses[:, None] + np.arange(1, 4)]
-    phase_voltage: np.ndarray = base.ac.V[phase_indices]
+    results.Sbus_A[problem.dc_bus_indices] = dc_bus_power[problem.dc_bus_indices]
+    phase_indices: np.ndarray = problem.bus_lookup[4 * problem.ac_buses[:, None] + np.arange(1, 4)]
+    phase_voltage: np.ndarray = problem.V[phase_indices]
     phase_current: np.ndarray = converter_positive_sequence_currents(
-        phase_voltage, base.active_ac + 1j * base.reactive_ac)
+        phase_voltage, problem.active_ac + 1j * problem.reactive_ac)
     phase_power: np.ndarray = phase_voltage * phase_current.conj() * (nc.Sbase / 3.0)
     results.It_vsc_A[cv], results.It_vsc_B[cv], results.It_vsc_C[cv] = phase_current.T
     results.St_vsc_A[cv], results.St_vsc_B[cv], results.St_vsc_C[cv] = phase_power.T
-    results.losses_vsc[cv] = base.active_ac * nc.Sbase + results.Pfp_vsc[cv] + results.Pfn_vsc[cv]
+    results.losses_vsc[cv] = problem.active_ac * nc.Sbase + results.Pfp_vsc[cv] + results.Pfn_vsc[cv]
     rate: Vec = nc.converter_data.rates[cv] / nc.Sbase
     results.loading_vsc[cv] = np.divide(np.abs(phase_current[:, 0]), rate,
                                          out=np.full(len(cv), np.nan), where=rate != 0.0)
-    if isinstance(problem, CoupledLccAcDc3Ph):
-        lcc_indices: IntVec = cv[problem.indices]
+    if len(problem.lcc_indices) > 0:
+        lcc_indices: IntVec = cv[problem.lcc_indices]
         results.lcc_firing_angle[lcc_indices] = problem.alpha
         results.lcc_overlap_angle[lcc_indices] = problem.overlap
     else:
@@ -635,13 +645,13 @@ def multi_island_pf_nc_3ph(nc: NumericalCircuit,
         logger = Logger()
 
     if np.any(nc.converter_data.active):
-        if options.solver_type != SolverType.NR:
-            raise ValueError("Coupled three-phase AC/DC currently supports the Newton-Raphson solver")
+        if options.solver_type not in (SolverType.NR, SolverType.LM, SolverType.PowellDogLeg):
+            raise ValueError("Coupled three-phase AC/DC currently supports NR, LM, and PowellDogLeg solvers")
         elif options.distributed_slack:
             raise ValueError("Distributed slack is not yet supported for coupled AC/DC")
         else:
             start: float = perf_counter()
-            coupled: CoupledVscAcDc3Ph | CoupledLccAcDc3Ph = compile_coupled_acdc_3ph(
+            coupled: PfFullAcDc3Ph = compile_coupled_acdc_3ph(
                 nc, options, logger, voltage_guess=V_guess, bus_power=Sbus_input)
             converged, error, iterations = solve_coupled_acdc_3ph(coupled, options, logger)
             results: PowerFlowResults3Ph = coupled_acdc_results(

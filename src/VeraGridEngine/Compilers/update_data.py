@@ -1417,9 +1417,14 @@ def update_controllable_branch(
         # modify the voltage angle guess using the phase
         if ctrl_data.tap_angle[ii] != 0:
             f = int(data.F[ii])
-            Vm = abs(bus_data.Vbus[f])
-            Va = np.angle(bus_data.Vbus[f], deg=False)
-            bus_data.Vbus[f] = Vm * np.exp(1j * (Va + ctrl_data.tap_angle[ii]))
+            if not bus_voltage_used[f] and bus_data.bus_types[f] != BusMode.Slack_tpe.value:
+                Vm = abs(bus_data.Vbus[f])
+                Va = np.angle(bus_data.Vbus[f], deg=False)
+                bus_data.Vbus[f] = Vm * np.exp(1j * (Va + ctrl_data.tap_angle[ii]))
+            else:
+                pass
+        else:
+            pass
 
 
 def update_branch_temperature(i: int,

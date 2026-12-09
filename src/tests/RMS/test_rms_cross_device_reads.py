@@ -13,7 +13,8 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 import pytest
-import scipy.sparse.linalg as spla
+
+from VeraGridEngine.Utils.Sparse.sparse_solve import CluNumbaSparseBackendProvider
 
 from VeraGridEngine.api import power_flow
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
@@ -105,7 +106,9 @@ def _residual_and_newton_step(problem: RmsProblemTemplate) -> Tuple[np.ndarray, 
     x: np.ndarray = x0 + shift
     dx: np.ndarray = np.zeros(problem.get_diff_var_number())
     residual: np.ndarray = np.asarray(problem.evaluate_backward_euler_residual(x, dx, x0, STEP))
-    step: np.ndarray = spla.spsolve(problem.get_jacobian(x, dx, STEP).tocsc(), -residual)
+    step: np.ndarray = CluNumbaSparseBackendProvider().solve_once(
+        problem.get_jacobian(x, dx, STEP), -residual
+    )
     return np.sort(residual), dict((keys[var.uid], float(step[k])) for k, var in enumerate(variables))
 
 
