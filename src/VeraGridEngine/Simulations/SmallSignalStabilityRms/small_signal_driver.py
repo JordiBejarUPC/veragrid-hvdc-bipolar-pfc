@@ -742,7 +742,25 @@ class SmallSignalStabilityRmsDriver(SimulationDriverTemplate):
             RmsSmallSignalStabilityOptions() if sss_options is None else sss_options
         )
 
-        events_group = RmsEventsGroup("simulation1")
+        # The pre-simulation up to the assessment time must apply the events of
+        # the circuit: without them the model never leaves its initial
+        # operating point, so every assessment time would return the modes at
+        # t = 0. The first active group of the circuit is used; a circuit
+        # without an active group keeps an empty one (no events).
+        events_group: RmsEventsGroup = RmsEventsGroup("simulation1")
+        active_group_found: bool = False
+        declared_group: RmsEventsGroup
+        for declared_group in grid.rms_events_groups:
+            if declared_group.active and not active_group_found:
+                events_group = declared_group
+                active_group_found = True
+            else:
+                pass
+
+        if active_group_found:
+            self.logger.add_info(f"RMS small-signal analysis applies the events group '{events_group.name}'")
+        else:
+            pass
 
         self.problem = RmsProblemDae(grid=grid,
                                      options=self.rms_options,
