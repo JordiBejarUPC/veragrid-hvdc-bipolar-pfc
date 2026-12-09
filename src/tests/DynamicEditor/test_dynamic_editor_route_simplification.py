@@ -147,7 +147,7 @@ def test_block_move_removes_obsolete_detour_and_keeps_slid_segment(
         central_segment_index: int = 3
         assert editor.move_connection_segment_with_routing_graph(
             item=connection_item, segment_index=central_segment_index, delta_x=25.0, delta_y=0.0)
-        assert editor.finalize_connection_routing_graph_drag(connection_item, previous_bounds=None)
+        assert editor.finalize_connection_routing_graph_drag(connection_item)
         slid_x: float = _get_route_points(routing_graph)[central_segment_index][0]
         assert slid_x != initial_points[central_segment_index][0]
 

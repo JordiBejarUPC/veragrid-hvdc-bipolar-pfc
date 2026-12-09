@@ -1358,9 +1358,6 @@ class ConnectionItem(QGraphicsPathItem):
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
         self._dragging_segment: int = -1
         self._drag_start_scene_pos: QPointF | None = None
-        # Area the wire covered before a segment drag, used to find the other
-        # routes that the drag may let simplify.
-        self._drag_start_bounds: QtCore.QRectF | None = None
         self._manual_block_drag_active: bool = False
         self.update_path()
 
@@ -1631,7 +1628,6 @@ class ConnectionItem(QGraphicsPathItem):
             del is_horizontal
             self._dragging_segment = seg_idx
             self._drag_start_scene_pos = QPointF(scene_pos)
-            self._drag_start_bounds = QtCore.QRectF(self.sceneBoundingRect())
             event.accept()
             return
         else:
@@ -1744,10 +1740,8 @@ class ConnectionItem(QGraphicsPathItem):
         if self._dragging_segment >= 0:
             self._dragging_segment = -1
             self._drag_start_scene_pos = None
-            previous_bounds: QtCore.QRectF | None = self._drag_start_bounds
-            self._drag_start_bounds = None
             if self._uses_routing_graph() and self.editor is not None:
-                if self.editor.finalize_connection_routing_graph_drag(self, previous_bounds=previous_bounds):
+                if self.editor.finalize_connection_routing_graph_drag(self):
                     event.accept()
                     return
                 else:
