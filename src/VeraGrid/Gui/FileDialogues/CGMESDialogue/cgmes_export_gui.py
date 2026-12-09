@@ -17,8 +17,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
     QFrame, QGridLayout, QLabel, QListView,
-    QPushButton, QSizePolicy, QSlider, QVBoxLayout,
-    QWidget)
+    QPushButton, QSizePolicy, QSlider, QSpacerItem,
+    QVBoxLayout, QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 from VeraGrid.Gui.Icons.icons_rc import *
 from VeraGrid.Gui.Icons.icons_rc import *
@@ -164,6 +164,10 @@ class Ui_CgmesExportDialog(object):
 
         self.gridLayout_5.addWidget(self.cgmes_boundary_set_label, 13, 0, 1, 2)
 
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_5.addItem(self.verticalSpacer, 19, 2, 1, 1)
+
         self.exportButton = QPushButton(self.frame_79)
         self.exportButton.setObjectName(u"exportButton")
 
@@ -208,3 +212,4 @@ class Ui_CgmesExportDialog(object):
         self.cgmes_boundary_set_label.setText(QCoreApplication.translate("CgmesExportDialog", u"...", None))
         self.exportButton.setText(QCoreApplication.translate("CgmesExportDialog", u"Export", None))
     # retranslateUi
+

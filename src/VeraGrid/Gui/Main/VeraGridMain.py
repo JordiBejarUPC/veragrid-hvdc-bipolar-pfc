@@ -63,6 +63,7 @@ from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_page import DynamicEv
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorTab
+from VeraGrid.Gui.FileDialogues import ExportShell, ImportShell
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
@@ -443,18 +444,8 @@ class VeraGridMainGUI(QMainWindow):
         self.ui.actionAdd_custom_catalogue.triggered.connect(self.load_custom_catalogue)
         self.ui.actionExportCatalogue.triggered.connect(self.save_custom_catalogue)
 
-        self.ui.actionPSS_e_Raw_Rawx.triggered.connect(self.export_psse)
-        self.ui.actionPower_Factory_DGS.triggered.connect(self.export_power_factory)
-        self.ui.actionMATPOWER.triggered.connect(self.export_matpower)
-        self.ui.actionUCTE.triggered.connect(self.export_ucte)
-        self.ui.actionCIM.triggered.connect(self.export_cim)
-        self.ui.actionCGMES.triggered.connect(self.export_cgmes)
-        self.ui.actionPower_Grid_Models.triggered.connect(self.export_power_grid_models)
-        self.ui.actionJSON.triggered.connect(self.export_json)
-        self.ui.actionH5.triggered.connect(self.export_h5)
-        self.ui.actionMicrosoft_Excel.triggered.connect(self.export_excel)
-        self.ui.actionSQLite.triggered.connect(self.export_sqlite)
-        self.ui.actionExportVeragridScenario.triggered.connect(self.export_veragrid_scenario)
+        self.ui.actionExport_grid.triggered.connect(self.open_export_grid_shell)
+        self.ui.actionImport_grid.triggered.connect(self.open_import_grid_shell)
         self.ui.actionCompiled_arrays.triggered.connect(self.open_compiled_arrays_window)
 
         # Buttons
@@ -3886,6 +3877,24 @@ class VeraGridMainGUI(QMainWindow):
         self.setup_time_sliders()
         self.database_tab.get_circuit_snapshot_datetime()
         self.configuration_main.change_theme_mode()
+
+    def open_export_grid_shell(self) -> None:
+        """
+        Open the Export Grid shell dialogue.
+
+        :return: None.
+        """
+        export_shell: ExportShell = ExportShell(app=self, parent=self)
+        exec_dialog_safely(dialog=export_shell)
+
+    def open_import_grid_shell(self) -> None:
+        """
+        Open the Import Grid shell dialogue.
+
+        :return: None.
+        """
+        import_shell: ImportShell = ImportShell(app=self, parent=self)
+        exec_dialog_safely(dialog=import_shell)
 
     def export_psse(self) -> None:
         """

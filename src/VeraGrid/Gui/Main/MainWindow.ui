@@ -205,55 +205,6 @@ QProgressBar::chunk{
     <property name="title">
      <string>File</string>
     </property>
-    <widget class="QMenu" name="menuExport_grid">
-     <property name="title">
-      <string>Export grid</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/savec.png</normaloff>:/Icons/icons/savec.png</iconset>
-     </property>
-     <addaction name="actionPSS_e_Raw_Rawx" />
-     <addaction name="actionPower_Factory_DGS" />
-     <addaction name="actionMATPOWER" />
-     <addaction name="actionCIM" />
-     <addaction name="actionCGMES" />
-     <addaction name="actionUCTE" />
-     <addaction name="actionPower_Grid_Models" />
-     <addaction name="actionH5" />
-     <addaction name="actionJSON" />
-     <addaction name="actionMicrosoft_Excel" />
-     <addaction name="actionSQLite" />
-     <addaction name="actionExportVeragridScenario" />
-    </widget>
-    <widget class="QMenu" name="menuExport_data">
-     <property name="title">
-      <string>Export data</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
-     </property>
-     <addaction name="actionExport_all_results" />
-     <addaction name="actionExport_all_the_device_s_profiles" />
-     <addaction name="actionExport_contingencies" />
-     <addaction name="actionExportCatalogue" />
-    </widget>
-    <widget class="QMenu" name="menuImport_data">
-     <property name="title">
-      <string>Import data</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/load.png</normaloff>:/Icons/icons/load.png</iconset>
-     </property>
-     <addaction name="actionImport_bus_coordinates" />
-     <addaction name="actionImport_contingencies" />
-     <addaction name="actionAdd_custom_catalogue" />
-     <addaction name="actionImport_symbolic_blocks" />
-     <addaction name="actionImport_FMU" />
-     <addaction name="actionImport_IEEE_CIGRE_DLL" />
-    </widget>
     <addaction name="actionNew_project" />
     <addaction name="actionOpen_file" />
     <addaction name="actionAdd_circuit" />
@@ -261,10 +212,8 @@ QProgressBar::chunk{
     <addaction name="actionSave" />
     <addaction name="actionSave_as" />
     <addaction name="actionExport_circuit_differential" />
-    <addaction name="menuExport_grid" />
-    <addaction name="separator" />
-    <addaction name="menuExport_data" />
-    <addaction name="menuImport_data" />
+    <addaction name="actionExport_grid" />
+    <addaction name="actionImport_grid" />
    </widget>
    <widget class="QMenu" name="menuAbout">
     <property name="title">
@@ -1677,103 +1626,22 @@ QProgressBar::chunk{
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionPSS_e_Raw_Rawx">
+  <action name="actionExport_grid">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/psse.png</normaloff>:/Icons/icons/psse.png</iconset>
+     <normaloff>:/Icons/icons/export_pickle.png</normaloff>:/Icons/icons/export_pickle.png</iconset>
    </property>
    <property name="text">
-    <string>PSS/e Raw / Rawx</string>
+    <string>Export Grid</string>
    </property>
   </action>
-  <action name="actionPower_Factory_DGS">
+  <action name="actionImport_grid">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/pfdgs.png</normaloff>:/Icons/icons/pfdgs.png</iconset>
+     <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
    </property>
    <property name="text">
-    <string>Power Factory DGS</string>
-   </property>
-  </action>
-  <action name="actionMATPOWER">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/matpower.png</normaloff>:/Icons/icons/matpower.png</iconset>
-   </property>
-   <property name="text">
-    <string>Matpower</string>
-   </property>
-  </action>
-  <action name="actionUCTE">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cgmes.png</normaloff>:/Icons/icons/cgmes.png</iconset>
-   </property>
-   <property name="text">
-    <string>UCTE</string>
-   </property>
-  </action>
-  <action name="actionCGMES">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cgmes.png</normaloff>:/Icons/icons/cgmes.png</iconset>
-   </property>
-   <property name="text">
-    <string>CGMES</string>
-   </property>
-  </action>
-  <action name="actionPower_Grid_Models">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/pgm.png</normaloff>:/Icons/icons/pgm.png</iconset>
-   </property>
-   <property name="text">
-    <string>Power Grid Models</string>
-   </property>
-  </action>
-  <action name="actionCIM">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cim.png</normaloff>:/Icons/icons/cim.png</iconset>
-   </property>
-   <property name="text">
-    <string>CIM</string>
-   </property>
-  </action>
-  <action name="actionH5">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/h5.png</normaloff>:/Icons/icons/h5.png</iconset>
-   </property>
-   <property name="text">
-    <string>H5</string>
-   </property>
-  </action>
-  <action name="actionJSON">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/json.png</normaloff>:/Icons/icons/json.png</iconset>
-   </property>
-   <property name="text">
-    <string>JSON</string>
-   </property>
-  </action>
-  <action name="actionMicrosoft_Excel">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/excel.png</normaloff>:/Icons/icons/excel.png</iconset>
-   </property>
-   <property name="text">
-    <string>Microsoft Excel</string>
-   </property>
-  </action>
-  <action name="actionSQLite">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/sqlite.png</normaloff>:/Icons/icons/sqlite.png</iconset>
-   </property>
-   <property name="text">
-    <string>SQLite</string>
+    <string>Import Grid</string>
    </property>
   </action>
   <action name="actionExport_all_the_device_s_profiles">
@@ -1972,15 +1840,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionExportVeragridScenario">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Program icon/icons/VeraGrid_icon.png</normaloff>:/Program icon/icons/VeraGrid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Veragrid Scenario</string>
    </property>
   </action>
   <action name="actionClear_cache">

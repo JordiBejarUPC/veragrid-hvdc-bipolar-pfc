@@ -4,12 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import_gui import Ui_CgmesImportDialog
+from VeraGrid.Gui.FileDialogues.RosetaExplorer.RosetaExplorer import RosetaExplorerGUI
 from VeraGridEngine.IO.file_open import FileOpenOptions
 from VeraGridEngine.enumerations import CGMESVersions, CgmesTopologyMode
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import CgmesRecoveryMode
@@ -47,6 +48,71 @@ class CgmesImportDialogue(QtWidgets.QDialog):
 
         self._set_initial_values()
         self.ui.importButton.clicked.connect(self.do_it)
+
+        # Build a two-card workflow: Card 0 = Import Options, Card 1 = CGMES Explorer.
+        self.cgmes_explorer: RosetaExplorerGUI = RosetaExplorerGUI(parent=self)
+        self.cgmes_explorer.setWindowFlags(QtCore.Qt.WindowType.Widget)
+
+        self._card_stack: QtWidgets.QStackedWidget = QtWidgets.QStackedWidget(self)
+        options_card: QtWidgets.QWidget = QtWidgets.QWidget(self._card_stack)
+        options_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(options_card)
+        options_layout.setContentsMargins(0, 0, 0, 0)
+        options_layout.addWidget(self.ui.frame)
+
+        explorer_card: QtWidgets.QWidget = QtWidgets.QWidget(self._card_stack)
+        explorer_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(explorer_card)
+        explorer_layout.setContentsMargins(0, 0, 0, 0)
+        explorer_layout.addWidget(self.cgmes_explorer)
+
+        self._card_stack.addWidget(options_card)
+        self._card_stack.addWidget(explorer_card)
+
+        nav_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
+        self.options_card_button: QtWidgets.QPushButton = QtWidgets.QPushButton(self.tr("1. Import Options"), self)
+        self.options_card_button.setCheckable(True)
+        self.options_card_button.setChecked(True)
+        self.explorer_card_button: QtWidgets.QPushButton = QtWidgets.QPushButton(self.tr("2. CGMES Explorer"), self)
+        self.explorer_card_button.setCheckable(True)
+        self.explorer_card_button.setIcon(QtGui.QIcon(":/Icons/icons/cgmes.png"))
+        nav_layout.addWidget(self.options_card_button)
+        nav_layout.addWidget(self.explorer_card_button)
+        nav_layout.addStretch()
+
+        self.options_card_button.clicked.connect(self._show_options_card)
+        self.explorer_card_button.clicked.connect(self._show_explorer_card)
+
+        self.ui.verticalLayout.addLayout(nav_layout)
+        self.ui.verticalLayout.addWidget(self._card_stack)
+
+    def _show_options_card(self) -> None:
+        """Switch the workflow card to CGMES import options.
+
+        :return: None.
+        """
+        self._card_stack.setCurrentIndex(0)
+        self.options_card_button.setChecked(True)
+        self.explorer_card_button.setChecked(False)
+
+    def _show_explorer_card(self) -> None:
+        """Switch the workflow card to the CGMES Explorer.
+
+        :return: None.
+        """
+        self._card_stack.setCurrentIndex(1)
+        self.options_card_button.setChecked(False)
+        self.explorer_card_button.setChecked(True)
+
+    def set_cgmes_circuit(self, cgmes_circuit: Any) -> None:
+        """Populate the embedded CGMES Explorer with an imported CGMES circuit and open its card.
+
+        :param cgmes_circuit: Imported CGMES circuit model.
+        :return: None.
+        """
+        if cgmes_circuit is not None:
+            self.cgmes_explorer.set_grid_model(cgmes_circuit)
+        else:
+            pass
+        self._show_explorer_card()
 
     def _set_initial_values(self) -> None:
         """Populate widgets from current :class:`FileOpenOptions` values.
