@@ -464,7 +464,7 @@ class VeraGridMainGUI(QMainWindow):
             self.configuration_main.set_translation_controller(translation_controller)
         else:
             pass
-        self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+        self._update_window_title()
         self.setAcceptDrops(True)
 
         self.ui.mainTabWidget.setCurrentIndex(0)
@@ -1101,6 +1101,28 @@ class VeraGridMainGUI(QMainWindow):
         """
         return self._file_name
 
+    def _update_window_title(self) -> None:
+        """
+        Update the main window title using the latest loaded or saved file name.
+
+        :return: None.
+        """
+        # Display the clipped file name when a file is active; otherwise fall back to the version title.
+        if isinstance(self._file_name, str) and len(self._file_name.strip()) > 0:
+            base_name: str = os.path.basename(self._file_name.strip())
+            if len(base_name) > 80:
+                clipped_name: str = base_name[:80]
+            else:
+                clipped_name = base_name
+            self.setWindowTitle(
+                self.tr("VeraGrid {version} - {file_name}").format(
+                    version=__VeraGrid_VERSION__,
+                    file_name=clipped_name,
+                )
+            )
+        else:
+            self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+
     @file_name.setter
     def file_name(self, val: str):
         """
@@ -1112,6 +1134,7 @@ class VeraGridMainGUI(QMainWindow):
             self.settings_window.set_file_info_text(self._file_name)
         else:
             self.settings_window.set_file_info_text("")
+        self._update_window_title()
 
     def register_open_plot_dialog(self, dialog: QtWidgets.QDialog | QtWidgets.QMainWindow) -> None:
         """
@@ -3466,6 +3489,15 @@ class VeraGridMainGUI(QMainWindow):
 
         self.stuff_running_now.remove(SimulationTypes.FileSave)
 
+        # Ensure saves triggered via save_file_now() also update the active file name and window title.
+        if self.save_file_thread_object is not None and isinstance(self.save_file_thread_object.file_name, str):
+            if len(self.save_file_thread_object.file_name.strip()) > 0:
+                self.file_name = self.save_file_thread_object.file_name
+            else:
+                pass
+        else:
+            pass
+
         self.settings_window.set_model_version_text(self.tr('Model v. {model_version}').format(
             model_version=self.circuit.model_version
         ))
@@ -4308,7 +4340,7 @@ class VeraGridMainGUI(QMainWindow):
         )
         for diagram in self.diagrams_tab.diagram_widgets_list:
             self.diagrams_tab.update_diagram_results(diagram)
-        self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+        self._update_window_title()
 
     def global_delete(self):
         """
