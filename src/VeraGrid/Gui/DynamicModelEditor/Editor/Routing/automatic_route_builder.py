@@ -12,7 +12,9 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import Rout
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingPoint
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingSegment
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_geometry import RoutingGeometry
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_policy import AutomaticRoutingPolicy
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_policy import RoutingGridRounding
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingBlockGeometry
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingBounds
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_scene_geometry import RoutingConnectionGeometry
@@ -149,23 +151,7 @@ class AutomaticRouteBuilder:
         if candidate_crossing_count > current_crossing_count:
             return False
         else:
-            return self._count_route_bends(graph=candidate_graph) < self._count_route_bends(graph=self._graph)
-
-    def _count_route_bends(self, graph: RoutingGraph) -> int:
-        """
-        Count the visible direction changes of one route.
-
-        Stubs, continuations and other collinear nodes are graph nodes but not
-        visible bends, so they are removed before counting.
-
-        :param graph: Route to inspect.
-        :return: Number of real orthogonal bends.
-        """
-        route_points: list[RoutingPoint] = list()
-        route_node: RoutingNode
-        for route_node in graph.get_ordered_nodes():
-            route_points.append(route_node.get_position())
-        return max(0, len(self._compress_collinear_points(path_points=route_points)) - 2)
+            return candidate_graph.count_bends() < self._graph.count_bends()
 
     def _build_progressive_replacement_intervals(
             self,
@@ -662,11 +648,19 @@ class AutomaticRouteBuilder:
 
         # Foreign wires influence strict validity and relaxed crossing cost,
         # but they must not enlarge the physical frame used to avoid blocks.
+        # The frame edges become corridor and visibility lines, so with a grid
+        # they move outwards onto it without reducing the margin.
+        grid_spacing: float | None = self._connection_geometry.get_grid_spacing()
+        geometry: RoutingGeometry = self._graph.get_geometry()
         return RoutingBounds(
-            left=minimum_x - exterior_margin,
-            top=minimum_y - exterior_margin,
-            right=maximum_x + exterior_margin,
-            bottom=maximum_y + exterior_margin,
+            left=geometry.snap_to_grid(value=minimum_x - exterior_margin, grid_spacing=grid_spacing,
+                                       rounding=RoutingGridRounding.DOWN),
+            top=geometry.snap_to_grid(value=minimum_y - exterior_margin, grid_spacing=grid_spacing,
+                                      rounding=RoutingGridRounding.DOWN),
+            right=geometry.snap_to_grid(value=maximum_x + exterior_margin, grid_spacing=grid_spacing,
+                                        rounding=RoutingGridRounding.UP),
+            bottom=geometry.snap_to_grid(value=maximum_y + exterior_margin, grid_spacing=grid_spacing,
+                                         rounding=RoutingGridRounding.UP),
         )
 
     def _build_exterior_search_margins(
@@ -979,6 +973,7 @@ class AutomaticRouteBuilder:
             destination_owner=None,
             other_blocks=tuple(local_other_blocks),
             other_connection_segments=self._connection_geometry.get_other_connection_segments(),
+            grid_spacing=self._connection_geometry.get_grid_spacing(),
         )
 
     def _search_replacement_points(
@@ -1530,11 +1525,13 @@ class AutomaticRouteBuilder:
 
         block_geometry: RoutingBlockGeometry
         for block_geometry in local_geometry.get_other_blocks():
-            block_bounds: RoutingBounds = block_geometry.get_bounds()
-            left_x: float = block_bounds.get_left() - self._clearance
-            right_x: float = block_bounds.get_right() + self._clearance
-            top_y: float = block_bounds.get_top() - self._clearance
-            bottom_y: float = block_bounds.get_bottom() + self._clearance
+            clearance_bounds: RoutingBounds = self._build_grid_clearance_bounds(
+                block_bounds=block_geometry.get_bounds(),
+            )
+            left_x: float = clearance_bounds.get_left()
+            right_x: float = clearance_bounds.get_right()
+            top_y: float = clearance_bounds.get_top()
+            bottom_y: float = clearance_bounds.get_bottom()
             seed_coordinates.add((left_x, top_y))
             seed_coordinates.add((left_x, bottom_y))
             seed_coordinates.add((right_x, top_y))
@@ -1546,8 +1543,17 @@ class AutomaticRouteBuilder:
         reference_node: RoutingNode
         for reference_node in self._reference_graph.get_ordered_nodes():
             if reference_node.get_kind() == RoutingNodeKind.ELBOW:
-                reference_x: float = reference_node.get_position().get_x()
-                reference_y: float = reference_node.get_position().get_y()
+                # With a grid, earlier off-grid elbows offer their nearest grid line.
+                reference_x: float = self._graph.get_geometry().snap_to_grid(
+                    value=reference_node.get_position().get_x(),
+                    grid_spacing=self._connection_geometry.get_grid_spacing(),
+                    rounding=RoutingGridRounding.NEAREST,
+                )
+                reference_y: float = self._graph.get_geometry().snap_to_grid(
+                    value=reference_node.get_position().get_y(),
+                    grid_spacing=self._connection_geometry.get_grid_spacing(),
+                    rounding=RoutingGridRounding.NEAREST,
+                )
                 if reference_x in x_coordinates and reference_y in y_coordinates:
                     seed_coordinates.add((reference_x, reference_y))
                 else:
@@ -1617,8 +1623,17 @@ class AutomaticRouteBuilder:
         reference_node: RoutingNode
         for reference_node in self._reference_graph.get_ordered_nodes():
             if reference_node.get_kind() == RoutingNodeKind.ELBOW:
-                reference_x: float = reference_node.get_position().get_x()
-                reference_y: float = reference_node.get_position().get_y()
+                # With a grid, earlier off-grid elbows offer their nearest grid line.
+                reference_x: float = self._graph.get_geometry().snap_to_grid(
+                    value=reference_node.get_position().get_x(),
+                    grid_spacing=self._connection_geometry.get_grid_spacing(),
+                    rounding=RoutingGridRounding.NEAREST,
+                )
+                reference_y: float = self._graph.get_geometry().snap_to_grid(
+                    value=reference_node.get_position().get_y(),
+                    grid_spacing=self._connection_geometry.get_grid_spacing(),
+                    rounding=RoutingGridRounding.NEAREST,
+                )
                 if minimum_search_x <= reference_x <= maximum_search_x:
                     x_values.add(reference_x)
                 else:
@@ -1687,10 +1702,34 @@ class AutomaticRouteBuilder:
         :param block_bounds: Relevant block bounds.
         :return: None.
         """
-        x_values.add(block_bounds.get_left() - self._clearance)
-        x_values.add(block_bounds.get_right() + self._clearance)
-        y_values.add(block_bounds.get_top() - self._clearance)
-        y_values.add(block_bounds.get_bottom() + self._clearance)
+        clearance_bounds: RoutingBounds = self._build_grid_clearance_bounds(block_bounds=block_bounds)
+        x_values.add(clearance_bounds.get_left())
+        x_values.add(clearance_bounds.get_right())
+        y_values.add(clearance_bounds.get_top())
+        y_values.add(clearance_bounds.get_bottom())
+
+    def _build_grid_clearance_bounds(self, block_bounds: RoutingBounds) -> RoutingBounds:
+        """
+        Build the clearance frame around one block on which a route may run.
+
+        With a grid, every side moves outwards to the next grid line, so the
+        lines stay usable for elbows and never get closer to the block.
+
+        :param block_bounds: Block obstacle bounds.
+        :return: Clearance frame around the block.
+        """
+        grid_spacing: float | None = self._connection_geometry.get_grid_spacing()
+        geometry: RoutingGeometry = self._graph.get_geometry()
+        return RoutingBounds(
+            left=geometry.snap_to_grid(value=block_bounds.get_left() - self._clearance, grid_spacing=grid_spacing,
+                                       rounding=RoutingGridRounding.DOWN),
+            top=geometry.snap_to_grid(value=block_bounds.get_top() - self._clearance, grid_spacing=grid_spacing,
+                                      rounding=RoutingGridRounding.DOWN),
+            right=geometry.snap_to_grid(value=block_bounds.get_right() + self._clearance, grid_spacing=grid_spacing,
+                                        rounding=RoutingGridRounding.UP),
+            bottom=geometry.snap_to_grid(value=block_bounds.get_bottom() + self._clearance, grid_spacing=grid_spacing,
+                                         rounding=RoutingGridRounding.UP),
+        )
 
     def _bounds_intersect_search_area(
             self,

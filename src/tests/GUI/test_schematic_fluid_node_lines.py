@@ -2670,6 +2670,9 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
         QtWidgets.QStyle.ComplexControl.CC_ToolButton, option,
         QtWidgets.QStyle.SubControl.SC_ToolButtonMenu, first.colour_select_button)
     QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton, pos=arrow.center())
+    # The arrow opens the menu as a non-blocking popup, so the click returns
+    # before the queued driver runs; deliver it while the popup is open.
+    qt_app.processEvents()
     driver.timeout.stop()
     assert driver.found
     assert modal_parents == [first, first]
