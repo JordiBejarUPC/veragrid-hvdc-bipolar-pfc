@@ -10,8 +10,8 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
-def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float,
-                                off_conductance_pu: float) -> RmsModelTemplate:
+def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float = 1e-3,
+                                off_conductance_pu: float = 1e-6) -> RmsModelTemplate:
     """Build a gate-controlled, initially blocked two-terminal DC valve.
 
     A blocked valve is not an ideal open circuit: it conducts through its off
@@ -20,7 +20,9 @@ def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float,
 
     :param vfactory: Symbolic variable factory shared by the circuit.
     :param resistance_pu: On resistance on the common terminal voltage base.
+        The default is the value a catalogue valve starts with.
     :param off_conductance_pu: Off conductance of the blocked valve on the same base.
+        The default is the value a catalogue valve starts with.
     :return: RMS switch template with terminal powers and a scalar gate input.
     """
     name: str = "DGS gate-controlled DC valve"

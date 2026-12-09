@@ -2099,6 +2099,9 @@ RMS_TEMPLATE_CATALOGUE: dict[str, list[TemplateCatalogueEntry]] = {
     'DC lines': [
         TemplateCatalogueEntry('DC line', BlockType.DC_LINE_RMS, DynamicSimulationMode.RMS, DeviceType.DCLineDevice, ('DC lines',), 'DC transmission-line RMS model using a series resistance-inductance branch', '', (DeviceType.DCLineDevice,)),
     ],
+    'Switches': [
+        TemplateCatalogueEntry('DC valve', DynamicDeviceTemplateType.RMS_DC_VALVE, DynamicSimulationMode.RMS, DeviceType.SwitchDevice, ('Switches',), 'Gate-controlled two-terminal DC valve RMS model: on resistance when the gate is positive, off conductance while blocked', 'valve gate switch converter IGBT thyristor diode DC blocked', (DeviceType.SwitchDevice,)),
+    ],
     'Transformers': [
         TemplateCatalogueEntry('Cantilever transformer', DynamicDeviceTemplateType.RMS_CANTILEVER_TRANSFORMER, DynamicSimulationMode.RMS, DeviceType.Transformer2WDevice, ('Transformers',), 'Cantilever transformer complete dynamic-device template', '', (DeviceType.Transformer2WDevice,)),
         TemplateCatalogueEntry('Transformer 2W', BlockType.TRANSFORMER_2W_RMS, DynamicSimulationMode.RMS, DeviceType.Transformer2WDevice, ('Transformers',), 'Ideal two-winding transformer RMS model', '', (DeviceType.Transformer2WDevice,)),

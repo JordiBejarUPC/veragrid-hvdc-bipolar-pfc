@@ -7008,6 +7008,7 @@ class DynamicDeviceTemplateType(Enum):
     RMS_GENROW = "rms:get_genrow_rms_template"
     RMS_LINE = "rms:get_line_rms_template"
     RMS_DC_LINE = "rms:build_dc_line_rms_v2"
+    RMS_DC_VALVE = "rms:build_dc_valve_rms_template"
     RMS_LOAD = "rms:get_load_rms_template"
     RMS_TRANSFORMER_2W = "rms:get_transformer2w_rms"
     RMS_SHUNT = "rms:get_shunt_template"
