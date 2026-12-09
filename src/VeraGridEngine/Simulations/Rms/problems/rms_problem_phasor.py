@@ -967,12 +967,23 @@ class RmsProblemPhasor(RmsProblemTemplate):
             [var for var in self._algebraic_vars if var.diff_var is not None]
             + [var for var in self._algebraic_vars if var.diff_var is None]
         )
-        diff_vars_from_states    = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name = 'aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
+        # Each state needs a derivative at the same position in dx, so that the first
+        # n_state rows of dx follow the order of the states. A state whose model declares
+        # no derivative gets one that belongs only to this problem: the link goes from the
+        # auxiliary to the state and never back (the Var constructor with base_var would
+        # write state_var.diff_var), so the grid's Var objects and its var_factory are not
+        # modified by building the simulation problem.
+        diff_vars_from_states: List[Var] = list()
+        state_var: Var
+        for state_var in self._state_vars:
+            if state_var.diff_var is None:
+                aux_diff_var: Var = Var(name="d" + state_var.name + "_aux")
+                aux_diff_var.base_var = state_var
+                diff_vars_from_states.append(aux_diff_var)
+            else:
+                diff_vars_from_states.append(state_var.diff_var)
+        diff_vars_from_algebraic: List[Var] = [var.diff_var for var in self._algebraic_vars
+                                               if var.diff_var is not None]
         self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
         i = 0

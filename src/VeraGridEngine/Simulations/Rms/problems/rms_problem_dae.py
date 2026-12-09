@@ -446,18 +446,6 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        # We put algebraic_vars that are actually states first
-        self._algebraic_vars = (
-            [var for var in self._algebraic_vars if var.diff_var is not None]
-            + [var for var in self._algebraic_vars if var.diff_var is None]
-        )
-        diff_vars_from_states = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name='aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
-        self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
 
         # create time global time variable and add it to the compilation dict
