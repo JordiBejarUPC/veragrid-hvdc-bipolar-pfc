@@ -108,15 +108,14 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       scn_idx: int = 0,
                       use_numerical_circuit_update: bool = True,
                       weight_time_steps: bool = False,
-                      consider_tap_module: bool = True,
                       investments_modifiers: InvestmentsModifiers | None = None) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
+    :param investments_modifiers:
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
     :param weight_time_steps: Weight operating costs by interval duration.
-    :param consider_tap_module: Include fixed transformer tap magnitudes in linear branch coefficients.
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -267,12 +266,6 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                         scn_idx=scn_idx,
                                         investments_modifiers=investments_modifiers,
                                         logger=logger)
-
-        # Keep branch coefficients and optional contingency factors consistent.
-        if not consider_tap_module:
-            nc.active_branch_data.tap_module[:] = 1.0
-        else:
-            pass
 
         indices = nc.get_simulation_indices()
         area_generator_indices = (
@@ -855,44 +848,10 @@ def run_linear_opf_ts(grid: MultiCircuit,
     status = lp_model.solve(robust=robust,
                             show_logs=verbose > 0,
                             progress_text=progress_text)
+    # IMPORTANT: Do NOT add an iterative loop here that injects binary flow_direction variables
+    # when add_losses_approximation is enabled. Turning the LP into a MILP (and re-solving in a loop)
+    # makes large/time-series OPF problems intractably slow. Keep the losses approximation a pure LP.
     exact_direction: np.ndarray = np.zeros(mip_vars.branch_vars.flows.shape, dtype=bool)
-    if add_losses_approximation:
-        # A tight continuous solution is already globally optimal; add discrete directions only where needed.
-        t: int
-        m: int
-        lower: float
-        upper: float
-        z_value: float
-        flow_value: float
-        direction: LpVar
-        while status == lp_model.OPTIMAL:
-            added_directions: int = 0
-            for t in range(nt):
-                for m in range(nbr):
-                    lower = mip_vars.branch_vars.loss_flow_lower[t, m]
-                    upper = mip_vars.branch_vars.loss_flow_upper[t, m]
-                    if lower < 0.0 < upper and not exact_direction[t, m]:
-                        z_value = lp_model.get_value(mip_vars.branch_vars.z_flows[t, m])
-                        flow_value = lp_model.get_value(mip_vars.branch_vars.flows[t, m])
-                        if z_value > abs(flow_value) + 1e-7 * max(1.0, abs(flow_value)):
-                            direction = lp_model.add_bin(name=join("flow_direction_", [t, m], "_"))
-                            lp_model.add_cst(cst=mip_vars.branch_vars.z_flows[t, m]
-                                             <= mip_vars.branch_vars.flows[t, m] - 2.0 * lower * (1 - direction))
-                            lp_model.add_cst(cst=mip_vars.branch_vars.z_flows[t, m]
-                                             <= -mip_vars.branch_vars.flows[t, m] + 2.0 * upper * direction)
-                            exact_direction[t, m] = True
-                            added_directions += 1
-                        else:
-                            pass
-                    else:
-                        pass
-            if added_directions == 0:
-                break
-            else:
-                logger.add_info("Enforcing exact loss directions", value=added_directions)
-                status = lp_model.solve(robust=robust, show_logs=verbose > 0, progress_text=progress_text)
-    else:
-        pass
     # Preserve the solver's diagnostics even if export or extraction fails.
     logger += lp_model.logger
 
