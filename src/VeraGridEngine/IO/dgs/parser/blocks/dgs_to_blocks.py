@@ -1537,6 +1537,9 @@ class DgsExpressionParser(ast.NodeVisitor):
         """
         if declaration.adapter == DgsEventAdapter.Unsupported:
             raise UnsupportedDgsExpression("Unsupported event declaration")
+        elif declaration.adapter == DgsEventAdapter.ShortCircuit:
+            # Only programmed (simulation-folder) short circuits are imported.
+            raise UnsupportedDgsExpression("DSL-created short-circuit events are not implemented")
         elif (declaration.adapter == DgsEventAdapter.Reference and known_event_names is not None
               and declaration.fields["name"] not in known_event_names):
             raise UnsupportedDgsExpression("Named event definition is unavailable")

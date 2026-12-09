@@ -13,10 +13,23 @@ from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 import math
 from typing import Iterable
 
+import numpy as np
+
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Injections.shunt import Shunt
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.IO.dgs.parser.core.dgs_import_metadata import assign_import_template
+from VeraGridEngine.Simulations.ShortCircuitStudies.NumericalMethods.short_circuit_sequences import (
+    compute_rms_negative_sequence_ybus, compute_zero_sequence_admittances, get_converter_ac_buses,
+    get_driving_point_impedance, get_fault_equivalent_impedance,
+)
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
 
 
 
@@ -26,13 +39,13 @@ from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import (
 )
 from VeraGridEngine.IO.dgs.devices.dgs_events import (
     DgsEventAdapter, DgsEventProfile, DgsPowerChangeMode, DgsEventKind,
-    DgsEventDeclaration, DgsEventSource, DgsEventInvocation,
+    DgsEventDeclaration, DgsEventSource, DgsEventInvocation, DgsShortCircuitType,
 )
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic
-from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import DynamicEventTransitionType, ParamPowerFlowReferenceType
+from VeraGridEngine.basic_structures import IntVec, Logger
+from VeraGridEngine.enumerations import DynamicEventTransitionType, FaultType, ParamPowerFlowReferenceType
 
 
 class DgsEventScope:
@@ -392,6 +405,127 @@ def construct_dgs_event(
     return result
 
 
+def _get_fault_shunt(grid: MultiCircuit, bus: Bus, fault_shunts: dict[str, Shunt]) -> Shunt:
+    """Return the fault shunt of a bus, creating it on first use.
+
+    The shunt starts with zero admittance, so the load flow and the RMS start
+    are unchanged; short-circuit events later step its conductance and
+    susceptance.
+
+    :param grid: Destination network.
+    :param bus: Faulted bus.
+    :param fault_shunts: Fault shunts already created, by bus idtag.
+    :return: The bus fault shunt with its polar constant-admittance RMS model.
+    """
+    shunt: Shunt | None = fault_shunts.get(bus.idtag, None)
+    if shunt is None:
+        shunt = Shunt(name=f"Short circuit at {bus.name}", G=0.0, B=0.0)
+        grid.add_shunt(bus, shunt)
+        template: RmsModelTemplate = get_shunt_template(vfactory=grid.var_factory,
+                                                        name="DGS short-circuit fault shunt", phasor=False)
+        assign_import_template(shunt, template)
+        grid.add_rms_model(template)
+        fault_shunts[bus.idtag] = shunt
+    else:
+        pass
+    return shunt
+
+
+def get_dgs_fault_admittance(grid: MultiCircuit, bus: Bus, fields: dict[str, str]) -> complex:
+    """Admittance (system p.u.) that one EvtShc presents to the positive sequence.
+
+    The zero- and negative-sequence networks are linear (passive branches, loads
+    as impedances, converters as balanced voltage sources), so their connection
+    at the faulted bus reduces to the shunt impedance get_fault_equivalent_impedance
+    returns, using the driving-point impedances of the bus electrical island.
+
+    :param grid: Network holding the sequence data.
+    :param bus: Faulted bus.
+    :param fields: Native EvtShc fields (i_shc, R_f and X_f in Ohm).
+    :return: Fault admittance, zero for a clearing event.
+    :raises ValueError: Unsupported selector or a bolted balanced fault.
+    """
+    shc_type: DgsShortCircuitType = DgsShortCircuitType(int(_event_number(fields, "i_shc", 0.0)))
+    if shc_type == DgsShortCircuitType.Clear:
+        return complex(0.0, 0.0)
+    else:
+        fault_types: dict[DgsShortCircuitType, FaultType] = {
+            DgsShortCircuitType.ThreePhase: FaultType.LLL,
+            DgsShortCircuitType.TwoPhase: FaultType.LL,
+            DgsShortCircuitType.SinglePhaseToGround: FaultType.LG,
+            DgsShortCircuitType.TwoPhaseToGround: FaultType.LLG,
+        }
+        fault_type: FaultType = fault_types[shc_type]
+        zbase: float = float(bus.Vnom) ** 2 / float(grid.Sbase)
+        zf: complex = complex(_event_number(fields, "R_f", 0.0), _event_number(fields, "X_f", 0.0)) / zbase
+
+        # Locate the faulted bus inside its electrical island, after zero-impedance
+        # links are merged (their zero-sequence admittance would be infinite).
+        nc: NumericalCircuit = compile_numerical_circuit_at(grid, t_idx=None)
+        islands: list[NumericalCircuit] = nc.split_into_islands()
+        reduced_idx: int = int(nc.get_reduction_bus_mapping()[grid.buses.index(bus)])
+        z0: complex | None = None
+        z2: complex | None = None
+        island: NumericalCircuit
+        for island in islands:
+            local: IntVec = np.flatnonzero(island.bus_data.original_idx == reduced_idx)
+            if len(local) == 1:
+                # Zero sequence: three-wire converters carry none, so nothing is held.
+                z0 = get_driving_point_impedance(compute_zero_sequence_admittances(island).Ybus, int(local[0]),
+                                                 np.zeros(island.nbus, dtype=bool))
+                # Negative sequence: loads as impedances, converters as balanced sources.
+                z2 = get_driving_point_impedance(compute_rms_negative_sequence_ybus(island), int(local[0]),
+                                                 get_converter_ac_buses(island))
+            else:
+                pass
+        if z0 is None or z2 is None:
+            raise ValueError("Short-circuit bus belongs to no energised island")
+        else:
+            z_fault: complex = get_fault_equivalent_impedance(z0=z0, z2=z2, zf=zf, fault_type=fault_type)
+            if abs(z_fault) == 0.0:
+                raise ValueError("A bolted balanced fault has no finite shunt admittance; give R_f or X_f")
+            else:
+                return 1.0 / z_fault
+
+
+def construct_dgs_short_circuit_event(record: DgsEventDeclaration, bus: Bus, grid: MultiCircuit,
+                                      group: RmsEventsGroup, event_time: float,
+                                      fault_shunts: dict[str, Shunt]) -> list[RmsEvent]:
+    """Build the programmed steps of one EvtShc on the bus fault shunt.
+
+    :param record: Resolved native EvtShc.
+    :param bus: Faulted bus.
+    :param grid: Destination network.
+    :param group: Group owning the programmed events.
+    :param event_time: Absolute execution time.
+    :param fault_shunts: Fault shunts already created, by bus idtag.
+    :return: Conductance and susceptance events, also installed in the circuit.
+    :raises ValueError: Unsupported native options.
+    """
+    if _event_number(record.fields, "outserv", 0.0) != 0.0:
+        return list()
+    else:
+        admittance: complex = get_dgs_fault_admittance(grid, bus, record.fields)
+        shunt: Shunt = _get_fault_shunt(grid, bus, fault_shunts)
+        name: str = record.fields.get("loc_name", record.kind.value)
+        result: list[RmsEvent] = list()
+        parameter_name: str
+        value: float
+        for parameter_name, value in (("g", admittance.real), ("b", admittance.imag)):
+            parameter: Var = find_event_variable(shunt.rms_model, parameter_name)
+            owner: Block = _parameter_owner(shunt.rms_model, parameter)[0]
+            if parameter in owner.parameters:
+                owner.event_dict[parameter] = owner.parameters.pop(parameter)
+            else:
+                pass
+            event: RmsEvent = RmsEvent(device=shunt, parameter=parameter, time=event_time, end_time=event_time,
+                                       value=float(value), group=group, force_step_alignment=True, name=name,
+                                       transition_type=DynamicEventTransitionType.Step)
+            grid.add_rms_event(event)
+            result.append(event)
+        return result
+
+
 def import_dgs_events(dgs: DgsCircuit, grid: MultiCircuit,
                             scopes: list[DgsEventScope], logger: Logger) -> int:
     """Import both event representations while preserving ownership and identity.
@@ -409,6 +543,8 @@ def import_dgs_events(dgs: DgsCircuit, grid: MultiCircuit,
             devices[candidate.idtag] = candidate
         else:
             pass
+    buses: dict[str, Bus] = dict((bus.idtag, bus) for bus in grid.buses)
+    fault_shunts: dict[str, Shunt] = dict()
     device: DynamicDevice | None
     scope_by_id: dict[str, list[DgsEventScope]] = dict()
     dsl_by_id: dict[str, ElmDsl] = dict((element.ID, element) for element in dgs.elmdsls)
@@ -543,15 +679,24 @@ def import_dgs_events(dgs: DgsCircuit, grid: MultiCircuit,
                     target_scope_list = scope_by_id.get(target_id, list())
                     target_scope = target_scope_list[0] if len(target_scope_list) == 1 else None
                     device = devices.get(target_id, None) if target_scope is None else target_scope.device
-                    if device is None:
+                    scheduled_group: RmsEventsGroup | None = scheduled_groups.get(parent, None)
+                    if scheduled_group is None:
+                        scheduled_group = RmsEventsGroup(name=f"DGS simulation events {parent}")
+                        scheduled_groups[parent] = scheduled_group
+                    else:
+                        pass
+                    if record.kind == DgsEventKind.ShortCircuit:
+                        # A short circuit targets a terminal, which is a bus, not a dynamic device.
+                        fault_bus: Bus | None = buses.get(target_id, None)
+                        if fault_bus is None:
+                            raise ValueError("Short-circuit target is not a bus (line faults are not implemented)")
+                        else:
+                            count += len(construct_dgs_short_circuit_event(
+                                resolve_dgs_event(record, dgs.events, local_owners, None), fault_bus, grid,
+                                scheduled_group, _event_number(record.fields, "time"), fault_shunts))
+                    elif device is None:
                         raise ValueError("Programmed event target is missing or ambiguous")
                     else:
-                        scheduled_group: RmsEventsGroup | None = scheduled_groups.get(parent, None)
-                        if scheduled_group is None:
-                            scheduled_group = RmsEventsGroup(name=f"DGS simulation events {parent}")
-                            scheduled_groups[parent] = scheduled_group
-                        else:
-                            pass
                         resolved_record: DgsEventDeclaration = resolve_dgs_event(record, dgs.events, local_owners, None)
                         count += len(construct_dgs_event(resolved_record, device, grid, scheduled_group,
                             event_time=_event_number(record.fields, "time"),

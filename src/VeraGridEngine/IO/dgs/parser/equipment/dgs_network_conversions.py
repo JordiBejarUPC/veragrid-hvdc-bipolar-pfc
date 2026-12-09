@@ -3038,6 +3038,11 @@ def convert_dgs_to_line(
     else:
         raise ValueError(f"{line.name}: unsupported native distributed-line selector")
 
+    # A passive line is symmetric under phase-sequence reversal, so its
+    # negative-sequence parameters equal the final positive-sequence ones
+    # (the transformer conversion already applies the same rule).
+    line.R2, line.X2, line.G2, line.B2 = line.R, line.X, line.G, line.B
+
     phases = get_element_phases(
         element_id=lne.ID,
         cubics_by_objid=cubics_by_objid,

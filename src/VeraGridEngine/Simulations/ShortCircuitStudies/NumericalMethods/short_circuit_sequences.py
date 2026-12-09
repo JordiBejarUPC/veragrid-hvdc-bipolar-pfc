@@ -6,9 +6,10 @@ import numpy as np
 import numba as nb
 
 import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 from typing import Tuple
 from scipy.sparse import csc_matrix
-from VeraGridEngine.basic_structures import CxVec, Vec, IntVec, Logger
+from VeraGridEngine.basic_structures import BoolVec, CxVec, Vec, IntVec, Logger
 from VeraGridEngine.Utils.Sparse.sparse_solve import safe_spsolve
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -600,6 +601,157 @@ def short_circuit_ph3(nc: NumericalCircuit,
     return results
 
 
+def compute_zero_sequence_admittances(nc: NumericalCircuit) -> AdmittanceMatrices:
+    """Build the zero-sequence admittance matrices of one numerical circuit.
+
+    Branches use their R0/X0/G0/B0 and winding connections; the bus shunts are
+    the zero-sequence admittances of generators, batteries and synchronous
+    compensators.
+
+    :param nc: Numerical circuit (normally one island).
+    :return: Zero-sequence admittance matrices.
+    """
+    yshunt_bus0: CxVec = (nc.generator_data.get_Yshunt(seq=0)
+                          + nc.battery_data.get_Yshunt(seq=0)
+                          + nc.shunt_data.get_sync_comp_Yshunt(seq=0))
+    return compute_admittances_seq(R=nc.passive_branch_data.R0,
+                                   X=nc.passive_branch_data.X0,
+                                   G=nc.passive_branch_data.G0,
+                                   B=nc.passive_branch_data.B0,
+                                   tap_module=nc.active_branch_data.tap_module,
+                                   vtap_f=nc.passive_branch_data.virtual_tap_f,
+                                   vtap_t=nc.passive_branch_data.virtual_tap_t,
+                                   tap_angle=nc.active_branch_data.tap_angle,
+                                   Cf=nc.passive_branch_data.Cf.tocsc(),
+                                   Ct=nc.passive_branch_data.Ct.tocsc(),
+                                   Yshunt_bus=yshunt_bus0,
+                                   conn_f=nc.passive_branch_data.conn_f,
+                                   conn_t=nc.passive_branch_data.conn_t,
+                                   vector_group_number=nc.passive_branch_data.vector_group_number,
+                                   seq=0)
+
+
+def compute_negative_sequence_admittances(nc: NumericalCircuit) -> AdmittanceMatrices:
+    """Build the negative-sequence admittance matrices of one numerical circuit.
+
+    Branches use their R2/X2/G2/B2; the bus shunts are the negative-sequence
+    admittances of generators, batteries and synchronous compensators.
+
+    :param nc: Numerical circuit (normally one island).
+    :return: Negative-sequence admittance matrices.
+    """
+    yshunt_bus2: CxVec = (nc.generator_data.get_Yshunt(seq=2)
+                          + nc.battery_data.get_Yshunt(seq=2)
+                          + nc.shunt_data.get_sync_comp_Yshunt(seq=2))
+    return compute_admittances_seq(R=nc.passive_branch_data.R2,
+                                   X=nc.passive_branch_data.X2,
+                                   G=nc.passive_branch_data.G2,
+                                   B=nc.passive_branch_data.B2,
+                                   tap_module=nc.active_branch_data.tap_module,
+                                   vtap_f=nc.passive_branch_data.virtual_tap_f,
+                                   vtap_t=nc.passive_branch_data.virtual_tap_t,
+                                   tap_angle=nc.active_branch_data.tap_angle,
+                                   Cf=nc.passive_branch_data.Cf.tocsc(),
+                                   Ct=nc.passive_branch_data.Ct.tocsc(),
+                                   Yshunt_bus=yshunt_bus2,
+                                   conn_f=nc.passive_branch_data.conn_f,
+                                   conn_t=nc.passive_branch_data.conn_t,
+                                   vector_group_number=nc.passive_branch_data.vector_group_number,
+                                   seq=2)
+
+
+def compute_rms_negative_sequence_ybus(nc: NumericalCircuit) -> csc_matrix:
+    """Negative-sequence admittance matrix seen by an RMS fault (PowerFactory convention).
+
+    On top of compute_negative_sequence_admittances, shunt devices keep their
+    admittance and loads become constant impedances at nominal voltage, which
+    is how PowerFactory's unbalanced RMS simulation represents them in the
+    negative sequence.
+
+    :param nc: Numerical circuit (normally one island).
+    :return: Negative-sequence bus admittance matrix (p.u.).
+    """
+    # Load power at 1 p.u. of every ZIP component, consumed (MVA).
+    active_loads: Vec = nc.load_data.active.astype(float)
+    load_power: CxVec = (nc.load_data.S + nc.load_data.I + nc.load_data.Y) * active_loads
+
+    # A consumed S = P + jQ at 1 p.u. is the admittance conj(S) / Sbase.
+    load_admittance: CxVec = np.conj(load_power) / nc.Sbase
+    y_load_bus: CxVec = (np.bincount(nc.load_data.bus_idx, weights=load_admittance.real, minlength=nc.nbus)
+                         + 1j * np.bincount(nc.load_data.bus_idx, weights=load_admittance.imag, minlength=nc.nbus))
+    ybus2: csc_matrix = compute_negative_sequence_admittances(nc=nc).Ybus
+    return (ybus2 + sp.diags(nc.get_Yshunt_bus_pu() + y_load_bus)).tocsc()
+
+
+def get_converter_ac_buses(nc: NumericalCircuit) -> BoolVec:
+    """Mark the AC terminals of active converters.
+
+    A voltage-source converter behaves as a balanced voltage source: its AC
+    terminal has no negative-sequence voltage (PowerFactory shows exactly zero
+    there during an unbalanced fault).
+
+    :param nc: Numerical circuit (normally one island).
+    :return: Per-bus mask of converter AC terminals.
+    """
+    mask: BoolVec = np.zeros(nc.nbus, dtype=bool)
+    mask[nc.converter_data.T[nc.converter_data.active.astype(bool)]] = True
+    return mask
+
+
+def get_driving_point_impedance(ybus: csc_matrix, bus_idx: int, zero_voltage: BoolVec) -> complex:
+    """Diagonal entry of the impedance matrix (Thevenin impedance) at one bus.
+
+    Buses held at zero voltage in this sequence (ideal sources) and buses
+    without any admittance in it (for example DC buses, which no AC branch
+    reaches) are removed from the system before solving.
+
+    :param ybus: Sequence admittance matrix.
+    :param bus_idx: Bus whose driving-point impedance is wanted.
+    :param zero_voltage: Per-bus mask of buses whose voltage in this sequence is zero.
+    :return: Z[bus_idx, bus_idx] in p.u. (zero when the bus itself is held at zero).
+    """
+    # A bus row with no admittance at all has no connection in this sequence.
+    row_weight: Vec = np.asarray(abs(ybus).sum(axis=1)).ravel()
+    free: IntVec = np.flatnonzero((row_weight >= 1e-12) & (~zero_voltage))
+    position: IntVec = np.flatnonzero(free == bus_idx)
+    if len(position) == 0:
+        # The faulted bus itself has no voltage in this sequence.
+        return complex(0.0, 0.0)
+    else:
+        # One column of Z = Y^-1 of the free buses: inject a unit current at the bus.
+        reduced: csc_matrix = ybus.tocsc()[free, :][:, free].tocsc()
+        unit_injection: CxVec = np.zeros(len(free), dtype=complex)
+        unit_injection[position[0]] = 1.0
+        z_column: CxVec = spla.spsolve(reduced, unit_injection)
+        return complex(z_column[position[0]])
+
+
+def get_fault_equivalent_impedance(z0: complex, z2: complex, zf: complex,
+                                   fault_type: FaultType) -> complex:
+    """Impedance that a fault presents to the positive-sequence network.
+
+    With passive zero- and negative-sequence networks, the interconnection of
+    the sequence networks at the fault bus reduces to this shunt impedance at
+    that bus (phase b-c convention for LL and LLG, as in
+    calc_short_circuit_seq_unbalanced).
+
+    :param z0: Zero-sequence driving-point impedance at the fault bus (p.u.).
+    :param z2: Negative-sequence driving-point impedance at the fault bus (p.u.).
+    :param zf: Fault impedance (p.u.).
+    :param fault_type: Fault type.
+    :return: Equivalent positive-sequence shunt impedance (p.u.).
+    """
+    if fault_type == FaultType.LG:
+        return z0 + z2 + 3.0 * zf
+    elif fault_type == FaultType.LL:
+        return z2 + zf
+    elif fault_type == FaultType.LLG:
+        return z2 * (z0 + 3.0 * zf) / (z2 + z0 + 3.0 * zf)
+    else:
+        # LLL and LLLG are balanced: only the fault impedance itself.
+        return zf
+
+
 def short_circuit_unbalanced(nc: NumericalCircuit,
                              Vpf: CxVec,
                              Zf: CxVec,
@@ -621,28 +773,10 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
     nbr = nc.nbr
     nbus = nc.nbus
 
-    Y_gen0 = nc.generator_data.get_Yshunt(seq=0)
-    Y_batt0 = nc.battery_data.get_Yshunt(seq=0)
-    Yshunt_bus0 = Y_gen0 + Y_batt0 + nc.shunt_data.get_sync_comp_Yshunt(seq=0)
-
     Cf = nc.passive_branch_data.Cf.tocsc()
     Ct = nc.passive_branch_data.Ct.tocsc()
 
-    adm0 = compute_admittances_seq(R=nc.passive_branch_data.R0,
-                                   X=nc.passive_branch_data.X0,
-                                   G=nc.passive_branch_data.G0,  # renamed, it was overwritten
-                                   B=nc.passive_branch_data.B0,
-                                   tap_module=nc.active_branch_data.tap_module,
-                                   vtap_f=nc.passive_branch_data.virtual_tap_f,
-                                   vtap_t=nc.passive_branch_data.virtual_tap_t,
-                                   tap_angle=nc.active_branch_data.tap_angle,
-                                   Cf=Cf,
-                                   Ct=Ct,
-                                   Yshunt_bus=Yshunt_bus0,
-                                   conn_f=nc.passive_branch_data.conn_f,
-                                   conn_t=nc.passive_branch_data.conn_t,
-                                   vector_group_number=nc.passive_branch_data.vector_group_number,
-                                   seq=0)
+    adm0: AdmittanceMatrices = compute_zero_sequence_admittances(nc=nc)
 
     Y_gen1 = nc.generator_data.get_Yshunt(seq=1)
     Y_batt1 = nc.battery_data.get_Yshunt(seq=1)
@@ -664,25 +798,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
                                    vector_group_number=nc.passive_branch_data.vector_group_number,
                                    seq=1)
 
-    Y_gen2 = nc.generator_data.get_Yshunt(seq=2)
-    Y_batt2 = nc.battery_data.get_Yshunt(seq=2)
-    Yshunt_bus2 = Y_gen2 + Y_batt2 + nc.shunt_data.get_sync_comp_Yshunt(seq=2)
-
-    adm2 = compute_admittances_seq(R=nc.passive_branch_data.R2,
-                                   X=nc.passive_branch_data.X2,
-                                   G=nc.passive_branch_data.G2,
-                                   B=nc.passive_branch_data.B2,
-                                   tap_module=nc.active_branch_data.tap_module,
-                                   vtap_f=nc.passive_branch_data.virtual_tap_f,
-                                   vtap_t=nc.passive_branch_data.virtual_tap_t,
-                                   tap_angle=nc.active_branch_data.tap_angle,
-                                   Cf=Cf,
-                                   Ct=Ct,
-                                   Yshunt_bus=Yshunt_bus2,
-                                   conn_f=nc.passive_branch_data.conn_f,
-                                   conn_t=nc.passive_branch_data.conn_t,
-                                   vector_group_number=nc.passive_branch_data.vector_group_number,
-                                   seq=2)
+    adm2: AdmittanceMatrices = compute_negative_sequence_admittances(nc=nc)
 
     """
     Initialize Vpf introducing phase shifts
