@@ -193,10 +193,12 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         "_algebraic_eqs",
         "_algebraic_vars_equiv_class_dict",
         "_algebraic_eqs_equiv_class_dict",
+        "_algebraic_eq_source_ids_by_type",
         "_state_vars",
         "_state_eqs",
         "_state_vars_equiv_class_dict",
         "_state_eqs_equiv_class_dict",
+        "_state_eq_source_ids_by_type",
         "_diff_vars",
         "_diff_vars_equiv_class_dict",
         "_variable_parameters",
@@ -381,8 +383,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # for vectorization, a dict of [equivalence class uid, list of expressions], every item corresponds to a type of model
         # when precessing the first model op a type the dictionaries will be filled.
         self._algebraic_eqs_equiv_class_dict: Dict[int, List[Expr]] = dict()
+        self._algebraic_eq_source_ids_by_type: Dict[int, List[str | None]] = dict()
         self._algebraic_vars_equiv_class_dict: Dict[int, List[Var]] = dict()
         self._state_eqs_equiv_class_dict: Dict[int, List[Expr]] = dict()
+        self._state_eq_source_ids_by_type: Dict[int, List[str | None]] = dict()
         self._state_vars_equiv_class_dict: Dict[int, List[Var]] = dict()
         self._diff_vars_equiv_class_dict: Dict[int, List[Var]] = dict()
         self._constant_parameters_equiv_class_dict: Dict[int, List[Var]] = dict()
@@ -702,9 +706,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
+                            block_string_cache=self.get_block_string_cache(),
                             binding_scan_cache=self._binding_scan_cache,
                         )
-                        compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                        compile_single_equation = build_rms_single_equation_compiler(
+                            rms_compiler=rms_compiler_init,
+                            source_id=(elm.rms_model.content_hash
+                                       if self.get_block_string_cache() is not None else None),
+                        )
 
                         # New init_explicit_common path
                         explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -932,10 +941,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         binding_scan_cache=self._binding_scan_cache,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
-                        rms_compiler_init)  # function to compile one equation
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )  # function to compile one equation
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1098,9 +1111,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         binding_scan_cache=self._binding_scan_cache,
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1497,6 +1515,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
             compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
             binding_scan_cache=self._binding_scan_cache,
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -1531,10 +1550,17 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    compiler_names_dict=self._compiler_names_dict_vect[model_type]
+                    compiler_names_dict=self._compiler_names_dict_vect[model_type],
+                    block_string_cache=self.get_block_string_cache(),
                 )
 
-                rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs_equiv_class_dict[model_type], "rhs_algeb_" + str(model_type))
+                algeb_source_ids: List[str | None] | None = self._algebraic_eq_source_ids_by_type.get(model_type, None)
+                state_source_ids: List[str | None] | None = self._state_eq_source_ids_by_type.get(model_type, None)
+                rhs_algeb_fn = rms_compiler.compile_rhs(
+                    self._algebraic_eqs_equiv_class_dict[model_type],
+                    "rhs_algeb_" + str(model_type),
+                    source_ids=algeb_source_ids,
+                )
                 device_algebraic_rows: List[int] = (
                     self._device_algebraic_rows_by_model_type.get(
                         model_type,
@@ -1545,30 +1571,68 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     self._algebraic_eqs_equiv_class_dict[model_type][row_index]
                     for row_index in device_algebraic_rows
                 )
+                device_algeb_source_ids: List[str | None] | None = (
+                    list(algeb_source_ids[row_index] for row_index in device_algebraic_rows)
+                    if algeb_source_ids is not None else None
+                )
                 if len(self._state_eqs_equiv_class_dict[model_type]) != 0:
                     t0 = _tic()
-                    rhs_state_fn = rms_compiler.compile_rhs(self._state_eqs_equiv_class_dict[model_type], "rhs_state_" + str(model_type))
+                    rhs_state_fn = rms_compiler.compile_rhs(
+                        self._state_eqs_equiv_class_dict[model_type],
+                        "rhs_state_" + str(model_type),
+                        source_ids=state_source_ids,
+                    )
                     timings["RHS state"] = _toc(t0)
 
                     t0 = _tic()
-                    j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j11_" + str(model_type), independent_partials=True)
+                    j11_fn = rms_compiler.compile_sparse_jacobian(
+                        self._state_eqs_equiv_class_dict[model_type],
+                        self._state_vars_equiv_class_dict[model_type],
+                        "j11_" + str(model_type),
+                        independent_partials=True,
+                        source_ids=state_source_ids,
+                    )
                     timings["J11 (dF/dx)"] = _toc(t0)
 
                     t0 = _tic()
-                    j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j12_" + str(model_type), independent_partials=True)
+                    j12_fn = rms_compiler.compile_sparse_jacobian(
+                        self._state_eqs_equiv_class_dict[model_type],
+                        self._algebraic_vars_equiv_class_dict[model_type],
+                        "j12_" + str(model_type),
+                        independent_partials=True,
+                        source_ids=state_source_ids,
+                    )
                     timings["J12 (dF/dy)"] = _toc(t0)
 
                     t0 = _tic()
-                    j21_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._state_vars_equiv_class_dict[model_type], "j21_" + str(model_type), independent_partials=True)
+                    j21_fn = rms_compiler.compile_sparse_jacobian(
+                        device_algebraic_equations,
+                        self._state_vars_equiv_class_dict[model_type],
+                        "j21_" + str(model_type),
+                        independent_partials=True,
+                        source_ids=device_algeb_source_ids,
+                    )
                     timings["J21 (dG/dx)"] = _toc(t0)
 
                     t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
+                    j22_fn = rms_compiler.compile_sparse_jacobian(
+                        device_algebraic_equations,
+                        self._algebraic_vars_equiv_class_dict[model_type],
+                        "j22_" + str(model_type),
+                        independent_partials=True,
+                        source_ids=device_algeb_source_ids,
+                    )
                     timings["J22 (dG/dy)"] = _toc(t0)
 
                 else:
                     t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
+                    j22_fn = rms_compiler.compile_sparse_jacobian(
+                        device_algebraic_equations,
+                        self._algebraic_vars_equiv_class_dict[model_type],
+                        "j22_" + str(model_type),
+                        independent_partials=True,
+                        source_ids=device_algeb_source_ids,
+                    )
                     timings["J22 only (no states)"] = _toc(t0)
 
                     rhs_state_fn = None
@@ -1579,7 +1643,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         j21_fn = rms_compiler.compile_sparse_jacobian(
                             device_algebraic_equations,
                             self._state_vars_equiv_class_dict[model_type],
-                            "j21_" + str(model_type), independent_partials=True)
+                            "j21_" + str(model_type),
+                            independent_partials=True,
+                            source_ids=device_algeb_source_ids,
+                        )
                     else:
                         j21_fn = None
 
@@ -1601,13 +1668,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         self._raw_partial_fns_by_type[name][model_type] = fn
                     raw_specs = ()
                     if diff_vars:
-                        raw_specs += (("j13_raw", state_eqs, diff_vars),
-                                      ("j23_raw", device_algebraic_equations, diff_vars))
-                    for name, equations, variables in raw_specs:
+                        raw_specs += (("j13_raw", state_eqs, diff_vars, state_source_ids),
+                                      ("j23_raw", device_algebraic_equations, diff_vars, device_algeb_source_ids))
+                    for name, equations, variables, raw_source_ids in raw_specs:
                         self._raw_partial_fns_by_type[name][model_type] = (
                             rms_compiler.compile_sparse_jacobian(
                                 equations, variables, name + "_" + str(model_type),
-                                independent_partials=True))
+                                independent_partials=True,
+                                source_ids=raw_source_ids))
 
         self._jbalance_state_fn = rms_compiler_all_models.compile_sparse_jacobian(
             self._balance_equations, self._state_vars, "j_balance_state", independent_partials=True
@@ -1623,6 +1691,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 rms_compiler_all_models.compile_sparse_jacobian(
                     self._balance_equations, self._diff_vars, "j_balance_diff_raw",
                     independent_partials=True))
+        self.flush_block_string_cache()
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
             print("\nCompilation timing summary:")
@@ -2496,7 +2565,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self._constant_parameters_equiv_class_dict[mdl.uid] = list()
             self._variable_parameters_equiv_class_dict[mdl.uid] = list()
             self._state_eqs_equiv_class_dict[mdl.uid] = list()
+            self._state_eq_source_ids_by_type[mdl.uid] = list()
             self._algebraic_eqs_equiv_class_dict[mdl.uid] = list()
+            self._algebraic_eq_source_ids_by_type[mdl.uid] = list()
             self._device_algebraic_rows_by_model_type[mdl.uid] = list()
             self._balance_eqs_p_equiv_class_dict[mdl.uid] = np.zeros(6, dtype=object)
             self._balance_eqs_q_equiv_class_dict[mdl.uid] = np.zeros(6, dtype=object)
@@ -2765,8 +2836,13 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
 
         if equiv_class_uid:
-
+            block_source_id: str | None = (
+                mdl.content_hash if self.get_block_string_cache() is not None else None
+            )
             self._state_eqs_equiv_class_dict[equiv_class_uid].extend(mdl.state_eqs)
+            self._state_eq_source_ids_by_type[equiv_class_uid].extend(
+                block_source_id for _ in mdl.state_eqs
+            )
             algebraic_row_start: int = len(
                 self._algebraic_eqs_equiv_class_dict[equiv_class_uid]
             )
@@ -2777,7 +2853,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 )
             )
             self._algebraic_eqs_equiv_class_dict[equiv_class_uid].extend(mdl.algebraic_eqs)
-            print("")
+            self._algebraic_eq_source_ids_by_type[equiv_class_uid].extend(
+                block_source_id for _ in mdl.algebraic_eqs
+            )
 
         if is_physical_device_root:
             if terminal_model_type is None:

@@ -445,6 +445,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path,
                          logger=logger,
                          t_idx=t_idx,
                          scn_idx=scn_idx)
@@ -792,9 +794,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
+                            block_string_cache=self.get_block_string_cache(),
                             binding_scan_cache=self._binding_scan_cache,
                         )
-                        compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                        compile_single_equation = build_rms_single_equation_compiler(
+                            rms_compiler=rms_compiler_init,
+                            source_id=(elm.rms_model.content_hash
+                                       if self.get_block_string_cache() is not None else None),
+                        )
 
                         # New init_explicit_common path
                         explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1022,10 +1029,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         binding_scan_cache=self._binding_scan_cache,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
-                        rms_compiler_init)  # function to compile one equation
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )  # function to compile one equation
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1188,9 +1199,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
                         binding_scan_cache=self._binding_scan_cache,
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1592,6 +1608,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
             compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
             binding_scan_cache=self._binding_scan_cache,
         )
         timings["Compiler Setup"] = _toc(t0)
@@ -1624,7 +1641,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    compiler_names_dict=self._compiler_names_dict_vect[model_type]
+                    compiler_names_dict=self._compiler_names_dict_vect[model_type],
+                    block_string_cache=self.get_block_string_cache(),
                 )
 
                 rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs_equiv_class_dict[model_type], "rhs_algeb_" + str(model_type))
@@ -1878,6 +1896,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
             compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
             binding_scan_cache=self._binding_scan_cache,
         )
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
@@ -1893,7 +1912,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    compiler_names_dict=self._compiler_names_dict_vect[model_type]
+                    compiler_names_dict=self._compiler_names_dict_vect[model_type],
+                    block_string_cache=self.get_block_string_cache(),
                 )
                 device_algebraic_rows: List[int] = self._device_algebraic_rows_by_model_type.get(model_type, list())
                 device_algebraic_equations: List[Expr] = list(
@@ -1952,6 +1972,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._build_global_jacobian_templates()
         self._precompute_balance_jacobian_templates()
         self._symbolic_jacobians_compiled = True
+        self.flush_block_string_cache()
 
     def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
                                    derivative_base_indices: np.ndarray | None = None):

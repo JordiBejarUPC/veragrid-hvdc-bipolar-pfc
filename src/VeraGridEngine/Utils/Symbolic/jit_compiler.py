@@ -653,13 +653,24 @@ def _stable_digest(payload: str, length: int | None = None) -> str:
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return digest if length is None else digest[:length]
 
-def compile_to_file(full_source: str, func_name: str) -> Callable:
+def compile_to_file(full_source: str, func_name: str, use_numba: bool = False) -> Callable:
     """
     Writes source code to a file in __pycache_jit__ and imports it.
     This allows Numba's cache=True to work.
     """
-    header = "import numpy as np\nimport math\nfrom numpy import nan\nfrom VeraGridEngine.Utils.Symbolic.symbolic import heaviside_num as _heaviside\n\n"
-    full_content = header + full_source
+    numba_import: str = "from numba import njit\n" if use_numba else ""
+    header = (
+        "import numpy as np\n"
+        "import math\n"
+        "from numpy import nan\n"
+        f"{numba_import}"
+        "from VeraGridEngine.Utils.Symbolic.symbolic import heaviside_num as _heaviside\n\n"
+    )
+    if use_numba:
+        decorated_source: str = f"@njit(cache=True)\n{full_source}"
+    else:
+        decorated_source = full_source
+    full_content = header + decorated_source
 
     repo_root = Path(__file__).resolve().parents[4]
     cache_dir = os.environ.get(
@@ -3448,25 +3459,16 @@ class RMSCompiler(EquationCompiler):
         )
         return _stable_digest(repr(binding_identity))
 
-    def compile_rhs(self, equations: List[Expr], func_name: str,
-                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+    def _resolve_rhs_source_lines(self,
+                                  equations: List[Expr],
+                                  source_ids: List[str | None] | None = None) -> List[List[str]]:
         """
-        Compiles the residual equations (RHS) into a fast, executable JIT function.
+        Resolve per-equation RHS source lines, reusing ``block_string_cache`` when available.
 
-        Args:
-            equations (List[Expr]): The list of symbolic expressions to evaluate.
-            func_name (str): The desired name for the compiled target function.
-
-        Returns:
-            Callable: An executable function computing the RHS residuals.
+        :param equations: Residual expressions to render.
+        :param source_ids: Optional per-equation block content hashes.
+        :return: List of source-line lists (declarations + final expression) per equation.
         """
-        # Keep legacy signature (`vrs`) while also exposing `vars` alias,
-        # so equations compiled with either naming convention work.
-        lines: List[str] = list()
-        lines.append(f"def {func_name}(vrs, diff, vprms, cprms):")
-        lines.append("    vars = vrs")
-        lines.append(f"    out = np.zeros({len(equations)}, dtype=np.float64)")
-
         cache_keys: List[str | None] = list()
         # Keys are only built for a live cache: the bound-tree walk is not free.
         if (source_ids is not None and len(source_ids) == len(equations)
@@ -3485,15 +3487,13 @@ class RMSCompiler(EquationCompiler):
                     cache_keys.append(f"{source_id}:rhs:bound-v3:{binding_digest}")
                 else:
                     cache_keys.append(None)
-            if self.block_string_cache is not None:
-                self.block_string_cache.prefetch(
-                    cache_key for cache_key in cache_keys if cache_key is not None
-                )
-            else:
-                pass
+            self.block_string_cache.prefetch(
+                cache_key for cache_key in cache_keys if cache_key is not None
+            )
         else:
             cache_keys = list(None for equation in equations)
 
+        resolved_lines: List[List[str]] = list()
         for i, eq in enumerate(equations):
             cache_key: str | None = cache_keys[i]
             expr_str: str | None = None
@@ -3509,28 +3509,23 @@ class RMSCompiler(EquationCompiler):
                     pass
             else:
                 source_lines = json.loads(expr_str)
-            lines.extend(source_lines[:-1])
-            lines.append(f"    out[{i}] = {source_lines[-1]}")
+            resolved_lines.append(source_lines)
+        return resolved_lines
 
-        lines.append("    return out")
-
-        return compile_to_file("\n".join(lines), func_name)
-
-    def compile_sparse_jacobian(self, eqs: List[Expr],
-                                wrt_vars: List[Var],
-                                func_name: str,
-                                independent_partials: bool = False,
-                                source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix]:
+    def _resolve_jacobian_triplets(
+            self,
+            eqs: List[Expr],
+            wrt_vars: List[Var],
+            independent_partials: bool = False,
+            source_ids: List[str | None] | None = None) -> List[Tuple[int, int, List[str]]]:
         """
-        Compiles a sparse Jacobian evaluator using an O(N) structural extraction algorithm.
+        Extract sorted sparse Jacobian triplets (col, row, source_lines), using ``block_string_cache``.
 
-        Args:
-            eqs (List[Expr]): The list of symbolic equations (F or G).
-            wrt_vars (List[Var]): The variables to differentiate with respect to (x or y).
-            func_name (str): The desired name for the compiled target function.
-
-        Returns:
-            Callable: A function that populates and returns a scipy.sparse.csc_matrix.
+        :param eqs: Residual expressions (F or G).
+        :param wrt_vars: Variables to differentiate with respect to (x or y).
+        :param independent_partials: Whether derivatives treat ``dt`` as independent.
+        :param source_ids: Optional per-equation block content hashes.
+        :return: CSC-sorted list of ``(col, row, source_lines)`` triplets.
         """
         wrt_map = {v.uid: (i, v) for i, v in enumerate(wrt_vars)}
         candidate_records: List[Tuple[int, int, Expr, Var, str | None]] = list()
@@ -3622,6 +3617,58 @@ class RMSCompiler(EquationCompiler):
                 triplets.append((column_index, row, json.loads(cached_derivative_source)))
 
         triplets.sort(key=_get_triplet_sort_key)
+        return triplets
+
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+        """
+        Compiles the residual equations (RHS) into a fast, executable JIT function.
+
+        Args:
+            equations (List[Expr]): The list of symbolic expressions to evaluate.
+            func_name (str): The desired name for the compiled target function.
+
+        Returns:
+            Callable: An executable function computing the RHS residuals.
+        """
+        # Keep legacy signature (`vrs`) while also exposing `vars` alias,
+        # so equations compiled with either naming convention work.
+        lines: List[str] = list()
+        lines.append(f"def {func_name}(vrs, diff, vprms, cprms):")
+        lines.append("    vars = vrs")
+        lines.append(f"    out = np.zeros({len(equations)}, dtype=np.float64)")
+
+        resolved_lines: List[List[str]] = self._resolve_rhs_source_lines(equations, source_ids)
+        for i, source_lines in enumerate(resolved_lines):
+            lines.extend(source_lines[:-1])
+            lines.append(f"    out[{i}] = {source_lines[-1]}")
+
+        lines.append("    return out")
+
+        return compile_to_file("\n".join(lines), func_name)
+
+    def compile_sparse_jacobian(self, eqs: List[Expr],
+                                wrt_vars: List[Var],
+                                func_name: str,
+                                independent_partials: bool = False,
+                                source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix]:
+        """
+        Compiles a sparse Jacobian evaluator using an O(N) structural extraction algorithm.
+
+        Args:
+            eqs (List[Expr]): The list of symbolic equations (F or G).
+            wrt_vars (List[Var]): The variables to differentiate with respect to (x or y).
+            func_name (str): The desired name for the compiled target function.
+
+        Returns:
+            Callable: A function that populates and returns a scipy.sparse.csc_matrix.
+        """
+        triplets: List[Tuple[int, int, List[str]]] = self._resolve_jacobian_triplets(
+            eqs=eqs,
+            wrt_vars=wrt_vars,
+            independent_partials=independent_partials,
+            source_ids=source_ids,
+        )
 
         # Handle edge case: Empty Jacobian matrix (no dependencies found)
         if not triplets:
@@ -3739,113 +3786,108 @@ class RMSCompiler(EquationCompiler):
         return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))
 
 
-class RMSCompilerVec(EquationCompiler):
+class RMSCompilerVec(RMSCompiler):
     """
-    O(N) compiler for RMS (Root Mean Square) Continuous-Time Simulations.
+    O(N) vectorized compiler for RMS (Root Mean Square) Continuous-Time Simulations.
 
-    This compiler generates highly optimized Right-Hand Side (RHS) vectors and
-    Sparse Jacobian matrices using a structural analysis approach. By leveraging
-    the official `expression2numba` translator, it ensures 100% mathematical
-    consistency with legacy systems while drastically reducing symbolic evaluation
-    and compilation times.
+    Inherits ``BlockStringCache`` and CSE expression rendering from ``RMSCompiler``,
+    compiling per-equivalence-class vectorized RHS and sparse Jacobian kernels with Numba.
     """
-    __slots__ = ['dt_var', 'compiler_names_dict', 'diff_vars', 'v_params']
+    __slots__ = []
 
     def __init__(self,
                  variables: List[Var],
                  diff_vars: List[Var],
                  v_params: List[Var],
                  c_params: List[Var],
-                 compiler_names_dict: Dict[int, str]) -> None:
+                 compiler_names_dict: Dict[int, str],
+                 block_string_cache: BlockStringCache | None = None,
+                 binding_names_memo: Dict[str, Tuple[str, ...]] | None = None,
+                 binding_scan_cache: BindingNameScanCache | None = None) -> None:
         """
-        Initializes the RMS Compiler with the system's mathematical components.
+        Initializes the vectorized RMS Compiler with the system's mathematical components.
+        """
+        super().__init__(
+            variables=variables,
+            diff_vars=diff_vars,
+            v_params=v_params,
+            c_params=c_params,
+            compiler_names_dict=compiler_names_dict,
+            block_string_cache=block_string_cache,
+            binding_names_memo=binding_names_memo,
+            binding_scan_cache=binding_scan_cache,
+        )
 
-        Args:
-            variables (List[Var]): State and algebraic variables of the system.
-            diff_vars (List[Var]): Differential variables (dx/dt).
-            v_params (List[Var]): Variable (event-driven) parameters.
-            c_params (List[Var]): Constant parameters.
-            compiler_names_dict (Dict[int, str]): Dictionary mapping variable UIDs to
-                                                  their executable string representations.
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
-        super().__init__(variables=variables, parameters=c_params, method=DynamicIntegrationMethod.DaeBackEuler)
-        self.dt_var = Var(name="dt")
-        self.compiler_names_dict = compiler_names_dict
-        self.diff_vars = diff_vars
-        self.v_params = v_params
-        self.compiler_names_dict[self.dt_var.uid] = 'h'
-
-    def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
-        """
-        Compiles the residual equations (RHS) into a fast, executable JIT function.
+        Compiles the residual equations (RHS) into a fast, Numba-compiled vectorized JIT function.
 
         Args:
             equations (List[Expr]): The list of symbolic expressions to evaluate.
             func_name (str): The desired name for the compiled target function.
+            source_ids (List[str | None] | None): Optional per-equation block content hashes.
 
         Returns:
             Callable: An executable function computing the RHS residuals.
         """
         # Keep legacy signature (`vrs`) while also exposing `vars` alias,
         # so equations compiled with either naming convention work.
-
         lines: List[str] = list()
         lines.append(f"def {func_name}(vrs, diff, vprms, cprms):")
         lines.append("    vars = vrs")
         lines.append("    n_models = vars.shape[1]")
         lines.append(f"    out = np.zeros(({len(equations)}, n_models), dtype=np.float64)")
 
-        for i, eq in enumerate(equations):
-            expr_str = expression2numba(eq, self.compiler_names_dict)
-            lines.append(f"    out[{i}, :] = {expr_str}")
+        resolved_lines: List[List[str]] = self._resolve_rhs_source_lines(equations, source_ids)
+        for i, source_lines in enumerate(resolved_lines):
+            lines.extend(source_lines[:-1])
+            lines.append(f"    out[{i}, :] = {source_lines[-1]}")
 
         lines.append("    return out")
 
-        return compile_to_file("\n".join(lines), func_name)
+        return compile_to_file("\n".join(lines), func_name, use_numba=True)
 
     def compile_sparse_jacobian(self, eqs: List[Expr],
                                 wrt_vars: List[Var],
                                 func_name: str,
-                                independent_partials: bool = False) -> Callable[[Vec, Vec, Vec, Vec, float], np.ndarray]:
+                                independent_partials: bool = False,
+                                source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec, float], np.ndarray]:
         """
-        Compiles a vectorized sparse Jacobian evaluator.
+        Compiles a vectorized sparse Jacobian evaluator with BlockStringCache and Numba JIT.
 
         Args:
             eqs (List[Expr]): The list of symbolic equations (F or G).
             wrt_vars (List[Var]): The variables to differentiate with respect to (x or y).
             func_name (str): The desired name for the compiled target function.
+            independent_partials (bool): Whether derivatives treat ``dt`` as independent.
+            source_ids (List[str | None] | None): Optional per-equation block content hashes.
 
         Returns:
             Callable: A function that returns a 2D data array (nnz, n_instances).
         """
-        wrt_map = {v.uid: (i, v) for i, v in enumerate(wrt_vars)}
-        triplets: List[Tuple[int, int, Expr]] = list()
-
-        for row, eq in enumerate(eqs):
-            for uid in collect_candidate_wrt_uids(eq, wrt_map):
-                col, var = wrt_map[uid]
-                d_expr = eq.diff(var, dt=None if independent_partials else self.dt_var)
-                if not (isinstance(d_expr, Const) and d_expr.value == 0):
-                    triplets.append((col, row, d_expr))
-
-        triplets.sort(key=_get_triplet_sort_key)
+        triplets: List[Tuple[int, int, List[str]]] = self._resolve_jacobian_triplets(
+            eqs=eqs,
+            wrt_vars=wrt_vars,
+            independent_partials=independent_partials,
+            source_ids=source_ids,
+        )
 
         # Handle edge case: Empty Jacobian matrix (no dependencies found)
         if not triplets:
             return EmptyVecSparseJacobianEvaluator(len(eqs), len(wrt_vars))
 
-        d_exprs = [t[2] for t in triplets]
-        nnz = len(d_exprs)
+        nnz: int = len(triplets)
 
         # The generated code fills a 2D data_out array (nnz, n_models) using
         # numpy broadcasting over the instance dimension.
         lines = [f"def {func_name}_filler(vrs, diff, vprms, cprms, h, data_out):"]
         lines.append("    vars = vrs")
-        for i, expr in enumerate(d_exprs):
-            expr_str = expression2numba(expr, self.compiler_names_dict)
-            lines.append(f"    data_out[{i}, :] = {expr_str}")
+        for i, (_, _, derivative_lines) in enumerate(triplets):
+            lines.extend(derivative_lines[:-1])
+            lines.append(f"    data_out[{i}, :] = {derivative_lines[-1]}")
 
-        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler")
+        filler_fn = compile_to_file("\n".join(lines), f"{func_name}_filler", use_numba=True)
 
         rows_sorted = [t[1] for t in triplets]
         cols_sorted = [t[0] for t in triplets]
@@ -3865,84 +3907,3 @@ class RMSCompilerVec(EquationCompiler):
             indices=indices,
             indptr=indptr,
         )
-
-    def compile_event_params_fn(self, eqs: List[Expr], alias_names_dict: Dict[int, str],
-                                EVENT_PARAMS_NAME: str, TIME_NAME: str,
-                                func_name: str = "event_params_fn") -> Callable[[Vec, float], Vec]:
-        """
-        Compiles event parameters equations into a fast, executable JIT function.
-
-        This is the equivalent of SymbolicParamsVector.
-
-        Args:
-            eqs (List[Expr]): The list of symbolic expressions for event parameters.
-            alias_names_dict (Dict[int, str]): Dictionary mapping var UIDs to alias names.
-            EVENT_PARAMS_NAME (str): Name of the event parameters array (e.g., "vprms").
-            TIME_NAME (str): Name of the time variable (e.g., "glob_time").
-            func_name (str): The desired name for the compiled target function.
-
-        Returns:
-            Callable: An executable function with signature (event_params, time, out) -> out.
-        """
-        used_vars_count = defaultdict(int)
-        for eq in eqs:
-            for var in get_expression_vars(eq):
-                used_vars_count[var.uid] += 1
-
-        lines: List[str] = list()
-        lines.append(f"def {func_name}({EVENT_PARAMS_NAME}, {TIME_NAME}, out):")
-
-        final_names_dict: Dict[int, str] = self.compiler_names_dict.copy()
-        for uid, count in used_vars_count.items():
-            if count > 1:
-                final_names_dict[uid] = alias_names_dict[uid]
-                lines.append(f"    {alias_names_dict[uid]} = {self.compiler_names_dict[uid]}")
-            else:
-                pass
-
-        for i, dependency_names in event_parameter_assignments(
-                eqs, self.compiler_names_dict, EVENT_PARAMS_NAME):
-            # Read dependent parameters from outputs already calculated in this
-            # call. A self-reference still reads the incoming runtime value.
-            expr_str = expression2numba(eqs[i], ChainMap(dependency_names, final_names_dict))
-            lines.append(f"    out[{i}] = {expr_str}")
-
-        lines.append("    return out")
-
-        raw_fn = compile_to_file("\n".join(lines), func_name)
-        return EventParameterFunctionWrapper(raw_fn=raw_fn, equation_count=len(eqs))
-
-    def compile_derivative_fn(self, uid2idx_vars: Dict[int, int],
-                              func_name: str = "derivative_fn") -> Callable[[Vec, Vec, Vec, float], Vec]:
-        """
-        Compiles the derivative evaluation function for differential variables.
-
-        This is the equivalent of SymbolicDerivative.
-
-        Args:
-            uid2idx_vars (Dict[int, int]): Dictionary mapping var UIDs to their indices.
-            func_name (str): The desired name for the compiled target function.
-
-        Returns:
-            Callable: An executable function with signature (vrs, lagvars, lagdx, h, out) -> out.
-        """
-        lines: List[str] = list()
-        lines.append(f"def {func_name}(vrs, lagvars, lagdx, h, out):")
-
-        uid2dx_expression = {}
-        for i, diff_var in enumerate(self.diff_vars):
-            base_var_uid = diff_var.base_var.uid
-            uid = diff_var.uid
-            if diff_var.diff_order == 1:
-                j = uid2idx_vars[base_var_uid]
-                rhs = f" (vrs[{j}] - lagvars[{j}]) / h"
-            else:
-                dx_expression = uid2dx_expression[diff_var.base_var.uid]
-                rhs = f" ({dx_expression} - lagdx[{i}]) / h"
-            lines.append(f"    out[{i}] = {rhs}")
-            uid2dx_expression[uid] = rhs
-
-        lines.append("    return out")
-
-        raw_fn = compile_to_file("\n".join(lines), func_name)
-        return DerivativeFunctionWrapper(raw_fn=raw_fn, diff_var_count=len(self.diff_vars))
