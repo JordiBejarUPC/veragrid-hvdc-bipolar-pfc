@@ -1947,13 +1947,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        self.deviceLabel = QtWidgets.QLabel()
-        self._device_label_action: QtGui.QAction = self.ui.toolBar.addWidget(
-            self.deviceLabel
-        )
-
-        self.deviceLabel.setText(api_object.name)
-
         self.block_role: int = int(QtCore.Qt.ItemDataRole.UserRole) + 300
         self.mime_type: str = "application/x-veragrid-dynamics-block"
 
@@ -2240,7 +2233,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._initial_scene_fit_pending = True
 
-        self.ui.block_editor_actionCheckModel.triggered.connect(self.open_inspect_dialog)
         self.ui.actionCenter.triggered.connect(self.center_view_on_items)
         self.ui.actionZoom_in.triggered.connect(self.zoom_in_view)
         self.ui.actionZoom_out.triggered.connect(self.zoom_out_view)
@@ -12256,38 +12248,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def open_inspect_dialog(self) -> None:
-        """
-        Create and open the read-only model inspection dialog.
-
-        :return: None.
-        """
-        # Create dialog
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Inspect Model")
-        dialog.resize(600, 400)
-
-        # create layout
-        layout = QVBoxLayout(dialog)
-
-        # Instantiate inspector class
-        inspect_widget = dialog_models.InspectModel(block=self.main_block, parent=dialog)
-
-        # Add inspector to layout
-        layout.addWidget(inspect_widget)
-
-        # Add (OK / Cancel)
-        button_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
-                                      QDialogButtonBox.StandardButton.Cancel)
-        layout.addWidget(button_box)
-        button_box.accepted.connect(dialog.accept)
-        button_box.rejected.connect(dialog.reject)
-
-        # Show dialog
-        exec_dialog_safely(dialog=dialog)
-
-
-
     def _validate_equation_counts(self, section: valid.ValidationSection, blocks: list[Block]) -> None:
         """
         Append state/algebraic equation-count mismatches.
@@ -12535,8 +12495,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         # The dialog is informational only. It must never stop the save path, so
         # the method only gathers messages and shows them in one modal report.
+        # The same dialog hosts the read-only model inspector in a second tab,
+        # so both diagnostics of the edited model live behind one toolbar entry.
         section_results: list[valid.ValidationSection] = self.collect_model_consistency_sections()
         dialog: valid.ValidationSectionDialog = valid.ValidationSectionDialog(section_results=section_results,
+                                                                              block=self.main_block,
                                                                               parent=self)
         dialog.issuesRequested.connect(self.show_validation_issues_in_model)
         dialog.issueSelected.connect(self.show_validation_issue_in_model)
@@ -13354,27 +13317,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def _dispose_device_label(self) -> None:
-        """Release the toolbar-owned device label before window teardown.
-
-        :return: None.
-        """
-        device_label_action: QtGui.QAction | None = self._device_label_action
-        device_label: QtWidgets.QLabel | None = self.deviceLabel
-        if device_label_action is not None:
-            # QToolBar.addWidget() creates a QWidgetAction. Releasing it while
-            # the main window is live avoids Qt reparenting the label during
-            # QWidget destruction.
-            self.ui.toolBar.removeAction(device_label_action)
-            _dispose_qobject(device_label_action)
-        else:
-            pass
-        if device_label is not None:
-            _dispose_qobject(device_label)
-            self.deviceLabel = None
-        else:
-            pass
-
     def prepare_to_delete(self) -> None:
         """
         Release editor-owned Qt objects before deleting this editor widget.
@@ -13408,7 +13350,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # The Library dock owns the old right-side frame and can be deleted only
         # after its proxy/source model chain is gone.
         self._dispose_library_dock()
-        self._dispose_device_label()
 
         self._navigation_delegate = None
         self.dynamic_editor_entry = None

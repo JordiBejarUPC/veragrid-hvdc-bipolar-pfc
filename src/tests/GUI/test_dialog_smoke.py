@@ -1122,7 +1122,7 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
     elif target == DialogSmokeTarget.DYNAMIC_EDITOR_WORKSPACE:
         dialog = DynamicEditorWorkspaceWindow(session=DynamicEditorWorkspaceSession())
     elif target == DialogSmokeTarget.VALIDATION_SECTION:
-        dialog = ValidationSectionDialog(section_results=list())
+        dialog = ValidationSectionDialog(section_results=list(), block=Block(name="Inspected block"))
     elif target == DialogSmokeTarget.CGMES_EXPORT:
         dialog = CgmesExportDialogue(app=fake_app)
     elif target == DialogSmokeTarget.CGMES_IMPORT:
@@ -1875,6 +1875,7 @@ def test_validation_dialogue_releases_each_modal_instance(
         _unused_dialog_index: int = dialog_index
         dialog: ValidationSectionDialog = ValidationSectionDialog(
             section_results=list(),
+            block=Block(name="Inspected block"),
             parent=owner_dialog,
         )
         table_model: QtGui.QStandardItemModel = dialog._table_model
@@ -1913,6 +1914,7 @@ def test_validation_dialogue_preserves_uuid_block_identity(
     add_validation_detail(section=section, block=block, detail="Example issue")
     dialog: ValidationSectionDialog = ValidationSectionDialog(
         section_results=list((section,)),
+        block=block,
     )
 
     # Qt item data receives a decimal string because QVariant cannot represent
