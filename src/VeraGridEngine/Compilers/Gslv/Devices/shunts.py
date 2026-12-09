@@ -8,7 +8,12 @@ from typing import Dict
 
 import numpy as np
 
-from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
+from VeraGridEngine.Compilers.Gslv.activation import (
+    build_status_dict,
+    pg,
+    shunt_filter_input_dict,
+    shunt_filter_layout_dict,
+)
 from VeraGridEngine.Compilers.Gslv.common import (
     apply_three_phase_shunt_data,
     apply_three_phase_shunt_profiles,
@@ -57,6 +62,15 @@ def convert_shunt(elm: Shunt,
         B=elm.B,
         build_status=build_status_dict[elm.build_status],
     )
+    sh.filter_layout = shunt_filter_layout_dict[elm.filter_layout]
+    sh.filter_input = shunt_filter_input_dict[elm.filter_input]
+    sh.filter_Q = float(elm.filter_Q)
+    sh.filter_nres = float(elm.filter_nres)
+    sh.filter_quality = float(elm.filter_quality)
+    sh.filter_R = float(elm.filter_R)
+    sh.filter_X = float(elm.filter_X)
+    sh.filter_B = float(elm.filter_B)
+    sh.filter_Rp = float(elm.filter_Rp)
     set_injection_associations(
         gslv_elm=sh,
         elm=elm,

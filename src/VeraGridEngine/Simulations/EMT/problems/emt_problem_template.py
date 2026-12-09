@@ -2065,6 +2065,10 @@ class EmtProblemTemplate(ABC):
 
     @property
     def event_parameters_eqs(self) -> List[Any]:
+        """
+        Return the ordered list of runtime event parameter equations.
+        :return: List of event-parameter expressions/constants.
+        """
         return self._event_parameters_eqs
 
     def get_sparse_solver_backend_provider(

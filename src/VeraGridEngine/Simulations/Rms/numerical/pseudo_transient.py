@@ -6,21 +6,28 @@
 from __future__ import annotations
 
 import numpy as np
-import scipy.sparse as sp
 import time
 import warnings
 import sys
 from typing import Tuple, TYPE_CHECKING
-from scipy.sparse import csc_matrix
-from scipy.sparse import linalg as spla
 
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_diags_numba,
+    csc_lsqr,
+    csc_stack_2x2,
+    csc_zeros,
+)
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGridEngine.Simulations.options_template import OptionsTemplate
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Utils.Sparse.csc import pack_4_by_4_scipy
 from VeraGridEngine.Utils.Symbolic.symbolic import get_expression_vars, Var, Const, BinOp
 from VeraGridEngine.basic_structures import Vec, Mat
 
@@ -305,7 +312,7 @@ class PseudoTransient:
         else:
             pass
         local_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            CluNumbaSparseBackendProvider() if self._sparse_solver_backend_provider is None
             else self._sparse_solver_backend_provider)
         self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(local_provider)
         self.h = h
@@ -459,13 +466,13 @@ class PseudoTransient:
             w[n_states:] = self.linear_solve_algebraic_weight
         return w
 
-    def _apply_linear_solve_weights(self, J: sp.csc_matrix, rhs: Vec, w: np.ndarray) -> tuple[sp.csc_matrix, Vec]:
+    def _apply_linear_solve_weights(self, J: Csc, rhs: Vec, w: np.ndarray) -> tuple[Csc, Vec]:
         if w.size != rhs.size or not self.use_weighted_linear_solve:
             return J, rhs
         if np.all(w == 1.0):
             return J, rhs
-        W = sp.diags(w, format="csc")
-        return (W @ J).tocsc(), w * rhs
+        W: Csc = csc_diags_numba(np.asarray(w, dtype=np.float64))
+        return W @ J, w * rhs
 
     @staticmethod
     def _weighted_norm(v: np.ndarray, w: np.ndarray) -> float:
@@ -612,7 +619,7 @@ class PseudoTransient:
         else:
             return list(self.problem.state_vars())
 
-    def _artificial_algebraic_mass_diag(self, n_rows: int, n_cols: int, h: float) -> sp.csc_matrix:
+    def _artificial_algebraic_mass_diag(self, n_rows: int, n_cols: int, h: float) -> Csc:
         """
         Build the optional pseudo-time mass shift for selected algebraic variables.
 
@@ -622,13 +629,13 @@ class PseudoTransient:
         :return: Sparse diagonal matrix with ``mass / h`` on selected algebraic entries.
         """
         if n_rows <= 0 or n_cols <= 0:
-            return sp.csc_matrix((max(n_rows, 0), max(n_cols, 0)))
+            return csc_zeros(max(n_rows, 0), max(n_cols, 0))
 
         if self.artificial_algebraic_mass <= 0.0 or h == 0.0:
-            return sp.csc_matrix((n_rows, n_cols))
+            return csc_zeros(n_rows, n_cols)
 
         if len(self.artificial_algebraic_mass_names) == 0:
-            return sp.csc_matrix((n_rows, n_cols))
+            return csc_zeros(n_rows, n_cols)
 
         diagonal_size: int = min(n_rows, n_cols)
         values: Vec = np.zeros(diagonal_size, dtype=float)
@@ -642,7 +649,14 @@ class PseudoTransient:
             else:
                 pass
 
-        return sp.diags(values, offsets=0, shape=(n_rows, n_cols), format="csc")
+        diag: Csc = csc_diags_numba(values)
+        if n_rows == diagonal_size and n_cols == diagonal_size:
+            return diag
+        else:
+            indptr: np.ndarray = np.empty(n_cols + 1, dtype=np.int32)
+            indptr[:diagonal_size + 1] = diag.indptr
+            indptr[diagonal_size + 1:] = diag.indptr[-1]
+            return Csc(n_rows, n_cols, indptr, diag.indices, diag.data)
 
     def _var_index_name(self, idx: int) -> str:
         vars_all = self._problem_state_vars() + self._problem_algebraic_vars()
@@ -673,7 +687,7 @@ class PseudoTransient:
             file=sys.stderr,
         )
 
-    def _report_singularity_diagnostics(self, J: sp.csc_matrix, rhs: Vec, x: Vec, context: str) -> None:
+    def _report_singularity_diagnostics(self, J: Csc, rhs: Vec, x: Vec, context: str) -> None:
         if not self.verbose:
             return
 
@@ -681,8 +695,11 @@ class PseudoTransient:
         self._singular_report_count += 1
 
         try:
-            row_abs = np.asarray(np.abs(J).sum(axis=1)).ravel()
-            col_abs = np.asarray(np.abs(J).sum(axis=0)).ravel()
+            abs_data: Vec = np.abs(J.data)
+            row_abs = np.bincount(J.indices, weights=abs_data, minlength=J.shape[0])
+            col_abs = np.zeros(J.shape[1], dtype=np.float64)
+            for col in range(J.shape[1]):
+                col_abs[col] = float(np.sum(abs_data[J.indptr[col]:J.indptr[col + 1]]))
             near_zero_rows = np.where(row_abs < 1e-14)[0]
             near_zero_cols = np.where(col_abs < 1e-14)[0]
 
@@ -775,9 +792,9 @@ class PseudoTransient:
             self._dbg(msg)
 
     def _report_svd_diagnostics(self,
-                                J: sp.csc_matrix,
+                                J: Csc,
                                 rhs: Vec,
-                                J_solve: sp.csc_matrix,
+                                J_solve: Csc,
                                 rhs_solve: Vec,
                                 context: str,
                                 force: bool = False) -> None:
@@ -885,7 +902,7 @@ class PseudoTransient:
         except Exception as exc:
             self._emit_svd_diag(f"[SVD] {context}: diagnostics failed ({exc})", force)
 
-    def _jacobian_pseudo_transient(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def _jacobian_pseudo_transient(self, x: Vec, dx: Vec, h: float) -> Csc:
         """
         Jacobian for pseudo-transient residual:
 
@@ -900,48 +917,48 @@ class PseudoTransient:
         """
         n_states = self.problem.get_states_number()
         if n_states == 0:
-            j22_only: sp.csc_matrix = self.problem.get_j22(x, dx, h).tocsc()
-            return (j22_only + self._artificial_algebraic_mass_diag(j22_only.shape[0], j22_only.shape[1], h)).tocsc()
+            j22_only: Csc = as_csc(self.problem.get_j22(x, dx, h))
+            return j22_only + self._artificial_algebraic_mass_diag(j22_only.shape[0], j22_only.shape[1], h)
 
         # For initialization problems with numerical Jacobian, compute once and split.
         # This avoids recomputing 4 separate finite-difference Jacobians and mixing them.
         if not (isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem()):
-            j_full = self.problem.compute_numerical_jacobian(x, dx, h).tocsc()
+            j_full = as_csc(self.problem.compute_numerical_jacobian(x, dx, h))
             n_total = j_full.shape[0]
             n_alg = n_total - n_states
             tau_diag = self._state_tau_inv_diag(n_states, h)
-            j11 = (tau_diag - j_full[:n_states, :n_states]).tocsc()
-            j12 = (-j_full[:n_states, n_states:n_states + n_alg]).tocsc()
-            j21 = j_full[n_states:n_states + n_alg, :n_states].tocsc()
+            j11 = tau_diag - j_full[:n_states, :n_states]
+            j12 = -j_full[:n_states, n_states:n_states + n_alg]
+            j21 = j_full[n_states:n_states + n_alg, :n_states]
             j22 = (
-                j_full[n_states:n_states + n_alg, n_states:n_states + n_alg].tocsc()
+                j_full[n_states:n_states + n_alg, n_states:n_states + n_alg]
                 + self._artificial_algebraic_mass_diag(n_alg, j_full.shape[1] - n_states, h)
-            ).tocsc()
-            return pack_4_by_4_scipy(j11, j12, j21, j22)
+            )
+            return csc_stack_2x2(j11, j12, j21, j22)
         else:
             pass
 
-        j11_val: csc_matrix = self.problem.get_j11(x, dx, h)
-        j12_val: csc_matrix = self.problem.get_j12(x, dx, h)
-        j21_val: csc_matrix = self.problem.get_j21(x, dx, h)
-        j22_val: csc_matrix = self.problem.get_j22(x, dx, h)
+        j11_val: Csc = as_csc(self.problem.get_j11(x, dx, h))
+        j12_val: Csc = as_csc(self.problem.get_j12(x, dx, h))
+        j21_val: Csc = as_csc(self.problem.get_j21(x, dx, h))
+        j22_val: Csc = as_csc(self.problem.get_j22(x, dx, h))
 
         tau_diag = self._state_tau_inv_diag(n_states, h)
-        j11 = (tau_diag - j11_val).tocsc()
-        j12 = (-j12_val).tocsc()
-        j21 = j21_val.tocsc()
+        j11 = tau_diag - j11_val
+        j12 = -j12_val
+        j21 = j21_val
         j22 = (
-            j22_val.tocsc()
+            j22_val
             + self._artificial_algebraic_mass_diag(j22_val.shape[0], j22_val.shape[1], h)
-        ).tocsc()
+        )
 
-        return pack_4_by_4_scipy(j11, j12, j21, j22)
+        return csc_stack_2x2(j11, j12, j21, j22)
 
-    def _state_tau_inv_diag(self, n_states: int, h: float) -> sp.csc_matrix:
+    def _state_tau_inv_diag(self, n_states: int, h: float) -> Csc:
         if n_states <= 0:
-            return sp.csc_matrix((0, 0))
+            return csc_zeros(0, 0)
         tau = self._state_tau_vector(n_states, h)
-        return sp.diags(1.0 / tau, format="csc")
+        return csc_diags_numba(np.asarray(1.0 / tau, dtype=np.float64))
 
     def _state_tau_vector(self, n_states: int, h: float) -> np.ndarray:
         if not self.use_state_tau_scaling:
@@ -977,24 +994,24 @@ class PseudoTransient:
             return np.r_[f_state, f_algeb]
         return f_algeb
 
-    def _jacobian_steady(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def _jacobian_steady(self, x: Vec, dx: Vec) -> Csc:
         if not (isinstance(self.problem, RmsProblemTemplate) and self.problem.is_dae_problem()):
-            return self.problem.compute_numerical_jacobian(x, dx, self.h).tocsc()
+            return as_csc(self.problem.compute_numerical_jacobian(x, dx, self.h))
         else:
             pass
 
         if self.problem.get_states_number() == 0:
-            return self.problem.get_j22(x, dx, self.h)
+            return as_csc(self.problem.get_j22(x, dx, self.h))
 
-        j11 = self.problem.get_j11(x, dx, self.h).tocsc()
-        j12 = self.problem.get_j12(x, dx, self.h).tocsc()
-        j21 = self.problem.get_j21(x, dx, self.h).tocsc()
-        j22 = self.problem.get_j22(x, dx, self.h).tocsc()
+        j11 = as_csc(self.problem.get_j11(x, dx, self.h))
+        j12 = as_csc(self.problem.get_j12(x, dx, self.h))
+        j21 = as_csc(self.problem.get_j21(x, dx, self.h))
+        j22 = as_csc(self.problem.get_j22(x, dx, self.h))
 
-        return pack_4_by_4_scipy(j11, j12, j21, j22)
+        return csc_stack_2x2(j11, j12, j21, j22)
 
     def _solve_lsqr_fallback(self,
-                             J_solve: sp.csc_matrix,
+                             J_solve: Csc,
                              rhs_solve: Vec,
                              m: int,
                              n: int,
@@ -1015,20 +1032,18 @@ class PseudoTransient:
             raise RuntimeError(f"{context}: singular linear system in pseudo-transient ({reason})")
 
         self._dbg(f"{context}: {reason}; trying lsqr fallback")
-        delta_lsqr, *_ = spla.lsqr(
+        delta_lsqr = csc_lsqr(
             J_solve,
             -rhs_solve,
-            damp=self.linear_solve_damp,
-            atol=1e-10,
-            btol=1e-10,
-            iter_lim=max(200, 2 * max(m, n)),
+            tol=1e-10,
+            max_iter=max(200, 2 * max(m, n)),
         )
         if np.all(np.isfinite(delta_lsqr)):
             self._dbg(f"{context}: lsqr fallback succeeded")
             return np.asarray(delta_lsqr, dtype=float)
         raise RuntimeError(f"{context}: lsqr fallback failed after {reason}")
 
-    def _solve_linear_system(self, J: sp.csc_matrix, rhs: Vec, x: Vec, context: str) -> np.ndarray:
+    def _solve_linear_system(self, J: Csc, rhs: Vec, x: Vec, context: str) -> np.ndarray:
         solve_weights = self._build_linear_solve_weights(rhs.size)
         J_solve, rhs_solve = self._apply_linear_solve_weights(J, rhs, solve_weights)
         m = int(J.shape[0])

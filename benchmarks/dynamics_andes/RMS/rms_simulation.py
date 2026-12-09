@@ -23,11 +23,13 @@ import pandas as pd
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.enumerations import RmsInitializationMethod
+from VeraGridEngine.enumerations import RmsProblemTypes
+from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import RmsProblemDaeFullVec
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 import VeraGridEngine.api as gce
 
@@ -122,6 +124,8 @@ def build_rms_options(
         tolerance=integration_tolerance,
         integration_method=DynamicIntegrationMethod.DaeBackEuler,
         initialization_method=RmsInitializationMethod.Explicit,
+        problem_type=RmsProblemTypes.PowerBalanceFullVectorized,
+        sparse_solver=SparseSolver.CLU_Numba,
         use_init_values=False,
         max_iter=maximum_iterations,
         verbose=0,
@@ -337,7 +341,7 @@ def run_power_flow_twice(
 
 
 def perturb_first_veragrid_speed_state(
-        problem: RmsProblemDae,
+        problem: RmsProblemDaeFullVec,
         perturbation_pu: float,
         target_label: str,
         canonical_state_labels: list[str] | None,
@@ -467,7 +471,7 @@ def run_veragrid_rms_benchmark(
         maximum_iterations=maximum_iterations,
     )
     initialization_start: float = time.perf_counter()
-    problem: RmsProblemDae = RmsProblemDae(
+    problem: RmsProblemDaeFullVec = RmsProblemDaeFullVec(
         grid=grid,
         options=rms_options,
         pf_results=pf_results,

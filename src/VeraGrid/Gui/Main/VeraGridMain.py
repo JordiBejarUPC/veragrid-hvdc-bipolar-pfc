@@ -83,6 +83,7 @@ from VeraGrid.Gui.Main.MainWindow import QApplication, QMainWindow, Ui_mainWindo
 from VeraGrid.Gui.Main.window_manager import WindowManager
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
+from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.Results.results_tab import ResultsTabWidget
 from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
 from VeraGrid.Gui.Server.server_main import ServerMain
@@ -463,7 +464,7 @@ class VeraGridMainGUI(QMainWindow):
             self.configuration_main.set_translation_controller(translation_controller)
         else:
             pass
-        self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+        self._update_window_title()
         self.setAcceptDrops(True)
 
         self.ui.mainTabWidget.setCurrentIndex(0)
@@ -833,6 +834,115 @@ class VeraGridMainGUI(QMainWindow):
             delete_on_close=delete_on_close,
         )
 
+    def _retranslate_secondary_window(self, win: QtWidgets.QWidget) -> None:
+        """
+        Reapply Qt translations to one secondary window or dialogue owned by the main window.
+
+        :param win: Secondary window or dialogue instance.
+        :returns: None.
+        """
+        if not is_dialog_available(win):
+            return
+        else:
+            pass
+
+        if isinstance(
+            win,
+            (
+                DiagramsTabWidget,
+                DataBaseTabWidget,
+                ResultsTabWidget,
+                SettingsWindow,
+                ServerWindow,
+                ScriptingWindow,
+                DynamicEditorWorkspaceWindow,
+            ),
+        ):
+            win.retranslate_ui()
+        elif isinstance(win, SigmaAnalysisGUI):
+            win.ui.retranslateUi(win)
+            win.update_time_label()
+        elif isinstance(
+            win,
+            (
+                AboutDialogueGuiGUI,
+                AiChatDialogue,
+                GridAnalysisGUI,
+                RosetaExplorerGUI,
+                OperatorView,
+                CompiledArraysWindow,
+                ProceduralGridWindow,
+                CgmesExportDialogue,
+                PsseExportDialogue,
+                DgsExportDialogue,
+                MatpowerExportDialogue,
+                UcteExportDialogue,
+                PlotDialogue,
+            ),
+        ):
+            win.ui.retranslateUi(win)
+        else:
+            pass
+
+    def retranslate_ui(self) -> None:
+        """
+        Reapply Qt translations to the main window and every window managed or referenced by it.
+
+        :returns: None.
+        """
+        self.ui.retranslateUi(self)
+        self.diagrams_tab.retranslate_ui()
+        self.database_tab.retranslate_ui()
+        self.results_tab.retranslate_ui()
+        self.scripting_window.retranslate_ui()
+        self.dynamic_editor_workspace.retranslate_ui()
+
+        # Retranslate any additional detached/secondary dynamic editor workspaces in the session.
+        workspace: DynamicEditorWorkspaceWindow
+        for workspace in self.dynamic_editor_workspace_session.get_open_workspaces():
+            if workspace is not self.dynamic_editor_workspace and is_dialog_available(workspace):
+                workspace.retranslate_ui()
+            else:
+                pass
+
+        self.window_manager.update_tab_title(self.diagrams_tab, self.tr("Grid"))
+        self.window_manager.update_tab_title(self.database_tab, self.tr("Data"))
+        self.window_manager.update_tab_title(self.dynamic_editor_workspace, self.tr("Dynamic Editor"))
+        self.window_manager.update_tab_title(self.scripting_window, self.tr("Scripting"))
+        self.window_manager.update_tab_title(self.results_tab, self.tr("Results"))
+        self.window_manager.update_tab_title(self.settings_window, self.tr("Settings"))
+        self.settings_window.retranslate_ui()
+        self.server_window.retranslate_ui()
+
+        # Retranslate all secondary windows managed by WindowManager and direct window references.
+        managed_window: QtWidgets.QMainWindow | QtWidgets.QDialog
+        for managed_window in self.window_manager.get_all_windows():
+            self._retranslate_secondary_window(managed_window)
+
+        plot_dialog: QtWidgets.QDialog | QtWidgets.QMainWindow
+        for plot_dialog in list(self._open_plot_dialogs):
+            self._retranslate_secondary_window(plot_dialog)
+
+        direct_windows: list[QtWidgets.QWidget | None] = [
+            self.compiled_arrays_window,
+            self.procedural_grid_window,
+            self.cgmes_dialogue,
+            self.psse_export_dialogue,
+            self.dgs_export_dialogue,
+            self.matpower_export_dialogue,
+            self.ucte_export_dialogue,
+        ]
+        direct_window: QtWidgets.QWidget | None
+        for direct_window in direct_windows:
+            if direct_window is not None:
+                self._retranslate_secondary_window(direct_window)
+            else:
+                pass
+
+        restore_action_shortcut_states(self, self._action_shortcut_states)
+        self.refresh_runtime_translations()
+        QtCore.QTimer.singleShot(0, self.refresh_translated_layouts)
+
     def changeEvent(self, event: QtCore.QEvent) -> None:
         """
         Refresh the generated UI text after one Qt language change event.
@@ -847,21 +957,7 @@ class VeraGridMainGUI(QMainWindow):
         QtWidgets.QMainWindow.changeEvent(self, event)
 
         if event.type() == QtCore.QEvent.Type.LanguageChange:
-            self.ui.retranslateUi(self)
-            self.diagrams_tab.retranslate_ui()
-            self.database_tab.retranslate_ui()
-            self.results_tab.retranslate_ui()
-            self.window_manager.update_tab_title(self.diagrams_tab, self.tr("Grid"))
-            self.window_manager.update_tab_title(self.database_tab, self.tr("Data"))
-            self.window_manager.update_tab_title(self.dynamic_editor_workspace, self.tr("Dynamic Editor"))
-            self.window_manager.update_tab_title(self.scripting_window, self.tr("Scripting"))
-            self.window_manager.update_tab_title(self.results_tab, self.tr("Results"))
-            self.window_manager.update_tab_title(self.settings_window, self.tr("Settings"))
-            self.settings_window.retranslate_ui()
-            self.server_window.retranslate_ui()
-            restore_action_shortcut_states(self, self._action_shortcut_states)
-            self.refresh_runtime_translations()
-            QtCore.QTimer.singleShot(0, self.refresh_translated_layouts)
+            self.retranslate_ui()
         else:
             pass
 
@@ -1005,6 +1101,28 @@ class VeraGridMainGUI(QMainWindow):
         """
         return self._file_name
 
+    def _update_window_title(self) -> None:
+        """
+        Update the main window title using the latest loaded or saved file name.
+
+        :return: None.
+        """
+        # Display the clipped file name when a file is active; otherwise fall back to the version title.
+        if isinstance(self._file_name, str) and len(self._file_name.strip()) > 0:
+            base_name: str = os.path.basename(self._file_name.strip())
+            if len(base_name) > 80:
+                clipped_name: str = base_name[:80]
+            else:
+                clipped_name = base_name
+            self.setWindowTitle(
+                self.tr("VeraGrid {version} - {file_name}").format(
+                    version=__VeraGrid_VERSION__,
+                    file_name=clipped_name,
+                )
+            )
+        else:
+            self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+
     @file_name.setter
     def file_name(self, val: str):
         """
@@ -1016,6 +1134,7 @@ class VeraGridMainGUI(QMainWindow):
             self.settings_window.set_file_info_text(self._file_name)
         else:
             self.settings_window.set_file_info_text("")
+        self._update_window_title()
 
     def register_open_plot_dialog(self, dialog: QtWidgets.QDialog | QtWidgets.QMainWindow) -> None:
         """
@@ -3370,6 +3489,15 @@ class VeraGridMainGUI(QMainWindow):
 
         self.stuff_running_now.remove(SimulationTypes.FileSave)
 
+        # Ensure saves triggered via save_file_now() also update the active file name and window title.
+        if self.save_file_thread_object is not None and isinstance(self.save_file_thread_object.file_name, str):
+            if len(self.save_file_thread_object.file_name.strip()) > 0:
+                self.file_name = self.save_file_thread_object.file_name
+            else:
+                pass
+        else:
+            pass
+
         self.settings_window.set_model_version_text(self.tr('Model v. {model_version}').format(
             model_version=self.circuit.model_version
         ))
@@ -4212,7 +4340,7 @@ class VeraGridMainGUI(QMainWindow):
         )
         for diagram in self.diagrams_tab.diagram_widgets_list:
             self.diagrams_tab.update_diagram_results(diagram)
-        self.setWindowTitle(self.tr("VeraGrid {version}").format(version=__VeraGrid_VERSION__))
+        self._update_window_title()
 
     def global_delete(self):
         """

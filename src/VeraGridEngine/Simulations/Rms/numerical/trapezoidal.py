@@ -4,13 +4,23 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import time
-import scipy.sparse as sp
 from numba import njit
+
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_from_coo,
+    csc_lsqr,
+    dense_to_csc_numba,
+)
 
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
@@ -79,7 +89,7 @@ class TrapezoidalImplicitIntegration:
         else:
             pass
         resolved_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            CluNumbaSparseBackendProvider() if self._sparse_solver_backend_provider is None
             else self._sparse_solver_backend_provider)
         # Each temporal integrator owns its own factors; projections own another phase.
         self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
@@ -117,7 +127,7 @@ class TrapezoidalImplicitIntegration:
     def _jacobian_implicit(self,
                            x_new: Vec,
                            dx: Vec,
-                           h: float) -> sp.csc_matrix:
+                           h: float) -> Csc:
         """Assemble the endpoint Jacobian from raw equation blocks."""
         n_states = self.problem.get_states_number()
         assembler = self._jacobian_assembler
@@ -125,15 +135,19 @@ class TrapezoidalImplicitIntegration:
             if not self.problem.supports_derivative_jacobian_partials():
                 raise ValueError("Trapezoidal requires separate derivative-variable Jacobian blocks")
             bases = self._derivative_base_indices
-            chain = sp.csc_matrix(
-                (h ** (-self._derivative_orders.astype(float)),
-                 (np.arange(bases.size), bases)),
-                shape=(bases.size, self.problem.get_all_vars_number()))
+            chain = csc_from_coo(
+                bases.size,
+                self.problem.get_all_vars_number(),
+                np.arange(bases.size, dtype=np.int32),
+                np.asarray(bases, dtype=np.int32),
+                np.asarray(h ** (-self._derivative_orders.astype(float)), dtype=np.float64),
+                dtype=np.float64,
+            )
             blocks = self.problem.evaluate_jacobian_partials(x_new, dx)
             return assembler.assemble_jacobian_trapezoidal_partials(n_states, h, *blocks, chain)
         blocks = self.problem.evaluate_jacobian_blocks(x_new, dx, h)
         if n_states == 0:
-            return blocks[3]
+            return as_csc(blocks[3])
         return assembler.assemble_jacobian_trapezoidal_blocks(n_states, h, *blocks)
 
     def _jacobian_fd(self,
@@ -142,7 +156,7 @@ class TrapezoidalImplicitIntegration:
                      dx_last: Vec,
                      h_eff: float,
                      f_state_prev: Vec | None,
-                     rhs_base: Vec) -> sp.csc_matrix:
+                     rhs_base: Vec) -> Csc:
         """
 
         :param x_new:
@@ -166,7 +180,8 @@ class TrapezoidalImplicitIntegration:
             rhs_pert, _ = self._rhs_implicit(x_pert, dx_pert, x_prev, h_eff, f_state_prev)
             J[:, j] = (rhs_pert - rhs_base) / step
 
-        return sp.csc_matrix(J)
+        data, indices, indptr = dense_to_csc_numba(J, 0.0)
+        return Csc(m, n, indptr, indices, data)
 
     def _jacobian_chain_rule(self,
                              x_new: Vec,
@@ -175,7 +190,7 @@ class TrapezoidalImplicitIntegration:
                              dx_last: Vec,
                              h_eff: float,
                              f_state_prev: Vec | None,
-                             x_eval: Vec) -> sp.csc_matrix:
+                             x_eval: Vec) -> Csc:
         """Assemble the endpoint Jacobian with the method's derivative chain."""
         return self._jacobian_implicit(x_eval, dx, h_eff)
 
@@ -322,7 +337,7 @@ class TrapezoidalImplicitIntegration:
                             delta: Vec = solve_sparse_system_once(Jf, -rhs, self._sparse_solver_backend_provider, self._sparse_linear_solver)
                             solved = np.all(np.isfinite(delta))
                             if not solved:
-                                delta, *_ = sp.linalg.lsqr(Jf, -rhs)
+                                delta = csc_lsqr(Jf, -rhs)
                                 solved = np.all(np.isfinite(delta))
                             if not solved:
                                 break

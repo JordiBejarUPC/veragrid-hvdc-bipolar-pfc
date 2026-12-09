@@ -407,7 +407,10 @@ class WindowManager:
             pass
 
         menu: QMenu = QMenu(tab_bar)
-        detach_action: QtGui.QAction = menu.addAction(QtCore.QCoreApplication.translate("WindowManager", "Detach tab"))
+        detach_action: QtGui.QAction = menu.addAction(
+            QtGui.QIcon(":/Icons/icons/detach_tab.png"),
+            QtCore.QCoreApplication.translate("WindowManager", "Detach tab"),
+        )
         chosen: QtGui.QAction | None = menu.exec(tab_bar.mapToGlobal(pos))
         if chosen is detach_action:
             self.detach_tab(widget)
