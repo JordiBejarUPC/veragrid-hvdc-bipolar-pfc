@@ -81,7 +81,7 @@ from VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data import UlmModelData
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import \
-    split_reactive_power_between_generators_and_batteries
+    split_reactive_power_between_voltage_controllers
 from VeraGridEngine.Simulations.EMT.injection_operating_point import (
     EmtInjectionOperatingPoint,
     get_balanced_device_power_pu,
@@ -7261,7 +7261,8 @@ class EmtProblemDae(EmtProblemTemplate):
             # No extra clipping is applied to the already solved bus injection.
             q_allocated: np.ndarray
             q_batteries: np.ndarray
-            q_allocated, q_batteries = split_reactive_power_between_generators_and_batteries(
+            q_shunts: np.ndarray
+            q_allocated, q_batteries, q_shunts = split_reactive_power_between_voltage_controllers(
                 Qbus=np.array((np.sum(residual_power[1:]).imag * sbase,)),
                 Qfixed_bus=np.zeros(1), gen_bus_idx=np.zeros(source_count, dtype=np.int64),
                 Qmin_gen=qmin, Qmax_gen=qmax, gen_status=np.ones(source_count, dtype=bool),
@@ -7270,6 +7271,9 @@ class EmtProblemDae(EmtProblemTemplate):
                 dead_band_gen=np.zeros(source_count), batt_bus_idx=np.zeros(0, dtype=np.int64),
                 Qmin_batt=np.zeros(0), Qmax_batt=np.zeros(0), batt_status=np.zeros(0, dtype=bool),
                 control_mode_int_batt=np.zeros(0, dtype=np.int64), Q0_batt=np.zeros(0),
+                # Continuous voltage-controlled shunts keep their template model in EMT, so none share this Q yet.
+                shunt_bus_idx=np.zeros(0, dtype=np.int64), Qmin_sh=np.zeros(0), Qmax_sh=np.zeros(0),
+                shunt_status=np.zeros(0, dtype=bool), Vset_sh=np.zeros(0),
                 v_ctrl_val_gen=GeneratorControlMode.V.idx(), qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
                 Vm=np.array((abs(v1),)), enforce_q_limits=False,
             )
