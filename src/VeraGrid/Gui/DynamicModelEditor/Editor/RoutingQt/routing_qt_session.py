@@ -10,6 +10,8 @@ from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QGraphicsScene
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.automatic_route_builder import AutomaticRouteBuilder
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_bend_bounds import RoutingBendBounds
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_bend_bounds import build_route_bend_bounds
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.route_builder import RouteBuilder
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_editor import RoutingEditor
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingNode
@@ -528,6 +530,31 @@ class QtRoutingSession:
             destination_port_side=destination_snapshot.get_port_side(),
             connection_geometry=connection_geometry,
         )
+
+        # A new route replaces the current one only with fewer bends, and
+        # obstacles only remove routes: no route bends less than the best one
+        # of an empty diagram. When no route with fewer bends than the current
+        # one can exist, the obstacle-aware build is skipped.
+        current_bend_count: int = routing_graph.count_bends()
+        bend_bounds: RoutingBendBounds = build_route_bend_bounds(
+            source_position=source_snapshot.get_position(),
+            source_port_side=source_snapshot.get_port_side(),
+            destination_position=destination_snapshot.get_position(),
+            destination_port_side=destination_snapshot.get_port_side(),
+            grid_spacing=connection_geometry.get_grid_spacing(),
+        )
+        if current_bend_count <= bend_bounds.get_minimum_bends():
+            return False
+        elif (bend_bounds.get_minimum_bends() == 0
+              and current_bend_count <= bend_bounds.get_minimum_bends_with_turn()
+              and not route_builder.is_default_route_unblocked()):
+            # Aligned ports: the straight line is the only route with fewer
+            # bends, it is the default route, and a block or the route's own
+            # geometry rejects it whatever crossings are allowed.
+            return False
+        else:
+            pass
+
         try:
             new_graph: RoutingGraph = route_builder.build()
         except ValueError:

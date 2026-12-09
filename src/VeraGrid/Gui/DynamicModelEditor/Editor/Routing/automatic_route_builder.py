@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import heapq
 
+import numpy as np
+
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_constraint_engine import RoutingConstraintEngine
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_crossing_counter import count_segment_crossings
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingNode
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingPoint
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingSegment
@@ -1089,7 +1092,15 @@ class AutomaticRouteBuilder:
             (0, 0, 0, 0, 0, 0.0, 0.0, start_node_id, incoming_axis_code, 0),
         ))
 
-        while len(queue) > 0:
+        # Every edge adds a non-negative cost, so entries leave the queue in
+        # non-decreasing cost order. Once an entry costs strictly more than
+        # the best complete destination cost already reached, no pending state
+        # can produce a better or equal destination: every state that could
+        # win or tie is final, and the search stops without changing the
+        # selected route.
+        best_complete_cost: tuple[int, int, int, int, int, float, float] | None = None
+        search_finished: bool = False
+        while len(queue) > 0 and not search_finished:
             queue_entry: tuple[int, int, int, int, int, float, float, int, int, int] = heapq.heappop(queue)
             current_cost: tuple[int, int, int, int, int, float, float] = queue_entry[:7]
             current_state: tuple[int, int, int] = (queue_entry[7], queue_entry[8], queue_entry[9])
@@ -1097,10 +1108,27 @@ class AutomaticRouteBuilder:
                 current_state,
                 None,
             )
-            if known_cost is None or current_cost > known_cost:
+            if best_complete_cost is not None and current_cost > best_complete_cost:
+                search_finished = True
+            elif known_cost is None or current_cost > known_cost:
                 pass
             elif current_state[0] == end_node_id:
-                pass
+                # The destination is never expanded. Its complete cost adds the
+                # bend into the preserved exit and the elbows left unmatched,
+                # exactly as the final state selection does.
+                complete_cost: tuple[int, int, int, int, int, float, float] = (
+                    current_cost[0] + (0 if current_state[1] == outgoing_axis_code else 1),
+                    current_cost[1],
+                    current_cost[2] + len(reference_elbows) - current_state[2],
+                    current_cost[3],
+                    current_cost[4],
+                    current_cost[5],
+                    current_cost[6],
+                )
+                if best_complete_cost is None or complete_cost < best_complete_cost:
+                    best_complete_cost = complete_cost
+                else:
+                    pass
             else:
                 adjacent_segment: RoutingSegment
                 for adjacent_segment in search_graph.adjacent_segments(current_state[0]):
@@ -1397,45 +1425,71 @@ class AutomaticRouteBuilder:
         """
         Count foreign-wire intersections once for every visibility edge.
 
-        Edges that intersect another wire are also checked for running along
-        it, which no route may do while clean crossings are allowed.
+        Every edge is compared with every nearby foreign segment in one
+        vectorized pass, which replaces thousands of single-pair checks. The
+        counts also fill the per-edge cache read later by complete-route
+        costs. Edges that touch a parallel wire run along it, which no route
+        may do while clean crossings are allowed.
 
         :param search_graph: Block-safe reusable visibility graph.
         :param local_geometry: Filtered foreign-wire geometry.
         :return: Segment identifier to crossing-count lookup.
         """
-        crossing_count_by_segment_id: dict[int, int] = dict()
-        self._edges_along_other_wires = set()
-        constraint_engine: RoutingConstraintEngine = RoutingConstraintEngine(
-            graph=search_graph,
-            spatial_index=self._spatial_index,
-        )
+        route_segments: list[RoutingSegment] = search_graph.get_segments()
+        segment_count: int = len(route_segments)
+        start_x: np.ndarray = np.zeros(segment_count, dtype=np.float64)
+        start_y: np.ndarray = np.zeros(segment_count, dtype=np.float64)
+        end_x: np.ndarray = np.zeros(segment_count, dtype=np.float64)
+        end_y: np.ndarray = np.zeros(segment_count, dtype=np.float64)
+        has_both_nodes: np.ndarray = np.zeros(segment_count, dtype=np.bool_)
+
+        # Collect edge coordinates. An edge whose nodes are missing keeps a
+        # zero count, as its single-pair check found no intersection.
+        segment_index: int
         route_segment: RoutingSegment
-        for route_segment in search_graph.get_segments():
-            edge_key: tuple[float, float, float, float] | None = self._build_edge_cache_key(
-                routing_graph=search_graph,
-                route_segment=route_segment,
-            )
-            if edge_key is None:
-                crossing_count: int = 0
-            else:
-                cached_crossing_count: int | None = self._edge_crossing_count_cache.get(edge_key, None)
-                if cached_crossing_count is None:
-                    crossing_count = constraint_engine.count_other_connection_intersections(
-                        segment=route_segment,
-                        connection_geometry=local_geometry,
-                    )
-                    self._edge_crossing_count_cache[edge_key] = crossing_count
-                else:
-                    crossing_count = cached_crossing_count
-            crossing_count_by_segment_id[route_segment.get_segment_id()] = crossing_count
-            if crossing_count > 0 and constraint_engine.segment_runs_along_other_connection(
-                    segment=route_segment,
-                    connection_geometry=local_geometry,
-            ):
-                self._edges_along_other_wires.add(route_segment.get_segment_id())
+        for segment_index, route_segment in enumerate(route_segments):
+            start_node: RoutingNode | None = search_graph.get_node(route_segment.get_start_node_id())
+            end_node: RoutingNode | None = search_graph.get_node(route_segment.get_end_node_id())
+            if start_node is not None and end_node is not None:
+                start_x[segment_index] = start_node.get_position().get_x()
+                start_y[segment_index] = start_node.get_position().get_y()
+                end_x[segment_index] = end_node.get_position().get_x()
+                end_y[segment_index] = end_node.get_position().get_y()
+                has_both_nodes[segment_index] = True
             else:
                 pass
+
+        crossing_counts: np.ndarray
+        along_counts: np.ndarray
+        crossing_counts, along_counts = count_segment_crossings(
+            start_x=start_x,
+            start_y=start_y,
+            end_x=end_x,
+            end_y=end_y,
+            obstacle_segments=local_geometry.get_other_connection_segments(),
+            geometry=search_graph.get_geometry(),
+        )
+
+        crossing_count_by_segment_id: dict[int, int] = dict()
+        self._edges_along_other_wires = set()
+        for segment_index, route_segment in enumerate(route_segments):
+            if has_both_nodes[segment_index]:
+                crossing_count: int = int(crossing_counts[segment_index])
+                edge_key: tuple[float, float, float, float] | None = self._build_edge_cache_key(
+                    routing_graph=search_graph,
+                    route_segment=route_segment,
+                )
+                if edge_key is not None:
+                    self._edge_crossing_count_cache[edge_key] = crossing_count
+                else:
+                    pass
+                if along_counts[segment_index] > 0:
+                    self._edges_along_other_wires.add(route_segment.get_segment_id())
+                else:
+                    pass
+            else:
+                crossing_count = 0
+            crossing_count_by_segment_id[route_segment.get_segment_id()] = crossing_count
         return crossing_count_by_segment_id
 
     def _build_edge_cache_key(
@@ -2086,7 +2140,12 @@ class AutomaticRouteBuilder:
 
         # Both possible arrival axes must be evaluated because the final bend
         # belongs to the complete route even though it lies outside the search.
-        while len(queue) > 0:
+        # Entries leave the queue in non-decreasing cost order, so the search
+        # stops once one costs strictly more than the best complete arrival:
+        # both arrivals that could win or tie are already final.
+        best_complete_cost: tuple[int, int, int, float] | None = None
+        search_finished: bool = False
+        while len(queue) > 0 and not search_finished:
             current_bend_count: int
             current_crossing_count: int
             current_geometry_change_count: int
@@ -2110,10 +2169,23 @@ class AutomaticRouteBuilder:
             # keeps Dijkstra's stale-entry check consistent with relaxation and
             # avoids converting priorities into an imprecise scalar penalty.
             known_cost: tuple[int, int, int, float] | None = distances.get(current_state, None)
-            if known_cost is None or current_cost > known_cost:
+            if best_complete_cost is not None and current_cost > best_complete_cost:
+                search_finished = True
+            elif known_cost is None or current_cost > known_cost:
                 pass
             elif current_node_id == end_node_id:
-                pass
+                # The complete cost adds the bend into the preserved exit,
+                # exactly as the final state selection does.
+                complete_cost: tuple[int, int, int, float] = (
+                    current_cost[0] + (0 if previous_axis_code == outgoing_axis_code else 1),
+                    current_cost[1],
+                    current_cost[2],
+                    current_cost[3],
+                )
+                if best_complete_cost is None or complete_cost < best_complete_cost:
+                    best_complete_cost = complete_cost
+                else:
+                    pass
             else:
                 adjacent_segment: RoutingSegment
                 for adjacent_segment in search_graph.adjacent_segments(current_node_id):

@@ -425,53 +425,6 @@ class RoutingConstraintEngine:
         else:
             return False
 
-    def segment_runs_along_other_connection(
-            self,
-            segment: RoutingSegment,
-            connection_geometry: RoutingConnectionGeometry,
-    ) -> bool:
-        """
-        Return whether one segment lies on the line of another connection and touches it.
-
-        Running along another wire reads as a joint, unlike a perpendicular
-        crossing, so no route may do it while clean crossings are allowed.
-
-        :param segment: Segment from the graph currently being validated.
-        :param connection_geometry: Point-in-time geometry with the other connections.
-        :return: ``True`` when a parallel foreign segment on the same line touches this one.
-        """
-        start_node: RoutingNode | None = self._graph.get_node(segment.get_start_node_id())
-        end_node: RoutingNode | None = self._graph.get_node(segment.get_end_node_id())
-        if start_node is None or end_node is None:
-            return False
-        else:
-            segment_axis: RoutingAxis | None = self._geometry.derive_axis(
-                start_x=start_node.get_position().get_x(),
-                start_y=start_node.get_position().get_y(),
-                end_x=end_node.get_position().get_x(),
-                end_y=end_node.get_position().get_y(),
-            )
-
-        obstacle_segment: RoutingSegmentObstacle
-        for obstacle_segment in self._get_foreign_segment_candidates(
-                segment=segment,
-                connection_geometry=connection_geometry,
-        ):
-            obstacle_axis: RoutingAxis | None = self._geometry.derive_axis(
-                start_x=obstacle_segment.get_start_position().get_x(),
-                start_y=obstacle_segment.get_start_position().get_y(),
-                end_x=obstacle_segment.get_end_position().get_x(),
-                end_y=obstacle_segment.get_end_position().get_y(),
-            )
-            # Only parallel segments can share a line; for them, any contact
-            # found by the intersection test is a contact along that line.
-            if (segment_axis is not None and obstacle_axis == segment_axis
-                    and self.segment_intersects_other_connection(segment=segment, obstacle_segment=obstacle_segment)):
-                return True
-            else:
-                pass
-        return False
-
     def segment_intersects_other_connection(
             self,
             segment: RoutingSegment,
@@ -1167,6 +1120,7 @@ class RoutingConstraintEngine:
                 return self._spatial_index.query_segments(
                     start_position=start_node.get_position(),
                     end_position=end_node.get_position(),
+                    margin=self._geometry.get_visual_alignment_threshold(),
                 )
 
     def _orthogonal_crossing_point_belongs_to_both_segments(

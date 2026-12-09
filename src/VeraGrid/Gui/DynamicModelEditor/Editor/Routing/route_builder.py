@@ -132,6 +132,31 @@ class RouteBuilder:
             # the caller or exposed to the Qt routing session.
             raise ValueError("RouteBuilder produced an invalid routing graph.")
 
+    def is_default_route_unblocked(self) -> bool:
+        """
+        Return whether the default route respects every hard constraint.
+
+        Wire crossings, contacts and overlaps are all allowed here, as in the
+        most permissive phase of the automatic search: only blocks and the
+        route's own geometry can reject it. A rejected default shape can
+        therefore never be returned by ``build``, and checking it costs no
+        search.
+
+        :return: ``True`` when blocks and the route's own geometry accept the default route.
+        """
+        routing_graph: RoutingGraph = RoutingGraph(source_node_id=1, destination_node_id=2)
+        routing_graph._add_node(RoutingNode(node_id=1, kind=RoutingNodeKind.PORT,
+                                            position=self._source_position.copy(),
+                                            port_side=self._source_port_side))
+        routing_graph._add_node(RoutingNode(node_id=2, kind=RoutingNodeKind.PORT,
+                                            position=self._destination_position.copy(),
+                                            port_side=self._destination_port_side))
+        self._build_stub_topology(routing_graph)
+        return self._is_built_graph_valid(
+            routing_graph=routing_graph,
+            routing_policy=AutomaticRoutingPolicy.ALLOW_WIRE_CROSSINGS,
+        )
+
     def _is_not_worse_route(self, candidate_graph: RoutingGraph, reference_graph: RoutingGraph) -> bool:
         """
         Return whether one route bends and crosses no more than another one.

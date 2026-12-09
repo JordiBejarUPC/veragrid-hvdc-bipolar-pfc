@@ -43,6 +43,14 @@ class RoutingGeometry:
         self._visual_alignment_threshold: float = 3.0
         self._port_stub_length: float = 8.0
 
+    def get_numerical_epsilon(self) -> float:
+        """
+        Return the tolerance below which two coordinates are the same number.
+
+        :return: Numerical epsilon.
+        """
+        return self._numerical_epsilon
+
     def get_visual_alignment_threshold(self) -> float:
         """
         Return the shared visual alignment threshold.
