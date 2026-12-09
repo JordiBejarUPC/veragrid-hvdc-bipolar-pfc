@@ -25,7 +25,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
+from VeraGridEngine.basic_structures import Vec, IntVec, ObjVec, BoolVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -428,6 +428,64 @@ def build_runtime_expression_from_single_rms_event(time_var: Var,
                          t_events=np.asarray([float(event_item.time)], dtype=np.float64),
                          new_values=np.asarray([float(event_item.value)], dtype=np.float64),
                          default_value=base_expression)
+
+
+class IdealConnectorEdge:
+    """One ideal connector of the RMS spanning forest, with its terminal flow variables."""
+    __slots__ = ("from_index", "to_index", "pf", "pt", "qf", "qt")
+
+    def __init__(self, from_index: int, to_index: int, pf: Var, pt: Var, qf: Var, qt: Var) -> None:
+        """Store one forest connector.
+
+        :param from_index: Grid bus index of the from terminal.
+        :param to_index: Grid bus index of the to terminal.
+        :param pf: Active power leaving the from terminal.
+        :param pt: Active power leaving the to terminal.
+        :param qf: Reactive power leaving the from terminal.
+        :param qt: Reactive power leaving the to terminal.
+        """
+        self.from_index: int = from_index
+        self.to_index: int = to_index
+        self.pf: Var = pf
+        self.pt: Var = pt
+        self.qf: Var = qf
+        self.qt: Var = qt
+
+
+def get_constant_event_value(blocks: List[Block], parameter: Var) -> float | None:
+    """Return the constant value a block tree assigns to an event parameter.
+
+    :param blocks: Every block of a device model.
+    :param parameter: Event parameter to look up.
+    :return: The assigned constant, or None when no block assigns a constant to it.
+    """
+    # Variables are compared by uid: symbolic variables overload equality, so they are not looked up as keys.
+    found: float | None = None
+    block: Block
+    for block in blocks:
+        for assigned_parameter, assigned in block.event_dict.items():
+            if assigned_parameter.uid == parameter.uid and isinstance(assigned, Const):
+                found = float(assigned.value)
+            else:
+                pass
+    return found
+
+
+def evaluate_balance_at(balance: Expr | Var | Const | float | None, values: Dict[int, float]) -> float:
+    """Evaluate one bus balance expression at a set of variable values.
+
+    :param balance: Balance residual expression; anything that is not an expression counts as zero.
+    :param values: Values by variable uid; a variable without a value is taken as zero.
+    :return: Balance residual.
+    """
+    if isinstance(balance, (Expr, Var)):
+        bindings: Dict[int, float] = dict()
+        variable: Var
+        for variable in balance.get_vars():
+            bindings[variable.uid] = values.get(variable.uid, 0.0)
+        return float(balance.eval_uid(bindings))
+    else:
+        return 0.0
 
 
 class CompiledScalarRmsProblem:
@@ -1437,113 +1495,125 @@ class RmsProblemTemplate(ABC):
             pass
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
-        """Restore ideal-connector transfers without discarding recovered PF flows.
+        """Seed the terminal flows of ideal connectors so every original-bus balance holds.
 
-        Redundant RMS chords have zero transfer by construction. Retain the
-        recovered PF transfers on the constraint forest, then apply only the
-        corrections required by the restored original-bus power balances.
+        An ideal connector has no impedance law: its flow is fixed only by the balances of the buses it joins. The
+        RMS model marks a spanning forest of the connectors (topology constraint status 1) and the redundant chords
+        that would close loops (status 0); a chord carries zero flow by construction. On a forest the flows follow
+        uniquely from the bus mismatches: walking each tree from its leaves to its root, every bus pushes its
+        leftover mismatch onto the connector towards its parent.
 
         :param active_balances: Original-bus active-power residual expressions.
         :param reactive_balances: Original-bus reactive-power residual expressions.
         :return: None.
         """
-        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
-        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
-        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+        bus_count: int = len(self.grid.buses)
+        bus_indices: Dict[Bus, int] = self.grid.get_bus_index_dict()
+        edges: List[IdealConnectorEdge] = list()
 
+        # Stage 1: set the chords to zero, seed the forest connectors with the power flow transfer and record them.
         branch_index: int
-        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
-            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                continue
-            mapping = device.rms_model.external_mapping
-            # The template publishes forest membership by typed reference; it
-            # is distinct from conduction (u), which a redundant chord keeps at 1.
+        device: BRANCH_TYPES
+        for branch_index, device in enumerate(
+                self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
+            mapping: Dict[VarPowerFlowReferenceType, Var] = device.rms_model.external_mapping
             topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
-            topology_status: float | None = None
-            if topology_parameter is not None:
-                for child in device.rms_model.get_all_blocks():
-                    for parameter, value in child.event_dict.items():
-                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
-                            topology_status = float(value.value)
-                        else:
-                            pass
+            pf: Var | None = mapping.get(VarPowerFlowReferenceType.Pf, None)
+            pt: Var | None = mapping.get(VarPowerFlowReferenceType.Pt, None)
+            qf: Var | None = mapping.get(VarPowerFlowReferenceType.Qf, None)
+            qt: Var | None = mapping.get(VarPowerFlowReferenceType.Qt, None)
+            if (topology_parameter is not None and pf is not None and pt is not None and qf is not None
+                    and qt is not None and device.get_active_at(self.t_idx, scn_idx=self.scn_idx)):
+                # Forest membership is a separate parameter from conduction (u), which a chord keeps at 1.
+                topology_status: float | None = get_constant_event_value(
+                    device.rms_model.get_all_blocks(), topology_parameter)
+                if topology_status == 1.0 or topology_status == 0.0:
+                    # A forest connector starts from the power flow transfer (exact when the power flow recovered
+                    # it); a chord carries none.
+                    transfer: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                    self.init_guess[pf.uid] = transfer.real
+                    self.init_guess[pt.uid] = -transfer.real
+                    self.init_guess[qf.uid] = transfer.imag
+                    self.init_guess[qt.uid] = -transfer.imag
+                else:
+                    pass
+                if topology_status == 1.0:
+                    edges.append(IdealConnectorEdge(from_index=bus_indices[device.bus_from],
+                                                    to_index=bus_indices[device.bus_to],
+                                                    pf=pf, pt=pt, qf=qf, qt=qt))
+                else:
+                    pass
             else:
                 pass
-            pf = mapping.get(VarPowerFlowReferenceType.Pf)
-            pt = mapping.get(VarPowerFlowReferenceType.Pt)
-            qf = mapping.get(VarPowerFlowReferenceType.Qf)
-            qt = mapping.get(VarPowerFlowReferenceType.Qt)
-            if pf is None or pt is None or qf is None or qt is None:
-                continue
-            if topology_status in (0.0, 1.0):
-                # PF may already have recovered this transfer. Restore its
-                # lossless pair before calculating corrections; a redundant
-                # chord instead has zero flow in the chosen RMS forest.
-                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
-                self.init_guess[pf.uid] = recovered_power.real
-                self.init_guess[pt.uid] = -recovered_power.real
-                self.init_guess[qf.uid] = recovered_power.imag
-                self.init_guess[qt.uid] = -recovered_power.imag
-            else:
-                pass
-            if topology_status != 1.0:
-                continue
-            from_index = bus_indices[device.bus_from.idtag]
-            to_index = bus_indices[device.bus_to.idtag]
-            edge_index = len(edges)
-            edges.append((from_index, to_index, pf, pt, qf, qt))
-            adjacency[from_index].append((to_index, edge_index))
-            adjacency[to_index].append((from_index, edge_index))
 
-        if not edges:
-            return
+        if len(edges) > 0:
+            # Stage 2: list the forest connectors at each bus.
+            adjacency: List[List[int]] = list()
+            bus_index: int
+            for bus_index in range(bus_count):
+                adjacency.append(list())
+            edge_index: int
+            edge: IdealConnectorEdge
+            for edge_index, edge in enumerate(edges):
+                adjacency[edge.from_index].append(edge_index)
+                adjacency[edge.to_index].append(edge_index)
 
-        values: Dict[int, float] = {
-            uid: float(value)
-            for uid, value in self.init_guess.items()
-            if value is not None and not isinstance(value, complex)
-        }
-        residual_p = np.zeros(len(self.grid.buses))
-        residual_q = np.zeros(len(self.grid.buses))
-        for bus_index, neighbors in enumerate(adjacency):
-            if not neighbors:
-                continue
-            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
-                equation = balance[bus_index]
-                if isinstance(equation, (Expr, Var)):
-                    bindings = {variable.uid: values.get(variable.uid, 0.0)
-                                for variable in equation.get_vars()}
-                    residual[bus_index] = float(equation.eval_uid(bindings))
+            # Stage 3: evaluate the balances of the buses the forest touches at the seeded guess.
+            values: Dict[int, float] = dict()
+            uid: int
+            for uid, value in self.init_guess.items():
+                if value is not None and not isinstance(value, complex):
+                    values[uid] = float(value)
+                else:
+                    pass
+            residual_p: Vec = np.zeros(bus_count)
+            residual_q: Vec = np.zeros(bus_count)
+            for bus_index in range(bus_count):
+                if len(adjacency[bus_index]) > 0:
+                    residual_p[bus_index] = evaluate_balance_at(active_balances[bus_index], values)
+                    residual_q[bus_index] = evaluate_balance_at(reactive_balances[bus_index], values)
+                else:
+                    pass
 
-        visited: Set[int] = set()
-        for root in range(len(self.grid.buses)):
-            if root in visited or not adjacency[root]:
-                continue
-            visited.add(root)
-            parent: Dict[int, Tuple[int, int]] = dict()
-            order: List[int] = [root]
-            order_idx: int = 0
-            while order_idx < len(order):
-                bus_index = order[order_idx]
-                order_idx += 1
-                for neighbor, edge_index in adjacency[bus_index]:
-                    if neighbor in visited:
-                        continue
-                    visited.add(neighbor)
-                    parent[neighbor] = (bus_index, edge_index)
-                    order.append(neighbor)
-            for bus_index in reversed(order[1:]):
-                parent_index, edge_index = parent[bus_index]
-                from_index, _, pf, pt, qf, qt = edges[edge_index]
-                orientation = 1.0 if bus_index == from_index else -1.0
-                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
-                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
-                self.init_guess[pf.uid] = active_flow
-                self.init_guess[pt.uid] = -active_flow
-                self.init_guess[qf.uid] = reactive_flow
-                self.init_guess[qt.uid] = -reactive_flow
-                residual_p[parent_index] += residual_p[bus_index]
-                residual_q[parent_index] += residual_q[bus_index]
+            # Stage 4: order each tree from its root outwards, then correct the connectors from the leaves inwards.
+            visited: BoolVec = np.zeros(bus_count, dtype=bool)
+            parent_bus: IntVec = np.full(bus_count, -1, dtype=int)
+            parent_edge: IntVec = np.full(bus_count, -1, dtype=int)
+            root: int
+            for root in range(bus_count):
+                if not visited[root] and len(adjacency[root]) > 0:
+                    visited[root] = True
+                    order: List[int] = list((root,))
+                    position: int = 0
+                    while position < len(order):
+                        current: int = order[position]
+                        position += 1
+                        for edge_index in adjacency[current]:
+                            edge = edges[edge_index]
+                            neighbour: int = edge.to_index if edge.from_index == current else edge.from_index
+                            if not visited[neighbour]:
+                                visited[neighbour] = True
+                                parent_bus[neighbour] = current
+                                parent_edge[neighbour] = edge_index
+                                order.append(neighbour)
+                            else:
+                                pass
+                    # Leaves first: each bus hands its accumulated mismatch to the connector towards its parent.
+                    for bus_index in reversed(order[1:]):
+                        edge = edges[int(parent_edge[bus_index])]
+                        orientation: float = 1.0 if bus_index == edge.from_index else -1.0
+                        active_flow: float = values.get(edge.pf.uid, 0.0) + orientation * residual_p[bus_index]
+                        reactive_flow: float = values.get(edge.qf.uid, 0.0) + orientation * residual_q[bus_index]
+                        self.init_guess[edge.pf.uid] = active_flow
+                        self.init_guess[edge.pt.uid] = -active_flow
+                        self.init_guess[edge.qf.uid] = reactive_flow
+                        self.init_guess[edge.qt.uid] = -reactive_flow
+                        residual_p[parent_bus[bus_index]] += residual_p[bus_index]
+                        residual_q[parent_bus[bus_index]] += residual_q[bus_index]
+                else:
+                    pass
+        else:
+            pass
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()
