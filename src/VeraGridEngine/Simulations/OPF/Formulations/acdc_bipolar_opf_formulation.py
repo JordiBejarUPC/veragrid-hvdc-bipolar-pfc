@@ -1100,8 +1100,9 @@ class NonlinearBipolarOPFProblem:
             nqct = 0
 
         Vmat = diags(self.V)
-        vm_inv = diags(1 / self.Vm)
-        E = Vmat @ vm_inv
+        # E = dV/dVm = exp(j*Va). Equal to V/Vm, but also defined at Vm = 0 (grounded DMR bus)
+        eva = np.exp(1j * self.Va)
+        E = diags(eva)
         Ibus = self.admittances.Ybus @ self.V
 
         self.all_tap_m[self.k_m] = self.tap_m
@@ -1203,13 +1204,11 @@ class NonlinearBipolarOPFProblem:
 
         dataYbus_Vmat = self.admittances.Ybus.data * self.V[self.Ybus_cols]
 
-        # GSvm = Vmat @ (np.conj(diags(Ibus)) + np.conj(self.admittances.Ybus @ Vmat)) @ vm_inv  # N x N matrix
-        data = dataYbus_Vmat.copy()
-        #np.add.at(data, self.Ybus_diag_pos, Ibus)
-        np.add.at(data, self.Ybus_diag_pos, Ibus[self.Ybus_cols[self.Ybus_diag_pos]])
-        GSvm = csc_matrix((np.conj(data) * (1 / self.Vm)[self.Ybus_cols]
-                           * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
-                          shape=(self.nbus, self.nbus))
+        # GSvm = Vmat @ (np.conj(diags(Ibus)) + np.conj(self.admittances.Ybus @ Vmat)) @ diags(1/Vm)
+        #      = diags(E * conj(Ibus)) + Vmat @ conj(Ybus @ diags(E))   (no division by Vm)
+        data = self.admittances.Ybus.data * eva[self.Ybus_cols]
+        GSvm = csc_matrix((np.conj(data) * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
+                          shape=(self.nbus, self.nbus)) + diags(eva * np.conj(Ibus))
 
         # GSva = 1j * Vmat @ (np.conj(diags(Ibus)) - np.conj(self.admittances.Ybus @ Vmat))
         data = - dataYbus_Vmat.copy()
@@ -1693,9 +1692,15 @@ class NonlinearBipolarOPFProblem:
             F_p = lam_diag_p @ Vmat @ (B_p - diags(np.conj(Ibus)))
             C_p = lam_diag_p @ Vmat @ B_p
 
+            # Terms with Vm derivatives: diags(1/Vm) @ Vmat = E, written without dividing by Vm
+            B_E = np.conj(self.admittances.Ybus @ E)
+            I_pE = np.conj(E) @ (D_p @ lam_diag_p - diags(D_p @ lam_p))
+            F_pE = lam_diag_p @ E @ (B_p - diags(np.conj(Ibus)))
+            C_pE = lam_diag_p @ E @ B_E
+
             Gaa_p = I_p + F_p
-            Gva_p = 1j * vm_inv @ (I_p - F_p)
-            Gvv_p = vm_inv @ (C_p + C_p.T) @ vm_inv
+            Gva_p = 1j * (I_pE - F_pE)
+            Gvv_p = C_pE + C_pE.T
 
             # Q
             lam_q = lam[self.nbus: 2 * self.nbus]
@@ -1707,9 +1712,13 @@ class NonlinearBipolarOPFProblem:
             F_q = lam_diag_q @ Vmat @ (B_q - diags(np.conj(Ibus)))
             C_q = lam_diag_q @ Vmat @ B_q
 
+            I_qE = np.conj(E) @ (D_q @ lam_diag_q - diags(D_q @ lam_q))
+            F_qE = lam_diag_q @ E @ (B_q - diags(np.conj(Ibus)))
+            C_qE = lam_diag_q @ E @ B_E
+
             Gaa_q = I_q + F_q
-            Gva_q = 1j * vm_inv @ (I_q - F_q)
-            Gvv_q = vm_inv @ (C_q + C_q.T) @ vm_inv
+            Gva_q = 1j * (I_qE - F_qE)
+            Gvv_q = C_qE + C_qE.T
 
             Gaa = Gaa_p.real + Gaa_q.imag
             Gva = Gva_p.real + Gva_q.imag
@@ -1827,9 +1836,12 @@ class NonlinearBipolarOPFProblem:
             Ef = diags(Af.T @ np.conj(self.V)) @ Vmat
             Ff = Bf + Bf.T
             Sfvava = Ff - Df - Ef
-            Sfvmva = 1j * vm_inv @ (Bf - Bf.T - Df + Ef)
+            # diags(1/Vm) @ (Bf - Bf.T - Df + Ef) and diags(1/Vm) @ Ff @ diags(1/Vm), without dividing by Vm
+            Sfvmva = 1j * (np.conj(E) @ Af @ Vmat - E @ Af.T @ np.conj(Vmat)
+                           - diags(Af @ self.V) @ np.conj(E) + diags(Af.T @ np.conj(self.V)) @ E)
             Sfvavm = Sfvmva.T
-            Sfvmvm = vm_inv @ Ff @ vm_inv
+            BfE = np.conj(E) @ Af @ E
+            Sfvmvm = BfE + BfE.T
 
             if self.options.ips_control_q_limits:  # using reactive power control
 
@@ -1867,9 +1879,11 @@ class NonlinearBipolarOPFProblem:
             Et = diags(At.T @ np.conj(self.V)) @ Vmat
             Ft = Bt + Bt.T
             Stvava = Ft - Dt - Et
-            Stvmva = 1j * vm_inv @ (Bt - Bt.T - Dt + Et)
+            Stvmva = 1j * (np.conj(E) @ At @ Vmat - E @ At.T @ np.conj(Vmat)
+                           - diags(At @ self.V) @ np.conj(E) + diags(At.T @ np.conj(self.V)) @ E)
             Stvavm = Stvmva.T
-            Stvmvm = vm_inv @ Ft @ vm_inv
+            BtE = np.conj(E) @ At @ E
+            Stvmvm = BtE + BtE.T
 
             Htvava = 2 * (Stvava + Stva.T @ mut_mat @ np.conj(Stva)).real
             Htvmva = 2 * (Stvmva + Stvm.T @ mut_mat @ np.conj(Stva)).real
