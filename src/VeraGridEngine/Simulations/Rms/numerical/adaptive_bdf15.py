@@ -12,11 +12,19 @@
 """Variable-order BDF1--5 for the semi-explicit RMS DAE."""
 
 from collections.abc import Callable
+from functools import partial
 import warnings
 
 import numpy as np
-import scipy.sparse as sp
 from numba import njit
+
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_diags_numba,
+    csc_from_coo,
+    dense_to_csc_numba,
+)
 from scipy.sparse.linalg import LinearOperator, gmres
 from scipy import linalg
 from scipy.optimize import brentq
@@ -26,102 +34,105 @@ from VeraGridEngine.IO.fmu.profile import FmuMeEvaluationBudget
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.initialization_rms import project_initial_algebraic_state
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseFactorizationManager
-from VeraGridEngine.Utils.Sparse.sparse_solve import solve_sparse_system_once
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseFactorizationManager,
+    solve_sparse_system_once,
+)
 
 
-class _WeightedJvpOperator:
-    """Matrix-vector product operator for GMRES in weighted BDF coordinates."""
+def _weighted_jvp_matvec(
+        integrator: "AdaptiveBdf15Integration",
+        target: float,
+        value: np.ndarray,
+        slope: np.ndarray,
+        residual: np.ndarray,
+        vector: np.ndarray,
+) -> np.ndarray:
+    """Apply the weighted Jacobian-vector product for GMRES.
 
-    __slots__ = ("_integrator", "_target", "_value", "_slope", "_residual")
-
-    def __init__(self, integrator: "AdaptiveBdf15Integration", target: float, value: np.ndarray, slope: np.ndarray, residual: np.ndarray) -> None:
-        self._integrator = integrator
-        self._target = target
-        self._value = value
-        self._slope = slope
-        self._residual = residual
-
-    def matvec(self, vector: np.ndarray) -> np.ndarray:
-        """Apply the weighted Jacobian-vector product.
-
-        :param vector: Weighted Krylov vector.
-        :return: Weighted residual directional derivative.
-        """
-        physical = vector / self._integrator.weights
-        if self._integrator.jvp is not None:
-            result = self._integrator.jvp(self._target, self._value, self._slope, self._integrator.cj, physical)
+    :param integrator: Active BDF15 integrator instance.
+    :param target: Target time.
+    :param value: Current state vector.
+    :param slope: Current derivative vector.
+    :param residual: Base residual vector at (target, value, slope).
+    :param vector: Weighted Krylov vector.
+    :return: Weighted residual directional derivative.
+    """
+    physical: np.ndarray = vector / integrator.weights
+    result: np.ndarray
+    if integrator.jvp is not None:
+        result = integrator.jvp(target, value, slope, integrator.cj, physical)
+    else:
+        length: float = integrator.norm(physical)
+        if length == 0:
+            return np.zeros_like(vector)
         else:
-            length = self._integrator.norm(physical)
-            if length == 0:
-                return np.zeros_like(vector)
-            epsilon = np.sqrt(np.finfo(float).eps) / length
-            perturbed = self._integrator._evaluate_residual(
-                self._target,
-                self._value + epsilon * physical,
-                self._slope + self._integrator.cj * epsilon * physical,
-            )
-            result = (perturbed - self._residual) / epsilon
-        return result * self._integrator.weights
-
-
-class _WeightedPrecondOperator:
-    """Weighted preconditioner operator for GMRES."""
-
-    __slots__ = ("_weights", "_supplied")
-
-    def __init__(self, weights: np.ndarray, supplied: np.ndarray) -> None:
-        self._weights = weights
-        self._supplied = supplied
-
-    def matvec(self, vector: np.ndarray) -> np.ndarray:
-        """Apply the weighted preconditioner.
-
-        :param vector: Weighted Krylov vector.
-        :return: Preconditioned weighted vector.
-        """
-        return self._weights * (self._supplied @ (vector / self._weights))
-
-
-class _RootValuesEvaluator:
-    """Callable evaluator for BDF root-finding along a trial polynomial."""
-
-    __slots__ = ("_integrator", "_endpoint", "_phi", "_index")
-
-    def __init__(self, integrator: "AdaptiveBdf15Integration", endpoint: float, phi: np.ndarray) -> None:
-        self._integrator = integrator
-        self._endpoint = endpoint
-        self._phi = phi
-        self._index: int = 0
-
-    def set_index(self, index: int) -> None:
-        """Select the root component index for scalar root-finding.
-
-        :param index: Component index.
-        """
-        self._index = index
-
-    def values_at(self, time: float) -> np.ndarray:
-        """Evaluate all root functions at the given time.
-
-        :param time: Evaluation time.
-        :return: Root function vector.
-        """
-        return self._integrator._root_values_at(
-            time,
-            self._integrator._trial_polynomial(time, self._endpoint, self._phi),
-            self._integrator._trial_polynomial(time, self._endpoint, self._phi, 1),
+            pass
+        epsilon: float = float(np.sqrt(np.finfo(float).eps) / length)
+        perturbed: np.ndarray = integrator._evaluate_residual(
+            target,
+            value + epsilon * physical,
+            slope + integrator.cj * epsilon * physical,
         )
+        result = (perturbed - residual) / epsilon
+    return result * integrator.weights
 
-    def component_at(self, time: float) -> float:
-        """Evaluate the selected root component at the given time.
 
-        :param time: Evaluation time.
-        :return: Scalar root value.
-        """
-        return float(self.values_at(time)[self._index])
+def _weighted_precond_matvec(
+        weights: np.ndarray,
+        supplied: np.ndarray,
+        vector: np.ndarray,
+) -> np.ndarray:
+    """Apply the weighted preconditioner for GMRES.
+
+    :param weights: Error weight vector.
+    :param supplied: Preconditioner matrix or operator.
+    :param vector: Weighted Krylov vector.
+    :return: Preconditioned weighted vector.
+    """
+    return weights * (supplied @ (vector / weights))
+
+
+def _root_values_at_time(
+        integrator: "AdaptiveBdf15Integration",
+        endpoint: float,
+        phi: np.ndarray,
+        time: float,
+) -> np.ndarray:
+    """Evaluate all root functions at the given time along the trial polynomial.
+
+    :param integrator: Active BDF15 integrator instance.
+    :param endpoint: Step endpoint time.
+    :param phi: Updated divided-difference history array.
+    :param time: Evaluation time.
+    :return: Root function vector.
+    """
+    return integrator._root_values_at(
+        time,
+        integrator._trial_polynomial(time, endpoint, phi),
+        integrator._trial_polynomial(time, endpoint, phi, 1),
+    )
+
+
+def _root_component_at_time(
+        time: float,
+        integrator: "AdaptiveBdf15Integration",
+        endpoint: float,
+        phi: np.ndarray,
+        index: int,
+) -> float:
+    """Evaluate one scalar root component at the given time.
+
+    :param time: Evaluation time.
+    :param integrator: Active BDF15 integrator instance.
+    :param endpoint: Step endpoint time.
+    :param phi: Updated divided-difference history array.
+    :param index: Component index.
+    :return: Scalar root value.
+    """
+    return float(_root_values_at_time(integrator, endpoint, phi, time)[index])
 
 
 @njit(cache=True)
@@ -226,10 +237,15 @@ class AdaptiveBdf15Integration:
             if self._fmu_adapters:
                 raise NotImplementedError("Adaptive BDF does not support FMU coupling with vectorized derivative variables")
         if self._uses_derivative_partials:
-            positions = np.arange(problem.get_diff_var_number())
-            self._derivative_to_variable = sp.csc_matrix(
-                (np.ones(positions.size), (positions, self._derivative_base_indices)),
-                shape=(positions.size, self.network_count))
+            positions = np.arange(problem.get_diff_var_number(), dtype=np.int32)
+            self._derivative_to_variable = csc_from_coo(
+                positions.size,
+                self.network_count,
+                positions,
+                np.asarray(self._derivative_base_indices, dtype=np.int32),
+                np.ones(positions.size, dtype=np.float64),
+                dtype=np.float64,
+            )
         else:
             self._derivative_to_variable = None
         self._yp_work = np.empty(problem.get_all_vars_number(), dtype=float)
@@ -286,7 +302,7 @@ class AdaptiveBdf15Integration:
         else:
             pass
         if sparse_solver_backend_provider is None:
-            sparse_solver_backend_provider = SuperLUSparseBackendProvider()
+            sparse_solver_backend_provider = CluNumbaSparseBackendProvider()
         else:
             pass
         self.sparse_solver_backend_provider: SparseLinearSolverBackendProvider = sparse_solver_backend_provider
@@ -320,7 +336,7 @@ class AdaptiveBdf15Integration:
             residual[:self.state_count] = yp[:self.state_count] - residual[:self.state_count]
         return residual
 
-    def _jacobian(self, y: np.ndarray, alpha: float) -> sp.csc_matrix:
+    def _jacobian(self, y: np.ndarray, alpha: float) -> Csc:
         problem = self.problem
         dx = self._dx_work
         if self._fmu_adapters:
@@ -335,24 +351,26 @@ class AdaptiveBdf15Integration:
                 trial[index] += delta
                 columns.append((self._residual(trial, 0.0, zero) - base) / delta)
             self._residual(y, 0.0, zero)
-            diagonal = np.zeros(len(y))
+            diagonal = np.zeros(len(y), dtype=np.float64)
             diagonal[:self.state_count] = alpha
             diagonal[self.network_count:] = alpha
-            return sp.csc_matrix(np.column_stack(columns)) + sp.diags(diagonal, format="csc")
+            dense = np.column_stack(columns)
+            data, indices, indptr = dense_to_csc_numba(dense, 0.0)
+            return Csc(dense.shape[0], dense.shape[1], indptr, indices, data) + csc_diags_numba(diagonal)
         if self._uses_derivative_partials:
             j11, j12, j13, j21, j22, j23 = problem.evaluate_jacobian_partials(
                 y[:self.network_count], dx, self._derivative_base_indices)
-            return self._jacobian_assembler.assemble_jacobian_bdf_partials(
+            return as_csc(self._jacobian_assembler.assemble_jacobian_bdf_partials(
                 self.state_count, alpha, j11, j12, j13, j21, j22, j23,
-                self._derivative_to_variable)
+                self._derivative_to_variable))
         else:
             j11, j12, j21, j22 = problem.evaluate_jacobian_blocks(
                 y[:self.network_count], dx, 1.0)
         if self.state_count == 0:
-            return j22.tocsc()
-        return self._jacobian_assembler.assemble_jacobian_bdf(
+            return as_csc(j22)
+        return as_csc(self._jacobian_assembler.assemble_jacobian_bdf(
             self.state_count, alpha, j11, j12, j21, j22,
-        )
+        ))
 
     def _store_output(self, index: int, value: np.ndarray) -> None:
         self.y[index] = value[:self.network_count]
@@ -612,7 +630,7 @@ class AdaptiveBdf15Integration:
         matrix = matrix.tocsc()
         if self._factor_manager is None:
             # Own the matrix: a problem may hand back the same template mutated in place on later refreshes.
-            owned: sp.csc_matrix = matrix.copy()
+            owned: Csc = matrix.copy()
             self._factor_manager = SparseFactorizationManager(owned, owned.data, self.sparse_solver_backend_provider)
             self._factor_manager.factorize()
         elif not self._factor_manager.update_matrix(matrix):
@@ -690,13 +708,13 @@ class AdaptiveBdf15Integration:
 
     def _krylov_correction(self, target, value, slope, residual):
         """Solve Newton's equation in weighted coordinates using GMRES."""
-        jvp_op = _WeightedJvpOperator(self, target, value, slope, residual)
-        matrix = LinearOperator((self._size, self._size), matvec=jvp_op.matvec)
+        jvp_matvec = partial(_weighted_jvp_matvec, self, target, value, slope, residual)
+        matrix = LinearOperator((self._size, self._size), matvec=jvp_matvec)
         inverse = None
         if self.preconditioner is not None:
             supplied = self.preconditioner(target, value, slope, self.cj)
-            precond_op = _WeightedPrecondOperator(self.weights, supplied)
-            inverse = LinearOperator((self._size, self._size), matvec=precond_op.matvec)
+            precond_matvec = partial(_weighted_precond_matvec, self.weights, supplied)
+            inverse = LinearOperator((self._size, self._size), matvec=precond_matvec)
 
         delta, status = gmres(matrix, -residual * self.weights, M=inverse, rtol=0.,
                               atol=.05 * .33 * np.sqrt(self._size), maxiter=100,
@@ -768,15 +786,14 @@ class AdaptiveBdf15Integration:
             return [], None
         phi = self._phi.copy()
         update_history(phi, correction, self.order, self.max_order)
-        evaluator = _RootValuesEvaluator(self, endpoint, phi)
-        new_values = evaluator.values_at(endpoint)
+        new_values = _root_values_at_time(self, endpoint, phi, endpoint)
         located = []
         for index, (left, right) in enumerate(zip(self.root_values, new_values)):
             direction = int(np.sign(right - left))
             if left != 0 and (right == 0 or np.signbit(left) != np.signbit(right)) and (
                     self.root_directions[index] == 0 or self.root_directions[index] == direction):
-                evaluator.set_index(index)
-                root = brentq(evaluator.component_at, self._time, endpoint,
+                root = brentq(_root_component_at_time, self._time, endpoint,
+                              args=(self, endpoint, phi, index),
                               xtol=self.root_time_tolerance, rtol=4*np.finfo(float).eps,
                               maxiter=self.maximum_root_iterations)
                 located.append((root, index, direction))

@@ -6,7 +6,8 @@ from typing import Dict, List, Callable, Any, Tuple, Set, Optional
 import time
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_stack_2x2
 
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -38,7 +39,6 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
-    CompiledScalarRmsProblem,
     rectangular_current_from_power,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
@@ -55,7 +55,7 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp import RMSCompile
 from VeraGridEngine.Simulations.Rms.numerical.rms_ad_backend_numba_comp import RmsEquationAdEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
 from VeraGridEngine.Simulations.Rms.numerical.rms_scalar_equation_views import (
-    RmsScalarRows, RmsScalarResidualView, RmsScalarJacobianView,
+    RmsScalarRows, make_scalar_residual_fn, make_scalar_jacobian_fn,
 )
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     build_isolated_bus_boundary_equations as build_inactive_bus_boundary_equations,
@@ -148,7 +148,7 @@ def _run_rms_model_pseudo_transient(auto_fallback: bool,
         return kwargs["init_guess"]
 
 
-class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
+class RmsProblemDae(RmsProblemTemplate):
     """
     DAE (Differential-Algebraic Equation) class to store and manage.
 
@@ -338,14 +338,14 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         self._event_params_fn: SymbolicParamsVector | None = None
         self._rhs_algeb_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
         self._rhs_state_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
-        self._j11_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j12_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j21_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j22_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._fx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._gy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._j11_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j12_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j21_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j22_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._fx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._gy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
 
         self._variable_parameters_values: Optional[Vec] = None
         self._last_variable_parameters_values: Optional[Vec] = None
@@ -1433,22 +1433,22 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             constant_parameters=self._constant_parameters,
         )
         state_count: int = len(self._state_vars)
-        self._rhs_state_fn = RmsScalarResidualView(
+        self._rhs_state_fn = make_scalar_residual_fn(
             self._equation_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.STATE,
         )
-        self._rhs_algeb_fn = RmsScalarResidualView(
+        self._rhs_algeb_fn = make_scalar_residual_fn(
             self._equation_ad, state_count, len(self._algebraic_eqs), RmsScalarRows.ALGEBRAIC,
         )
-        self._j11_fn = RmsScalarJacobianView(
+        self._j11_fn = make_scalar_jacobian_fn(
             self._equation_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.STATE,
         )
-        self._j12_fn = RmsScalarJacobianView(
+        self._j12_fn = make_scalar_jacobian_fn(
             self._equation_ad, state_count, RmsScalarRows.STATE, RmsScalarRows.ALGEBRAIC,
         )
-        self._j21_fn = RmsScalarJacobianView(
+        self._j21_fn = make_scalar_jacobian_fn(
             self._equation_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.STATE,
         )
-        self._j22_fn = RmsScalarJacobianView(
+        self._j22_fn = make_scalar_jacobian_fn(
             self._equation_ad, state_count, RmsScalarRows.ALGEBRAIC, RmsScalarRows.ALGEBRAIC,
         )
         self._fx_ct_fn = self._j11_fn
@@ -1866,7 +1866,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         else:
             pass
 
-    def get_static_state_matrix(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_static_state_matrix(self, x: Vec, dx: Vec) -> Csc:
         """
         Build the sparse static Jacobian used by small-signal analysis.
 
@@ -1881,21 +1881,21 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
 
         if number_of_states == 0:
             # A purely algebraic problem only contributes its algebraic block.
-            algebraic_jacobian: sp.csc_matrix = self.get_j22(x, dx, 1.0e15).tocsc()
+            algebraic_jacobian: Csc = as_csc(self.get_j22(x, dx, 1.0e15))
             return algebraic_jacobian
         else:
             # Preserve sparsity while assembling the differential-algebraic
             # block matrix.  Power-system Jacobians are sparse by construction.
-            state_jacobian: sp.csc_matrix = self.get_j11(x, dx, 1.0e10).tocsc()
-            state_to_algebraic_jacobian: sp.csc_matrix = self.get_j12(x, dx, 1.0e10).tocsc()
-            algebraic_to_state_jacobian: sp.csc_matrix = self.get_j21(x, dx, 1.0e10).tocsc()
-            algebraic_jacobian: sp.csc_matrix = self.get_j22(x, dx, 1.0e15).tocsc()
-            static_jacobian: sp.csc_matrix = sp.bmat(
-                [[state_jacobian, state_to_algebraic_jacobian],
-                 [algebraic_to_state_jacobian, algebraic_jacobian]],
-                format="csc",
+            state_jacobian: Csc = as_csc(self.get_j11(x, dx, 1.0e10))
+            state_to_algebraic_jacobian: Csc = as_csc(self.get_j12(x, dx, 1.0e10))
+            algebraic_to_state_jacobian: Csc = as_csc(self.get_j21(x, dx, 1.0e10))
+            algebraic_jacobian: Csc = as_csc(self.get_j22(x, dx, 1.0e15))
+            return csc_stack_2x2(
+                state_jacobian,
+                state_to_algebraic_jacobian,
+                algebraic_to_state_jacobian,
+                algebraic_jacobian,
             )
-            return static_jacobian
 
     def get_small_signal_reference_indices(self) -> tuple[int, int] | None:
         """
@@ -2539,12 +2539,12 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         return self.get_equation_ad_evaluator().evaluate_raw_residual(
             x, dx, self._variable_parameters_values, self._constant_params)
 
-    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def evaluate_equation_jacobian(self, x: Vec, dx: Vec) -> Csc:
         """Return d(f,g)/d(x,y), holding derivative inputs fixed."""
         raw = self.get_equation_ad_evaluator().evaluate_independent_partials(
             x, dx, self._variable_parameters_values, self._constant_params)
         if self.get_diff_var_number():
-            return raw[:, :self.get_all_vars_number()].tocsc()
+            return raw[:, :self.get_all_vars_number()]
         return raw
 
     def has_fixed_equation_jacobian_pattern(self) -> bool:
@@ -2559,7 +2559,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         return (matrix[:n_states, :n_states], matrix[:n_states, n_states:],
                 matrix[n_states:, :n_states], matrix[n_states:, n_states:])
 
-    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Return the compiled Newton matrix without splitting its CSC pattern."""
         return self.get_equation_ad_evaluator().evaluate_jacobian(
             x, dx, x,
@@ -2652,7 +2652,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                             self._constant_params,
                             h)
 
-    def get_fx_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_fx_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time differential-state Jacobian.
 
@@ -2664,7 +2664,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             raise ValueError("_fx_ct_fn is None")
         return self._fx_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_fy_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_fy_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time differential-algebraic Jacobian.
 
@@ -2676,7 +2676,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             raise ValueError("_fy_ct_fn is None")
         return self._fy_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_gx_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_gx_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time algebraic-state Jacobian.
 
@@ -2688,7 +2688,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             raise ValueError("_gx_ct_fn is None")
         return self._gx_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_gy_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_gy_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time algebraic Jacobian.
 

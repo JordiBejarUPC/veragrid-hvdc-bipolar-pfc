@@ -277,7 +277,17 @@ class ShortCircuitResults(ResultsTemplate):
                                                               ResultTypes.BusShortCircuitReactiveCurrent,
                                                               ResultTypes.BusShortCircuitReactiveCurrentA,
                                                               ResultTypes.BusShortCircuitReactiveCurrentB,
-                                                              ResultTypes.BusShortCircuitReactiveCurrentC
+                                                              ResultTypes.BusShortCircuitReactiveCurrentC,
+
+                                                              ResultTypes.BusShortCircuitCurrentModule,
+                                                              ResultTypes.BusShortCircuitCurrentModuleA,
+                                                              ResultTypes.BusShortCircuitCurrentModuleB,
+                                                              ResultTypes.BusShortCircuitCurrentModuleC,
+
+                                                              ResultTypes.BusShortCircuitCurrentAngle,
+                                                              ResultTypes.BusShortCircuitCurrentAngleA,
+                                                              ResultTypes.BusShortCircuitCurrentAngleB,
+                                                              ResultTypes.BusShortCircuitCurrentAngleC
                                                               ],
 
                                      ResultTypes.BranchResults: [ResultTypes.BranchActivePowerFrom0,
@@ -311,6 +321,22 @@ class ShortCircuitResults(ResultsTemplate):
                                                                  ResultTypes.BranchReactiveCurrentFromA,
                                                                  ResultTypes.BranchReactiveCurrentFromB,
                                                                  ResultTypes.BranchReactiveCurrentFromC,
+
+                                                                 ResultTypes.BranchCurrentModuleFrom0,
+                                                                 ResultTypes.BranchCurrentModuleFrom1,
+                                                                 ResultTypes.BranchCurrentModuleFrom2,
+
+                                                                 ResultTypes.BranchCurrentModuleFromA,
+                                                                 ResultTypes.BranchCurrentModuleFromB,
+                                                                 ResultTypes.BranchCurrentModuleFromC,
+
+                                                                 ResultTypes.BranchCurrentAngleFrom0,
+                                                                 ResultTypes.BranchCurrentAngleFrom1,
+                                                                 ResultTypes.BranchCurrentAngleFrom2,
+
+                                                                 ResultTypes.BranchCurrentAngleFromA,
+                                                                 ResultTypes.BranchCurrentAngleFromB,
+                                                                 ResultTypes.BranchCurrentAngleFromC,
 
                                                                  ResultTypes.BranchLoading0,
                                                                  ResultTypes.BranchLoading1,
@@ -803,6 +829,118 @@ class ShortCircuitResults(ResultsTemplate):
                                 ylabel=y_label,
                                 units=y_label)
 
+        elif result_type == ResultTypes.BusShortCircuitCurrentModule:
+            labels = self.bus_names
+            y = np.abs(self.ICurrent)
+            y_label = '(kA)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentModuleA:
+            labels = self.bus_names
+            y = np.abs(self.ICurrentA)
+            y_label = '(kA)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentModuleB:
+            labels = self.bus_names
+            y = np.abs(self.ICurrentB)
+            y_label = '(kA)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentModuleC:
+            labels = self.bus_names
+            y = np.abs(self.ICurrentC)
+            y_label = '(kA)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentAngle:
+            labels = self.bus_names
+            y = np.angle(self.ICurrent, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentAngleA:
+            labels = self.bus_names
+            y = np.angle(self.ICurrentA, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentAngleB:
+            labels = self.bus_names
+            y = np.angle(self.ICurrentB, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BusShortCircuitCurrentAngleC:
+            labels = self.bus_names
+            y = np.angle(self.ICurrentC, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
         elif result_type == ResultTypes.BusVoltageModule0:
             labels = self.bus_names
             y = np.abs(self.voltage0)
@@ -1129,6 +1267,174 @@ class ShortCircuitResults(ResultsTemplate):
             labels = self.branch_names
             y = self.If2.imag
             y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFrom0:
+            labels = self.branch_names
+            y = np.abs(self.If0)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFrom1:
+            labels = self.branch_names
+            y = np.abs(self.If1)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFrom2:
+            labels = self.branch_names
+            y = np.abs(self.If2)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFromA:
+            labels = self.branch_names
+            y = np.abs(self.IfA)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFromB:
+            labels = self.branch_names
+            y = np.abs(self.IfB)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentModuleFromC:
+            labels = self.branch_names
+            y = np.abs(self.IfC)
+            y_label = '(p.u.)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFrom0:
+            labels = self.branch_names
+            y = np.angle(self.If0, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFrom1:
+            labels = self.branch_names
+            y = np.angle(self.If1, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFrom2:
+            labels = self.branch_names
+            y = np.angle(self.If2, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFromA:
+            labels = self.branch_names
+            y = np.angle(self.IfA, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFromB:
+            labels = self.branch_names
+            y = np.angle(self.IfB, deg=True)
+            y_label = '(deg)'
+
+            return ResultsTable(data=y,
+                                index=labels,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=self.sc_names,
+                                cols_device_type=DeviceType.NoDevice,
+                                title=title,
+                                ylabel=y_label,
+                                units=y_label)
+
+        elif result_type == ResultTypes.BranchCurrentAngleFromC:
+            labels = self.branch_names
+            y = np.angle(self.IfC, deg=True)
+            y_label = '(deg)'
 
             return ResultsTable(data=y,
                                 index=labels,

@@ -7,7 +7,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_full_acdc_3ph import (
-    CoupledVscAcDc3Ph, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
+    PfFullAcDc3Ph, compile_coupled_acdc_3ph, solve_coupled_acdc_3ph)
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_worker_3ph import coupled_acdc_results, multi_island_pf_nc_3ph
 from tests.ThreePhasePowerFlow.test_full_acdc_3ph_coupled_vsc import build_case
@@ -22,7 +22,7 @@ def test_coupled_results_match_balanced_and_terminal_power() -> None:
     assert expected.converged
     nc: NumericalCircuit = compile_numerical_circuit_at(grid, fill_three_phase=True)
     problem = compile_coupled_acdc_3ph(nc, options, Logger())
-    assert isinstance(problem, CoupledVscAcDc3Ph)
+    assert isinstance(problem, PfFullAcDc3Ph)
     converged, error, iterations = solve_coupled_acdc_3ph(problem, options, Logger())
     assert converged
     result: PowerFlowResults3Ph = coupled_acdc_results(nc, problem, converged, error, iterations, 0.1)

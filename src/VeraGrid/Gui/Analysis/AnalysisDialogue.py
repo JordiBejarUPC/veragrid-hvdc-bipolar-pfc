@@ -789,6 +789,8 @@ class GridAnalysisGUI(QtWidgets.QMainWindow):
                 self.apply_theme()
             else:
                 pass
+        elif event_tpe == QtCore.QEvent.Type.LanguageChange:
+            self.ui.retranslateUi(self)
         else:
             pass
 

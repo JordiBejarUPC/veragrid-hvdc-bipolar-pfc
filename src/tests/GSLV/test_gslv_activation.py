@@ -16,14 +16,14 @@ import pytest
     (
         ('absent', '', False, False, 'not installed', False),
         ('binary_failure', '', False, False, 'native library failed', False),
-        ('old', '0.9.4', True, True, 'requires pygslv >= 1.0.0', False),
-        ('prerelease', '1.0.0rc1', True, False, 'requires pygslv >= 1.0.0', False),
+        ('old', '1.0.0', True, True, 'requires pygslv >= 2.0.0', False),
+        ('prerelease', '2.0.0rc1', True, False, 'requires pygslv >= 2.0.0', False),
         ('invalid', 'broken', True, False, 'Invalid version', False),
-        ('unlicensed', '1.0.0', False, True, 'no valid license', False),
-        ('activation_failure', '1.0.0', False, False, 'license discovery failed', False),
-        ('missing_api', '1.0.0', True, True, 'BatteryDispatchMode', False),
-        ('compatible', '1.0.0', True, False, '', True),
-        ('newer', '1.1.0', True, False, '', True),
+        ('unlicensed', '2.0.0', False, True, 'no valid license', False),
+        ('activation_failure', '2.0.0', False, False, 'license discovery failed', False),
+        ('missing_api', '2.0.0', True, True, 'BatteryDispatchMode', False),
+        ('compatible', '2.0.0', True, False, '', True),
+        ('newer', '2.1.0', True, False, '', True),
     ),
 )
 def test_backend_startup(

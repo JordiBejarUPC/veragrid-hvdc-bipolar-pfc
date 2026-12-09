@@ -341,7 +341,9 @@ def run_nonlinear_opf(grid: MultiCircuit,
         results.Vm = nc.propagate_bus_result(results.Vm)
         results.voltage = nc.propagate_bus_result(results.voltage)
 
-    if allow_seed_retries and nc.converter_data.nelm == 0 and nc.nbus >= 2000 and not results.converged:
+    if allow_seed_retries and not results.converged and (
+            (nc.converter_data.nelm == 0 and nc.nbus >= 2000)
+            or (nc.converter_data.nelm > 0 and not opf_options.acopf_pf_converged)):
         # A PF seed can land in a wrong OPF basin on some large benchmark
         # cases. Retry once from the flat interior start, but only when the
         # original seed came from a genuinely converged PF state.
