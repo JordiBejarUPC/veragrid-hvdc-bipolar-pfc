@@ -1094,6 +1094,10 @@ def valid_value(val) -> bool:
     :param val:
     :return:
     """
+    if val is None:
+        return False
+    else:
+        pass
     if isinstance(val, str):
         if val == 'nan':
             return False

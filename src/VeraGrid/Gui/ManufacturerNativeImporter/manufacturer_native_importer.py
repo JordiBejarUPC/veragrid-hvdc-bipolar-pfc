@@ -450,6 +450,22 @@ class ManufacturerNativeImporterDialog(QtWidgets.QDialog):
         else:
             raise TypeError("The selected native platform is invalid")
 
+    def set_source_file(self, file_name: str) -> None:
+        """Set the library selected by the import page.
+
+        :param file_name: Path to the manufacturer library.
+        :return: None.
+        """
+        self._path_edit.setText(file_name)
+        if Path(file_name).suffix.casefold() == ".so":
+            index: int = self._platform_combo.findData(IeeeCigreDllPlatform.LINUX_X64)
+            if index >= 0:
+                self._platform_combo.setCurrentIndex(index)
+            else:
+                pass
+        else:
+            pass
+
     def _browse_binary(self) -> None:
         """Select one manufacturer supplied binary from disk.
 

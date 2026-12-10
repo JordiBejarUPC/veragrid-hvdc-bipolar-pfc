@@ -35,16 +35,12 @@ computation requirements of Electromagnetic Transient (EMT) simulations.
 
 # Import libraries for utils
 import ast
-import sys
 import numpy as np
 from abc import ABC, abstractmethod
 from enum import Enum
 from numba import njit, types
 from numba.core.typing.templates import Signature
 from typing import Dict, List, Callable, Tuple, Set
-import os
-from pathlib import Path
-import importlib.util
 import hashlib
 import scipy.sparse as sp
 from collections import defaultdict, ChainMap
@@ -56,6 +52,7 @@ from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, BinOp, UnOp, Func, Func2, Var, Const
 from VeraGridEngine.Utils.Symbolic.symbolic import binary_function_to_python, binary_function_to_ad_python
 from VeraGridEngine.basic_structures import Vec
+from VeraGridEngine.Utils.Symbolic.jit_compiler import compile_to_file
 
 
 class GeneratedKernelCacheEntry:
@@ -633,44 +630,6 @@ def _stable_digest(payload: str, length: int | None = None) -> str:
     """
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return digest if length is None else digest[:length]
-
-def compile_to_file(full_source: str, func_name: str) -> Callable:
-    """
-    Writes source code to a file in __pycache_jit__ and imports it.
-    This allows Numba's cache=True to work.
-    """
-    header = "import numpy as np\nimport math\nfrom numpy import nan\nfrom VeraGridEngine.Utils.Symbolic.symbolic import heaviside_num as _heaviside\n\n"
-    full_content = header + full_source
-
-    repo_root = Path(__file__).resolve().parents[4]
-    cache_dir = os.environ.get(
-        "VERAGRID_JIT_CACHE_DIR",
-        str(repo_root / "__pycache_jit__"),
-    )
-    os.makedirs(cache_dir, exist_ok=True)
-
-    if cache_dir not in sys.path:
-        sys.path.append(cache_dir)
-
-    content_hash = _stable_digest(full_content, length=16)
-    mod_name = f"{func_name}_{content_hash}"
-    filename = f"{mod_name}.py"
-    filepath = os.path.join(cache_dir, filename)
-
-    if not os.path.exists(filepath):
-        with open(filepath, "w") as f:
-            f.write(full_content)
-
-    if mod_name in sys.modules:
-        return sys.modules[mod_name].__dict__[func_name]
-
-    spec = importlib.util.spec_from_file_location(mod_name, filepath)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[mod_name] = module
-    spec.loader.exec_module(module)
-
-    return module.__dict__[func_name]
-
 
 def _build_codegen_cache_key(payload: str) -> str:
     """

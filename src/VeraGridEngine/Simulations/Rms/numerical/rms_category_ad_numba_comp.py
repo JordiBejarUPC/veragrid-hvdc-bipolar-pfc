@@ -15,8 +15,12 @@ from VeraGridEngine.Utils.Sparse.csc_numba import Csc
 
 from VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp import (
     RmsCategoryAdCompiler,
-    compile_category_coordinator,
-    compile_category_jacobian_coordinator,
+    category_jacobian_coordinator,
+    category_residual_coordinator,
+)
+from VeraGridEngine.Utils.Symbolic.native_kernel_call import (
+    get_native_kernel_address,
+    require_kernel_argument_types,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 
@@ -414,7 +418,8 @@ class FullVecCategoryAdJacobian:
                  "_fixed_rows", "_fixed_columns", "_fixed_weights", "_newton_assembler",
                  "_coordinator", "_category_inputs", "_runtime_dirty", "_constant_rhs",
                  "_jacobian_coordinator", "_jacobian_inputs", "_jacobian_owner",
-                 "_jacobian_fixed", "_jacobian_compile_seconds")
+                 "_jacobian_fixed", "_jacobian_compile_seconds",
+                 "_residual_addresses", "_jacobian_addresses")
 
     def __init__(self, specifications: list[CategoryAdSpec], state_count: int,
                  algebraic_count: int, fixed_entries: list[tuple[int, int, float]],
@@ -503,8 +508,8 @@ class FullVecCategoryAdJacobian:
             (block, lookups[block][(row, column)], weight)
             for block, row, column, weight in fixed_coordinates
         )
-        # Plain tuples of category records let the disk-cached Numba coordinator
-        # resolve every category statically without NumbaList(FunctionType) overhead.
+        # Category records share one type, so the fixed coordinators index them in a loop
+        # and call each category kernel through its native address.
         self._jacobian_inputs: tuple[tuple[np.ndarray, ...], ...] = tuple()
         self._jacobian_owner: dict[int, list[np.ndarray]] | None = None
         self._jacobian_fixed: tuple[np.ndarray, ...] = (
@@ -513,9 +518,12 @@ class FullVecCategoryAdJacobian:
             np.array([item[2] for item in self._fixed], dtype=np.float64),
         )
         t_coord_start: float = time.perf_counter()
-        self._jacobian_coordinator: Any = compile_category_jacobian_coordinator(
-            tuple(plan.compiler.kernel for plan in self._plans)
-        )
+        # The coordinator is one cached binary for every grid; only the kernel addresses change.
+        self._jacobian_addresses: np.ndarray = np.array(
+            list(get_native_kernel_address(plan.compiler.kernel) for plan in self._plans), dtype=np.int64)
+        self._residual_addresses: np.ndarray = np.array(
+            list(get_native_kernel_address(plan.compiler.residual_kernel) for plan in self._plans), dtype=np.int64)
+        self._jacobian_coordinator: Any = category_jacobian_coordinator
         self._jacobian_compile_seconds: float = time.perf_counter() - t_coord_start
 
     def _bind_jacobian_inputs(self, inputs_by_category: dict[int, list[np.ndarray]]) -> None:
@@ -531,9 +539,25 @@ class FullVecCategoryAdJacobian:
             derivatives: np.ndarray = inputs[1] if inputs[1].ndim == 2 else plan.empty
             runtime: np.ndarray = inputs[2] if inputs[2].ndim == 2 else plan.empty
             constants: np.ndarray = inputs[3] if inputs[3].ndim == 2 else plan.empty
-            records.append((inputs[0], derivatives, runtime, constants,
-                            plan.compiler.seeds, plan.pointers, plan.rows,
-                            plan.blocks, plan.positions, plan.weights, plan.work))
+            record: tuple[np.ndarray, ...] = (inputs[0], derivatives, runtime, constants,
+                                              plan.compiler.seeds, plan.pointers, plan.rows,
+                                              plan.blocks, plan.positions, plan.weights, plan.work)
+            # The coordinator calls the kernel by address, so its argument types must match exactly.
+            require_kernel_argument_types(plan.compiler.kernel, (
+                record[0], record[1], record[2], record[3], 0.0, record[4], record[5], record[6],
+                record[7], record[8], record[9], record[10],
+                self._blocks[0].data, self._blocks[1].data, self._blocks[2].data, self._blocks[3].data))
+            records.append(record)
+        if len(records) == 0:
+            # An empty tuple cannot be indexed; one unused record keeps the coordinator type fixed.
+            empty_values: np.ndarray = np.empty((0, 0), dtype=np.float64)
+            empty_vector: np.ndarray = np.empty(0, dtype=np.float64)
+            empty_integers: np.ndarray = np.empty(0, dtype=np.int64)
+            records.append((empty_values, empty_values, empty_values, empty_values, empty_values,
+                            np.empty((0, 0), dtype=np.int64), empty_integers, np.empty(0, dtype=np.int8),
+                            empty_integers, empty_vector, empty_vector))
+        else:
+            pass
         self._jacobian_inputs = tuple(records)
         self._jacobian_owner = inputs_by_category
 
@@ -545,7 +569,7 @@ class FullVecCategoryAdJacobian:
         :return: None.
         """
         self._jacobian_coordinator(
-            self._jacobian_inputs,
+            self._jacobian_addresses, self._jacobian_inputs,
             (self._blocks[0].data, self._blocks[1].data, self._blocks[2].data, self._blocks[3].data),
             self._jacobian_fixed[0], self._jacobian_fixed[1], self._jacobian_fixed[2], h, assemble,
             self._newton_assembler._positions, self._newton_assembler._offsets,
@@ -585,9 +609,11 @@ class FullVecCategoryAdJacobian:
             uid: int = plan.spec.uid
             instances: int = plan.spec.variable_indices.shape[1]
             empty_indices: np.ndarray = np.empty((0, instances), dtype=np.int64)
-            dx_indices: np.ndarray = derivative_indices.get(uid, empty_indices)
-            vp_indices: np.ndarray = runtime_indices.get(uid, empty_indices)
-            cp_indices: np.ndarray = constant_indices.get(uid, empty_indices)
+            # One index type for every category keeps the record tuple indexable by a loop counter.
+            variable_indices: np.ndarray = np.ascontiguousarray(plan.spec.variable_indices, dtype=np.int64)
+            dx_indices: np.ndarray = np.ascontiguousarray(derivative_indices.get(uid, empty_indices), dtype=np.int64)
+            vp_indices: np.ndarray = np.ascontiguousarray(runtime_indices.get(uid, empty_indices), dtype=np.int64)
+            cp_indices: np.ndarray = np.ascontiguousarray(constant_indices.get(uid, empty_indices), dtype=np.int64)
             buffers: list[np.ndarray] = list((
                 np.empty(plan.spec.variable_indices.shape),
                 np.empty(dx_indices.shape), np.empty(vp_indices.shape),
@@ -596,14 +622,28 @@ class FullVecCategoryAdJacobian:
             # Advanced indexing is used only during preparation for constants.
             buffers[3][:] = constants[cp_indices]
             inputs_by_category[uid] = buffers
+            # The coordinator calls the kernel by address, so its argument types must match exactly.
+            require_kernel_argument_types(plan.compiler.residual_kernel, (
+                buffers[0], buffers[1], buffers[2], buffers[3], 0.0, plan.rhs_pointers, plan.rhs_rows,
+                plan.rhs_positions, plan.rhs_weights, plan.work, self._raw_rhs))
             records.append((buffers[0], buffers[1], buffers[2], buffers[3],
-                            plan.spec.variable_indices, dx_indices, vp_indices,
+                            variable_indices, dx_indices, vp_indices,
                             plan.rhs_pointers, plan.rhs_rows, plan.rhs_positions,
                             plan.rhs_weights, plan.work))
+        if len(records) == 0:
+            # An empty tuple cannot be indexed; one unused record keeps the coordinator type fixed.
+            empty_values: np.ndarray = np.empty((0, 0), dtype=np.float64)
+            empty_map: np.ndarray = np.empty((0, 0), dtype=np.int64)
+            empty_integers: np.ndarray = np.empty(0, dtype=np.int64)
+            empty_vector: np.ndarray = np.empty(0, dtype=np.float64)
+            records.append((empty_values, empty_values, empty_values, empty_values, empty_map, empty_map,
+                            empty_map, empty_integers, empty_integers, empty_integers, empty_vector,
+                            empty_vector))
+        else:
+            pass
         self._category_inputs = tuple(records)
         self._bind_jacobian_inputs(inputs_by_category)
-        kernels: tuple[Any, ...] = tuple(plan.compiler.residual_kernel for plan in self._plans)
-        self._coordinator = compile_category_coordinator(kernels)
+        self._coordinator = category_residual_coordinator
         # Specialize the coordinator and initialize every input outside profiling.
         self.gather_inputs(values, derivatives, runtime)
 
@@ -624,7 +664,7 @@ class FullVecCategoryAdJacobian:
         :param runtime: Current global runtime parameters.
         :return: None.
         """
-        self._coordinator(values, derivatives, values, 1.0, self._category_inputs, runtime,
+        self._coordinator(self._residual_addresses, values, derivatives, values, 1.0, self._category_inputs, runtime,
                           self._raw_rhs, self._implicit_residual, self._fixed_rows,
                           self._fixed_columns, self._fixed_weights, self._constant_rhs, self._state_count,
                           self._runtime_dirty, True, False, False)
@@ -643,7 +683,7 @@ class FullVecCategoryAdJacobian:
         :param reuse_gather: Whether candidate inputs have already been gathered.
         :return: Borrowed Backward Euler residual.
         """
-        self._coordinator(values, derivatives, previous, h, self._category_inputs, runtime,
+        self._coordinator(self._residual_addresses, values, derivatives, previous, h, self._category_inputs, runtime,
                           self._raw_rhs, self._implicit_residual, self._fixed_rows,
                           self._fixed_columns, self._fixed_weights, self._constant_rhs, self._state_count,
                           self._runtime_dirty, not reuse_gather, True, True)
