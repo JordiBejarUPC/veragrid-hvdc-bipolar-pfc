@@ -366,7 +366,7 @@ class BackEulerImplicitIntegration:
                  sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
                  discretization: ImplicitDiscretization = ImplicitDiscretization.BackwardEuler,
                  discrete_event_time_tolerance: float | None = None,
-                 limit_newton_correction: bool = False) -> None:
+                 limit_newton_correction: bool = True) -> None:
         """
         Initializes an object to solve a given DAE (Differential-Algebraic Equation) problem using numerical
         methods. This constructor sets up the time grid and prepares storage for results.

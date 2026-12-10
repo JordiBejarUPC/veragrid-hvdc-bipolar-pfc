@@ -137,7 +137,7 @@ class RmsOptions(OptionsTemplate):
                  exclude_ac_deenergised_buses: bool = False,
                  locate_logic_events: bool = True,
                  logic_event_time_tolerance: float = 1e-6,
-                 limit_newton_correction: bool = False) -> None:
+                 limit_newton_correction: bool = True) -> None:
         """
         RmsOptions
         :param time_step: time step of the simulations (s)
