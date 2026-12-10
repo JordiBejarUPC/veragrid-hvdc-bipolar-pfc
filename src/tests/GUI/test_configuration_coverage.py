@@ -110,6 +110,7 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
         snapshot_dateTimeEdit="Circuit snapshot time stored in the project",
         comments_textEdit="Circuit comments stored in the project",
         resultsReportTextEdit="Generated study report",
+        instructions_edit="Generated AI connection instructions for the current session",
         db_step_slider="Selected time point in the current circuit",
         diagramSearchLineEdit="Transient diagram search",
         device_tree_search_lineEdit="Transient device search",

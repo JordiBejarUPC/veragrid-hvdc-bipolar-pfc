@@ -692,6 +692,12 @@ def test_settings_language_change_retranslates_main_and_managed_windows(
     about_win: AboutDialogueGuiGUI = AboutDialogueGuiGUI(parent=main_win)
     main_win.show_dialogue(win=about_win, key="about")
 
+    pf_items: list[QtWidgets.QTreeWidgetItem] = main_win.settings_window.ui.settingsTreeWidget.findItems(
+        "Power Flow", QtCore.Qt.MatchFlag.MatchExactly
+    )
+    assert len(pf_items) == 1
+    pf_item: QtWidgets.QTreeWidgetItem = pf_items[0]
+
     es_index: int = main_win.configuration_main.language_combo_box.findData(ApplicationLanguage.SPANISH)
     assert es_index >= 0
 
@@ -724,7 +730,7 @@ def test_settings_language_change_retranslates_main_and_managed_windows(
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.diagrams_tab)) == expected_grid_tab
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.database_tab)) == expected_data_tab
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.results_tab)) == expected_results_tab
-    assert main_win.settings_window.ui.settingsTreeWidget.topLevelItem(1).text(0) == expected_pf_tree
+    assert pf_item.text(0) == expected_pf_tree
     assert main_win.settings_window.power_flow_ui.label_17.text() == expected_pf_heading
 
     en_index: int = main_win.configuration_main.language_combo_box.findData(ApplicationLanguage.ENGLISH)
@@ -740,7 +746,7 @@ def test_settings_language_change_retranslates_main_and_managed_windows(
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.diagrams_tab)) == "Grid"
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.database_tab)) == "Data"
     assert main_win.ui.mainTabWidget.tabText(main_win.ui.mainTabWidget.indexOf(main_win.results_tab)) == "Results"
-    assert main_win.settings_window.ui.settingsTreeWidget.topLevelItem(1).text(0) == "Power Flow"
+    assert pf_item.text(0) == "Power Flow"
     assert main_win.settings_window.power_flow_ui.label_17.text() == "Power flow"
 
     main_win.close()

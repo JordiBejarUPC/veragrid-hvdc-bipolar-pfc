@@ -198,7 +198,7 @@ def test_operator_view_filters_devices_and_shows_selected_properties(
     first_schematic: object = window._schematic_widget
     assert first_schematic is not None
     assert window._schematic_widget.parent() is window.ui.operatorDiagramFrame
-    assert window.ui.operatorDiagramLabel.text() == 'Operator diagram: South bus'
+    assert window.ui.operatorDiagramLabel.text() == window.tr('Operator diagram: {0}').format('South bus')
 
     window.ui.deviceSearchLineEdit.setText('north')
     application.processEvents()

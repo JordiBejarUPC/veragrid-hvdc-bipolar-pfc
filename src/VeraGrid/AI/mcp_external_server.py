@@ -13,9 +13,12 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from VeraGrid.__version__ import __VeraGrid_VERSION__ as __VeraGridMcp_VERSION__
+from VeraGridEngine.__version__ import __VeraGridEngine_VERSION__
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+
+
 
 
 def veragrid_status() -> str:
@@ -36,12 +39,7 @@ def veragrid_stack_status() -> str:
     output_lines: list[str] = list()
     output_lines.append("VeraGridMcp: " + __VeraGridMcp_VERSION__)
 
-    try:
-        from VeraGridEngine.__version__ import __VeraGridEngine_VERSION__
-
-        output_lines.append("VeraGridEngine: " + __VeraGridEngine_VERSION__)
-    except ImportError as exc:
-        output_lines.append("VeraGridEngine: unavailable (" + str(exc) + ")")
+    output_lines.append("VeraGridEngine: " + __VeraGridEngine_VERSION__)
 
     return "\n".join(output_lines)
 

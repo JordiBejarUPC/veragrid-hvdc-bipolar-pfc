@@ -112,7 +112,7 @@ def test_cim_rejects_duplicate_xml_names(qt_app: QtWidgets.QApplication, tmp_pat
     dialogue.selected_files = [str(tmp_path / "first" / "model.xml"), str(tmp_path / "second" / "model.xml")]
     dialogue.show()
     dialogue.ui.import_button.click()
-    assert "different names" in controller.warning
+    assert controller.warning == dialogue.tr("CIM XML files must have different names, even when selected from different folders.")
     assert dialogue.isVisible()
 
 
@@ -132,7 +132,7 @@ def test_cim_rejects_duplicate_xml_in_archives(qt_app: QtWidgets.QApplication, t
     dialogue.selected_files = [str(path) for path in archives]
     dialogue.show()
     dialogue.ui.import_button.click()
-    assert "same path" in controller.warning
+    assert controller.warning == dialogue.tr("Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.")
     assert dialogue.isVisible()
 
 
@@ -152,7 +152,7 @@ def test_cim_warns_about_uppercase_xml_in_archive(qt_app: QtWidgets.QApplication
     dialogue.selected_files = [str(path)]
     dialogue.show()
     dialogue.ui.import_button.click()
-    assert 'lowercase .xml' in controller.warning
+    assert controller.warning == dialogue.tr("CIM ZIP archives must use the lowercase .xml extension for every XML file.")
     assert dialogue.isVisible()
 
 

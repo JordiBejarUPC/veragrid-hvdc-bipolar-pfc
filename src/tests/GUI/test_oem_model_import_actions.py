@@ -523,7 +523,11 @@ def test_native_oem_dialog_exposes_rebind_only_for_valid_migration(
     assert migration_dialog._rebind_consumer_combo.count() == 1
     assert migration_dialog._rebind_destination_combo.count() == 1
     assert migration_dialog._rebind_button.isEnabled()
-    assert "source 0 to destination 1" in migration_dialog._input_mapping_edit.toolTip()
+    assert migration_dialog._input_mapping_edit.toolTip() == migration_dialog.tr(
+        "Each comma-separated value is the destination ordinal for the source "
+        "ordinal at that position. Example: 1,0 maps source 0 to destination 1 "
+        "and source 1 to destination 0."
+    )
 
     migration_dialog.close()
     migration_dialog.deleteLater()
@@ -659,10 +663,13 @@ def test_native_oem_action_imports_qualified_model(
 
     assert driver.interacted
     assert driver.failure_text == ""
-    assert "Provider: GoldenModel" in driver.summary_text
-    assert f"Platform: {platform.value}" in driver.summary_text
-    assert "RMS templates created: GoldenModel RMS" in driver.summary_text
-    assert "EMT templates created: GoldenModel EMT" in driver.summary_text
+    assert driver.summary_text == ManufacturerNativeImporterDialog.tr(
+        "Provider: {provider}\n"
+        "Platform: {platform}\n"
+        "RMS templates created: {rms}\n"
+        "EMT templates created: {emt}"
+    ).format(provider="GoldenModel", platform=platform.value,
+             rms="GoldenModel RMS", emt="GoldenModel EMT")
     assert len(harness.circuit.manufacturer_native_models) == 1
     assert len(harness.circuit.rms_models) == 1
     assert len(harness.circuit.emt_models) == 1
@@ -696,9 +703,11 @@ def test_native_oem_action_imports_qualified_model(
     assert attach_result == int(QtWidgets.QDialog.DialogCode.Accepted)
     assert attach_driver.interacted
     assert attach_driver.failure_text == ""
-    assert "Provider: GoldenModel" in attach_driver.summary_text
-    assert f"Platform attached: {platform.value}" in attach_driver.summary_text
-    assert "Templates created: None" in attach_driver.summary_text
+    assert attach_driver.summary_text == attach_dialog.tr(
+        "Provider: {provider}\n"
+        "Platform attached: {platform}\n"
+        "Templates created: None (existing templates retained)."
+    ).format(provider="GoldenModel", platform=platform.value)
     assert len(harness.circuit.manufacturer_native_models) == 1
     assert len(harness.circuit.rms_models) == 1
     assert len(harness.circuit.emt_models) == 1

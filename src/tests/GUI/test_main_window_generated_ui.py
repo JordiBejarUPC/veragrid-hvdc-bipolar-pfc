@@ -186,7 +186,7 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
 
         # Switching items in the left tree updates the stacked widget, and every item has an icon.
         tree = gui.settings_window.ui.settingsTreeWidget
-        ai_items = tree.findItems("AI connection", QtCore.Qt.MatchFlag.MatchExactly)
+        ai_items = tree.findItems(gui.settings_window.tr("AI connection"), QtCore.Qt.MatchFlag.MatchExactly)
         assert len(ai_items) == 1
         tree.setCurrentItem(ai_items[0])
         assert gui.settings_window.ui.settingsStackedWidget.currentWidget() is gui.settings_window.ai_connection_widget
@@ -199,7 +199,7 @@ def test_settings_and_server_windows_preload_and_toggle(qt_app: QtWidgets.QAppli
         for top_idx in range(tree.topLevelItemCount()):
             check_tree_icons(tree.topLevelItem(top_idx))
 
-        opf_items = tree.findItems("Optimal Power Flow", QtCore.Qt.MatchFlag.MatchExactly)
+        opf_items = tree.findItems(gui.settings_window.tr("Optimal Power Flow"), QtCore.Qt.MatchFlag.MatchExactly)
         assert len(opf_items) == 1
         opf_item = opf_items[0]
         assert opf_item is not None and opf_item.childCount() == 3
