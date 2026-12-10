@@ -130,7 +130,8 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.types import BRANCH_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_dynamic_association import infer_dgs_dynamic_association_role
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import DgsElmSymMachineParameters, build_dgs_elmsym_block
-from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_machine_parameters import build_dgs_elmsym_machine_parameters
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_machine_parameters import (
+    DgsRotorTypeResolution, build_dgs_elmsym_machine_parameters, resolve_dgs_rotor_type)
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_vsc_interfaces import get_native_vsc_modulation_factor
 from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import build_rms_phase_locked_loop_block, build_rms_current_meter_outputs_from_pq
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import (
@@ -1530,7 +1531,8 @@ class DynamicModelImport:
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
                  "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id",
-                 "_measurement_sources", "_unhosted_meter_specs", "_omitted_cubicle_sources")
+                 "_measurement_sources", "_unhosted_meter_specs", "_omitted_cubicle_sources",
+                 "_rotor_type_warned_ids")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1558,6 +1560,9 @@ class DynamicModelImport:
         # Cubicles of omitted valves, resolved to the branch replacing the valve:
         # (branch, measured rail bus, terminal index of the rail on the branch).
         self._omitted_cubicle_sources: Dict[str, Tuple[DynamicDevice, Bus, int]] = dict()
+        # TypSym identifiers whose rotor-type diagnostic was already reported:
+        # the machine parameters of one type are resolved by several paths.
+        self._rotor_type_warned_ids: Set[str] = set()
         # Root selection queries the same source graph for every composite.
         # Index it once so a large DGS export does not rescan every element
         # for each physical host and each candidate owner.
@@ -1645,10 +1650,22 @@ class DynamicModelImport:
                 pass
         if source_type is None:
             return None
+        else:
+            pass
+        # iturbo selects the q-axis model; tqs is only the fallback evidence.
+        rotor_type: DgsRotorTypeResolution = resolve_dgs_rotor_type(source_type)
+        if rotor_type.warning is not None and source_type_id not in self._rotor_type_warned_ids:
+            # Report once per type, not once per machine or construction path.
+            self._rotor_type_warned_ids.add(source_type_id)
+            self._logger.add_warning(msg=rotor_type.warning, device=source_type.loc_name,
+                                     device_class="TypSym", value=source_type_id)
+        else:
+            pass
         return build_dgs_elmsym_machine_parameters(
             source_machine=source_machine,
             source_type=source_type,
             operating_power_factor=float(host_device.Pf),
+            round_rotor=rotor_type.round_rotor,
         )
 
     def _collect_native_dgs_rms_measurement_specs(self,

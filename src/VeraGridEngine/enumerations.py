@@ -317,6 +317,17 @@ class SynchronousMachineModelType(Enum):
     Classical = 'cls'
 
 
+class SynchronousMachineRotorType(Enum):
+    """Native PowerFactory rotor-type selector (TypSym.iturbo).
+
+    The codes come from a PowerFactory selector dump of the nine-bus case:
+    the hydro unit (salient pole) reports 0 and the steam units report 1.
+    """
+
+    SalientPole = 0
+    RoundRotor = 1
+
+
 class SynchronousMachineSaturationType(Enum):
     """Native PowerFactory RMS main-flux saturation selector (TypSym.isat)."""
 
