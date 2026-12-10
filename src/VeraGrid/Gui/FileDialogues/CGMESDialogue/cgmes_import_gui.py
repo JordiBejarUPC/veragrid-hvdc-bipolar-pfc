@@ -1,8 +1,4 @@
 # -*- coding: utf-8 -*-
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
 
 ################################################################################
 ## Form generated from reading UI file 'cgmes_import_gui.ui'
@@ -20,8 +16,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QFormLayout, QFrame, QLabel, QPushButton,
-    QSizePolicy, QSpacerItem, QVBoxLayout, QWidget)
+    QFormLayout, QFrame, QHBoxLayout, QLabel,
+    QLineEdit, QPushButton, QSizePolicy, QSpacerItem,
+    QVBoxLayout, QWidget)
+from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_CgmesImportDialog(object):
     def setupUi(self, CgmesImportDialog):
@@ -30,6 +28,61 @@ class Ui_CgmesImportDialog(object):
         CgmesImportDialog.resize(420, 340)
         self.verticalLayout = QVBoxLayout(CgmesImportDialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
+        self.headerFrame = QFrame(CgmesImportDialog)
+        self.headerFrame.setObjectName(u"headerFrame")
+        self.headerFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.headerLayout = QHBoxLayout(self.headerFrame)
+        self.headerLayout.setObjectName(u"headerLayout")
+        self.iconLabel = QLabel(self.headerFrame)
+        self.iconLabel.setObjectName(u"iconLabel")
+        self.iconLabel.setMaximumSize(QSize(24, 24))
+        self.iconLabel.setMinimumSize(QSize(24, 24))
+
+        self.headerLayout.addWidget(self.iconLabel)
+
+        self.titleLabel = QLabel(self.headerFrame)
+        self.titleLabel.setObjectName(u"titleLabel")
+        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        font = QFont()
+        font.setPointSize(13)
+        font.setBold(True)
+        self.titleLabel.setFont(font)
+
+        self.headerLayout.addWidget(self.titleLabel)
+
+
+        self.verticalLayout.addWidget(self.headerFrame)
+
+        self.selectionFrame = QFrame(CgmesImportDialog)
+        self.selectionFrame.setObjectName(u"selectionFrame")
+        self.selectionFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.fileSelectionLayout = QHBoxLayout(self.selectionFrame)
+        self.fileSelectionLayout.setObjectName(u"fileSelectionLayout")
+        self.filesLineEdit = QLineEdit(self.selectionFrame)
+        self.filesLineEdit.setObjectName(u"filesLineEdit")
+        self.filesLineEdit.setReadOnly(True)
+
+        self.fileSelectionLayout.addWidget(self.filesLineEdit)
+
+        self.selectFilesButton = QPushButton(self.selectionFrame)
+        self.selectFilesButton.setObjectName(u"selectFilesButton")
+        icon = QIcon()
+        icon.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.selectFilesButton.setIcon(icon)
+
+        self.fileSelectionLayout.addWidget(self.selectFilesButton)
+
+        self.clearFilesButton = QPushButton(self.selectionFrame)
+        self.clearFilesButton.setObjectName(u"clearFilesButton")
+        icon1 = QIcon()
+        icon1.addFile(u":/Icons/icons/line_edit_clear_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.clearFilesButton.setIcon(icon1)
+
+        self.fileSelectionLayout.addWidget(self.clearFilesButton)
+
+
+        self.verticalLayout.addWidget(self.selectionFrame)
+
         self.frame = QFrame(CgmesImportDialog)
         self.frame.setObjectName(u"frame")
         self.frame.setFrameShape(QFrame.Shape.NoFrame)
@@ -80,17 +133,29 @@ class Ui_CgmesImportDialog(object):
 
         self.formLayout.setWidget(5, QFormLayout.ItemRole.SpanningRole, self.cgmesCreateBusbarPerCnCheckBox)
 
-        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.formLayout.setItem(6, QFormLayout.ItemRole.SpanningRole, self.verticalSpacer)
-
-        self.importButton = QPushButton(self.frame)
-        self.importButton.setObjectName(u"importButton")
-
-        self.formLayout.setWidget(7, QFormLayout.ItemRole.SpanningRole, self.importButton)
-
 
         self.verticalLayout.addWidget(self.frame)
+
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.verticalLayout.addItem(self.verticalSpacer)
+
+        self.buttonFrame = QFrame(CgmesImportDialog)
+        self.buttonFrame.setObjectName(u"buttonFrame")
+        self.buttonFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.buttonLayout = QHBoxLayout(self.buttonFrame)
+        self.buttonLayout.setObjectName(u"buttonLayout")
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.buttonLayout.addItem(self.horizontalSpacer)
+
+        self.importButton = QPushButton(self.buttonFrame)
+        self.importButton.setObjectName(u"importButton")
+
+        self.buttonLayout.addWidget(self.importButton)
+
+
+        self.verticalLayout.addWidget(self.buttonFrame)
 
 
         self.retranslateUi(CgmesImportDialog)
@@ -100,6 +165,10 @@ class Ui_CgmesImportDialog(object):
 
     def retranslateUi(self, CgmesImportDialog):
         CgmesImportDialog.setWindowTitle(QCoreApplication.translate("CgmesImportDialog", u"CGMES Import", None))
+        self.titleLabel.setText(QCoreApplication.translate("CgmesImportDialog", u"CGMES Import", None))
+        self.filesLineEdit.setPlaceholderText(QCoreApplication.translate("CgmesImportDialog", u"Select CGMES files...", None))
+        self.selectFilesButton.setText(QCoreApplication.translate("CgmesImportDialog", u"Add files...", None))
+        self.clearFilesButton.setText(QCoreApplication.translate("CgmesImportDialog", u"Clear", None))
         self.versionLabel.setText(QCoreApplication.translate("CgmesImportDialog", u"CGMES Version", None))
         self.topologyLabel.setText(QCoreApplication.translate("CgmesImportDialog", u"Topology Mode", None))
         self.recoveryLabel.setText(QCoreApplication.translate("CgmesImportDialog", u"Recovery Mode", None))

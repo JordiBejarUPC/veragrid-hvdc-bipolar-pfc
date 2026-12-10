@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>mainWindow</class>
  <widget class="QMainWindow" name="mainWindow">
@@ -75,7 +75,7 @@
     <item>
      <widget class="QTabWidget" name="mainTabWidget">
       <property name="currentIndex">
-       <number>0</number>
+       <number>-1</number>
       </property>
      </widget>
     </item>
@@ -100,7 +100,7 @@
           </size>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="icon">
           <iconset resource="../Icons/icons.qrc">
@@ -134,7 +134,7 @@
           <string>Cancel process</string>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
          <property name="icon">
           <iconset resource="../Icons/icons.qrc">
@@ -153,7 +153,7 @@
           </font>
          </property>
          <property name="text">
-          <string />
+          <string/>
          </property>
         </widget>
        </item>
@@ -205,82 +205,28 @@ QProgressBar::chunk{
     <property name="title">
      <string>File</string>
     </property>
-    <widget class="QMenu" name="menuExport_grid">
-     <property name="title">
-      <string>Export grid</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/savec.png</normaloff>:/Icons/icons/savec.png</iconset>
-     </property>
-     <addaction name="actionPSS_e_Raw_Rawx" />
-     <addaction name="actionPower_Factory_DGS" />
-     <addaction name="actionMATPOWER" />
-     <addaction name="actionCIM" />
-     <addaction name="actionCGMES" />
-     <addaction name="actionUCTE" />
-     <addaction name="actionPower_Grid_Models" />
-     <addaction name="actionH5" />
-     <addaction name="actionJSON" />
-     <addaction name="actionMicrosoft_Excel" />
-     <addaction name="actionSQLite" />
-     <addaction name="actionExportVeragridScenario" />
-    </widget>
-    <widget class="QMenu" name="menuExport_data">
-     <property name="title">
-      <string>Export data</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
-     </property>
-     <addaction name="actionExport_all_results" />
-     <addaction name="actionExport_all_the_device_s_profiles" />
-     <addaction name="actionExport_contingencies" />
-     <addaction name="actionExportCatalogue" />
-    </widget>
-    <widget class="QMenu" name="menuImport_data">
-     <property name="title">
-      <string>Import data</string>
-     </property>
-     <property name="icon">
-      <iconset resource="../Icons/icons.qrc">
-       <normaloff>:/Icons/icons/load.png</normaloff>:/Icons/icons/load.png</iconset>
-     </property>
-     <addaction name="actionImport_bus_coordinates" />
-     <addaction name="actionImport_contingencies" />
-     <addaction name="actionAdd_custom_catalogue" />
-     <addaction name="actionImport_symbolic_blocks" />
-     <addaction name="actionImport_FMU" />
-     <addaction name="actionImport_IEEE_CIGRE_DLL" />
-    </widget>
-    <addaction name="actionNew_project" />
-    <addaction name="actionOpen_file" />
-    <addaction name="actionAdd_circuit" />
-    <addaction name="separator" />
-    <addaction name="actionSave" />
-    <addaction name="actionSave_as" />
-    <addaction name="actionExport_circuit_differential" />
-    <addaction name="menuExport_grid" />
-    <addaction name="separator" />
-    <addaction name="menuExport_data" />
-    <addaction name="menuImport_data" />
+    <addaction name="actionNew_project"/>
+    <addaction name="actionOpen_file"/>
+    <addaction name="actionAdd_circuit"/>
+    <addaction name="separator"/>
+    <addaction name="actionSave"/>
+    <addaction name="actionSave_as"/>
+    <addaction name="actionExport_circuit_differential"/>
+    <addaction name="separator"/>
+    <addaction name="actionImport_grid"/>
+    <addaction name="actionExport_grid"/>
    </widget>
    <widget class="QMenu" name="menuAbout">
     <property name="title">
      <string>Help</string>
     </property>
-    <addaction name="actionOnline_documentation" />
-    <addaction name="actionReport_a_bug" />
-    <addaction name="actionCommunity_chat" />
-    <addaction name="actionAbout" />
-   </widget>
-   <widget class="QMenu" name="menuActions">
-    <property name="title">
-     <string>Actions</string>
-    </property>
-    <addaction name="actionClear_stuff_running_right_now" />
-    <addaction name="actionClear_cache" />
+    <addaction name="actionOnline_documentation"/>
+    <addaction name="actionReport_a_bug"/>
+    <addaction name="actionCommunity_chat"/>
+    <addaction name="actionAbout"/>
+    <addaction name="separator"/>
+    <addaction name="actionClear_cache"/>
+    <addaction name="actionClear_stuff_running_right_now"/>
    </widget>
    <widget class="QMenu" name="menuSimulations">
     <property name="font">
@@ -291,44 +237,44 @@ QProgressBar::chunk{
     <property name="title">
      <string>Simulations</string>
     </property>
-    <addaction name="actionactivate_time_series" />
-    <addaction name="actionEdit_simulation_time_limits" />
-    <addaction name="separator" />
-    <addaction name="actionPower_flow" />
-    <addaction name="actionPower_flow_3ph" />
-    <addaction name="actionLinearAnalysis" />
-    <addaction name="actionSigma_analysis" />
-    <addaction name="separator" />
-    <addaction name="actionShort_Circuit" />
-    <addaction name="actionVoltage_stability" />
-    <addaction name="actionState_estimation" />
-    <addaction name="actionContingency_analysis" />
-    <addaction name="actionRun_Dynamic_RMS_Simulation" />
-    <addaction name="actionRun_Small_Signal_RMS_Simulation" />
-    <addaction name="actionRun_Dynamic_EMT_Simulation" />
-    <addaction name="actionRun_Small_Signal_EMT_Simulation" />
-    <addaction name="separator" />
-    <addaction name="actionOPF" />
-    <addaction name="actionSDDP" />
-    <addaction name="actionNodal_capacity" />
-    <addaction name="actionOpf_to_Power_flow" />
-    <addaction name="actionSet_OPF_generation_to_profiles" />
-    <addaction name="separator" />
-    <addaction name="actionATC" />
-    <addaction name="actionOptimal_Net_Transfer_Capacity" />
-    <addaction name="separator" />
-    <addaction name="actionClustering" />
-    <addaction name="actionUse_clustering" />
-    <addaction name="actionFind_node_groups" />
-    <addaction name="actionPower_flow_Stochastic" />
-    <addaction name="actionInvestments_evaluation" />
-    <addaction name="actionCatalogue_element_optimization" />
-    <addaction name="actionReliability" />
-    <addaction name="actionBlackout_cascade" />
-    <addaction name="separator" />
-    <addaction name="actionInputs_analysis" />
-    <addaction name="actionStorage_location_suggestion" />
-    <addaction name="separator" />
+    <addaction name="actionactivate_time_series"/>
+    <addaction name="actionEdit_simulation_time_limits"/>
+    <addaction name="separator"/>
+    <addaction name="actionPower_flow"/>
+    <addaction name="actionPower_flow_3ph"/>
+    <addaction name="actionLinearAnalysis"/>
+    <addaction name="actionSigma_analysis"/>
+    <addaction name="separator"/>
+    <addaction name="actionShort_Circuit"/>
+    <addaction name="actionVoltage_stability"/>
+    <addaction name="actionState_estimation"/>
+    <addaction name="actionContingency_analysis"/>
+    <addaction name="actionRun_Dynamic_RMS_Simulation"/>
+    <addaction name="actionRun_Small_Signal_RMS_Simulation"/>
+    <addaction name="actionRun_Dynamic_EMT_Simulation"/>
+    <addaction name="actionRun_Small_Signal_EMT_Simulation"/>
+    <addaction name="separator"/>
+    <addaction name="actionOPF"/>
+    <addaction name="actionSDDP"/>
+    <addaction name="actionNodal_capacity"/>
+    <addaction name="actionOpf_to_Power_flow"/>
+    <addaction name="actionSet_OPF_generation_to_profiles"/>
+    <addaction name="separator"/>
+    <addaction name="actionATC"/>
+    <addaction name="actionOptimal_Net_Transfer_Capacity"/>
+    <addaction name="separator"/>
+    <addaction name="actionClustering"/>
+    <addaction name="actionUse_clustering"/>
+    <addaction name="actionFind_node_groups"/>
+    <addaction name="actionPower_flow_Stochastic"/>
+    <addaction name="actionInvestments_evaluation"/>
+    <addaction name="actionCatalogue_element_optimization"/>
+    <addaction name="actionReliability"/>
+    <addaction name="actionBlackout_cascade"/>
+    <addaction name="separator"/>
+    <addaction name="actionInputs_analysis"/>
+    <addaction name="actionStorage_location_suggestion"/>
+    <addaction name="separator"/>
    </widget>
    <widget class="QMenu" name="menuModel">
     <property name="font">
@@ -339,24 +285,24 @@ QProgressBar::chunk{
     <property name="title">
      <string>Model</string>
     </property>
-    <addaction name="actionAuto_rate_branches" />
-    <addaction name="actionDetect_transformers" />
-    <addaction name="actionDetect_substations" />
-    <addaction name="actionDetect_facilities" />
-    <addaction name="actionFuse_devices" />
-    <addaction name="actionSet_model_x_y_based_on_lat_lon" />
-    <addaction name="actionRestore_investments" />
-    <addaction name="actionre_index_time" />
-    <addaction name="separator" />
-    <addaction name="actionFix_generators_active_based_on_the_power" />
-    <addaction name="actionFix_loads_active_based_on_the_power" />
-    <addaction name="actionDelete_inconsistencies" />
-    <addaction name="actionClean_database" />
-    <addaction name="separator" />
-    <addaction name="actionSetSelectedBusCountry" />
-    <addaction name="actionSetSelectedBusArea" />
-    <addaction name="actionSetSelectedBusZone" />
-    <addaction name="separator" />
+    <addaction name="actionAuto_rate_branches"/>
+    <addaction name="actionDetect_transformers"/>
+    <addaction name="actionDetect_substations"/>
+    <addaction name="actionDetect_facilities"/>
+    <addaction name="actionFuse_devices"/>
+    <addaction name="actionSet_model_x_y_based_on_lat_lon"/>
+    <addaction name="actionRestore_investments"/>
+    <addaction name="actionre_index_time"/>
+    <addaction name="separator"/>
+    <addaction name="actionFix_generators_active_based_on_the_power"/>
+    <addaction name="actionFix_loads_active_based_on_the_power"/>
+    <addaction name="actionDelete_inconsistencies"/>
+    <addaction name="actionClean_database"/>
+    <addaction name="separator"/>
+    <addaction name="actionSetSelectedBusCountry"/>
+    <addaction name="actionSetSelectedBusArea"/>
+    <addaction name="actionSetSelectedBusZone"/>
+    <addaction name="separator"/>
    </widget>
    <widget class="QMenu" name="menuplugins">
     <property name="title">
@@ -367,40 +313,39 @@ QProgressBar::chunk{
     <property name="title">
      <string>Events</string>
     </property>
-    <addaction name="actionInitialize_contingencies" />
-    <addaction name="actionAdd_selected_to_contingency" />
-    <addaction name="actionAdd_selected_as_new_investment" />
-    <addaction name="actionAdd_selected_as_remedial_action" />
-    <addaction name="actionAdd_short_circuit_events" />
-    <addaction name="actionAdd_rms_event_to_selected" />
-    <addaction name="actionAdd_emt_event_to_selected" />
+    <addaction name="actionInitialize_contingencies"/>
+    <addaction name="actionAdd_selected_to_contingency"/>
+    <addaction name="actionAdd_selected_as_new_investment"/>
+    <addaction name="actionAdd_selected_as_remedial_action"/>
+    <addaction name="actionAdd_short_circuit_events"/>
+    <addaction name="actionAdd_rms_event_to_selected"/>
+    <addaction name="actionAdd_emt_event_to_selected"/>
    </widget>
    <widget class="QMenu" name="menuUtils">
     <property name="title">
      <string>Utils</string>
     </property>
-    <addaction name="actionai_chat" />
-    <addaction name="actionOperator_View" />
-    <addaction name="actionAdd_custom_catalogue" />
-    <addaction name="actionCompiled_arrays" />
-    <addaction name="actionLaunch_data_analysis_tool" />
-    <addaction name="actionSubstation_wizard" />
-    <addaction name="actionScale" />
-    <addaction name="actiongrid_Generator" />
-    <addaction name="actionProcedural_grid_expansion" />
-    <addaction name="actionCandidate_investment_generator" />
-    <addaction name="actionGrid_reduction" />
-    <addaction name="actionConnect_islands" />
-    <addaction name="actionServer" />
+    <addaction name="actionai_chat"/>
+    <addaction name="actionOperator_View"/>
+    <addaction name="actionAdd_custom_catalogue"/>
+    <addaction name="actionCompiled_arrays"/>
+    <addaction name="actionLaunch_data_analysis_tool"/>
+    <addaction name="actionSubstation_wizard"/>
+    <addaction name="actionScale"/>
+    <addaction name="actiongrid_Generator"/>
+    <addaction name="actionProcedural_grid_expansion"/>
+    <addaction name="actionCandidate_investment_generator"/>
+    <addaction name="actionGrid_reduction"/>
+    <addaction name="actionConnect_islands"/>
+    <addaction name="actionServer"/>
    </widget>
-   <addaction name="menuProject" />
-   <addaction name="menuActions" />
-   <addaction name="menuModel" />
-   <addaction name="menuEvents" />
-   <addaction name="menuSimulations" />
-   <addaction name="menuUtils" />
-   <addaction name="menuplugins" />
-   <addaction name="menuAbout" />
+   <addaction name="menuProject"/>
+   <addaction name="menuModel"/>
+   <addaction name="menuEvents"/>
+   <addaction name="menuSimulations"/>
+   <addaction name="menuUtils"/>
+   <addaction name="menuplugins"/>
+   <addaction name="menuAbout"/>
   </widget>
   <widget class="QToolBar" name="toolBar">
    <property name="windowTitle">
@@ -427,37 +372,37 @@ QProgressBar::chunk{
    <attribute name="toolBarBreak">
     <bool>false</bool>
    </attribute>
-   <addaction name="actionNew_project" />
-   <addaction name="actionOpen_file" />
-   <addaction name="actionSave" />
-   <addaction name="actionEnable_server_mode" />
-   <addaction name="separator" />
-   <addaction name="actionInputs_analysis" />
-   <addaction name="actionPower_flow" />
-   <addaction name="actionLinearAnalysis" />
-   <addaction name="actionSigma_analysis" />
-   <addaction name="actionShort_Circuit" />
-   <addaction name="actionVoltage_stability" />
-   <addaction name="actionState_estimation" />
-   <addaction name="actionContingency_analysis" />
-   <addaction name="actionRun_Dynamic_RMS_Simulation" />
-   <addaction name="actionRun_Small_Signal_RMS_Simulation" />
-   <addaction name="separator" />
-   <addaction name="actionNodal_capacity" />
-   <addaction name="actionOptimal_Net_Transfer_Capacity" />
-   <addaction name="actionOPF" />
-   <addaction name="actionSDDP" />
-   <addaction name="actionOpf_to_Power_flow" />
-   <addaction name="separator" />
-   <addaction name="actionInvestments_evaluation" />
-   <addaction name="actionPower_flow_Stochastic" />
-   <addaction name="actionClustering" />
-   <addaction name="actionUse_clustering" />
-   <addaction name="actionEdit_simulation_time_limits" />
-   <addaction name="actionactivate_time_series" />
-   <addaction name="separator" />
-   <addaction name="actionLaunch_data_analysis_tool" />
-   <addaction name="actionAdd_default_catalogue" />
+   <addaction name="actionNew_project"/>
+   <addaction name="actionOpen_file"/>
+   <addaction name="actionSave"/>
+   <addaction name="actionEnable_server_mode"/>
+   <addaction name="separator"/>
+   <addaction name="actionInputs_analysis"/>
+   <addaction name="actionPower_flow"/>
+   <addaction name="actionLinearAnalysis"/>
+   <addaction name="actionSigma_analysis"/>
+   <addaction name="actionShort_Circuit"/>
+   <addaction name="actionVoltage_stability"/>
+   <addaction name="actionState_estimation"/>
+   <addaction name="actionContingency_analysis"/>
+   <addaction name="actionRun_Dynamic_RMS_Simulation"/>
+   <addaction name="actionRun_Small_Signal_RMS_Simulation"/>
+   <addaction name="separator"/>
+   <addaction name="actionNodal_capacity"/>
+   <addaction name="actionOptimal_Net_Transfer_Capacity"/>
+   <addaction name="actionOPF"/>
+   <addaction name="actionSDDP"/>
+   <addaction name="actionOpf_to_Power_flow"/>
+   <addaction name="separator"/>
+   <addaction name="actionInvestments_evaluation"/>
+   <addaction name="actionPower_flow_Stochastic"/>
+   <addaction name="actionClustering"/>
+   <addaction name="actionUse_clustering"/>
+   <addaction name="actionEdit_simulation_time_limits"/>
+   <addaction name="actionactivate_time_series"/>
+   <addaction name="separator"/>
+   <addaction name="actionLaunch_data_analysis_tool"/>
+   <addaction name="actionAdd_default_catalogue"/>
   </widget>
   <action name="actionOpen_file">
    <property name="icon">
@@ -468,7 +413,7 @@ QProgressBar::chunk{
     <string>Open file</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+O</string>
@@ -483,7 +428,7 @@ QProgressBar::chunk{
     <string>Save</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
@@ -498,7 +443,7 @@ QProgressBar::chunk{
     <string>New project</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+N</string>
@@ -513,10 +458,10 @@ QProgressBar::chunk{
     <string>Power Flow</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F5</string>
@@ -534,10 +479,10 @@ QProgressBar::chunk{
     <string>Power flow time series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+F5</string>
@@ -552,10 +497,10 @@ QProgressBar::chunk{
     <string>Stochastic power flow</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionVoltage_stability">
@@ -567,10 +512,10 @@ QProgressBar::chunk{
     <string>Continuation power flow</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionAbout">
@@ -582,7 +527,7 @@ QProgressBar::chunk{
     <string>About</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionShort_Circuit">
@@ -594,10 +539,10 @@ QProgressBar::chunk{
     <string>Short Circuit</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionBlackout_cascade">
@@ -615,7 +560,7 @@ QProgressBar::chunk{
     <string>Run a simulation or step by step blackout cascade</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionOPF">
@@ -627,10 +572,10 @@ QProgressBar::chunk{
     <string>Optimal power flow</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F6</string>
@@ -645,10 +590,10 @@ QProgressBar::chunk{
     <string>Optimal power flow time series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+F6</string>
@@ -666,7 +611,7 @@ QProgressBar::chunk{
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionAuto_rate_branches">
@@ -681,7 +626,7 @@ QProgressBar::chunk{
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionStorage_location_suggestion">
@@ -699,7 +644,7 @@ QProgressBar::chunk{
     <string>Suggest places where storage devices are useful</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionLaunch_data_analysis_tool">
@@ -711,10 +656,10 @@ QProgressBar::chunk{
     <string>Launch data analysis tool</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F12</string>
@@ -741,7 +686,7 @@ QProgressBar::chunk{
     <string>Online documentation</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F1</string>
@@ -756,7 +701,7 @@ QProgressBar::chunk{
     <string>Save as</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionLinearAnalysis">
@@ -768,10 +713,10 @@ QProgressBar::chunk{
     <string>Linear analysis</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F7</string>
@@ -789,10 +734,10 @@ QProgressBar::chunk{
     <string>Set OPF results to power flow (non destructive)</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionSet_OPF_generation_to_profiles">
@@ -804,10 +749,10 @@ QProgressBar::chunk{
     <string>Copy OPF generation to database (destructive)</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionPTDF_time_series">
@@ -819,10 +764,10 @@ QProgressBar::chunk{
     <string>Linear analysis time series power flow</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+F7</string>
@@ -840,7 +785,7 @@ QProgressBar::chunk{
     <string>Add circuit to the current circuit</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+N, Ctrl+O</string>
@@ -915,10 +860,10 @@ QProgressBar::chunk{
     <string>Sigma analysis</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionClear_stuff_running_right_now">
@@ -927,25 +872,25 @@ QProgressBar::chunk{
      <normaloff>:/Icons/icons/minus (gray).png</normaloff>:/Icons/icons/minus (gray).png</iconset>
    </property>
    <property name="text">
-    <string>Stop "stuff running right now"</string>
+    <string>Stop &quot;stuff running right now&quot;</string>
    </property>
    <property name="toolTip">
-    <string>Stop "stuff running right now"</string>
+    <string>Stop &quot;stuff running right now&quot;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionAdd_default_catalogue">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/CatalogueAdd.png</normaloff>:/Icons/icons/CatalogueAdd.png</iconset>
+     <normaloff>:/Icons/icons/Catalogue.png</normaloff>:/Icons/icons/Catalogue.png</iconset>
    </property>
    <property name="text">
     <string>Add default catalogue</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionFind_node_groups">
@@ -963,7 +908,7 @@ QProgressBar::chunk{
     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actiongrid_Generator">
@@ -975,7 +920,7 @@ QProgressBar::chunk{
     <string>Grid generator</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+G</string>
@@ -1008,10 +953,10 @@ QProgressBar::chunk{
     <string>Contingency analysis time series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+F8</string>
@@ -1035,7 +980,7 @@ QProgressBar::chunk{
     <string>Set selected buses' Area</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionSetSelectedBusZone">
@@ -1047,7 +992,7 @@ QProgressBar::chunk{
     <string>Set selected buses' Zone</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionSetSelectedBusCountry">
@@ -1059,7 +1004,7 @@ QProgressBar::chunk{
     <string>Set seleted buses' Country</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionImport_bus_coordinates">
@@ -1071,7 +1016,7 @@ QProgressBar::chunk{
     <string>Coordinates</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionATC">
@@ -1083,10 +1028,10 @@ QProgressBar::chunk{
     <string>Available Transfer Capacity</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionATC_Time_Series">
@@ -1098,10 +1043,10 @@ QProgressBar::chunk{
     <string>Available Transfer Capacity Time Series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionContingency_analysis">
@@ -1113,10 +1058,10 @@ QProgressBar::chunk{
     <string>Contingency analysis</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F8</string>
@@ -1131,10 +1076,10 @@ QProgressBar::chunk{
     <string>Optimal net transfer capacity</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionInputs_analysis">
@@ -1146,10 +1091,10 @@ QProgressBar::chunk{
     <string>Inputs analysis</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>F11</string>
@@ -1167,7 +1112,7 @@ QProgressBar::chunk{
     <string>Fuse devices into a single device of each category per node</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionDelete_inconsistencies">
@@ -1182,7 +1127,7 @@ QProgressBar::chunk{
     <string>Delete inconsistencies</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionOptimal_Net_Transfer_Capacity_Time_Series">
@@ -1194,10 +1139,10 @@ QProgressBar::chunk{
     <string>Optimal NTC time series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionre_index_time">
@@ -1209,7 +1154,7 @@ QProgressBar::chunk{
     <string>re-index time</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionFix_generators_active_based_on_the_power">
@@ -1221,7 +1166,7 @@ QProgressBar::chunk{
     <string>Fix generators active based on the power</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionFix_loads_active_based_on_the_power">
@@ -1236,7 +1181,7 @@ QProgressBar::chunk{
     <string>Fix loads active based on the power</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionInitialize_contingencies">
@@ -1248,10 +1193,10 @@ QProgressBar::chunk{
     <string>Initialize contingencies</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionAdd_selected_to_contingency">
@@ -1263,10 +1208,10 @@ QProgressBar::chunk{
     <string>Add selected as new contingency</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+A, Ctrl+C</string>
@@ -1281,10 +1226,10 @@ QProgressBar::chunk{
     <string>Add selected as new investment</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+A, Ctrl+I</string>
@@ -1299,10 +1244,10 @@ QProgressBar::chunk{
     <string>Clustering</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
@@ -1320,10 +1265,10 @@ QProgressBar::chunk{
     <string>Use clustering</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionInvestments_evaluation">
@@ -1335,10 +1280,10 @@ QProgressBar::chunk{
     <string>Investments evaluation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+I, Ctrl+E</string>
@@ -1362,7 +1307,7 @@ QProgressBar::chunk{
     <string>Report a bug or feature</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionSearchDiagram">
@@ -1374,7 +1319,7 @@ QProgressBar::chunk{
     <string>Search</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionProcess_topology">
@@ -1386,7 +1331,7 @@ QProgressBar::chunk{
     <string>Process topology</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionEdit_simulation_time_limits">
@@ -1398,10 +1343,10 @@ QProgressBar::chunk{
     <string>Edit simulation time limits</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionactivate_time_series">
@@ -1416,10 +1361,10 @@ QProgressBar::chunk{
     <string>activate time series</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+T</string>
@@ -1434,7 +1379,7 @@ QProgressBar::chunk{
     <string>Clean database</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+C, Ctrl+D</string>
@@ -1452,7 +1397,7 @@ QProgressBar::chunk{
     <string>Scale the system load and or generation</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionDetect_substations">
@@ -1464,7 +1409,7 @@ QProgressBar::chunk{
     <string>Detect substations</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionNodal_capacity">
@@ -1476,10 +1421,10 @@ QProgressBar::chunk{
     <string>Optimal hosting capacity</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionEnable_server_mode">
@@ -1494,7 +1439,7 @@ QProgressBar::chunk{
     <string>Enable server mode</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionExport_circuit_differential">
@@ -1506,7 +1451,7 @@ QProgressBar::chunk{
     <string>Save  differential</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionAdd_selected_as_remedial_action">
@@ -1518,10 +1463,10 @@ QProgressBar::chunk{
     <string>Add selected as new remedial action</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="shortcut">
     <string>Ctrl+A, Ctrl+R</string>
@@ -1545,10 +1490,10 @@ QProgressBar::chunk{
     <string>Reliability analysis</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
@@ -1608,7 +1553,7 @@ QProgressBar::chunk{
     <string>Dynamic RMS Simulation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
@@ -1626,7 +1571,7 @@ QProgressBar::chunk{
     <string>Small-Signal RMS Simulation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
@@ -1641,10 +1586,10 @@ QProgressBar::chunk{
     <string>Add RMS event</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
@@ -1659,7 +1604,7 @@ QProgressBar::chunk{
     <string>State estimation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
@@ -1677,103 +1622,22 @@ QProgressBar::chunk{
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionPSS_e_Raw_Rawx">
+  <action name="actionExport_grid">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/psse.png</normaloff>:/Icons/icons/psse.png</iconset>
+     <normaloff>:/Icons/icons/export.svg</normaloff>:/Icons/icons/export.svg</iconset>
    </property>
    <property name="text">
-    <string>PSS/e Raw / Rawx</string>
+    <string>Export</string>
    </property>
   </action>
-  <action name="actionPower_Factory_DGS">
+  <action name="actionImport_grid">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/pfdgs.png</normaloff>:/Icons/icons/pfdgs.png</iconset>
+     <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
    </property>
    <property name="text">
-    <string>Power Factory DGS</string>
-   </property>
-  </action>
-  <action name="actionMATPOWER">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/matpower.png</normaloff>:/Icons/icons/matpower.png</iconset>
-   </property>
-   <property name="text">
-    <string>Matpower</string>
-   </property>
-  </action>
-  <action name="actionUCTE">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cgmes.png</normaloff>:/Icons/icons/cgmes.png</iconset>
-   </property>
-   <property name="text">
-    <string>UCTE</string>
-   </property>
-  </action>
-  <action name="actionCGMES">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cgmes.png</normaloff>:/Icons/icons/cgmes.png</iconset>
-   </property>
-   <property name="text">
-    <string>CGMES</string>
-   </property>
-  </action>
-  <action name="actionPower_Grid_Models">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/pgm.png</normaloff>:/Icons/icons/pgm.png</iconset>
-   </property>
-   <property name="text">
-    <string>Power Grid Models</string>
-   </property>
-  </action>
-  <action name="actionCIM">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/cim.png</normaloff>:/Icons/icons/cim.png</iconset>
-   </property>
-   <property name="text">
-    <string>CIM</string>
-   </property>
-  </action>
-  <action name="actionH5">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/h5.png</normaloff>:/Icons/icons/h5.png</iconset>
-   </property>
-   <property name="text">
-    <string>H5</string>
-   </property>
-  </action>
-  <action name="actionJSON">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/json.png</normaloff>:/Icons/icons/json.png</iconset>
-   </property>
-   <property name="text">
-    <string>JSON</string>
-   </property>
-  </action>
-  <action name="actionMicrosoft_Excel">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/excel.png</normaloff>:/Icons/icons/excel.png</iconset>
-   </property>
-   <property name="text">
-    <string>Microsoft Excel</string>
-   </property>
-  </action>
-  <action name="actionSQLite">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/sqlite.png</normaloff>:/Icons/icons/sqlite.png</iconset>
-   </property>
-   <property name="text">
-    <string>SQLite</string>
+    <string>Import</string>
    </property>
   </action>
   <action name="actionExport_all_the_device_s_profiles">
@@ -1854,7 +1718,7 @@ QProgressBar::chunk{
     <string>Candidate investment generator</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
   </action>
   <action name="actionProcedural_grid_expansion">
@@ -1884,7 +1748,7 @@ QProgressBar::chunk{
     <string>Dynamic EMT Simulation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
@@ -1902,7 +1766,7 @@ QProgressBar::chunk{
     <string>Small-Signal EMT Simulation</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
@@ -1917,7 +1781,7 @@ QProgressBar::chunk{
     <string>AI Chat</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
@@ -1932,10 +1796,10 @@ QProgressBar::chunk{
     <string>Power Flow 3-phase</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
@@ -1950,7 +1814,7 @@ QProgressBar::chunk{
     <string>Add EMT event</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
   </action>
   <action name="actionSet_model_x_y_based_on_lat_lon">
@@ -1972,15 +1836,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionExportVeragridScenario">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Program icon/icons/VeraGrid_icon.png</normaloff>:/Program icon/icons/VeraGrid_icon.png</iconset>
-   </property>
-   <property name="text">
-    <string>Veragrid Scenario</string>
    </property>
   </action>
   <action name="actionClear_cache">
@@ -2028,10 +1883,10 @@ QProgressBar::chunk{
     <string>Stochastic Dual Dynamic Programming (SDDP)</string>
    </property>
    <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
    </property>
    <property name="font">
-    <font />
+    <font/>
    </property>
   </action>
   <action name="actionServer">
@@ -2040,8 +1895,7 @@ QProgressBar::chunk{
    </property>
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/server.png</normaloff>
-    </iconset>
+     <normaloff>:/Icons/icons/server.png</normaloff>:/Icons/icons/server.png</iconset>
    </property>
    <property name="text">
     <string>Server</string>
@@ -2052,7 +1906,7 @@ QProgressBar::chunk{
   </action>
  </widget>
  <resources>
-  <include location="../Icons/icons.qrc" />
+  <include location="../Icons/icons.qrc"/>
  </resources>
- <connections />
+ <connections/>
 </ui>

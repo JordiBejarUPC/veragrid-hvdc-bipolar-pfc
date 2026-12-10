@@ -408,7 +408,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
 
                 bus = dev.Bus(name=str(jentry['name']),
                               idtag=str(jentry['id']),
-                              code=str(jentry['name_code']),
+                              code=str(jentry.get('name_code', '')),
                               Vnom=float(jentry['vnom']),
                               vmin=float(jentry['vmin']),
                               vmax=float(jentry['vmax']),
@@ -613,7 +613,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
                                bus_to=bus_dict[entry['bus_to']],
                                name=str(entry['name']),
                                idtag=str(entry['id']),
-                               code=str(entry['name_code']),
+                               code=str(entry.get('name_code', '')),
                                r=float(entry['r']),
                                x=float(entry['x']),
                                b=float(entry['b']),
@@ -663,7 +663,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
                                  bus_to=bus_dict[entry['bus_to']],
                                  name=str(entry['name']),
                                  idtag=str(entry['id']),
-                                 code=str(entry['name_code']),
+                                 code=str(entry.get('name_code', '')),
                                  r=float(entry['r']),
                                  rate=float(entry['rate']),
                                  active=entry['active'],
@@ -700,8 +700,8 @@ def parse_json_data_v3(data: dict, logger: Logger):
 
             for entry in transformers:
 
-                v1 = float(entry['Vnomf'])
-                v2 = float(entry['Vnomt'])
+                v1 = float(entry.get('Vnomf', 0.0))
+                v2 = float(entry.get('Vnomt', 0.0))
 
                 bus_from = bus_dict[entry['bus_from']]
                 bus_to = bus_dict[entry['bus_to']]
@@ -723,7 +723,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
                                         bus_to=bus_to,
                                         name=str(entry['name']),
                                         idtag=str(entry['id']),
-                                        code=str(entry['name_code']),
+                                        code=str(entry.get('name_code', '')),
                                         r=float(entry['r']),
                                         x=float(entry['x']),
                                         g=float(entry['g']),
@@ -783,7 +783,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
                                   bus_to=bus_to,
                                   name=str(entry['name']),
                                   idtag=str(entry['id']),
-                                  code=str(entry['name_code']),
+                                  code=str(entry.get('name_code', '')),
                                   r=float(entry['r']),
                                   x=float(entry['x']),
                                   g=float(entry['g']),
@@ -845,7 +845,7 @@ def parse_json_data_v3(data: dict, logger: Logger):
                                             bus_to=bus_dict[entry['bus_to']],
                                             name=str(tr_entry['name']),
                                             idtag=str(entry['id']),
-                                            code=str(entry['name_code']),
+                                            code=str(entry.get('name_code', '')),
                                             active=bool(tr_entry['active']),
                                             r=float(entry['r']),
                                             x=float(entry['x']),
@@ -1237,15 +1237,20 @@ def parse_json_data_v2(data: dict, logger: Logger):
         return MultiCircuit()
 
 
-def parse_json(file_name) -> MultiCircuit:
-    """
-    Parse JSON file into Circuit
-    :param file_name: 
-    :return: VeraGrid MultiCircuit
-    """
-    data = json.load(open(file_name))
+def parse_json(file_name: str, logger: Logger | None = None) -> MultiCircuit:
+    """Parse a legacy list or device-table JSON circuit.
 
-    return parse_json_data(data)
+    :param file_name: Input JSON file.
+    :param logger: Optional destination for import diagnostics.
+    :return: Parsed circuit.
+    """
+    with open(file_name, encoding="utf-8") as file_pointer:
+        data = json.load(file_pointer)
+    if isinstance(data, dict) and "devices" in data and "profiles" in data:
+        result_logger: Logger = logger if logger is not None else Logger()
+        return parse_json_data_v3(data, result_logger)
+    else:
+        return parse_json_data(data)
 
 
 # def save_json_file_v3_old(file_path: str, circuit: MultiCircuit, simulation_drivers: Union[None, List[Any]] = None):

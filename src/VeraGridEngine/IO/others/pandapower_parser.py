@@ -37,7 +37,7 @@ try:
 
     from pandapower import from_pickle, from_sqlite, from_json, from_excel, create_empty_network
     from pandapower.auxiliary import pandapowerNet
-    from pandapower.io_utils import PPJSONDecoder
+    from pandapower.io_utils import PPJSONDecoder, from_dict_of_dfs
 
     PANDAPOWER_AVAILABLE = True
     PANDAPOWER_UNAVAILABLE_REASON: str = ""
@@ -118,6 +118,26 @@ def is_pandapower_sqlite(file_path):
         return False
 
 
+def pandapower_from_tables_without_geo_decoder(tables: dict[str, pd.DataFrame]) -> pandapowerNet:
+    """Restore pandapower tables when its GeoJSON decoder is incompatible.
+
+    :param tables: Tables read from a pandapower workbook or database.
+    :return: Pandapower network with original geographic data retained.
+    """
+    geo_columns: dict[str, pd.Series] = dict()
+    for table_name in ("bus", "line"):
+        table: pd.DataFrame | None = tables.get(table_name, None)
+        if table is not None and "geo" in table.columns:
+            geo_columns[table_name] = table["geo"].copy()
+            tables[table_name] = table.drop(columns=["geo"])
+        else:
+            pass
+    network: pandapowerNet = from_dict_of_dfs(tables)
+    for table_name, geo_column in geo_columns.items():
+        network[table_name]["geo"] = geo_column
+    return network
+
+
 def tolerant_from_pandapower_sqlite(file_path: str):
     """
     Load a pandapower SQLite file while tolerating tables that the installed
@@ -125,7 +145,7 @@ def tolerant_from_pandapower_sqlite(file_path: str):
     """
     try:
         return from_sqlite(file_path)
-    except KeyError:
+    except (KeyError, TypeError):
         with sqlite3.connect(file_path) as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
@@ -135,6 +155,10 @@ def tolerant_from_pandapower_sqlite(file_path: str):
                 table.index.name = None
                 dodfs[table_name] = table
 
+        try:
+            return pandapower_from_tables_without_geo_decoder(dodfs)
+        except KeyError:
+            pass
         net = create_empty_network()
 
         for item, table in dodfs.items():
@@ -225,8 +249,29 @@ class Panda2VeraGrid:
                     self.panda_net: pandapowerNet = tolerant_from_pandapower_sqlite(file_or_net)
                 elif file_or_net.endswith(".json"):
                     self.panda_net: pandapowerNet = from_json(file_or_net)
+                    if isinstance(self.panda_net.bus, dict):
+                        # Pandas 3 writes DataFrame signatures as "pandas"; older pandapower expects this module.
+                        with open(file_or_net, "r", encoding="utf-8") as file_pointer:
+                            json_data: dict = json.load(file_pointer)
+                        network_data: dict = json_data.get("_object", dict())
+                        for table_data in network_data.values():
+                            if (isinstance(table_data, dict)
+                                    and table_data.get("_module", None) == "pandas"
+                                    and table_data.get("_class", None) == "DataFrame"):
+                                table_data["_module"] = "pandas.core.frame"
+                            else:
+                                pass
+                        self.panda_net = json.loads(json.dumps(json_data), cls=PPJSONDecoder)
+                    else:
+                        pass
                 elif file_or_net.endswith(".xlsx"):
-                    self.panda_net: pandapowerNet = from_excel(file_or_net)
+                    try:
+                        self.panda_net: pandapowerNet = from_excel(file_or_net)
+                    except KeyError:
+                        excel_tables: dict[str, pd.DataFrame] = pd.read_excel(
+                            file_or_net, sheet_name=None, index_col=0, engine="openpyxl",
+                        )
+                        self.panda_net = pandapower_from_tables_without_geo_decoder(excel_tables)
                 else:
                     raise Exception("Don't know what to do with this PandaPower file :/")
 
@@ -626,7 +671,11 @@ class Panda2VeraGrid:
         dV = 0.0
         asymmetry_angle = 0.0
         tc_type = TapChangerTypes.NoRegulation
-        if tap_changer_type is not None and pd.notna(row["tap_neutral"]):
+        if (tap_changer_type is not None and pd.notna(tap_changer_type)
+                and pd.notna(row.get("tap_neutral", None))
+                and pd.notna(row.get("tap_min", None))
+                and pd.notna(row.get("tap_max", None))
+                and pd.notna(row.get("tap_pos", None))):
             if tap_changer_type == "Ratio":
                 # Longitudinal regulator
                 dV = row['tap_step_percent'] / 100.0
@@ -672,6 +721,10 @@ class Panda2VeraGrid:
                 tc_type=tc_type
             )
         else:
+            if tap_changer_type is not None and pd.notna(tap_changer_type):
+                self.logger.add_warning("Pandapower tap changer has incomplete position data", device=str(row.name))
+            else:
+                pass
             return None
 
     def parse_transformers3W(self, grid: dev.MultiCircuit, bus_dictionary: Dict[str, dev.Bus]):

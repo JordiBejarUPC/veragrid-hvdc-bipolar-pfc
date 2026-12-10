@@ -16,9 +16,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QFrame, QGridLayout, QHeaderView, QLabel,
-    QPushButton, QRadioButton, QSizePolicy, QSpacerItem,
-    QSplitter, QTableView, QVBoxLayout, QWidget)
+    QFrame, QGridLayout, QHBoxLayout, QHeaderView,
+    QLabel, QPushButton, QRadioButton, QSizePolicy,
+    QSpacerItem, QSplitter, QTableView, QVBoxLayout,
+    QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_Dialog(object):
@@ -29,6 +30,30 @@ class Ui_Dialog(object):
         self.verticalLayout = QVBoxLayout(Dialog)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(-1, 0, -1, 9)
+        self.headerFrame = QFrame(Dialog)
+        self.headerFrame.setObjectName(u"headerFrame")
+        self.headerFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.headerLayout = QHBoxLayout(self.headerFrame)
+        self.headerLayout.setObjectName(u"headerLayout")
+        self.iconLabel = QLabel(self.headerFrame)
+        self.iconLabel.setObjectName(u"iconLabel")
+        self.iconLabel.setMaximumSize(QSize(24, 24))
+
+        self.headerLayout.addWidget(self.iconLabel)
+
+        self.titleLabel = QLabel(self.headerFrame)
+        self.titleLabel.setObjectName(u"titleLabel")
+        self.titleLabel.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+        font = QFont()
+        font.setPointSize(13)
+        font.setBold(True)
+        self.titleLabel.setFont(font)
+
+        self.headerLayout.addWidget(self.titleLabel)
+
+
+        self.verticalLayout.addWidget(self.headerFrame)
+
         self.splitter = QSplitter(Dialog)
         self.splitter.setObjectName(u"splitter")
         self.splitter.setOrientation(Qt.Orientation.Horizontal)
@@ -153,7 +178,7 @@ class Ui_Dialog(object):
         self.open_button = QPushButton(self.frame_2)
         self.open_button.setObjectName(u"open_button")
         icon = QIcon()
-        icon.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon.addFile(u":/Icons/icons/magnifying_glass.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.open_button.setIcon(icon)
 
         self.gridLayout_2.addWidget(self.open_button, 19, 0, 1, 3)
@@ -186,19 +211,11 @@ class Ui_Dialog(object):
 
         self.gridLayout.addItem(self.horizontalSpacer_3, 0, 1, 1, 1)
 
-        self.acceptButton = QPushButton(self.frame_9)
-        self.acceptButton.setObjectName(u"acceptButton")
-        icon1 = QIcon()
-        icon1.addFile(u":/Icons/icons/gear.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.acceptButton.setIcon(icon1)
-
-        self.gridLayout.addWidget(self.acceptButton, 0, 2, 1, 1)
-
         self.refreshButton = QPushButton(self.frame_9)
         self.refreshButton.setObjectName(u"refreshButton")
-        icon2 = QIcon()
-        icon2.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.refreshButton.setIcon(icon2)
+        icon1 = QIcon()
+        icon1.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.refreshButton.setIcon(icon1)
 
         self.gridLayout.addWidget(self.refreshButton, 0, 0, 1, 1)
 
@@ -209,6 +226,27 @@ class Ui_Dialog(object):
 
         self.verticalLayout.addWidget(self.splitter)
 
+        self.importBottomSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.verticalLayout.addItem(self.importBottomSpacer)
+
+        self.buttonFrame = QFrame(Dialog)
+        self.buttonFrame.setObjectName(u"buttonFrame")
+        self.buttonFrame.setFrameShape(QFrame.Shape.NoFrame)
+        self.buttonLayout = QHBoxLayout(self.buttonFrame)
+        self.buttonLayout.setObjectName(u"buttonLayout")
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.buttonLayout.addItem(self.horizontalSpacer)
+
+        self.acceptButton = QPushButton(self.buttonFrame)
+        self.acceptButton.setObjectName(u"acceptButton")
+
+        self.buttonLayout.addWidget(self.acceptButton)
+
+
+        self.verticalLayout.addWidget(self.buttonFrame)
+
 
         self.retranslateUi(Dialog)
 
@@ -217,6 +255,7 @@ class Ui_Dialog(object):
 
     def retranslateUi(self, Dialog):
         Dialog.setWindowTitle(QCoreApplication.translate("Dialog", u"Dialog", None))
+        self.titleLabel.setText(QCoreApplication.translate("Dialog", u"Bus Coordinates Import", None))
         self.objectTypeComboBox.setItemText(0, QCoreApplication.translate("Dialog", u"Buses", None))
         self.objectTypeComboBox.setItemText(1, QCoreApplication.translate("Dialog", u"Substations", None))
         self.objectTypeComboBox.setItemText(2, QCoreApplication.translate("Dialog", u"Injections", None))
@@ -234,13 +273,7 @@ class Ui_Dialog(object):
         self.latitudeCheckBox.setText(QCoreApplication.translate("Dialog", u"Bus latitude", None))
         self.xCheckBox.setText(QCoreApplication.translate("Dialog", u"Bus x position", None))
         self.open_button.setText(QCoreApplication.translate("Dialog", u"Load file", None))
-#if QT_CONFIG(tooltip)
-        self.acceptButton.setToolTip(QCoreApplication.translate("Dialog", u"Do it!", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(statustip)
-        self.acceptButton.setStatusTip("")
-#endif // QT_CONFIG(statustip)
-        self.acceptButton.setText(QCoreApplication.translate("Dialog", u"Accept", None))
         self.refreshButton.setText(QCoreApplication.translate("Dialog", u"Match", None))
+        self.acceptButton.setText(QCoreApplication.translate("Dialog", u"Import", None))
     # retranslateUi
 

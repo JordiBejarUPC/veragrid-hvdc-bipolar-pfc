@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Callable, List
 
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+from VeraGrid.Session.file_handler import FileOpenThread
 from VeraGridEngine.enumerations import SimulationTypes
 
 
@@ -287,6 +288,34 @@ def test_open_file_now_accepts_one_string_path_without_iterating_characters(monk
     assert len(harness.warnings) == 2
     assert harness.last_file_driver is harness.open_file_thread_object
     assert not harness._file_open_finishing
+
+
+def test_missing_file_warns_without_starting_worker(tmp_path: Path) -> None:
+    """Keep the existing circuit when a selected path does not exist.
+
+    :param tmp_path: Temporary directory.
+    :return: None.
+    """
+    harness: FakeIoHarness = FakeIoHarness()
+    original: Any = harness.circuit
+    assert not VeraGridMainGUI.open_file_now(harness, str(tmp_path / 'missing.pgm'))
+    assert harness.open_file_thread_object is None
+    assert harness.circuit is original
+    assert len(harness.warnings) == 1
+
+
+def test_cancelled_file_worker_does_not_publish_parsed_circuit() -> None:
+    """Discard a successfully parsed circuit when cancellation was requested.
+
+    :return: None.
+    """
+    path: Path = Path(__file__).resolve().parents[1] / 'data/grids/5bus_Saadat.xlsx'
+    worker: FileOpenThread = FileOpenThread(str(path))
+    worker.cancel()
+    worker.run()
+    assert worker.circuit is not None
+    assert not worker.valid
+    assert worker.is_cancelled()
 
 
 def test_save_file_overwrites_only_native_veragrid_files() -> None:
