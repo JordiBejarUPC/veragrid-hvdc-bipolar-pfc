@@ -160,7 +160,7 @@ def add_linear_branches_formulation(t: int,
             bus_vars.Pbalance[t, to] += branch_vars.flows[t, m]
 
             if (add_losses_approximation and not is_flow_ctrl_facts
-                    and branch_data_t.R[m] != 0.0 and branch_data_t.rates[m] > 0.0):
+                    and abs(branch_data_t.R[m]) > 1e-8 and branch_data_t.rates[m] > 0.0):
                 # Bound the flow from the voltage/angle and tap limits already in the model.
                 lower: float
                 upper: float
