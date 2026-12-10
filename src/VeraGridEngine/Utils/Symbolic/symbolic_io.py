@@ -6,7 +6,7 @@
 from __future__ import annotations
 import copy
 from typing import Dict, Any, List
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, Tuple
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import (
@@ -31,6 +31,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     require_declarative_record,
 )
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
+from VeraGridEngine.Utils.Symbolic.block_record_store import SymbolicBlockStore, build_symbolic_block_store
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase, procedural_logic_from_dict
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
@@ -2375,13 +2376,31 @@ class BlockParser:
                 return None
 
     def parse(self, data: Dict[str, Any]) -> List[Block]:
+        """Restore a complete symbolic section held in memory.
+
+        The block table is wrapped into a temporary store, so in-memory and
+        streamed tables are parsed by the same code; the store is released
+        once the blocks are built.
+
+        :param data: Complete symbolic section from a VeraGrid JSON payload.
+        :return: Restored root blocks.
+        """
+        blocks: SymbolicBlockStore = build_symbolic_block_store(blocks=data["blocks"], logger=self.logger)
+        try:
+            return self.parse_store(data=data, blocks=blocks)
+        finally:
+            blocks.close()
+
+    def parse_store(self, data: Dict[str, Any], blocks: SymbolicBlockStore) -> List[Block]:
         """Restore a complete symbolic section in dependency order.
 
         Variables and connections must be reconstructed before block expressions
         can resolve their saved UIDs. Shared references and connections remain
         optional because historical VeraGrid files may not contain those fields.
 
-        :param data: Complete symbolic section from a VeraGrid JSON payload.
+        :param data: Symbolic section; its "blocks" entry is not read.
+        :param blocks: Block records keyed by UID. Each record is decoded once,
+            when its block is built.
         :return: Restored root blocks.
         """
         references_data: List[Dict[str, Any]] | None = data.get("shared_references", None)
@@ -2404,59 +2423,58 @@ class BlockParser:
         # variables and connection aliases have reached their final state.
         self._rebuild_persisted_identity_lookups()
 
-        blocks_data: Dict[int | str, Dict[str, Any]] = data["blocks"]
-        return self._parse_blocks(blocks_data=blocks_data)
+        return self._parse_blocks(blocks=blocks)
 
-    def _parse_blocks(self, blocks_data: Dict[int | str, Dict[str, Any]]) -> List[Block]:
+    def _parse_blocks(self, blocks: SymbolicBlockStore) -> List[Block]:
         """
         Parse a complete persisted block collection.
 
-        The persisted record UID is authoritative. JSON may rewrite the outer
-        dictionary key as a string, so parser lookups are built from each
-        record instead of depending on the transport representation of that key.
+        The store is keyed by each record's own UID, which is authoritative.
 
-        :param blocks_data: Flat persisted block table.
+        Every record is built once, in table order. A child reached before its
+        parent is cached in ``block_dict`` and reused when the parent is built,
+        so the order does not change the resulting blocks. Roots are then the
+        built blocks that no built block lists as a child.
+
+        :param blocks: Persisted block records keyed by UID.
         :return: Parsed root blocks.
         """
-        blocks_by_uid: Dict[int, Dict[str, Any]] = dict()
-        block_data: Dict[str, Any]
-        for block_data in blocks_data.values():
-            if isinstance(block_data.get("uid", None), int) and not isinstance(block_data.get("uid", None), bool):
-                block_uid: int = block_data["uid"]
-                blocks_by_uid[block_uid] = block_data
-            else:
-                self._add_warning(msg="Invalid dynamic block UID",
-                                  block_name="",
-                                  block_uid=0,
-                                  field_name="uid",
-                                  missing_uid=None)
+        block_uids: List[int] = blocks.get_uids()
 
-        # A root is the only structural block that no other block references as
-        # a child, so the flat table already contains the complete root index.
+        # Build every record. Building needs no root index, so the store never
+        # has to decode its records just to find the children.
+        block_uid: int
+        for block_uid in block_uids:
+            self._parse_block_from_index(blocks=blocks,
+                                         block_uid=block_uid,
+                                         ancestor_uids=set())
+
+        # A root is the only structural block that no other block references
+        # as a child; the built blocks already hold every child link.
         child_uids: set[int] = set()
-        child_uid: int
-        for block_data in blocks_by_uid.values():
-            for child_uid in block_data.get("children", list()):
-                child_uids.add(child_uid)
+        built_block: Block
+        for built_block in self.block_dict.values():
+            child_block: Block
+            for child_block in built_block.children:
+                child_uids.add(child_block.uid)
 
-        root_block_uids: List[int] = list()
-        for block_uid in blocks_by_uid:
-            if block_uid not in child_uids:
-                root_block_uids.append(block_uid)
+        parsed_blocks: List[Block] = list()
+        for block_uid in block_uids:
+            root_block: Block | None = self.block_dict.get(block_uid, None)
+            if root_block is not None and block_uid not in child_uids:
+                parsed_blocks.append(root_block)
             else:
                 pass
 
-        parsed_blocks: List[Block] = list()
+        # Migration needs each complete hierarchy. Shared children are the
+        # same objects whichever root reached them first, so migrating after
+        # building everything matches migrating root by root.
         migrated_parameter_count: int = 0
-        root_block_uid: int
-        for root_block_uid in root_block_uids:
-            parsed_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
-                                                               block_uid=root_block_uid,
-                                                               ancestor_uids=set())
+        parsed_block: Block
+        for parsed_block in parsed_blocks:
             migrated_parameter_count += self._migrate_legacy_static_api_parameters(
                 root_block=parsed_block
             )
-            parsed_blocks.append(parsed_block)
 
         if migrated_parameter_count > 0:
             self._add_legacy_parameter_migration_info(
@@ -2468,13 +2486,13 @@ class BlockParser:
         return parsed_blocks
 
     def _parse_block_from_index(self,
-                                blocks_by_uid: Dict[int, Dict[str, Any]],
+                                blocks: SymbolicBlockStore,
                                 block_uid: int,
                                 ancestor_uids: set[int]) -> Block:
         """
         Parse one block from the UID index of persisted records.
 
-        :param blocks_by_uid: Persisted block records indexed by their internal UID.
+        :param blocks: Persisted block records keyed by UID.
         :param block_uid: Block UID to parse.
         :param ancestor_uids: Ancestors used to reject cyclic child edges.
         :return: Parsed block.
@@ -2485,7 +2503,7 @@ class BlockParser:
         else:
             pass
 
-        data: Dict[str, Any] = blocks_by_uid[block_uid]
+        data: Dict[str, Any] = blocks.get_record(block_uid)
         active_ancestor_uids: set[int] = set(ancestor_uids)
         active_ancestor_uids.add(block_uid)
         block_name: str = data.get("name", "")
@@ -2613,14 +2631,14 @@ class BlockParser:
                                   block_uid=block_uid_value,
                                   field_name="children",
                                   missing_uid=child_uid)
-            elif child_uid not in blocks_by_uid:
+            elif not blocks.has_record(child_uid):
                 self._add_warning(msg="Missing child dynamic block while parsing persisted symbolic data",
                                   block_name=block_name,
                                   block_uid=block_uid_value,
                                   field_name="children",
                                   missing_uid=child_uid)
             else:
-                child_block: Block = self._parse_block_from_index(blocks_by_uid=blocks_by_uid,
+                child_block: Block = self._parse_block_from_index(blocks=blocks,
                                                                   block_uid=child_uid,
                                                                   ancestor_uids=active_ancestor_uids)
                 children.append(child_block)

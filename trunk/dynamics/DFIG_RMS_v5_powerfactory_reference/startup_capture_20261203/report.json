@@ -1,0 +1,49 @@
+{
+ "job_files": [
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\bundle.zip",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\logs",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\status.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\work",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\manifest.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\scripts",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\scripts\\channels.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\scripts\\DFIG_RMS_v5_Export.pfd",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\scripts\\rms_startup_capture.py",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\acddfed60ac64af88ea005b30c64e3d3\\input\\scripts\\run.ps1"
+ ],
+ "folder": "\\PC.IntUser\\VeraGrid startup capture 3d0da2f904",
+ "import_code": 0,
+ "project": "\\PC.IntUser\\VeraGrid startup capture 3d0da2f904\\DFIG_RMS_v5_Export.IntPrj",
+ "activation_code": 0,
+ "study_case": "\\PC.IntUser\\VeraGrid startup capture 3d0da2f904\\DFIG_RMS_v5_Export.IntPrj\\Study Cases.IntPrjfolder\\Study Case.IntCase",
+ "dsl_models": 16,
+ "variants": [
+  {
+   "label": "balanced",
+   "lf_code": 0,
+   "inc_code": 0,
+   "sim_code": 0,
+   "export_code": 0,
+   "series_rows": 4002,
+   "series_columns": 1356,
+   "series_row_stride": 6,
+   "add_variable_accepted": 7211,
+   "requested_pairs": 7211,
+   "error": null
+  },
+  {
+   "label": "three_phase",
+   "lf_code": 0,
+   "inc_code": 0,
+   "sim_code": 0,
+   "export_code": 0,
+   "series_rows": 6001,
+   "series_columns": 1423,
+   "series_row_stride": 12,
+   "add_variable_accepted": 7211,
+   "requested_pairs": 7211,
+   "error": null
+  }
+ ]
+}

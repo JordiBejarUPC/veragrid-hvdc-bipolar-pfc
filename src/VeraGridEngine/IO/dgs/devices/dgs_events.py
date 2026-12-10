@@ -25,6 +25,16 @@ class DgsEventKind(Enum):
     Switch = "EvtSwitch"
 
 
+class DgsShortCircuitType(Enum):
+    """PowerFactory EvtShc ``i_shc`` selector."""
+
+    ThreePhase = 0
+    TwoPhase = 1
+    SinglePhaseToGround = 2
+    TwoPhaseToGround = 3
+    Clear = 4
+
+
 class DgsEventOrigin(Enum):
     """Identify the external syntax used to declare an event."""
 
@@ -50,6 +60,7 @@ class DgsEventAdapter(Enum):
     Switch = "switch"
     ValueChange = "value_change"
     Reference = "reference"
+    ShortCircuit = "short_circuit"
     Unsupported = "unsupported"
 
 
@@ -139,7 +150,9 @@ class DgsEventDeclaration:
             return DgsEventAdapter.Unsupported
         elif self.invocation == DgsEventInvocation.Local:
             return DgsEventAdapter.LocalAssignment
-        elif self.kind in (DgsEventKind.Outage, DgsEventKind.ShortCircuit):
+        elif self.kind == DgsEventKind.ShortCircuit:
+            return DgsEventAdapter.ShortCircuit
+        elif self.kind == DgsEventKind.Outage:
             return DgsEventAdapter.Unsupported
         elif self.kind == DgsEventKind.Switch:
             return DgsEventAdapter.Switch

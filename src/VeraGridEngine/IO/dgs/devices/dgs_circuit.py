@@ -578,6 +578,9 @@ class DgsCircuit:
         "simulation_event_folders",
         "event_folder_parents",
         "_id_counter",
+        "_element_index",
+        "_duplicate_element_ids",
+        "_element_index_signature",
         "generals",
         "blkdefs",
         "blkdivs",
@@ -1468,6 +1471,11 @@ class DgsCircuit:
         self.simulation_event_folders: set[str] = set()
         self.event_folder_parents: Dict[str, str | None] = dict()
         self._id_counter = 0
+        # Shared FID index, rebuilt only when an element list changes. The
+        # conversion asks for this index thousands of times on large grids.
+        self._element_index: Dict[str, DGSElement] | None = None
+        self._duplicate_element_ids: List[str] = list()
+        self._element_index_signature: Tuple[int, ...] = tuple()
 
         self.generals: List[General] = list()
         self.blkdefs: List[BlkDef] = list()
@@ -7291,18 +7299,57 @@ class DgsCircuit:
                     event_writer.writerow([event.fields[name] for name, _ in columns])
                 f.write("\n")
 
+    def _element_lists_signature(self) -> Tuple[int, ...]:
+        """Summarise the element lists so a stale shared index is detected.
+
+        Appending, removing or replacing a list changes its identity or length.
+
+        :return: Identity and length of every element list, in schema order.
+        """
+        signature: List[int] = list()
+        element_list: List[DGSElement]
+        for element_list in self._CLASS_TO_LIST.values():
+            signature.append(id(element_list))
+            signature.append(len(element_list))
+        return tuple(signature)
+
+    def get_shared_element_index(self) -> Tuple[Dict[str, DGSElement], List[str]]:
+        """Return the circuit's FID index, rebuilding it only after list changes.
+
+        The returned dictionary is shared by every caller and must not be
+        modified; copy it before adding or removing entries. For a duplicated
+        FID the index keeps the last element in schema order.
+
+        :return: FID lookup without empty identifiers, and the duplicated FIDs.
+        """
+        signature: Tuple[int, ...] = self._element_lists_signature()
+        if self._element_index is None or signature != self._element_index_signature:
+            # The lists changed since the last build (or there was none), so
+            # walk every element once and remember the shape it was built for.
+            element_by_id: Dict[str, DGSElement] = dict()
+            duplicates: List[str] = list()
+            element: DGSElement
+            for element in self.get_all_elements_iter():
+                if element.ID == "":
+                    pass
+                elif element.ID in element_by_id:
+                    duplicates.append(element.ID)
+                    element_by_id[element.ID] = element
+                else:
+                    element_by_id[element.ID] = element
+            self._element_index = element_by_id
+            self._duplicate_element_ids = duplicates
+            self._element_index_signature = signature
+        else:
+            pass
+        return self._element_index, self._duplicate_element_ids
+
     def build_dgs_element_index(self) -> Dict[str, DGSElement]:
         """
         Build an exact FID lookup over every parsed DGS class.
 
-        :return: DGS element lookup keyed by FID.
+        :return: DGS element lookup keyed by FID, owned by the caller.
         """
-        element_by_id: Dict[str, DGSElement] = dict()
-        element: DGSElement
-
-        for element in self.get_all_elements_iter():
-            if element.ID == "":
-                pass
-            else:
-                element_by_id[element.ID] = element
-        return element_by_id
+        shared_index: Dict[str, DGSElement]
+        shared_index, _duplicates = self.get_shared_element_index()
+        return dict(shared_index)

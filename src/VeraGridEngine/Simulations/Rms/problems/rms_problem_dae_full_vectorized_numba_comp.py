@@ -37,6 +37,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    add_balance_term,
+    RmsBusClosure,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -142,38 +144,6 @@ def _toc(t0: float) -> float:
     :return: Elapsed wall-clock seconds.
     """
     return time.perf_counter() - t0
-
-
-def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
-    """
-
-    :param P:
-    :param P_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not P_used[k]:
-        P[k] = val
-        P_used[k] = True
-    else:
-        P[k] += val
-
-
-def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
-    """
-
-    :param Q:
-    :param Q_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not Q_used[k]:
-        Q[k] = val
-        Q_used[k] = True
-    else:
-        Q[k] += val
 
 
 def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, List[int]]) -> List[int]:
@@ -670,7 +640,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         print("starting to type models")
 
         self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
-            self.grid, [elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)])
+            self.grid,
+            injection_devices=[elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)],
+            branch_devices=self.get_classified_branches())
         print("typing models done!")
         ######################################## Initialize devices ########################################
 
@@ -715,7 +687,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # initialize branches
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -830,6 +805,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             init_guess=self.init_guess,
                             uid2idx_vars=self._uid2idx_vars,
                             uid2idx_params=self._uid2idx_params,
+                            params_array=self._parameters_values,
                             uid2idx_event_params=self._uid2idx_event_params,
                             compiler_names_dict=self._compiler_names_dict,
                             alias_names_dict=self._alias_names_dict,
@@ -1066,6 +1042,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -1238,6 +1215,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -1298,13 +1276,28 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._finalize_mapped_power_layouts()
 
         # add the nodal balance equations
-        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
-        self.release_deenergised_bus_balances(P_used, Q_used)
+        # The template decides once how each bus is closed: its nodal balances, or, for an isolated or
+        # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
+        closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if not P_used[i] and not Q_used[i]:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's, so the symmetry
+                # condition V+ + r V- = 0 takes its row.
+                positive_pole: Bus = self.get_floating_dc_pole_pairs()[elm]
+                symmetry_equation: Expr = self.get_pole_symmetry_equation(elm)
+                self._algebraic_eqs.append(symmetry_equation)
+                self._balance_equations.append(symmetry_equation)
+                self._nodal_balance_layout.add_row(
+                    kind=RmsVectorizedNodalBalanceKind.POLE_SYMMETRY,
+                    bus_index=i, local_power_variable_uid=None,
+                    fixed_voltage_variable_uid=elm.rms_model.E(VarPowerFlowReferenceType.Vdc).uid,
+                    symmetry_positive_variable_uid=positive_pole.rms_model.E(VarPowerFlowReferenceType.Vdc).uid,
+                    symmetry_negative_ratio=float(elm.Vnom) / float(positive_pole.Vnom),
+                )
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
                 # An isolated bus, active (de-energized by topology) or not, keeps its voltage
                 # variables square with the same fixed-voltage boundary as the scalar problem.
-                if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
+                if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     # Retain the capacitive state and close its power bridge at zero.
                     P[i] = Const(0.0)
                     P_used[i] = True
@@ -1336,7 +1329,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     pass
             else:
                 pass
-            if P_used[i] or Q_used[i]:
+            if closures[i] == RmsBusClosure.NodalBalance or closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                 if elm.is_dc:
                     dc_balance_equation: Expr | Const = build_dc_bus_nodal_power_equation(
                         bus_rms_model=elm.rms_model,
@@ -1742,6 +1735,20 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     constant_entries.append((
                         nodal_start + index, -self._nodal_balance_layout._fixed_voltage_initial_values[index],
                     ))
+            elif kind is RmsVectorizedNodalBalanceKind.POLE_SYMMETRY:
+                # The symmetry row V+ + r V- is linear: two constant derivatives and no balance contribution.
+                negative_uid: int | None = self._nodal_balance_layout._fixed_voltage_variable_uids[index]
+                positive_uid: int | None = self._nodal_balance_layout._symmetry_positive_variable_uids[index]
+                negative_index: int | None = (
+                    self._uid2idx_vars.get(negative_uid, None) if negative_uid is not None else None)
+                positive_index: int | None = (
+                    self._uid2idx_vars.get(positive_uid, None) if positive_uid is not None else None)
+                if negative_index is None or positive_index is None:
+                    raise ValueError("Pole-symmetry coordinates are not compiled")
+                else:
+                    fixed_entries.append((nodal_start + index, positive_index, 1.0))
+                    fixed_entries.append((nodal_start + index, negative_index,
+                                          self._nodal_balance_layout._symmetry_negative_ratios[index]))
             else:
                 nodal_lookup[(bus, kind)] = (nodal_start + index, 1.0)
 

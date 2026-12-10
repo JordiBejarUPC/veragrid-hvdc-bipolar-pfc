@@ -19,6 +19,7 @@ from VeraGridEngine.Utils.Sparse.csc_numba import (
     csc_diags_numba,
     csc_from_coo,
     csc_lsqr,
+    csc_hstack_numba,
     csc_vstack_numba,
 )
 
@@ -35,7 +36,8 @@ from VeraGridEngine.basic_structures import Vec, Logger
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import solve_sparse_system_once
-from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Const, Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Const, Expr, Var, get_expression_vars
+from VeraGridEngine.Utils.procedural_logic import get_steady_state_source
 from VeraGridEngine.enumerations import RmsInitializationMethod, VarPowerFlowReferenceType, SparseSolver
 
 
@@ -61,6 +63,7 @@ class RmsInitializationProblem(Protocol):
     uid2idx_vars: Dict[int, int]
     uid2idx_event_params: Dict[int, int]
     init_guess: Dict[int, float | int | complex | None]
+    event_params_init_dict: Dict[int, float | int | complex | None]
     VARS_NAME: str
     DIFF_NAME: str
     VARIABLE_PARAMS_NAME: str
@@ -100,6 +103,14 @@ class RmsInitializationProblem(Protocol):
         """Return constants in the compiled parameter array order.
 
         :return: Existing ordered constant expressions.
+        """
+        ...
+
+    def set_variable_parameters_values(self, values: Vec) -> None:
+        """Overwrite the runtime parameters the compiled rows read.
+
+        :param values: Dense real parameter vector in global event UID order.
+        :return: None.
         """
         ...
 
@@ -723,6 +734,309 @@ def _solve_initialization_problem(
     return False
 
 
+# Whole-system steady-state pseudo-transient (Coffey, Kelley and Keyes, "Pseudotransient continuation and
+# differential-algebraic equations", SIAM J. Sci. Comput. 25(2), 2003). The first step follows the physical
+# transient closely; the step then grows with the residual reduction until the iteration is Newton's method.
+STEADY_STATE_PTC_DTAU0: float = 1.0e-3
+STEADY_STATE_PTC_DTAU_MIN: float = 1.0e-6
+STEADY_STATE_PTC_DTAU_MAX: float = 1.0e6
+# Growth per step is capped: faster growth leaves the transient path before the controllers have settled, and the
+# iteration then lands far from the steady state (on DFIG a cap of 5 diverges, 1.5 converges).
+STEADY_STATE_PTC_MAX_GROWTH: float = 1.5
+STEADY_STATE_PTC_MIN_GROWTH: float = 0.5
+STEADY_STATE_PTC_MAX_STEPS: int = 5000
+# Per-state pseudo-time scaling, as in PseudoTransient: state i steps with dtau / (floor + |f_i|), so a state still
+# moving fast is damped hard while a nearly settled one takes long steps. The floor bounds the step of a state at rest.
+STEADY_STATE_PTC_STATE_SCALE_FLOOR: float = 0.01
+
+
+def _collect_steady_state_memory_substitutions(problem: RmsInitializationProblem) -> Dict[Var, Expr]:
+    """Map each memory logic output parameter to the input it equals at a steady state.
+
+    Samples, delays, moving averages and rate limiters are refreshed only between accepted time steps. A
+    pseudo-transient has none, so their outputs would stay at their start value and cut the signal path; refreshed
+    after each pseudo-step they become a lag that destabilises long steps. At a steady state each output equals its
+    input, so the input expression replaces the output parameter in every equation.
+
+    :param problem: Assembled RMS problem whose blocks carry the procedural logic.
+    :return: Output parameter and its fully substituted source expression.
+    """
+    parameter_by_uid: Dict[int, Var] = dict()
+    parameter: Var
+    for parameter in problem.variable_parameters:
+        parameter_by_uid[parameter.uid] = parameter
+
+    compiler_names: Dict[int, str] = problem.get_compiler_names_dict()
+    substitutions: Dict[Var, Expr] = dict()
+    runtime_block: Block
+    for runtime_block in problem.sys_block.get_all_blocks():
+        for logic_entry in runtime_block.procedural_logic:
+            steady_source: Tuple[int, Expr] | None = get_steady_state_source(logic_entry)
+            if steady_source is not None:
+                output_parameter: Var | None = parameter_by_uid.get(steady_source[0], None)
+                # A source reading something outside the compiled system (a block's own clock, which drives
+                # time-scheduled logic) is not a settled signal: that output keeps its present value.
+                source_is_compiled: bool = all(
+                    source_var.uid in compiler_names for source_var in get_expression_vars(steady_source[1]))
+                if output_parameter is not None and source_is_compiled:
+                    substitutions[output_parameter] = steady_source[1]
+                else:
+                    pass
+            else:
+                pass
+
+    # A source may read another memory output (a sample of a delayed signal). Substituting the map into itself
+    # resolves such chains; each pass removes one level, so as many passes as entries always suffice.
+    pass_index: int
+    for pass_index in range(len(substitutions)):
+        changed: bool = False
+        resolved: Dict[Var, Expr] = dict()
+        for output_parameter, source_expression in substitutions.items():
+            resolved_expression: Expr = source_expression.subs(substitutions)
+            changed = changed or (resolved_expression is not source_expression)
+            resolved[output_parameter] = resolved_expression
+        substitutions = resolved
+        if not changed:
+            break
+        else:
+            pass
+    return substitutions
+
+
+def _solve_pseudo_transient_step(
+        matrix: Csc,
+        rhs: np.ndarray,
+        linear_solver: SparseProviderLinearSolver | None = None) -> np.ndarray:
+    """Solve one pseudo-transient step, taking the minimum-norm step when the matrix is singular.
+
+    A steady state need not be unique: a floating DC island has no voltage reference and an integrator behind a
+    blocked input holds any value. Their directions make the step matrix exactly singular even though the residual
+    has no component along them. The exact LU fails there and an iterative fallback stops at a negligible step, so
+    the remaining residual is never corrected. The minimum-norm solution of ``matrix d = rhs`` is obtained exactly
+    from the augmented system ``[[I, A], [A^T, -lambda^2 I]] [q, d] = [rhs, 0]``, which corrects every solvable
+    direction and leaves the free ones where they are.
+
+    :param matrix: Square pseudo-transient step matrix.
+    :param rhs: Right-hand side of the step.
+    :param linear_solver: This initialization's resident sparse phase for the regular case.
+    :return: Step vector.
+    """
+    size: int = int(matrix.shape[0])
+    rhs_norm: float = float(np.linalg.norm(rhs))
+    delta: np.ndarray | None = None
+
+    # Regular case: the exact factorization, accepted only when it actually solves the system.
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            exact: np.ndarray = np.asarray(solve_sparse_system_once(matrix, rhs, None, linear_solver), dtype=np.float64)
+        if np.all(np.isfinite(exact)) and float(np.linalg.norm(matrix @ exact - rhs)) <= 1.0e-8 * rhs_norm + 1.0e-14:
+            delta = exact
+        else:
+            pass
+    except Exception:
+        pass
+
+    if delta is None:
+        # Singular case: minimum-norm least-squares step from the regularized augmented system.
+        regularization: float = 1.0e-8
+        identity: Csc = csc_diags_numba(np.ones(size, dtype=np.float64))
+        augmented: Csc = csc_vstack_numba([
+            csc_hstack_numba([identity, matrix]),
+            csc_hstack_numba([matrix.T, csc_diags_numba(np.full(size, -(regularization ** 2), dtype=np.float64))]),
+        ])
+        augmented_rhs: np.ndarray = np.concatenate((np.asarray(rhs, dtype=np.float64), np.zeros(size)))
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Matrix is exactly singular")
+            solution: np.ndarray = np.asarray(solve_sparse_system_once(augmented, augmented_rhs, None),
+                                              dtype=np.float64)
+        delta = solution[size:]
+    else:
+        pass
+    return delta
+
+
+def _solve_steady_state_pseudo_transient(
+        problem: RmsInitializationProblem,
+        x: np.ndarray,
+        dx: np.ndarray,
+        runtime_params: np.ndarray,
+        constant_params: np.ndarray,
+        linear_solver: SparseProviderLinearSolver,
+        tol: float,
+        use_state_scaling: bool = False) -> bool:
+    """Find the steady state of the whole assembled system by pseudo-transient continuation.
+
+    Every state and algebraic variable is an unknown: nothing is pinned to the load flow, because a dynamic model
+    may settle at a different operating point than its static counterpart. The iteration is
+
+        (D / dtau + F'(z)) s = -F(z),   F = [-f; g],   D = diag(I, 0)
+
+    so the pseudo-time term acts on the differential states only and the algebraic equations hold at every step.
+    Two model features have no steady state of their own and are handled first:
+
+    - memory logic outputs (samples, delays) are replaced by their inputs, see
+      :func:`_collect_steady_state_memory_substitutions`;
+    - states whose derivative depends on no variable (free-running timers, ``x. = 1``) can never settle; they keep
+      their start value and leave the unknowns.
+
+    On success ``x`` holds the solution and ``runtime_params`` the memory outputs at their inputs' values.
+
+    :param problem: Assembled RMS problem.
+    :param x: Complete variable vector; read as the start point and overwritten with the solution.
+    :param dx: Derivative vector passed to the compiled rows.
+    :param runtime_params: Runtime parameter vector; memory outputs are overwritten on success.
+    :param constant_params: Constant parameter vector.
+    :param linear_solver: Sparse LU session for the pseudo-transient corrections.
+    :param tol: Acceptance tolerance on the infinity norm of the steady residual.
+    :param use_state_scaling: Whether each state's pseudo-time term is scaled by ``floor + |f_i|`` (local time
+        stepping) instead of sharing one ``dtau``.
+    :return: True when the steady residual reaches the tolerance.
+    """
+    memory_substitutions: Dict[Var, Expr] = _collect_steady_state_memory_substitutions(problem)
+    variable_uids: Set[int] = set(problem.uid2idx_vars.keys())
+
+    # States first, then algebraics, as the compiled rows; timers are left out with their equation.
+    unknown_vars: List[Var] = list()
+    residual_eqs: List[Expr] = list()
+    state_flags: List[float] = list()
+    state_var: Var
+    state_eq: Expr
+    for state_var, state_eq in zip(problem.state_vars, problem.state_eqs):
+        steady_state_eq: Expr = state_eq.subs(memory_substitutions) if len(memory_substitutions) > 0 else state_eq
+        dependency_uids: Set[int] = set(var.uid for var in get_expression_vars(steady_state_eq))
+        if len(dependency_uids & variable_uids) > 0:
+            unknown_vars.append(state_var)
+            residual_eqs.append(steady_state_eq)
+            state_flags.append(1.0)
+        else:
+            # A derivative that no variable can change: the state is a timer, held at its start value.
+            pass
+    algebraic_var: Var
+    for algebraic_var in problem.algebraic_vars:
+        unknown_vars.append(algebraic_var)
+        state_flags.append(0.0)
+    algebraic_eq: Expr
+    for algebraic_eq in problem.algebraic_eqs:
+        residual_eqs.append(algebraic_eq.subs(memory_substitutions) if len(memory_substitutions) > 0
+                            else algebraic_eq)
+
+    if len(unknown_vars) == 0 or len(unknown_vars) != len(residual_eqs):
+        return False
+    else:
+        pass
+
+    residual_fn: SymbolicVector = SymbolicVector(
+        eqs=residual_eqs,
+        compiler_names_dict=problem.get_compiler_names_dict(),
+        alias_names_dict=problem.get_alias_names_dict(),
+        VARS_NAME=problem.VARS_NAME,
+        DIFF_NAME=problem.DIFF_NAME,
+        EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
+        PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+        use_jit=False,
+    )
+    jacobian_fn: SymbolicJacobian = SymbolicJacobian(
+        eqs=residual_eqs,
+        variables=unknown_vars,
+        compiler_names_dict=problem.get_compiler_names_dict(),
+        alias_names_dict=problem.get_alias_names_dict(),
+        VARS_NAME=problem.VARS_NAME,
+        DIFF_NAME=problem.DIFF_NAME,
+        EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
+        PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+        use_jit=False,
+    )
+
+    # The state rows carry f = dx/dt; flipping their sign gives F = [-f; g], whose Jacobian plus D/dtau is the
+    # implicit Euler matrix of the transient.
+    state_mask: np.ndarray = np.asarray(state_flags, dtype=np.float64)
+    row_sign: np.ndarray = 1.0 - 2.0 * state_mask
+    row_sign_matrix: Csc = csc_diags_numba(row_sign)
+
+    reduced_x: np.ndarray = _extract_unknown_vector(problem, unknown_vars, x)
+    dtau: float = STEADY_STATE_PTC_DTAU0
+    converged: bool = False
+    step_index: int = 0
+    while step_index < STEADY_STATE_PTC_MAX_STEPS and not converged:
+        step_index += 1
+        steady_residual: np.ndarray = _eval_init_residual(
+            reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn)
+        if not np.all(np.isfinite(steady_residual)):
+            # The start point or the last accepted step left the domain of some equation: nothing to continue from.
+            step_index = STEADY_STATE_PTC_MAX_STEPS
+        elif _max_abs_value(steady_residual) <= tol:
+            converged = True
+        else:
+            ptc_residual: np.ndarray = row_sign * steady_residual
+            residual_norm: float = float(np.linalg.norm(ptc_residual))
+            # Pseudo-time diagonal: one dtau for every state, or a local step dtau / (floor + |f_i|) per state.
+            pseudo_time_weights: np.ndarray
+            if use_state_scaling:
+                pseudo_time_weights = state_mask * (STEADY_STATE_PTC_STATE_SCALE_FLOOR + np.abs(steady_residual))
+            else:
+                pseudo_time_weights = state_mask
+            linear_matrix: Csc = (
+                row_sign_matrix @ _eval_init_jacobian(reduced_x, problem, unknown_vars, x, dx, runtime_params,
+                                                      constant_params, residual_fn, jacobian_fn)
+                + csc_diags_numba(pseudo_time_weights / dtau))
+            delta: np.ndarray = _solve_pseudo_transient_step(linear_matrix, -ptc_residual,
+                                                            linear_solver=linear_solver)
+            if np.all(np.isfinite(delta)):
+                # Keep the shortest backtrack that reduces the residual, or the best of the tries: a pseudo-step
+                # may raise the steady residual while the transient passes through it.
+                best_values: np.ndarray | None = None
+                best_norm: float = np.inf
+                scale: float
+                for scale in (1.0, 0.5, 0.25, 0.125):
+                    if best_norm >= residual_norm:
+                        trial_values: np.ndarray = reduced_x + scale * delta
+                        trial_norm: float = float(np.linalg.norm(row_sign * _eval_init_residual(
+                            trial_values, problem, unknown_vars, x, dx, runtime_params, constant_params,
+                            residual_fn)))
+                        if np.isfinite(trial_norm) and trial_norm < best_norm:
+                            best_values = trial_values
+                            best_norm = trial_norm
+                        else:
+                            pass
+                    else:
+                        pass
+                if best_values is not None:
+                    # Switched evolution relaxation: the step grows as the residual falls.
+                    growth: float = float(np.clip(
+                        max(residual_norm, 1.0e-30) / max(best_norm, 1.0e-30),
+                        STEADY_STATE_PTC_MIN_GROWTH, STEADY_STATE_PTC_MAX_GROWTH))
+                    reduced_x = best_values
+                    dtau = float(np.clip(dtau * growth, STEADY_STATE_PTC_DTAU_MIN, STEADY_STATE_PTC_DTAU_MAX))
+                else:
+                    dtau = max(STEADY_STATE_PTC_DTAU_MIN, 0.5 * dtau)
+            else:
+                dtau = max(STEADY_STATE_PTC_DTAU_MIN, 0.5 * dtau)
+
+    # Leave the vector at the last iterate either way; the caller keeps its own copy of the start point.
+    _scatter_unknown_vector(problem, unknown_vars, x, reduced_x)
+    if converged and len(memory_substitutions) > 0:
+        # The simulation's first sample of each memory output is its input at the solved point.
+        memory_parameters: List[Var] = list(memory_substitutions.keys())
+        memory_fn: SymbolicVector = SymbolicVector(
+            eqs=[memory_substitutions[memory_parameter] for memory_parameter in memory_parameters],
+            compiler_names_dict=problem.get_compiler_names_dict(),
+            alias_names_dict=problem.get_alias_names_dict(),
+            VARS_NAME=problem.VARS_NAME,
+            DIFF_NAME=problem.DIFF_NAME,
+            EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
+            PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+            use_jit=False,
+        )
+        memory_values: np.ndarray = np.asarray(memory_fn(x, dx, runtime_params, constant_params), dtype=np.float64)
+        memory_position: int
+        for memory_position, memory_parameter in enumerate(memory_parameters):
+            runtime_params[problem.uid2idx_event_params[memory_parameter.uid]] = float(memory_values[memory_position])
+    else:
+        pass
+    return converged
+
+
 def _eval_init_residual(
     values: np.ndarray,
     problem: RmsInitializationProblem,
@@ -920,7 +1234,8 @@ def run_rms_consistent_initialization(
         problem: RmsInitializationProblem,
         options: RmsOptions,
         logger: Logger | None = None,
-        sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None) -> bool:
+        sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
+        anchors_are_consistent: bool = True) -> bool:
     """Accept RMS consistency only against the original finite prepared snapshot.
 
     Seeded differential coordinates remain fixed. Missing-state equations retain
@@ -932,6 +1247,9 @@ def run_rms_consistent_initialization(
         PTC retains its existing PF anchors and finite seeded states.
     :param logger: Optional caller-owned diagnostics for rejected initialization.
     :param sparse_solver_backend_provider: Optional explicit provider; inherit a matching problem binding before resolving unavailable selection and logging.
+    :param anchors_are_consistent: False when some device found no equilibrium at its load-flow anchor. The anchored
+        solve can then only reach degenerate roots (a collapsed bus voltage), so Auto and PseudoTransient go straight
+        to the whole-system pseudo-transient.
     :return: True for a finite accepted candidate; False for Auto failure without writeback.
     :raises RuntimeError: If strict consistency or initial finiteness fails.
     :raises ValueError: If the selected method is unsupported.
@@ -974,6 +1292,9 @@ def run_rms_consistent_initialization(
         return False
     else:
         raise RuntimeError("RMS consistent initialization requires finite initial values")
+    # The anchored solve edits these in place; a later whole-system solve restarts from the prepared values.
+    start_x: np.ndarray = x.copy()
+    start_runtime_params: np.ndarray = runtime_params.copy()
 
     # PTC already freezes PF anchors while solving device copies. Global
     # acceptance must preserve those anchors and seeded differential states;
@@ -983,9 +1304,13 @@ def run_rms_consistent_initialization(
         or bool(options.init_fix_pf_bus_voltages))
     payload: Tuple[List[Var], List[Expr], np.ndarray] | None = _collect_initialization_problem(
         problem=problem, fix_pf_bus_voltages=fix_pf_bus_voltages)
+    whole_system_capable: bool = options.initialization_method in (RmsInitializationMethod.PseudoTransient,
+                                                                    RmsInitializationMethod.Auto)
     converged: bool
     if payload is None:
         converged = True
+    elif whole_system_capable and not anchors_are_consistent:
+        converged = False
     else:
         unknown_vars: List[Var]
         residual_eqs: List[Expr]
@@ -994,6 +1319,28 @@ def run_rms_consistent_initialization(
             problem=problem, unknown_vars=unknown_vars, residual_eqs=residual_eqs,
             state_equilibrium_mask=state_equilibrium_mask, x=x, dx=dx, runtime_params=runtime_params, constant_params=constant_params,
             linear_solver=linear_solver, ptc_linear_solver=ptc_linear_solver, logger=logger)
+
+    # The anchored solve keeps the load-flow voltages and the seeded states. A dynamic model whose controllers
+    # settle at a different operating point than the load flow (a DFIG whose converter powers differ from the
+    # static dispatch) has no solution there. The whole system is then solved from the prepared start point by
+    # pseudo-transient continuation, with nothing anchored.
+    if (not converged) and whole_system_capable:
+        x[:] = start_x
+        runtime_params[:] = start_runtime_params
+        converged = _solve_steady_state_pseudo_transient(
+            problem=problem, x=x, dx=dx, runtime_params=runtime_params, constant_params=constant_params,
+            linear_solver=ptc_linear_solver, tol=float(options.tolerance))
+        if converged:
+            # The acceptance below and the simulation read the problem's own parameters and their startup record.
+            problem.set_variable_parameters_values(runtime_params)
+            parameter: Var
+            for parameter in problem.variable_parameters:
+                problem.event_params_init_dict[parameter.uid] = float(
+                    runtime_params[problem.uid2idx_event_params[parameter.uid]])
+        else:
+            pass
+    else:
+        pass
 
     # The caller has prepared this exact runtime snapshot and assembled full-g evaluator.
     # Reuse its original rows after the gauge-conditioned solve; do not compile a second copy.

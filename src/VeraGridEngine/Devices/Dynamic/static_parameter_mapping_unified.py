@@ -3535,6 +3535,15 @@ def assign_vsc_static_api_mapping(
         problem_mapping=problem_mapping,
     )
 
+    # The converter rating (branch_rate_mva) is inherited from BranchParent,
+    # exactly as for lines, transformers and DC lines.
+    assign_common_branch_static_api_mapping(
+        device=vsc,
+        mdl=mdl,
+        problem_mapping=problem_mapping,
+        logger=logger,
+    )
+
 
 def assign_dc_line_static_api_mapping(
         Sbase: float,

@@ -37,8 +37,8 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import FixedSampleLogic, ProceduralLogicBase
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, ExternalGridMode, FileType, ShuntControlMode,
-                                         StaticGeneratorControlMode, TapModuleControl, VarPowerFlowReferenceType)
+from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, ExternalGridMode, FileType, GeneratorControlMode,
+                                         ShuntControlMode, TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
 DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
@@ -254,6 +254,69 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
             pass
 
 
+def test_gb_load_flow_matches_powerfactory() -> None:
+    """The GB load flow reproduces PowerFactory's solved 400 kV voltages and the Q of every machine.
+
+    Two PF conventions decide it. The HVDC links are Q-V droop terminals whose capability curve gives no Q at P=0,
+    so they inject nothing; unclipped, they lifted the south by up to 0.017 pu. The synchronous condensers are
+    motors (i_mot=1), whose Q limits PF states load oriented; read as injections, Z18 condenser broke its limit.
+
+    :return: None.
+    """
+    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
+    sources: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
+    sources.update(_read_dgs_rows(path, "ElmGenstat"))
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(file_type=FileType.DGS, dgs_use_dynamic_information=False),
+    ).open()
+    results = gce.power_flow(grid, gce.PowerFlowOptions(control_q=True), scn_idx=0)
+    assert results.converged
+
+    # Transmission voltages: every energised 400 kV terminal within 0.002 pu of PF.
+    checked_buses: int = 0
+    for index, bus in enumerate(grid.buses):
+        row: Dict[str, str] | None = terms.get(bus.idtag, None)
+        if row is not None and row["uknom"] == "400" and row["m:u"] not in ("", "0"):
+            assert abs(results.voltage[index]) == pytest.approx(float(row["m:u"]), abs=2.0e-3), bus.name
+            checked_buses += 1
+        else:
+            pass
+    assert checked_buses > 400
+
+    # Reactive power of each PF machine, its parallel units (FID:k) summed.
+    machine_q: Dict[str, float] = dict()
+    for index, generator in enumerate(grid.generators):
+        fid: str = generator.idtag.split(":")[0]
+        machine_q[fid] = machine_q.get(fid, 0.0) + float(results.gen_q[index])
+    for index, battery in enumerate(grid.batteries):
+        fid = battery.idtag.split(":")[0]
+        machine_q[fid] = machine_q.get(fid, 0.0) + float(results.battery_q[index])
+    checked_machines: int = 0
+    hvdc_droops: int = 0
+    motors: int = 0
+    for fid, q in machine_q.items():
+        source: Dict[str, str] | None = sources.get(fid, None)
+        if source is not None and source.get("m:Qsum:bus1", "") != "":
+            expected: float = float(source["m:Qsum:bus1"])
+            assert q == pytest.approx(expected, abs=10.0), source["loc_name"]
+            checked_machines += 1
+            if source.get("cCategory", "") == "HVDC Terminal" and source["av_mode"] == "vdroop":
+                assert q == pytest.approx(0.0, abs=1.0e-3), source["loc_name"]
+                hvdc_droops += 1
+            elif source.get("i_mot", "") == "1":
+                assert q == pytest.approx(expected, abs=1.0), source["loc_name"]
+                motors += 1
+            else:
+                pass
+        else:
+            pass
+    assert checked_machines > 100
+    assert hvdc_droops == 9
+    assert motors == 6
+
+
 def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
     """Run PF and SSA with the two overdriven governor valve limits set to 1.2.
 
@@ -390,10 +453,12 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     hvdc_droop_ids: set[str] = set(
         row["FID"] for row in genstat_rows.values()
         if row["cCategory"] == "HVDC Terminal" and row["av_mode"] == "vdroop")
-    hvdc_droop_hosts: List[StaticGenerator] = list(
-        host for host in grid.static_generators if host.idtag in hvdc_droop_ids)
+    # The HVDC droop terminals are generators: their Q-V droop clips to the PF capability curve.
+    hvdc_droop_hosts: List[Generator] = list(
+        host for host in grid.generators if host.idtag in hvdc_droop_ids)
     assert len(hvdc_droop_hosts) == len(hvdc_droop_ids) == 9
-    assert all(host.control_mode == StaticGeneratorControlMode.QVDroop for host in hvdc_droop_hosts)
+    assert all(host.control_mode == GeneratorControlMode.QVDroop and host.use_reactive_power_curve
+               for host in hvdc_droop_hosts)
     # Declared SVC controllers must replace the static held-susceptance shell.
     # Their integrator states are needed for both RMS and small-signal results.
     assert len(grid.controllable_shunts) == 29
@@ -403,8 +468,8 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert grid.fBase == 50.0
     assert all(generator.freq == 50.0 for generator in grid.generators)
     # Z13 and Z16 Solar (constq) remain PV with their curves. The nine HVDC
-    # vdroop terminals now use static-generator droop hosts, not PV generators.
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 235
+    # vdroop terminals are Q-V droop generators (not PV) with their curves.
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
     # Looked up by name: a new export renumbers the FIDs.
     gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]

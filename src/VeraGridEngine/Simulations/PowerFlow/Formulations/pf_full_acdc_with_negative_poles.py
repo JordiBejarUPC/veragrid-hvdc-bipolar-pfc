@@ -1948,49 +1948,29 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         :return: None.
         """
+        # self.Y0 is zero here because the admittance injections live in Ybus; the check needs the real ones,
+        # since a constant-admittance load on a pole is a path to earth.
+        floating: IntVec = self.nc.get_floating_dc_pole_converters(
+            converters=self.k_vsc_vmdc_diff, is_vm_controlled=self.is_vm_controlled, S0=self.S0, I0=self.I0,
+            Y0=self.nc.get_admittance_injections_pu())
         converter_idx: int
-        for converter_idx in self.k_vsc_vmdc_diff:
+        for converter_idx in floating:
             positive_bus: int = int(self.nc.converter_data.F[converter_idx])
             negative_bus: int = int(self.nc.converter_data.F_dcn[converter_idx])
-            pair: IntVec = np.array([positive_bus, negative_bus], dtype=int)
-            passive: np.ndarray = self.nc.passive_branch_data.active.astype(bool)
-            incident: np.ndarray = (np.isin(self.nc.passive_branch_data.F, pair)
-                                    | np.isin(self.nc.passive_branch_data.T, pair))
-            shunt: CxVec = self.nc.get_Yshunt_bus_pu()[pair]
-            attached: np.ndarray = (self.nc.converter_data.active.astype(bool)
-                                    & (np.isin(self.nc.converter_data.F, pair)
-                                       | np.isin(self.nc.converter_data.F_dcn, pair)))
-            same_pair: np.ndarray = ((self.nc.converter_data.F == positive_bus)
-                                     & (self.nc.converter_data.F_dcn == negative_bus))
-            floating_pair: bool = bool(
-                positive_bus != negative_bus
-                and not np.any(self.bus_grounded[pair])
-                and not np.any(self.is_vm_controlled[pair])
-                and not np.any(passive & incident)
-                and np.all(same_pair[attached])
-                and np.all(np.abs(self.S0[pair]) < 1.0e-12)
-                and np.all(np.abs(self.Y0[pair]) < 1.0e-12)
-                and np.all(np.abs(shunt) < 1.0e-12)
-                and abs(np.sum(self.I0[pair])) < 1.0e-12)
-            if floating_pair:
-                target: float = float(
-                    self.nc.converter_data.control1_val[converter_idx]
-                    if self.nc.converter_data.control1_int[converter_idx] == ConverterControlType.Vm_dc.idx()
-                    else self.nc.converter_data.control2_val[converter_idx])
-                if abs(target) > 1.0e-12:
-                    # This fixes only the coordinate gauge. The canonical bus
-                    # remains ungrounded and all terminal currents are retained.
-                    self.is_vm_controlled[negative_bus] = True
-                    self.is_p_controlled[negative_bus] = False
-                    self._Vm[negative_bus] = abs(target) / 2.0
-                    self._Va[negative_bus] = np.pi if target > 0.0 else 0.0
-                    self._Vm[positive_bus] = abs(target) / 2.0
-                    self._Va[positive_bus] = 0.0 if target > 0.0 else np.pi
-                    self.V = polar_to_rect(self._Vm, self._Va)
-                else:
-                    pass
-
-
+            target: float = float(
+                self.nc.converter_data.control1_val[converter_idx]
+                if self.nc.converter_data.control1_int[converter_idx] == ConverterControlType.Vm_dc.idx()
+                else self.nc.converter_data.control2_val[converter_idx])
+            if abs(target) > 1.0e-12:
+                # This fixes only the coordinate gauge. The canonical bus
+                # remains ungrounded and all terminal currents are retained.
+                self.is_vm_controlled[negative_bus] = True
+                self.is_p_controlled[negative_bus] = False
+                self._Vm[negative_bus] = abs(target) / 2.0
+                self._Va[negative_bus] = np.pi if target > 0.0 else 0.0
+                self._Vm[positive_bus] = abs(target) / 2.0
+                self._Va[positive_bus] = 0.0 if target > 0.0 else np.pi
+                self.V = polar_to_rect(self._Vm, self._Va)
             else:
                 pass
 
@@ -3347,17 +3327,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # A bipolar VSC sets the voltage as the difference Vfp - Vfn, if not bipolar, only Vfp
         vd = self.nc.converter_data
-        vmdc = ConverterControlType.Vm_dc.idx()
-        eligible = vd.active.astype(bool) & (vd.F_dcn > -1)
-        on_side1 = eligible & (vd.control1_int == vmdc)
-        on_side2 = eligible & (vd.control2_int == vmdc) & ~on_side1
-        selected = on_side1 | on_side2
-
-        self.k_vsc_vmdc_diff = np.where(selected)[0].astype(int)
-        self.vsc_vmdc_diff_side = np.where(on_side1[selected], 1, 2).astype(int)
+        self.k_vsc_vmdc_diff = self.nc.get_pole_voltage_difference_converters()
+        on_side1: BoolVec = vd.control1_int[self.k_vsc_vmdc_diff] == ConverterControlType.Vm_dc.idx()
+        self.vsc_vmdc_diff_side = np.where(on_side1, 1, 2).astype(int)
 
         # The regulated pole bus stops being pinned, so Vm[F] becomes an unknown again
-        bus_dev = np.where(on_side1, vd.control1_bus_idx, vd.control2_bus_idx)[selected]
+        bus_dev: IntVec = np.where(on_side1, vd.control1_bus_idx[self.k_vsc_vmdc_diff],
+                                   vd.control2_bus_idx[self.k_vsc_vmdc_diff]).astype(int)
         self.is_vm_controlled[bus_dev[bus_dev > -1]] = False
 
     def _seed_pdc_pole_currents(self) -> None:

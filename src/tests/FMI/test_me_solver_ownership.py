@@ -47,12 +47,6 @@ from VeraGridEngine.IO.fmu.Elements.protocol import (
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.midpoint import (
-    MidpointImplicitIntegration,
-)
-from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import (
-    TrapezoidalImplicitIntegration,
-)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import (
     RmsProblemDaeVec,
@@ -63,7 +57,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized imp
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_phasor import (
     RmsProblemPhasor,
 )
-from VeraGridEngine.enumerations import DeviceType, DynamicIntegrationMethod, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (DeviceType, DynamicIntegrationMethod, VarPowerFlowReferenceType,
+                                         ImplicitDiscretization)
 
 
 class _CurrentPointCouplingProblem:
@@ -2468,24 +2463,25 @@ def test_all_rms_integrators_use_co_simulation_step_boundary() -> None:
     :return: None.
     """
 
-    solver_types: tuple[type, ...] = (
-        BackEulerImplicitIntegration,
-        MidpointImplicitIntegration,
-        TrapezoidalImplicitIntegration,
+    discretizations: tuple[ImplicitDiscretization, ...] = (
+        ImplicitDiscretization.BackwardEuler,
+        ImplicitDiscretization.Midpoint,
+        ImplicitDiscretization.Trapezoidal,
     )
-    solver_type: type
-    for solver_type in solver_types:
+    discretization: ImplicitDiscretization
+    for discretization in discretizations:
         problem: _CurrentPointCouplingProblem = _CurrentPointCouplingProblem(
             enable_cs=True,
             cs_advance_result=True,
         )
-        solver = solver_type(
+        solver = BackEulerImplicitIntegration(
             problem=problem,
             t0=0.0,
             t_end=0.1,
             h=0.1,
             max_iter=4,
             tolerance=1.0e-10,
+            discretization=discretization,
         )
         ignored_result: tuple = solver.simulate()
         assert problem.cs_advance_count == 1

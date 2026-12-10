@@ -1,0 +1,11 @@
+{
+  "Runtime": "powershell",
+  "Entrypoint": "scripts\\run.ps1",
+  "Arguments": ["export_native_tr4.py"],
+  "TimeoutSeconds": 900,
+  "RequestedCpu": 1,
+  "RequestedMemoryGiB": 2,
+  "Outputs": [
+    "output/**"
+  ]
+}

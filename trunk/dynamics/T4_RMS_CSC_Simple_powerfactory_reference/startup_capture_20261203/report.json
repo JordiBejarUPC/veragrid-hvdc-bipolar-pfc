@@ -1,0 +1,49 @@
+{
+ "job_files": [
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\bundle.zip",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\logs",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\status.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\work",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\manifest.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\scripts",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\scripts\\channels.json",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\scripts\\rms_startup_capture.py",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\scripts\\run.ps1",
+  "C:\\ProgramData\\eRoots\\ComputeGateway\\jobs\\6f49f773bd9e44af917334a172c9e48d\\input\\scripts\\T4_RMS_CSC_Simple_mdlWIP.pfd"
+ ],
+ "folder": "\\PC.IntUser\\VeraGrid startup capture 58e3370cb6",
+ "import_code": 0,
+ "project": "\\PC.IntUser\\VeraGrid startup capture 58e3370cb6\\T4_RMS_CSC_Simple_mdlWIP.IntPrj",
+ "activation_code": 0,
+ "study_case": "\\PC.IntUser\\VeraGrid startup capture 58e3370cb6\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Study Cases.IntPrjfolder\\Study Case.IntCase",
+ "dsl_models": 37,
+ "variants": [
+  {
+   "label": "balanced",
+   "lf_code": 0,
+   "inc_code": 0,
+   "sim_code": 0,
+   "export_code": 0,
+   "series_rows": 4002,
+   "series_columns": 2527,
+   "series_row_stride": 11,
+   "add_variable_accepted": 16723,
+   "requested_pairs": 16723,
+   "error": null
+  },
+  {
+   "label": "three_phase",
+   "lf_code": 0,
+   "inc_code": 0,
+   "sim_code": 0,
+   "export_code": 0,
+   "series_rows": 6001,
+   "series_columns": 2616,
+   "series_row_stride": 19,
+   "add_variable_accepted": 16723,
+   "requested_pairs": 16723,
+   "error": null
+  }
+ ]
+}

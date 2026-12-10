@@ -39,6 +39,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    RmsBusClosure,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
     rectangular_current_from_power,
@@ -57,7 +58,6 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralEx
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     build_isolated_bus_boundary_equations,
     build_dc_bus_nodal_power_equation,
-    dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
 )
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
@@ -140,49 +140,22 @@ def build_inactive_bus_boundary_equations(
     )
 
 
-def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
-    """
-
-    :param P:
-    :param P_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not P_used[k]:
-        P[k] = val
-        P_used[k] = True
-    else:
-        P[k] += val
-
-
-def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
-    """
-
-    :param Q:
-    :param Q_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not Q_used[k]:
-        Q[k] = val
-        Q_used[k] = True
-    else:
-        Q[k] += val
-
-
 def _run_rms_model_pseudo_transient(auto_fallback: bool,
-                                    **kwargs) -> Dict[int, float]:
-    """Run model-wise PTC, allowing Auto to continue to global Newton on failure."""
+                                    **kwargs) -> Dict[int, float] | None:
+    """Run model-wise PTC; on failure return None so the caller can start the device from its declared values.
+
+    A device held at its load-flow injection may have no equilibrium of its own (its controllers settle elsewhere
+    once the rest of the grid responds). The whole-system stage of the consistent initialization solves it then, so
+    a model-wise failure is not final for Auto and PseudoTransient.
+    """
     try:
         return init_pseudo_transient(**kwargs)
     except RuntimeError as error:
         if not auto_fallback:
             raise
         if kwargs.get("verbose", False):
-            print(f"[RMS Auto] model-wise pseudo-transient failed; continuing to global Newton: {error}")
-        return kwargs["init_guess"]
+            print(f"[RMS] model-wise pseudo-transient failed; continuing to the system initialization: {error}")
+        return None
 
 
 class RmsProblemDae(RmsProblemTemplate):
@@ -216,11 +189,13 @@ class RmsProblemDae(RmsProblemTemplate):
         "logger",
         "init_guess",
         "event_params_init_dict",
+        "_device_initialization_fell_back",
         "sys_block",
         "sys_vars",
         "_algebraic_vars",
         "_algebraic_eqs",
         "_algebraic_eq_source_ids",
+        "_replaced_pole_balances",
         "_small_signal_reference_row",
         "_small_signal_reference_column",
         "_state_vars",
@@ -348,6 +323,8 @@ class RmsProblemDae(RmsProblemTemplate):
         self._algebraic_vars: List[Var] = list()
         self._algebraic_eqs: List[Expr] = list()
         self._algebraic_eq_source_ids: List[str | None] = list()
+        # Power balances of negative DC poles that the pole symmetry condition replaced, kept for checking.
+        self._replaced_pole_balances: Dict[Bus, Expr] = dict()
         self._small_signal_reference_row: int | None = None
         self._small_signal_reference_column: int | None = None
         # when vectorizing this will be a list of lists
@@ -412,6 +389,8 @@ class RmsProblemDae(RmsProblemTemplate):
         self._fmu_me_adapters: List[object] = list()
         self._fmu_me_initialized: bool = False
         self._fmu_me_evaluation_budget: FmuMeEvaluationBudget | None = None
+        # Set when a device found no equilibrium at its load-flow anchor and started from its declared values.
+        self._device_initialization_fell_back: bool = False
 
         # --------------------------------------------------------------------------------------------------------------
         # Initialize the RMS problem
@@ -519,7 +498,10 @@ class RmsProblemDae(RmsProblemTemplate):
         # initialize branches
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -636,8 +618,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             raise RuntimeError(explicit_initialization_result.message)
                     elif initialization_method == RmsInitializationMethod.PseudoTransient:
-                        self.init_guess = _run_rms_model_pseudo_transient(
-                            auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
+                        pseudo_transient_guess: Dict[int, float] | None = _run_rms_model_pseudo_transient(
+                            auto_fallback=self.options.initialization_method in (RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient),
                             mdl=elm.rms_model,
                             sys_vars=self.sys_vars,
                             variable_parameters=self._variable_parameters,
@@ -646,6 +628,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             init_guess=self.init_guess,
                             uid2idx_vars=self._uid2idx_vars,
                             uid2idx_params=self._uid2idx_params,
+                            params_array=self._parameters_values,
                             uid2idx_event_params=self._uid2idx_event_params,
                             compiler_names_dict=self._compiler_names_dict,
                             alias_names_dict=self._alias_names_dict,
@@ -659,6 +642,15 @@ class RmsProblemDae(RmsProblemTemplate):
                             tol=min(1e-8, self.options.tolerance),
                             verbose=bool(self.options.verbose > 0),
                             sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
+                        if pseudo_transient_guess is not None:
+                            self.init_guess = pseudo_transient_guess
+                        else:
+                            # Start the device from its declared values; the system initialization settles it.
+                            self._device_initialization_fell_back = True
+                            fallback_result: ExplicitInitializationResult = self._initialize_device_explicitly(
+                                elm=elm, diff_init_guess=diff_init_guess_common)
+                            self.init_guess = fallback_result.init_guess
+                            diff_init_guess_common = fallback_result.diff_init_guess
                     else:
                         raise ValueError("Not implemented initialization method")
 
@@ -941,8 +933,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
                         verbose=bool(self.options.verbose > 0),
                     )
-                    self.init_guess = _run_rms_model_pseudo_transient(
-                        auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
+                    pseudo_transient_guess: Dict[int, float] | None = _run_rms_model_pseudo_transient(
+                        auto_fallback=self.options.initialization_method in (RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient),
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         variable_parameters=self._variable_parameters,
@@ -951,6 +943,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -964,6 +957,11 @@ class RmsProblemDae(RmsProblemTemplate):
                         tol=min(1e-8, self.options.tolerance),
                         verbose=bool(self.options.verbose > 0),
                         sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
+                    if pseudo_transient_guess is not None:
+                        self.init_guess = pseudo_transient_guess
+                    else:
+                        # The explicit seed above already holds the device's declared start values.
+                        self._device_initialization_fell_back = True
 
                 else:
                     raise ValueError("Not implemented initialization method")
@@ -1128,8 +1126,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     # run_rms_native_initialization(self, self.options)
 
                 elif initialization_method == RmsInitializationMethod.PseudoTransient:
-                    self.init_guess = _run_rms_model_pseudo_transient(
-                        auto_fallback=self.options.initialization_method == RmsInitializationMethod.Auto,
+                    pseudo_transient_guess: Dict[int, float] | None = _run_rms_model_pseudo_transient(
+                        auto_fallback=self.options.initialization_method in (RmsInitializationMethod.Auto, RmsInitializationMethod.PseudoTransient),
                         mdl=elm.rms_model,
                         sys_vars=self.sys_vars,
                         variable_parameters=self._variable_parameters,
@@ -1138,6 +1136,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -1150,6 +1149,15 @@ class RmsProblemDae(RmsProblemTemplate):
                         tol=self.options.tolerance,
                         verbose=bool(self.options.verbose > 0),
                         sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
+                    if pseudo_transient_guess is not None:
+                        self.init_guess = pseudo_transient_guess
+                    else:
+                        # Start the device from its declared values; the system initialization settles it.
+                        self._device_initialization_fell_back = True
+                        fallback_result: ExplicitInitializationResult = self._initialize_device_explicitly(
+                            elm=elm, diff_init_guess=diff_init_guess_common)
+                        self.init_guess = fallback_result.init_guess
+                        diff_init_guess_common = fallback_result.diff_init_guess
 
                 # not implemented yet
                 # elif self.options.initialization_method == RmsInitializationMethod.PseudoTransient:
@@ -1237,17 +1245,17 @@ class RmsProblemDae(RmsProblemTemplate):
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]
-        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
-        self.release_deenergised_bus_balances(P_used, Q_used)
+        # The template decides once how each bus is closed: its nodal balances, or, for an isolated or
+        # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
+        closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if not P_used[i] and not Q_used[i]:
-                has_capacitive_dc_state: bool = (
-                    elm.is_dc
-                    and dc_bus_rms_model_has_capacitive_state(
-                        bus_rms_model=elm.rms_model,
-                    )
-                )
-                if has_capacitive_dc_state:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's.
+                self._algebraic_eqs.append(self.get_pole_symmetry_equation(elm))
+                self._algebraic_eq_source_ids.append(None)
+                self._replaced_pole_balances[elm] = P[i]
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
+                if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     # With no connected power, Pbus=0 keeps the voltage state
                     # constant without leaving its algebraic bridge variable free.
                     self._algebraic_eqs.append(
@@ -1397,6 +1405,65 @@ class RmsProblemDae(RmsProblemTemplate):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
 
+
+    def _initialize_device_explicitly(self,
+                                      elm: InjectionParent | BranchParent,
+                                      diff_init_guess: Dict[int, float | int | complex | None]
+                                      ) -> ExplicitInitializationResult:
+        """Evaluate a device's declared initialization equations from its terminal seeds.
+
+        Used when the device-wise pseudo-transient finds no equilibrium for the device alone: the declared values
+        are a consistent-enough start for the whole-system pseudo-transient, as they are for a time simulation.
+
+        :param elm: Injection or branch whose RMS model is initialized.
+        :param diff_init_guess: Derivative seeds gathered so far, by UID.
+        :return: The explicit initialization result; its values are used even when not every equation closed.
+        """
+        # Terminal voltages and powers come from the load flow, as in the explicit method.
+        if isinstance(elm, InjectionParent):
+            self._seed_rms_input_initialization_from_single_bus_model(mdl=elm.rms_model,
+                                                                      bus_model=elm.bus.rms_model)
+        elif isinstance(elm, BranchParent):
+            self._seed_rms_input_initialization_from_branch_bus_models(mdl=elm.rms_model,
+                                                                       bus_from_model=elm.bus_from.rms_model,
+                                                                       bus_to_model=elm.bus_to.rms_model)
+        else:
+            pass
+        diff_sys_vars: Dict[int, Var] = {diff_var.uid: diff_var for diff_var in self._diff_vars}
+        rms_compiler_init: RMSCompiler = RMSCompiler(
+            variables=list(self.sys_vars.values()),
+            diff_vars=list(diff_sys_vars.values()),
+            v_params=self._variable_parameters,
+            c_params=self._constant_parameters,
+            compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
+            binding_names_memo=self._binding_names_memo,
+        )
+        compile_single_equation = build_rms_single_equation_compiler(
+            rms_compiler=rms_compiler_init,
+            source_id=(elm.rms_model.content_hash if self.get_block_string_cache() is not None else None),
+        )
+        return init_explicit_common(
+            mdl=elm.rms_model,
+            sys_vars=self.sys_vars,
+            sys_diff_vars=diff_sys_vars,
+            variable_parameters=self._variable_parameters,
+            event_parameters_eqs=self._event_parameters_eqs0,
+            constant_parameters=self._constant_parameters,
+            event_param_init_dict=self.event_params_init_dict,
+            init_guess=self.init_guess,
+            diff_init_guess=diff_init_guess,
+            uid2idx_vars=self.uid2idx_vars,
+            uid2idx_diff=self._uid2idx_diff,
+            uid2idx_params=self._uid2idx_params,
+            uid2idx_event_params=self._uid2idx_event_params,
+            params_array=self._parameters_values,
+            compile_single_equation=compile_single_equation,
+            external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
+            verbose=bool(self.options.verbose > 0),
+            circular_init_report=self._circular_init_report,
+            device_name=elm.name,
+        )
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
         """Bind imported external inputs and retain their exact runtime UIDs.
@@ -1730,15 +1797,48 @@ class RmsProblemDae(RmsProblemTemplate):
             # Local PTC success does not certify the assembled network. Reuse
             # the global owner only after the final replay/latch snapshot.
             # Record the completed replay/latch snapshot in its existing UID owner.
-            initial_parameter: Var
-            for initial_parameter in self._variable_parameters:
-                self.event_params_init_dict[initial_parameter.uid] = float(
-                    self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
-            consistency_converged: bool = run_rms_consistent_initialization(problem=self, options=self.options, logger=self.logger, sparse_solver_backend_provider=self.get_sparse_solver_backend_provider())
-            if consistency_converged:
-                pass
-            else:
-                raise RuntimeError("RMS Auto consistent initialization did not converge")
+            # Discrete start-up logic (flip-flops, fixed samples) latches from the signals at t = 0, so it can only
+            # be decided at the solved point. Solve, re-initialize the logic there as the simulation will, and solve
+            # again while any latch changes.
+            max_latch_rounds: int = 5
+            latch_round: int = 0
+            latches_settled: bool = False
+            while not latches_settled:
+                latch_round += 1
+                initial_parameter: Var
+                for initial_parameter in self._variable_parameters:
+                    self.event_params_init_dict[initial_parameter.uid] = float(
+                        self._variable_parameters_values[self._uid2idx_event_params[initial_parameter.uid]])
+                recorded_parameter_values: Dict[int, float | int | complex | None] = dict(self.event_params_init_dict)
+                consistency_converged: bool = run_rms_consistent_initialization(
+                    problem=self, options=self.options, logger=self.logger,
+                    sparse_solver_backend_provider=self.get_sparse_solver_backend_provider(),
+                    anchors_are_consistent=not self._device_initialization_fell_back)
+                if consistency_converged:
+                    # The whole-system stage also solves memory outputs (a lastvalue equals its input at a steady
+                    # state) and records them here. The reset before a simulation rebuilds every runtime parameter
+                    # from its declared start, which would undo that, so each solved value becomes a mode start.
+                    parameter_uid: int
+                    for parameter_uid, solved_value in self.event_params_init_dict.items():
+                        if (isinstance(solved_value, (int, float))
+                                and recorded_parameter_values.get(parameter_uid, None) != solved_value):
+                            self._mode_runtime_expression_by_uid[parameter_uid] = Const(float(solved_value))
+                        else:
+                            pass
+                else:
+                    raise RuntimeError("RMS Auto consistent initialization did not converge")
+
+                # Re-initialize the runtime logic at the solved point exactly as the simulation start does.
+                solved_parameters: Vec = np.asarray(self._variable_parameters_values, dtype=np.float64).copy()
+                self.reset_boundary_update_state(0.0)
+                started_parameters: Vec = np.asarray(self._variable_parameters_values, dtype=np.float64)
+                if np.allclose(started_parameters, solved_parameters, rtol=1.0e-9, atol=1.0e-12):
+                    latches_settled = True
+                elif latch_round >= max_latch_rounds:
+                    raise RuntimeError("RMS start-up logic latches did not settle at the consistent initial point")
+                else:
+                    # A latch changed: the solved point belongs to other modes, so it is solved again with them.
+                    pass
         else:
             pass
         # A failed new group must remain retryable instead of looking accepted.
@@ -1777,6 +1877,35 @@ class RmsProblemDae(RmsProblemTemplate):
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
             pass
+
+    def locate_condition_change(self, t_prev: float, t_curr: float, x_prev: Vec, x_new: Vec,
+                                time_tolerance: float) -> bool:
+        """Locate where the procedural logic conditions changed inside a converged step.
+
+        A threshold crossing inside the step becomes a forced event time just past
+        it, so the caller solves the step again up to there and the procedural
+        logic is refreshed right after the crossing.
+
+        :param t_prev: Time of the accepted point at the start of the step.
+        :param t_curr: Time at the end of the step.
+        :param x_prev: Accepted solution at the start of the step.
+        :param x_new: Converged solution at the end of the step.
+        :param time_tolerance: Time (s) placed between a crossing and its step boundary.
+        :return: True when the step must be solved again.
+        """
+        updater: BlockProceduralLogicUpdater | None = self._block_boundary_updater
+        if updater is None:
+            return False
+        else:
+            if self._constant_params is None:
+                constant_params: Vec = np.zeros(0, dtype=float)
+            else:
+                constant_params = self._constant_params
+            # Procedural expressions index runtime and constant parameters in one vector.
+            full_params: Vec = np.concatenate((self._variable_parameters_values, constant_params))
+            return updater.locate_condition_change(
+                float(t_prev), float(t_curr), x_prev, x_new, full_params, time_tolerance)
+
     def get_forced_event_times(self) -> list[float]:
         """Return aligned parameter events and clock-driven controller crossings."""
         event_times: set[float] = {
@@ -2879,6 +3008,16 @@ class RmsProblemDae(RmsProblemTemplate):
                             self._constant_params,
                             h)
 
+    def get_replaced_pole_balances(self) -> Dict[Bus, Expr]:
+        """Power balances of negative DC poles that the pole symmetry condition replaced.
+
+        The symmetry condition is only valid if each of these stays zero along the solution, because the pair's
+        balances repeat each other; evaluating them checks that claim.
+
+        :return: Lookup from the negative-pole bus to its unsolved power balance.
+        """
+        return self._replaced_pole_balances
+
     def get_j22(self, x: Vec, dx: Vec, h: float):
 
         if self._j22_fn is None:
@@ -3064,6 +3203,11 @@ class RmsProblemDae(RmsProblemTemplate):
             )
 
             if bus_var is None:
+                pass
+            elif model_var.uid != bus_var.uid and model_var.uid in self.uid2idx_vars:
+                # The input already is a problem variable of a third terminal (e.g. the DC- pole of a
+                # VSC, which the from/to pair does not hold); its own bus seeds it, so the fallback
+                # terminal must not overwrite it with the other pole's value.
                 pass
             else:
                 if bus_var.uid in self.uid2idx_vars:

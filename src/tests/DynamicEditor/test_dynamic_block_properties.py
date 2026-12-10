@@ -4200,9 +4200,10 @@ def test_genqec_equations_render_as_literal_text_and_wrap_long_roots() -> None:
         block.init_eqs,
     ))
     renderer: LatexRenderer = LatexRenderer(font_size=10, dpi=144)
-    assert "Pg - (Vd" in entries[8].get_latex()
-    assert "Qg - (Vq" in entries[9].get_latex()
-    assert "Te - (Psid" in entries[14].get_latex()
+    # Terminal power and torque leave the machine on the grid base (Snom/Sbase).
+    assert r"Pg - \frac{Snom}{Sbase} \cdot (Vd" in entries[8].get_latex()
+    assert r"Qg - \frac{Snom}{Sbase} \cdot (Vq" in entries[9].get_latex()
+    assert r"Te - \frac{Snom}{Sbase} \cdot (Psid" in entries[14].get_latex()
     assert "Sat - (1 + Sa)" in entries[17].get_latex()
     assert r"1 \times 10^{-5}" in entries[25].get_latex()
     assert r"\mathrm{j}" in entries[28].get_latex()

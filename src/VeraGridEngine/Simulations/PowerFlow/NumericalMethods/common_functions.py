@@ -1479,7 +1479,7 @@ def split_bus_quantity(
     return q_gen, q_batt
 
 
-def split_reactive_power_between_generators_and_batteries(
+def split_reactive_power_between_voltage_controllers(
         Qbus: Vec,
         Qfixed_bus: Vec,
         gen_bus_idx: IntVec,
@@ -1497,14 +1497,22 @@ def split_reactive_power_between_generators_and_batteries(
         batt_status: BoolVec,
         control_mode_int_batt: IntVec,
         Q0_batt: Vec,
+        shunt_bus_idx: IntVec,
+        Qmin_sh: Vec,
+        Qmax_sh: Vec,
+        shunt_status: BoolVec,
+        Vset_sh: Vec,
         v_ctrl_val_gen: int,
         qv_droop_val_gen: int,
         Vm: Vec,
         enforce_q_limits: bool = True,
         atol: float = 1e-12,
-) -> Tuple[Vec, Vec]:
+) -> Tuple[Vec, Vec, Vec]:
     """
-    Split solved bus reactive power between generator-like controlling devices.
+    Split solved bus reactive power between all voltage-controlling devices.
+
+    Generators, batteries and shunts in continuous voltage control all regulate their bus the same way, so they
+    share one free bus Q. Every caller passes all three families; a caller without one of them passes empty arrays.
 
     This routine is the reactive-power post-processing counterpart of the
     generator/battery bus split. Unlike the generic quantity split, it starts
@@ -1521,9 +1529,10 @@ def split_reactive_power_between_generators_and_batteries(
     where ``Qdroop_i`` is the contribution of droop-controlled generators
     evaluated at the solved voltage magnitude.
 
-    Online voltage-controlled generators and batteries share that residual
-    subject to their aggregate limits. Online non-controlling generators and
-    batteries keep their compiled set points. Offline devices receive zero.
+    Online voltage-controlled generators, batteries and shunts share that
+    residual subject to their aggregate limits. Online non-controlling
+    generators and batteries keep their compiled set points. Offline devices
+    receive zero.
 
     :param Qbus: Solved nodal reactive power injection.
     :param Qfixed_bus: Fixed compiled reactive contribution per bus.
@@ -1542,13 +1551,34 @@ def split_reactive_power_between_generators_and_batteries(
     :param batt_status: Battery active status.
     :param control_mode_int_batt: Battery control mode codes.
     :param Q0_batt: Battery fixed reactive set point.
+    :param shunt_bus_idx: Bus index of each shunt in continuous voltage control.
+    :param Qmin_sh: Shunt minimum injected reactive power at the solved voltage.
+    :param Qmax_sh: Shunt maximum injected reactive power at the solved voltage.
+    :param shunt_status: Shunt active status.
+    :param Vset_sh: Shunt voltage set points.
     :param v_ctrl_val_gen: Integer code for voltage control.
     :param qv_droop_val_gen: Integer code for QV droop control.
     :param Vm: Solved bus voltage magnitudes.
     :param enforce_q_limits: Clip voltage-controller Q reports to the declared capability limits.
     :param atol: Numerical zero tolerance.
-    :return: Tuple with generator and battery reactive power vectors.
+    :return: Generator, battery and shunt reactive power vectors. The shunt vector is the injected Q each shunt
+        adds on top of the susceptance already counted in ``Qfixed_bus``.
     """
+    # A shunt in continuous voltage control behaves like a voltage-controlled generator with a zero set point:
+    # append the shunts to the generator arrays so one allocation covers every controller, and split them off at
+    # the end.
+    n_gen_devices: int = len(gen_bus_idx)
+    n_shunts: int = len(shunt_bus_idx)
+    gen_bus_idx = np.concatenate((gen_bus_idx, shunt_bus_idx))
+    Qmin_gen = np.concatenate((Qmin_gen, Qmin_sh))
+    Qmax_gen = np.concatenate((Qmax_gen, Qmax_sh))
+    gen_status = np.concatenate((gen_status, shunt_status))
+    control_mode_int_gen = np.concatenate((control_mode_int_gen, np.full(n_shunts, v_ctrl_val_gen, dtype=int)))
+    Q0_gen = np.concatenate((Q0_gen, np.zeros(n_shunts)))
+    Vset_gen = np.concatenate((Vset_gen, Vset_sh))
+    k_droop_gen = np.concatenate((k_droop_gen, np.zeros(n_shunts)))
+    dead_band_gen = np.concatenate((dead_band_gen, np.zeros(n_shunts)))
+
     n_bus: int = len(Qbus)
     n_gen: int = len(gen_bus_idx)
     n_batt: int = len(batt_bus_idx)
@@ -1754,7 +1784,7 @@ def split_reactive_power_between_generators_and_batteries(
         q_gen[gens] = allocated[:len(gens)]
         q_batt[batts] = allocated[len(gens):]
 
-    return q_gen, q_batt
+    return q_gen[:n_gen_devices], q_batt, q_gen[n_gen_devices:]
 
 
 def split_slack_bus_quantity_between_generators_and_batteries(

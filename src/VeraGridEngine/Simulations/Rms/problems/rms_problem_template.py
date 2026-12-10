@@ -5,23 +5,20 @@
 
 from __future__ import annotations
 from abc import ABC
+from enum import Enum
 from typing import Dict, List, Optional, Set, Tuple
 from pathlib import Path
 import numpy as np
 from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_stack_2x2, csc_zeros
-from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, BRANCH_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
-from VeraGridEngine.enumerations import (StaticGeneratorControlMode, ShuntControlMode, BusMode,
-                                         GeneratorControlMode, VarPowerFlowReferenceType)
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
-    voltage_q_droop, split_reactive_power_between_generators_and_batteries,
-)
-from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
+from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Templates.bus_templates import dc_bus_rms_model_has_capacitive_state
+from VeraGridEngine.enumerations import (StaticGeneratorControlMode, VarPowerFlowReferenceType, DeviceType,
+                                         ConverterControlType)
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import voltage_q_droop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, hard_sat, piecewise
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
@@ -32,7 +29,9 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.basic_structures import Vec, IntVec, ObjVec, BoolVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -437,6 +436,90 @@ def build_runtime_expression_from_single_rms_event(time_var: Var,
                          default_value=base_expression)
 
 
+def add_balance_term(balance: ObjVec, used: BoolVec, k: int, term: Expr | Var | Const) -> None:
+    """Add one device term to the nodal balance of bus ``k``.
+
+    The first term replaces the empty entry and marks the balance as used; later terms are summed onto it.
+
+    :param balance: Per-bus balance expressions (active or reactive power).
+    :param used: Per-bus flags marking a balance with at least one term; updated in place.
+    :param k: Bus index.
+    :param term: Term to add.
+    :return: None.
+    """
+    if used[k]:
+        balance[k] += term
+    else:
+        balance[k] = term
+        used[k] = True
+
+
+class RmsBusClosure(Enum):
+    """How the RMS problem closes the equations of one bus."""
+    NodalBalance = "NodalBalance"
+    CapacitiveDcZeroPower = "CapacitiveDcZeroPower"
+    FixedVoltage = "FixedVoltage"
+    PoleSymmetry = "PoleSymmetry"
+
+
+class IdealConnectorEdge:
+    """One ideal connector of the RMS spanning forest, with its terminal flow variables."""
+    __slots__ = ("from_index", "to_index", "pf", "pt", "qf", "qt")
+
+    def __init__(self, from_index: int, to_index: int, pf: Var, pt: Var, qf: Var, qt: Var) -> None:
+        """Store one forest connector.
+
+        :param from_index: Grid bus index of the from terminal.
+        :param to_index: Grid bus index of the to terminal.
+        :param pf: Active power leaving the from terminal.
+        :param pt: Active power leaving the to terminal.
+        :param qf: Reactive power leaving the from terminal.
+        :param qt: Reactive power leaving the to terminal.
+        """
+        self.from_index: int = from_index
+        self.to_index: int = to_index
+        self.pf: Var = pf
+        self.pt: Var = pt
+        self.qf: Var = qf
+        self.qt: Var = qt
+
+
+def get_constant_event_value(blocks: List[Block], parameter: Var) -> float | None:
+    """Return the constant value a block tree assigns to an event parameter.
+
+    :param blocks: Every block of a device model.
+    :param parameter: Event parameter to look up.
+    :return: The assigned constant, or None when no block assigns a constant to it.
+    """
+    # Variables are compared by uid: symbolic variables overload equality, so they are not looked up as keys.
+    found: float | None = None
+    block: Block
+    for block in blocks:
+        for assigned_parameter, assigned in block.event_dict.items():
+            if assigned_parameter.uid == parameter.uid and isinstance(assigned, Const):
+                found = float(assigned.value)
+            else:
+                pass
+    return found
+
+
+def evaluate_balance_at(balance: Expr | Var | Const | float | None, values: Dict[int, float]) -> float:
+    """Evaluate one bus balance expression at a set of variable values.
+
+    :param balance: Balance residual expression; anything that is not an expression counts as zero.
+    :param values: Values by variable uid; a variable without a value is taken as zero.
+    :return: Balance residual.
+    """
+    if isinstance(balance, (Expr, Var)):
+        bindings: Dict[int, float] = dict()
+        variable: Var
+        for variable in balance.get_vars():
+            bindings[variable.uid] = values.get(variable.uid, 0.0)
+        return float(balance.eval_uid(bindings))
+    else:
+        return 0.0
+
+
 class GlobalJacobianBlock:
     """Prebuilt sparse CSC template and per-category scatter indices for one global Jacobian block."""
 
@@ -529,6 +612,7 @@ class RmsProblemTemplate(ABC):
         "_circular_init_report",
         "_aligned_event_times",
         "_deenergised_buses",
+        "_floating_dc_pole_pairs",
         "_mode_event_cursor",
     )
 
@@ -578,6 +662,8 @@ class RmsProblemTemplate(ABC):
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
         # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
         self._deenergised_buses: frozenset[Bus] | None = None
+        # Negative pole -> positive pole of every DC pole pair without a path to earth; resolved on first use.
+        self._floating_dc_pole_pairs: Dict[Bus, Bus] | None = None
         self._mode_event_cursor: Dict[object, int] = dict()
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
@@ -1372,89 +1458,6 @@ class RmsProblemTemplate(ABC):
         else:
             return injection
 
-    def recover_continuous_shunt_operating_points(
-            self, injection_init_data: Dict[str, complex], bus_dict: Dict[Bus, int]) -> None:
-        """Recover missing continuous-shunt Q without changing power-flow results.
-
-        :param injection_init_data: Per-device RMS operating points to update.
-        :param bus_dict: Physical bus indices matching the solved voltages.
-        :return: None.
-        """
-        # Only continuous voltage control lacks an explicit per-shunt output.
-        # Fixed and droop devices retain their existing initialization paths.
-        selected: bool = any(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) and elm.control_mode == ShuntControlMode.Continuous
-                             and not elm.bus.is_slack for elm in self.grid.controllable_shunts)
-        if selected:
-            nc: NumericalCircuit = compile_numerical_circuit_at(
-                circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx, bus_dict=bus_dict, logger=Logger())
-            # PF solves the contracted electrical nodes. Recover controller Q
-            # on those same nodes before assigning it back to physical devices.
-            nc.process_reducible_branches()
-            indices: np.ndarray = np.flatnonzero(
-                nc.shunt_data.active
-                & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
-                & (nc.bus_data.bus_types[nc.shunt_data.bus_idx] != BusMode.Slack_tpe.value))
-            voltage: np.ndarray = self.power_flow_results.voltage
-            vm: Vec = np.abs(voltage)
-            shunt_bus: np.ndarray = nc.shunt_data.bus_idx[indices]
-            count: int = nc.generator_data.nelm
-            # Reuse the compiled ZIP decomposition and existing controller laws
-            # so other devices are removed from the solved bus residual once.
-            qfixed: Vec = nc.bus_data.q_fixed - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm) * vm
-            # Keep RMS recovery on the same merged nodes as the PF balance.
-            qfixed = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed, minlength=nc.nbus)
-            qfixed += (StaticGeneratorDroop(nc).delta_q_bus(voltage, include_generators=False)
-                       + ShuntDroop(nc).delta_q_bus(voltage)) * nc.Sbase
-            generator_q: Vec
-            battery_q: Vec
-            # Recover the actual solved balance, including beyond-limit points.
-            # This allocation is initialization, not a second constrained PF.
-            generator_q, battery_q = split_reactive_power_between_generators_and_batteries(
-                Qbus=self.power_flow_results.Sbus.imag, Qfixed_bus=qfixed,
-                gen_bus_idx=np.concatenate((nc.generator_data.bus_idx, shunt_bus)),
-                Qmin_gen=np.concatenate((nc.generator_data.qmin, -nc.shunt_data.qmax[indices] * vm[shunt_bus] ** 2)),
-                Qmax_gen=np.concatenate((nc.generator_data.qmax, -nc.shunt_data.qmin[indices] * vm[shunt_bus] ** 2)),
-                gen_status=np.concatenate((nc.generator_data.active, np.ones(len(indices), dtype=bool))),
-                control_mode_int_gen=np.concatenate((nc.generator_data.control_mode_int,
-                    np.full(len(indices), GeneratorControlMode.V.idx(), dtype=int))),
-                Q0_gen=np.concatenate((self.power_flow_results.gen_q, np.zeros(len(indices)))),
-                Vset_gen=np.concatenate((nc.generator_data.v, nc.shunt_data.vset[indices])),
-                k_droop_gen=np.concatenate((nc.generator_data.k_droop, np.zeros(len(indices)))),
-                dead_band_gen=np.concatenate((nc.generator_data.dead_band, np.zeros(len(indices)))),
-                batt_bus_idx=nc.battery_data.bus_idx, Qmin_batt=nc.battery_data.qmin,
-                Qmax_batt=nc.battery_data.qmax, batt_status=nc.battery_data.active,
-                control_mode_int_batt=nc.battery_data.control_mode_int,
-                Q0_batt=self.power_flow_results.battery_q,
-                v_ctrl_val_gen=GeneratorControlMode.V.idx(),
-                qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(), Vm=vm,
-                enforce_q_limits=False, atol=1e-12)
-            # Update only devices sharing an affected bus. Other buses retain
-            # the worker's slack and generator allocation without reinterpretation.
-            affected: np.ndarray = np.zeros(nc.nbus, dtype=bool)
-            affected[shunt_bus] = True
-            for i, elm in enumerate(self.grid.generators):
-                if affected[nc.generator_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                    initial: complex = injection_init_data[elm.idtag]
-                    injection_init_data[elm.idtag] = complex(initial.real, generator_q[i] / nc.Sbase)
-                else:
-                    pass
-            for i, elm in enumerate(self.grid.batteries):
-                if affected[nc.battery_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                    initial = injection_init_data[elm.idtag]
-                    injection_init_data[elm.idtag] = complex(initial.real, battery_q[i] / nc.Sbase)
-                else:
-                    pass
-            for offset, index in enumerate(indices):
-                identity: str = str(nc.shunt_data.idtag[index])
-                initial = injection_init_data[identity]
-                # The residual adds to any initially stamped susceptance.
-                base: complex = -voltage[shunt_bus[offset]] * np.conj(
-                    nc.shunt_data.Y[index] / nc.Sbase * voltage[shunt_bus[offset]])
-                injection_init_data[identity] = complex(
-                    initial.real, base.imag + generator_q[count + offset] / nc.Sbase)
-        else:
-            pass
-
     def get_current_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
         if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
@@ -1480,6 +1483,122 @@ class RmsProblemTemplate(ABC):
         """
         in_service: bool = bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
         return in_service and elm.bus not in self.get_deenergised_buses()
+
+    def branch_takes_part(self, elm: BRANCH_TYPES) -> bool:
+        """Whether a branch's RMS model takes part in the problem.
+
+        With the event-free exclusion enabled (see get_deenergised_buses), a branch whose two buses are both
+        de-energised is omitted: it lies inside a dead island and has no operating point, and leaving it out lets
+        the island's buses receive the fixed-voltage boundary equations of an isolated bus. A branch that reaches a
+        de-energised bus from an energised one (an out-of-service transformer, an open switch) keeps its model; the
+        de-energised bus is closed by get_bus_closures. With the exclusion disabled every branch
+        takes part.
+
+        :param elm: Branch device.
+        :return: True when the problem assembles its model.
+        """
+        deenergised: frozenset[Bus] = self.get_deenergised_buses()
+        return elm.bus_from not in deenergised or elm.bus_to not in deenergised
+
+    def get_floating_dc_pole_pairs(self) -> Dict[Bus, Bus]:
+        """DC pole pairs that have no reference to earth, resolved once per problem.
+
+        A bipolar converter whose poles carry only pole-to-pole equipment leaves the average of its two pole
+        voltages undetermined: one pole balance repeats the other and nothing sets that coordinate, so the
+        algebraic Jacobian is singular. The detection is the power flow's (NumericalCircuit
+        get_floating_dc_pole_converters), so both studies agree on which pairs float. RMS additionally treats a pole
+        whose bus model stores charge against earth as referenced. The negative pole of each pair is then closed by
+        the symmetry condition the power flow used to place the poles (see get_bus_closures).
+
+        :return: Lookup from the negative-pole bus to the positive-pole bus of each floating pair.
+        """
+        if self._floating_dc_pole_pairs is None:
+            pairs: Dict[Bus, Bus] = dict()
+            has_bipolar_converter: bool = False
+            converter_device: VSC
+            for converter_device in self.grid.vsc_devices:
+                if converter_device.bus_dc_n is not None:
+                    has_bipolar_converter = True
+                else:
+                    pass
+
+            # Compiling a numerical circuit is only worth it when some converter has two poles.
+            if has_bipolar_converter:
+                nc: NumericalCircuit = compile_numerical_circuit_at(
+                    circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx,
+                    bus_dict=self.grid.get_bus_index_dict(), logger=Logger())
+                converters: IntVec = nc.get_pole_voltage_difference_converters()
+                # As in the power flow, the pole a converter regulates is not a fixed voltage. The regulated bus is
+                # the one named by the control slot that holds Vm_dc (control1 first).
+                on_side1: BoolVec = nc.converter_data.control1_int[converters] == ConverterControlType.Vm_dc.idx()
+                regulated_bus: IntVec = np.where(on_side1, nc.converter_data.control1_bus_idx[converters],
+                                                 nc.converter_data.control2_bus_idx[converters]).astype(int)
+                is_vm_controlled: BoolVec = nc.bus_data.is_vm_controlled.copy()
+                is_vm_controlled[regulated_bus[regulated_bus > -1]] = False
+                floating: IntVec = nc.get_floating_dc_pole_converters(
+                    converters=converters, is_vm_controlled=is_vm_controlled, S0=nc.get_power_injections_pu(),
+                    I0=nc.get_current_injections_pu(), Y0=nc.get_admittance_injections_pu())
+
+                deenergised: frozenset[Bus] = self.get_deenergised_buses()
+                converter_idx: int
+                for converter_idx in floating:
+                    positive: Bus = self.grid.buses[int(nc.converter_data.F[converter_idx])]
+                    negative: Bus = self.grid.buses[int(nc.converter_data.F_dcn[converter_idx])]
+                    # Both poles need a modelled voltage, must take part, and must not store charge against earth.
+                    usable: bool = (
+                        VarPowerFlowReferenceType.Vdc in positive.rms_model.external_mapping
+                        and VarPowerFlowReferenceType.Vdc in negative.rms_model.external_mapping
+                        and positive not in deenergised and negative not in deenergised
+                        and not dc_bus_rms_model_has_capacitive_state(bus_rms_model=positive.rms_model)
+                        and not dc_bus_rms_model_has_capacitive_state(bus_rms_model=negative.rms_model))
+                    if usable:
+                        pairs[negative] = positive
+                        if self.logger is not None:
+                            self.logger.add_info(
+                                "RMS placed a DC pole pair without earth reference symmetrically around zero",
+                                device=positive.name + ", " + negative.name)
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+            self._floating_dc_pole_pairs = pairs
+        else:
+            pass
+        return self._floating_dc_pole_pairs
+
+    def get_pole_symmetry_equation(self, negative_pole: Bus) -> Expr:
+        """Symmetry condition that closes the negative pole of a floating pair.
+
+        V+ + (Vnom- / Vnom+) V- = 0 in per unit of each pole, which is V+ + V- = 0 in kV: the poles sit
+        symmetrically around zero, as the power flow and PowerFactory place them.
+
+        :param negative_pole: Negative-pole bus of a pair from get_floating_dc_pole_pairs.
+        :return: Residual expression of the symmetry condition.
+        """
+        positive_pole: Bus = self.get_floating_dc_pole_pairs()[negative_pole]
+        base_ratio: float = float(negative_pole.Vnom) / float(positive_pole.Vnom)
+        return (positive_pole.rms_model.E(VarPowerFlowReferenceType.Vdc)
+                + base_ratio * negative_pole.rms_model.E(VarPowerFlowReferenceType.Vdc))
+
+    def get_classified_branches(self) -> List[BRANCH_TYPES]:
+        """Branches whose models the vectorized problems classify into equivalence classes.
+
+        Branches and switches follow ``branch_takes_part``, as in the branch loop that assembles them. VSCs and HVDC
+        lines are assembled by their own loops, which keep every device, so they are always classified.
+
+        :return: Branches in the order of ``get_branches_iter``.
+        """
+        classified: List[BRANCH_TYPES] = list()
+        for elm in self.grid.get_branches_iter(add_switch=True):
+            if elm.device_type == DeviceType.VscDevice or elm.device_type == DeviceType.HVDCLineDevice:
+                classified.append(elm)
+            elif self.branch_takes_part(elm):
+                classified.append(elm)
+            else:
+                pass
+        return classified
 
     def get_deenergised_buses(self) -> frozenset[Bus]:
         """Buses the supplied AC snapshot left de-energised, resolved once per problem.
@@ -1523,141 +1642,162 @@ class RmsProblemTemplate(ABC):
             pass
         return self._deenergised_buses
 
-    def release_deenergised_bus_balances(self, active_power_balance_used: BoolVec,
-                                         reactive_power_balance_used: BoolVec) -> None:
-        """Hand every de-energised bus to the isolated-bus boundary instead of its nodal power balance.
+    def get_bus_closures(self, active_power_balance_used: BoolVec,
+                         reactive_power_balance_used: BoolVec) -> List[RmsBusClosure]:
+        """Decide once how each bus of the problem is closed.
 
-        Once its injections are excluded, a de-energised bus may still receive balance terms from branches that
-        reach it, typically an out-of-service transformer whose conduction status zeroes its flow. Those terms do
-        not depend on the bus voltage, so its balance rows would leave the voltage pair structurally free and the
-        initial Jacobian singular. Clearing the bus's used flags makes the nodal-balance loop of every problem close
-        it with the fixed-voltage boundary it already applies to buses without connections; the branch models keep
-        their own equations. A grid without de-energised buses is left untouched.
+        A bus keeps its nodal power balances when some assembled model wrote into them. A bus without any balance
+        term is isolated, and so is a bus the AC snapshot left de-energised (see get_deenergised_buses): its
+        remaining terms come from branches whose flow does not depend on its voltage, typically an out-of-service
+        transformer, so its balance rows would leave the voltage pair free and the Jacobian singular. An isolated
+        capacitive DC bus keeps its voltage state and closes its power bridge at zero; any other isolated bus gets
+        the fixed-voltage boundary. The negative pole of a floating DC pole pair (see get_floating_dc_pole_pairs)
+        is closed by the pole symmetry condition instead of its balance. Every problem emits its equations from
+        this one decision.
 
-        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance; updated in place.
-        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance; updated in
-            place.
+        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance.
+        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance.
+        :return: Closure of every grid bus, in grid bus order.
         """
         deenergised: frozenset[Bus] = self.get_deenergised_buses()
-        if len(deenergised) > 0:
-            # The flags are indexed like the grid buses, so the bus position selects the entries to clear.
-            for i, bus in enumerate(self.grid.buses):
-                if bus in deenergised:
-                    active_power_balance_used[i] = False
-                    reactive_power_balance_used[i] = False
-                else:
-                    pass
-        else:
-            pass
+        floating_negative_poles: Dict[Bus, Bus] = self.get_floating_dc_pole_pairs()
+        closures: List[RmsBusClosure] = list()
+        i: int
+        bus: Bus
+        for i, bus in enumerate(self.grid.buses):
+            isolated: bool = bus in deenergised or (not active_power_balance_used[i]
+                                                    and not reactive_power_balance_used[i])
+            if not isolated and bus in floating_negative_poles:
+                # The pair's two balances repeat each other; the symmetry condition replaces this one.
+                closures.append(RmsBusClosure.PoleSymmetry)
+            elif not isolated:
+                closures.append(RmsBusClosure.NodalBalance)
+            elif bus.is_dc and dc_bus_rms_model_has_capacitive_state(bus_rms_model=bus.rms_model):
+                closures.append(RmsBusClosure.CapacitiveDcZeroPower)
+            else:
+                closures.append(RmsBusClosure.FixedVoltage)
+        return closures
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
-        """Restore ideal-connector transfers without discarding recovered PF flows.
+        """Seed the terminal flows of ideal connectors so every original-bus balance holds.
 
-        Redundant RMS chords have zero transfer by construction. Retain the
-        recovered PF transfers on the constraint forest, then apply only the
-        corrections required by the restored original-bus power balances.
+        An ideal connector has no impedance law: its flow is fixed only by the balances of the buses it joins. The
+        RMS model marks a spanning forest of the connectors (topology constraint status 1) and the redundant chords
+        that would close loops (status 0); a chord carries zero flow by construction. On a forest the flows follow
+        uniquely from the bus mismatches: walking each tree from its leaves to its root, every bus pushes its
+        leftover mismatch onto the connector towards its parent.
 
         :param active_balances: Original-bus active-power residual expressions.
         :param reactive_balances: Original-bus reactive-power residual expressions.
         :return: None.
         """
-        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
-        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
-        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+        bus_count: int = len(self.grid.buses)
+        bus_indices: Dict[Bus, int] = self.grid.get_bus_index_dict()
+        edges: List[IdealConnectorEdge] = list()
 
+        # Stage 1: set the chords to zero, seed the forest connectors with the power flow transfer and record them.
         branch_index: int
-        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
-            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
-                continue
-            mapping = device.rms_model.external_mapping
-            # The template publishes forest membership by typed reference; it
-            # is distinct from conduction (u), which a redundant chord keeps at 1.
+        device: BRANCH_TYPES
+        for branch_index, device in enumerate(
+                self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
+            mapping: Dict[VarPowerFlowReferenceType, Var] = device.rms_model.external_mapping
             topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
-            topology_status: float | None = None
-            if topology_parameter is not None:
-                for child in device.rms_model.get_all_blocks():
-                    for parameter, value in child.event_dict.items():
-                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
-                            topology_status = float(value.value)
-                        else:
-                            pass
+            pf: Var | None = mapping.get(VarPowerFlowReferenceType.Pf, None)
+            pt: Var | None = mapping.get(VarPowerFlowReferenceType.Pt, None)
+            qf: Var | None = mapping.get(VarPowerFlowReferenceType.Qf, None)
+            qt: Var | None = mapping.get(VarPowerFlowReferenceType.Qt, None)
+            if (topology_parameter is not None and pf is not None and pt is not None and qf is not None
+                    and qt is not None and device.get_active_at(self.t_idx, scn_idx=self.scn_idx)):
+                # Forest membership is a separate parameter from conduction (u), which a chord keeps at 1.
+                topology_status: float | None = get_constant_event_value(
+                    device.rms_model.get_all_blocks(), topology_parameter)
+                if topology_status == 1.0 or topology_status == 0.0:
+                    # A forest connector starts from the power flow transfer (exact when the power flow recovered
+                    # it); a chord carries none.
+                    transfer: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                    self.init_guess[pf.uid] = transfer.real
+                    self.init_guess[pt.uid] = -transfer.real
+                    self.init_guess[qf.uid] = transfer.imag
+                    self.init_guess[qt.uid] = -transfer.imag
+                else:
+                    pass
+                if topology_status == 1.0:
+                    edges.append(IdealConnectorEdge(from_index=bus_indices[device.bus_from],
+                                                    to_index=bus_indices[device.bus_to],
+                                                    pf=pf, pt=pt, qf=qf, qt=qt))
+                else:
+                    pass
             else:
                 pass
-            pf = mapping.get(VarPowerFlowReferenceType.Pf)
-            pt = mapping.get(VarPowerFlowReferenceType.Pt)
-            qf = mapping.get(VarPowerFlowReferenceType.Qf)
-            qt = mapping.get(VarPowerFlowReferenceType.Qt)
-            if pf is None or pt is None or qf is None or qt is None:
-                continue
-            if topology_status in (0.0, 1.0):
-                # PF may already have recovered this transfer. Restore its
-                # lossless pair before calculating corrections; a redundant
-                # chord instead has zero flow in the chosen RMS forest.
-                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
-                self.init_guess[pf.uid] = recovered_power.real
-                self.init_guess[pt.uid] = -recovered_power.real
-                self.init_guess[qf.uid] = recovered_power.imag
-                self.init_guess[qt.uid] = -recovered_power.imag
-            else:
-                pass
-            if topology_status != 1.0:
-                continue
-            from_index = bus_indices[device.bus_from.idtag]
-            to_index = bus_indices[device.bus_to.idtag]
-            edge_index = len(edges)
-            edges.append((from_index, to_index, pf, pt, qf, qt))
-            adjacency[from_index].append((to_index, edge_index))
-            adjacency[to_index].append((from_index, edge_index))
 
-        if not edges:
-            return
+        if len(edges) > 0:
+            # Stage 2: list the forest connectors at each bus.
+            adjacency: List[List[int]] = list()
+            bus_index: int
+            for bus_index in range(bus_count):
+                adjacency.append(list())
+            edge_index: int
+            edge: IdealConnectorEdge
+            for edge_index, edge in enumerate(edges):
+                adjacency[edge.from_index].append(edge_index)
+                adjacency[edge.to_index].append(edge_index)
 
-        values: Dict[int, float] = {
-            uid: float(value)
-            for uid, value in self.init_guess.items()
-            if value is not None and not isinstance(value, complex)
-        }
-        residual_p = np.zeros(len(self.grid.buses))
-        residual_q = np.zeros(len(self.grid.buses))
-        for bus_index, neighbors in enumerate(adjacency):
-            if not neighbors:
-                continue
-            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
-                equation = balance[bus_index]
-                if isinstance(equation, (Expr, Var)):
-                    bindings = {variable.uid: values.get(variable.uid, 0.0)
-                                for variable in equation.get_vars()}
-                    residual[bus_index] = float(equation.eval_uid(bindings))
+            # Stage 3: evaluate the balances of the buses the forest touches at the seeded guess.
+            values: Dict[int, float] = dict()
+            uid: int
+            for uid, value in self.init_guess.items():
+                if value is not None and not isinstance(value, complex):
+                    values[uid] = float(value)
+                else:
+                    pass
+            residual_p: Vec = np.zeros(bus_count)
+            residual_q: Vec = np.zeros(bus_count)
+            for bus_index in range(bus_count):
+                if len(adjacency[bus_index]) > 0:
+                    residual_p[bus_index] = evaluate_balance_at(active_balances[bus_index], values)
+                    residual_q[bus_index] = evaluate_balance_at(reactive_balances[bus_index], values)
+                else:
+                    pass
 
-        visited: Set[int] = set()
-        for root in range(len(self.grid.buses)):
-            if root in visited or not adjacency[root]:
-                continue
-            visited.add(root)
-            parent: Dict[int, Tuple[int, int]] = dict()
-            order: List[int] = [root]
-            order_idx: int = 0
-            while order_idx < len(order):
-                bus_index = order[order_idx]
-                order_idx += 1
-                for neighbor, edge_index in adjacency[bus_index]:
-                    if neighbor in visited:
-                        continue
-                    visited.add(neighbor)
-                    parent[neighbor] = (bus_index, edge_index)
-                    order.append(neighbor)
-            for bus_index in reversed(order[1:]):
-                parent_index, edge_index = parent[bus_index]
-                from_index, _, pf, pt, qf, qt = edges[edge_index]
-                orientation = 1.0 if bus_index == from_index else -1.0
-                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
-                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
-                self.init_guess[pf.uid] = active_flow
-                self.init_guess[pt.uid] = -active_flow
-                self.init_guess[qf.uid] = reactive_flow
-                self.init_guess[qt.uid] = -reactive_flow
-                residual_p[parent_index] += residual_p[bus_index]
-                residual_q[parent_index] += residual_q[bus_index]
+            # Stage 4: order each tree from its root outwards, then correct the connectors from the leaves inwards.
+            visited: BoolVec = np.zeros(bus_count, dtype=bool)
+            parent_bus: IntVec = np.full(bus_count, -1, dtype=int)
+            parent_edge: IntVec = np.full(bus_count, -1, dtype=int)
+            root: int
+            for root in range(bus_count):
+                if not visited[root] and len(adjacency[root]) > 0:
+                    visited[root] = True
+                    order: List[int] = list((root,))
+                    position: int = 0
+                    while position < len(order):
+                        current: int = order[position]
+                        position += 1
+                        for edge_index in adjacency[current]:
+                            edge = edges[edge_index]
+                            neighbour: int = edge.to_index if edge.from_index == current else edge.from_index
+                            if not visited[neighbour]:
+                                visited[neighbour] = True
+                                parent_bus[neighbour] = current
+                                parent_edge[neighbour] = edge_index
+                                order.append(neighbour)
+                            else:
+                                pass
+                    # Leaves first: each bus hands its accumulated mismatch to the connector towards its parent.
+                    for bus_index in reversed(order[1:]):
+                        edge = edges[int(parent_edge[bus_index])]
+                        orientation: float = 1.0 if bus_index == edge.from_index else -1.0
+                        active_flow: float = values.get(edge.pf.uid, 0.0) + orientation * residual_p[bus_index]
+                        reactive_flow: float = values.get(edge.qf.uid, 0.0) + orientation * residual_q[bus_index]
+                        self.init_guess[edge.pf.uid] = active_flow
+                        self.init_guess[edge.pt.uid] = -active_flow
+                        self.init_guess[edge.qf.uid] = reactive_flow
+                        self.init_guess[edge.qt.uid] = -reactive_flow
+                        residual_p[parent_bus[bus_index]] += residual_p[bus_index]
+                        residual_q[parent_bus[bus_index]] += residual_q[bus_index]
+                else:
+                    pass
+        else:
+            pass
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()
@@ -1695,9 +1835,6 @@ class RmsProblemTemplate(ABC):
             Sdev = self.get_current_injection_data(elm=elm, bus_dict=bus_dict)
             injection_init_data[elm.idtag] = Sdev
 
-        # TODO: Report solved continuous controllable-shunt Q in power-flow
-        # shunt_q; then initialize directly instead of recovering this residual.
-        self.recover_continuous_shunt_operating_points(injection_init_data, bus_dict)
         return injection_init_data
 
     def report_progress(self, val: float) -> None:

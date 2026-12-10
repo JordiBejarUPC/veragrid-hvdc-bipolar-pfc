@@ -33,6 +33,8 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
+    add_balance_term,
+    RmsBusClosure,
     GlobalJacobianBlock,
     GlobalJacobianTemplates,
     RmsProfTimings,
@@ -54,7 +56,6 @@ from VeraGridEngine.Utils.Symbolic.jit_compiler import BindingNameScanCache, RMS
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     build_dc_bus_nodal_power_equation,
     build_isolated_bus_voltage_boundaries,
-    dc_bus_rms_model_has_capacitive_state,
     get_bus_rms_algebraic_vars,
 )
 from VeraGridEngine.Utils.procedural_logic import build_boundary_updater_from_block, ProceduralExpressionMode
@@ -106,38 +107,6 @@ def _tic():
 
 def _toc(t0):
     return time.perf_counter() - t0
-
-
-def setP(P: ObjVec, P_used: BoolVec, k: int, val: object):
-    """
-
-    :param P:
-    :param P_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not P_used[k]:
-        P[k] = val
-        P_used[k] = True
-    else:
-        P[k] += val
-
-
-def setQ(Q: ObjVec, Q_used: BoolVec, k: int, val: object):
-    """
-
-    :param Q:
-    :param Q_used:
-    :param k:
-    :param val:
-    :return:
-    """
-    if not Q_used[k]:
-        Q[k] = val
-        Q_used[k] = True
-    else:
-        Q[k] += val
 
 
 def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, List[int]]) -> List[int]:
@@ -508,7 +477,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         print("starting to type models")
 
         self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
-            self.grid, [elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)])
+            self.grid,
+            injection_devices=[elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)],
+            branch_devices=self.get_classified_branches())
 
         print("typing models done!")
         ######################################## Initialize devices ########################################
@@ -555,7 +526,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # initialize branches
         for branch_num, elm in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
 
-            if elm.rms_model.empty():
+            if not self.branch_takes_part(elm):
+                # A branch inside a de-energised island has no operating point (see branch_takes_part).
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -662,6 +636,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             init_guess=self.init_guess,
                             uid2idx_vars=self._uid2idx_vars,
                             uid2idx_params=self._uid2idx_params,
+                            params_array=self._parameters_values,
                             uid2idx_event_params=self._uid2idx_event_params,
                             compiler_names_dict=self._compiler_names_dict,
                             alias_names_dict=self._alias_names_dict,
@@ -683,14 +658,14 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
 
-                setP(P, P_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(P, P_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Pt))
                 if not elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Qf))
+                    add_balance_term(Q, Q_used, f, -elm.rms_model.E(VarPowerFlowReferenceType.Qf))
                 else:
                     pass
                 if not elm.bus_to.is_dc and VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Qt))
+                    add_balance_term(Q, Q_used, t, -elm.rms_model.E(VarPowerFlowReferenceType.Qt))
                 else:
                     pass
         # Populating VSCs init guess
@@ -752,13 +727,13 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 else:
                     pass
 
-                setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
                 if elm.bus_from.is_dc and VarPowerFlowReferenceType.Qf in mdl.external_mapping:
                     if self.logger is not None:
                         self.logger.add_warning("Ignoring VSC reactive power on DC from terminal", device=elm.name)
                 if VarPowerFlowReferenceType.Qt in mdl.external_mapping and not elm.bus_to.is_dc:
-                    setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                    add_balance_term(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
                 else:
                     pass
                 self.sys_block.add(mdl)
@@ -785,10 +760,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                 f = bus_dict[elm.bus_from]
                 t = bus_dict[elm.bus_to]
-                setP(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
-                setP(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
-                setQ(Q, Q_used, f, -mdl.E(VarPowerFlowReferenceType.Qf))
-                setQ(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
+                add_balance_term(P, P_used, f, -mdl.E(VarPowerFlowReferenceType.Pf))
+                add_balance_term(P, P_used, t, -mdl.E(VarPowerFlowReferenceType.Pt))
+                add_balance_term(Q, Q_used, f, -mdl.E(VarPowerFlowReferenceType.Qf))
+                add_balance_term(Q, Q_used, t, -mdl.E(VarPowerFlowReferenceType.Qt))
                 self.sys_block.add(mdl)
 
         # initialize injections
@@ -870,6 +845,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -937,9 +913,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
                 k = bus_dict[elm.bus]
                 if VarPowerFlowReferenceType.P in elm.rms_model.external_mapping:
-                    setP(P, P_used, k, elm.rms_model.E(VarPowerFlowReferenceType.P))
+                    add_balance_term(P, P_used, k, elm.rms_model.E(VarPowerFlowReferenceType.P))
                 if VarPowerFlowReferenceType.Q in elm.rms_model.external_mapping:
-                    setQ(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
+                    add_balance_term(Q, Q_used, k, elm.rms_model.E(VarPowerFlowReferenceType.Q))
 
                 initialization_method: RmsInitializationMethod = select_rms_initialization_method(
                     configured_method=self.options.initialization_method, mdl=elm.rms_model,
@@ -998,6 +974,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         init_guess=self.init_guess,
                         uid2idx_vars=self._uid2idx_vars,
                         uid2idx_params=self._uid2idx_params,
+                        params_array=self._parameters_values,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
                         alias_names_dict=self._alias_names_dict,
@@ -1055,15 +1032,19 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         # add the nodal balance equations
         ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc() if elm.active]
-        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
-        self.release_deenergised_bus_balances(P_used, Q_used)
+        # The template decides once how each bus is closed: its nodal balances, or, for an isolated or
+        # de-energised bus, a zero-power bridge (capacitive DC) or the fixed-voltage boundary.
+        closures: List[RmsBusClosure] = self.get_bus_closures(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
-            if not P_used[i] and not Q_used[i]:
+            if closures[i] == RmsBusClosure.PoleSymmetry:
+                # Negative pole of a floating DC pair: its balance repeats the positive pole's.
+                self._algebraic_eqs.append(self.get_pole_symmetry_equation(elm))
+            elif closures[i] == RmsBusClosure.CapacitiveDcZeroPower or closures[i] == RmsBusClosure.FixedVoltage:
                 # An isolated bus, active (de-energized by topology) or not, keeps its voltage variables square
                 # as in RmsProblemDae: a capacitive DC bus closes its power bridge at zero, any other bus gets the
                 # fixed-voltage boundary. Its rows join the trailing nodal-balance block.
                 isolated_equations: List[Expr]
-                if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
+                if closures[i] == RmsBusClosure.CapacitiveDcZeroPower:
                     isolated_equations = [build_dc_bus_nodal_power_equation(bus_rms_model=elm.rms_model,
                                                                             nodal_power_balance=Const(0.0))]
                 else:

@@ -18,7 +18,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx imp
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     compute_asynchronous_generator_q,
     split_bus_quantity,
-    split_reactive_power_between_generators_and_batteries,
+    split_reactive_power_between_voltage_controllers,
     split_slack_bus_quantity_between_generators_and_batteries
 )
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.powell_fx import powell_fx
@@ -65,6 +65,71 @@ def _get_generator_q_for_split(nc: NumericalCircuit, V: CxVec) -> Vec:
             q0_gen[gen_idx] = q_async[gen_idx]
 
     return q0_gen
+
+
+def _split_controller_reactive_power(nc: NumericalCircuit, results: PowerFlowResults, qfixed_bus: Vec,
+                                     q0_gen: Vec, vm_abs: Vec, slack_bus_mask: np.ndarray,
+                                     enforce_q_limits: bool) -> None:
+    """Share the solved free bus Q between all voltage controllers and report each device's part.
+
+    A shunt in continuous voltage control turns its bus into a PV bus exactly like a generator does, so it takes
+    part in the split with its susceptance range evaluated at the solved voltage. Its initial susceptance is already
+    part of ``qfixed_bus`` through ``b_fixed``, so its share is added to the susceptance Q already stored in
+    ``results.shunt_q``. Shunts on reference buses are left out: the reference residual is assigned afterwards by
+    the slack split.
+
+    :param nc: Numerical circuit of the solved power flow.
+    :param results: Power flow results; ``gen_q``, ``battery_q`` and ``shunt_q`` are updated.
+    :param qfixed_bus: Fixed (non-controller) reactive power per bus in MVAr.
+    :param q0_gen: Generator reactive power set points used by non-controlling generators in MVAr.
+    :param vm_abs: Solved voltage magnitudes.
+    :param slack_bus_mask: True for reference buses.
+    :param enforce_q_limits: Whether the allocation respects the controller limits.
+    :return: None.
+    """
+    # Select the shunts that control voltage like a generator does (FACTS shunts keep their solved Q,
+    # already counted as fixed). For a continuous shunt qmin = -Bmax and
+    # qmax = -Bmin, so its injected-Q range at the solved voltage is [-qmax, -qmin] * Vm^2.
+    shunt_indices: np.ndarray = np.flatnonzero(
+        nc.shunt_data.active
+        & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
+        & ~(nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)
+        & ~slack_bus_mask[nc.shunt_data.bus_idx])
+    shunt_bus: np.ndarray = nc.shunt_data.bus_idx[shunt_indices]
+    shunt_vm2: Vec = vm_abs[shunt_bus] ** 2
+
+    shunt_q_injected: Vec
+    results.gen_q, results.battery_q, shunt_q_injected = split_reactive_power_between_voltage_controllers(
+        Qbus=results.Sbus.imag,
+        Qfixed_bus=qfixed_bus,
+        gen_bus_idx=nc.generator_data.bus_idx,
+        Qmin_gen=nc.generator_data.qmin,
+        Qmax_gen=nc.generator_data.qmax,
+        gen_status=nc.generator_data.active,
+        control_mode_int_gen=nc.generator_data.control_mode_int,
+        Q0_gen=q0_gen,
+        Vset_gen=nc.generator_data.v,
+        k_droop_gen=nc.generator_data.k_droop,
+        dead_band_gen=nc.generator_data.dead_band,
+        batt_bus_idx=nc.battery_data.bus_idx,
+        Qmin_batt=nc.battery_data.qmin,
+        Qmax_batt=nc.battery_data.qmax,
+        batt_status=nc.battery_data.active,
+        control_mode_int_batt=nc.battery_data.control_mode_int,
+        Q0_batt=nc.battery_data.q,
+        shunt_bus_idx=shunt_bus,
+        Qmin_sh=-nc.shunt_data.qmax[shunt_indices] * shunt_vm2,
+        Qmax_sh=-nc.shunt_data.qmin[shunt_indices] * shunt_vm2,
+        shunt_status=np.ones(len(shunt_indices), dtype=bool),
+        Vset_sh=nc.shunt_data.vset[shunt_indices],
+        v_ctrl_val_gen=GeneratorControlMode.V.idx(),
+        qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
+        Vm=vm_abs,
+        enforce_q_limits=enforce_q_limits,
+        atol=1e-12,
+    )
+    # shunt_q uses the consumption convention, so the injected share is subtracted.
+    results.shunt_q[shunt_indices] -= shunt_q_injected
 
 
 def voltage_guess_is_usable(V: CxVec) -> bool:
@@ -1158,6 +1223,8 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         # Split only the remaining generator-like reactive power after removing
         # the fixed compiled bus contribution.
+        # FACTS shunts (STATCOM, SVC, synchronous compensator) keep the Q solved by
+        # the power flow; it is fixed bus Q for the generator allocation below.
         if np.any(facts_mask):
             facts_q_bus: Vec = np.bincount(nc.shunt_data.bus_idx[facts_mask],
                 weights=-results.shunt_q[facts_mask], minlength=len(results.voltage))
@@ -1165,30 +1232,11 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             qfixed_bus += np.bincount(nc.get_reduction_bus_mapping(), weights=facts_q_bus, minlength=nc.nbus)
         else:
             pass
-        results.gen_q, results.battery_q = split_reactive_power_between_generators_and_batteries(
-            Qbus=results.Sbus.imag,
-            Qfixed_bus=qfixed_bus,
-            gen_bus_idx=nc.generator_data.bus_idx,
-            Qmin_gen=nc.generator_data.qmin,
-            Qmax_gen=nc.generator_data.qmax,
-            gen_status=nc.generator_data.active,
-            control_mode_int_gen=nc.generator_data.control_mode_int,
-            Q0_gen=q0_gen,
-            Vset_gen=nc.generator_data.v,
-            k_droop_gen=nc.generator_data.k_droop,
-            dead_band_gen=nc.generator_data.dead_band,
-            batt_bus_idx=nc.battery_data.bus_idx,
-            Qmin_batt=nc.battery_data.qmin,
-            Qmax_batt=nc.battery_data.qmax,
-            batt_status=nc.battery_data.active,
-            control_mode_int_batt=nc.battery_data.control_mode_int,
-            Q0_batt=nc.battery_data.q,
-            v_ctrl_val_gen=GeneratorControlMode.V.idx(),
-            qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
-            Vm=vm_abs,
-            enforce_q_limits=options.control_Q,
-            atol=1e-12,
-        )
+        # Share the free bus Q between generators, batteries and continuous
+        # voltage-controlled shunts, and report each controller's part.
+        _split_controller_reactive_power(nc=nc, results=results, qfixed_bus=qfixed_bus, q0_gen=q0_gen,
+                                         vm_abs=vm_abs, slack_bus_mask=slack_bus_mask,
+                                         enforce_q_limits=options.control_Q)
 
         results.gen_q, results.battery_q = split_slack_bus_quantity_between_generators_and_batteries(
             Qbus=results.Sbus.imag,
@@ -1299,30 +1347,11 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         # Remove the compiled fixed bus-side Q before allocating the solved
         # residual to generator-like voltage controllers.
-        results.gen_q, results.battery_q = split_reactive_power_between_generators_and_batteries(
-            Qbus=results.Sbus.imag,
-            Qfixed_bus=qfixed_bus,
-            gen_bus_idx=nc.generator_data.bus_idx,
-            Qmin_gen=nc.generator_data.qmin,
-            Qmax_gen=nc.generator_data.qmax,
-            gen_status=nc.generator_data.active,
-            control_mode_int_gen=nc.generator_data.control_mode_int,
-            Q0_gen=q0_gen,
-            Vset_gen=nc.generator_data.v,
-            k_droop_gen=nc.generator_data.k_droop,
-            dead_band_gen=nc.generator_data.dead_band,
-            batt_bus_idx=nc.battery_data.bus_idx,
-            Qmin_batt=nc.battery_data.qmin,
-            Qmax_batt=nc.battery_data.qmax,
-            batt_status=nc.battery_data.active,
-            control_mode_int_batt=nc.battery_data.control_mode_int,
-            Q0_batt=nc.battery_data.q,
-            v_ctrl_val_gen=GeneratorControlMode.V.idx(),
-            qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
-            Vm=vm_abs,
-            enforce_q_limits=options.control_Q,
-            atol=1e-12,
-        )
+        # Share the free bus Q between generators, batteries and continuous
+        # voltage-controlled shunts, and report each controller's part.
+        _split_controller_reactive_power(nc=nc, results=results, qfixed_bus=qfixed_bus, q0_gen=q0_gen,
+                                         vm_abs=vm_abs, slack_bus_mask=slack_bus_mask,
+                                         enforce_q_limits=options.control_Q)
 
         results.gen_q, results.battery_q = split_slack_bus_quantity_between_generators_and_batteries(
             Qbus=results.Sbus.imag,
