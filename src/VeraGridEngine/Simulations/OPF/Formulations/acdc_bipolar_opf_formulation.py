@@ -291,7 +291,7 @@ class NonlinearBipolarOPFProblem:
         "dc_bus_idx",
         "ac_bus_idx",
         "n_dc_bus",
-        "Va_dc_ref",
+        "Va_set",
         "grounded_idx",
         "n_grounded",
         "vsc_idx",
@@ -686,17 +686,12 @@ class NonlinearBipolarOPFProblem:
         else:
             self.slcap = np.zeros(0)
 
-        # AC/DC + VSC extension: initialise the new VSC state and pin DC bus angles
-        # The DC bus angle only carries the pole sign (V = Vm * e^{j*Va}, with Vm > 0):
-        #   Va = 0  -> positive pole,   Va = pi -> negative pole
-        # The sign is taken from the initial voltage (the power flow solution when pf_init) and is
-        # kept fixed by the equality constraint Va[dc] = Va_dc_ref. Without pf_init the start is
-        # flat, so every DC bus is positive.
+        # DC bus polarity (Va = 0 positive, Va = pi negative) taken from the initial voltage (PF when pf_init)
         if self.n_dc_bus:
-            self.Va_dc_ref = np.where(np.cos(self.Va[self.dc_bus_idx]) < 0.0, np.pi, 0.0)
-            self.Va[self.dc_bus_idx] = self.Va_dc_ref
+            self.Va_set = np.where(np.cos(self.Va[self.dc_bus_idx]) < 0.0, np.pi, 0.0)
+            self.Va[self.dc_bus_idx] = self.Va_set
         else:
-            self.Va_dc_ref = np.zeros(0)
+            self.Va_set = np.zeros(0)
 
         # Grounded buses start at their fixed value Vm = 0
         if self.n_grounded:
@@ -978,11 +973,10 @@ class NonlinearBipolarOPFProblem:
 
         # DC buses have no meaningful voltage angle and their imaginary
         # nodal balance row is structurally 0 == 0, which would make the KKT
-        # singular. Replace that degenerate row with the constraint Va[dc] = Va_dc_ref (0 or pi,
-        # the pole sign taken from the initial voltage)
+        # singular. Replace that degenerate row with the constraint Va[dc] = Va_set
         g_imag = dS.imag.copy()
         if self.n_dc_bus:
-            g_imag[self.dc_bus_idx] = self.Va[self.dc_bus_idx] - self.Va_dc_ref
+            g_imag[self.dc_bus_idx] = self.Va[self.dc_bus_idx] - self.Va_set
 
         # Grounded buses: Vm fixed to 0 and P free (the ground absorbs the current)
         g_real = dS.real.copy()
