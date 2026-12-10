@@ -572,6 +572,7 @@ class DgsCircuit:
     __slots__ = (
         "events",
         "unmapped_objects",
+        "unknown_class_row_counts",
         "pfd_external_references",
         "pfd_resolved_external_references",
         "simulation_event_folders",
@@ -1460,6 +1461,8 @@ class DgsCircuit:
         # whereas an IntEvt child belongs to the scheduled simulation queue.
         self.events: List[DgsEventDeclaration] = list()
         self.unmapped_objects: List[DgsUnmappedObject] = list()
+        # DGS class name -> number of rows dropped because the class has no element model.
+        self.unknown_class_row_counts: Dict[str, int] = dict()
         self.pfd_external_references: Dict[str, str] = dict()
         self.pfd_resolved_external_references: set[str] = set()
         self.simulation_event_folders: set[str] = set()
@@ -2397,6 +2400,9 @@ class DgsCircuit:
         value_event_kind: DgsEventKind | None = None
         is_event_folder: bool = False
         event_field_types: Dict[str, str] = dict()
+        # Class of the current table, kept so rows of classes without an
+        # element model can still be counted for the import diagnostics.
+        normalized_element_type: str = ""
 
         with path2.open("r", encoding="utf-8", errors="ignore", newline="") as f:
             for raw_line in f:
@@ -2425,7 +2431,6 @@ class DgsCircuit:
                                 pass
                     else:
                         pass
-                    normalized_element_type: str
                     if element_type in ("ElmPhi__pll", "ElmPhi__Pll"):
                         # PowerFactory exposes the implementation suffix on
                         # some native PLL exports. Both names share the exact
@@ -2489,6 +2494,14 @@ class DgsCircuit:
                                 pass
                             objects_lst = self._CLASS_TO_LIST[current_cls]
                             objects_lst.append(obj)
+                        else:
+                            pass
+                    else:
+                        # The class has no element model, so the row cannot be
+                        # parsed. Count it so the importer can report the
+                        # dropped equipment instead of losing it silently.
+                        self.unknown_class_row_counts[normalized_element_type] = (
+                            self.unknown_class_row_counts.get(normalized_element_type, 0) + 1)
 
     def write_dgs(self, path: str) -> None:
         """Write the circuit to a declarative DGS file.
