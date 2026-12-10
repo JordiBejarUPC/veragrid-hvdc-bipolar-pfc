@@ -1269,6 +1269,18 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
             device=name, device_class='ElmAsm', device_property='iconfed', value=elmasm.iconfed)
     else:
         pass
+    # TechRef Asynchronous Machine 2.1: with variable rotor resistance (idfig = 2) the target slip is either
+    # constant (iopt_slip = 0, slipset) or a P-dependent characteristic. The balanced load flow is the same
+    # either way (only Rr/s enters), but the RMS model only supports the constant slip.
+    if elmasm.idfig == 2 and elmasm.iopt_slip not in (None, 0) and parallel_index == 0:
+        logger.add_warning(
+            "ElmAsm variable rotor resistance with a P-dependent slip characteristic (iopt_slip != 0) is not "
+            "modelled: the balanced load flow is unaffected, but the RMS model only supports a constant slip "
+            "(iopt_slip = 0, slipset), so the machine gets no dynamic model, and the negative sequence "
+            "(unbalanced load flow, short circuit) does not include the additional rotor resistance rradd",
+            device=name, device_class='ElmAsm', device_property='iopt_slip', value=elmasm.iopt_slip)
+    else:
+        pass
 
     # Bus resolution must be StaCubic-based (PowerFactory connectivity)
     bus = get_injection_bus(elm_id=elmasm.ID,
