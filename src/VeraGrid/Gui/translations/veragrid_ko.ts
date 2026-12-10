@@ -954,67 +954,75 @@ li.checked::마커 { content: &quot;\2612&quot;; }
         <translation>도구 모음</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="239"/>
         <source>CheckModel</source>
-        <translation>CheckModel</translation>
+        <translation type="vanished">CheckModel</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="242"/>
         <source>Inspect model</source>
-        <translation>모델 검사</translation>
+        <translation type="vanished">모델 검사</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="254"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="238"/>
         <source>Center</source>
         <translation>센터</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="266"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="250"/>
         <source>Zoom in</source>
         <translation>확대</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="278"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="262"/>
         <source>Zoom out</source>
         <translation>축소</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="293"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="277"/>
         <source>Grid and snapping</source>
-        <translation type="unfinished"></translation>
+        <translation>그리드 및 스냅</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="308"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="292"/>
         <source>Delete all</source>
         <translation>모두 삭제</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="311"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="295"/>
         <source>Delete all blocks to start from scratch.</source>
         <translation>처음부터 시작하려면 모든 블록을 삭제하세요.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="323"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="307"/>
         <source>Validate</source>
         <translation>검증</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="335"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="310"/>
+        <source>Validate and inspect the model</source>
+        <translation>모델 유효성 검사 및 검사</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="322"/>
         <source>Save</source>
         <translation>구하다</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="338"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="325"/>
+        <source>Accept and save the model changes</source>
+        <translation>모델 변경 사항 수락 및 저장</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="328"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="350"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="340"/>
         <source>Export selected models</source>
         <translation>선택된 모델 내보내기</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="353"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="343"/>
         <source>Export the selected block models as a user symbolic VeraGrid archive.</source>
         <translation>선택된 블록 모델을 사용자 심볼 VeraGrid 아카이브로 내보냅니다.</translation>
     </message>
@@ -1318,7 +1326,7 @@ li.checked::마커 { content: &quot;\2612&quot;; }
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_export_gui.ui" line="283"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_export_gui.ui" line="296"/>
         <source>Export</source>
         <translation>내보내다</translation>
     </message>
@@ -1338,41 +1346,57 @@ li.checked::마커 { content: &quot;\2612&quot;; }
     <name>CgmesImportDialog</name>
     <message>
         <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="14"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="45"/>
         <source>CGMES Import</source>
         <translation>CGMES 가져오기</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="26"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="70"/>
+        <source>Select CGMES files...</source>
+        <translation>CGMES 파일 선택...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="81"/>
+        <source>Add files...</source>
+        <translation>파일 추가...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="92"/>
+        <source>Clear</source>
+        <translation>분명한</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="108"/>
         <source>CGMES Version</source>
         <translation>CGMES 버전</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="36"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="118"/>
         <source>Topology Mode</source>
         <translation>토폴로지 모드</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="46"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="128"/>
         <source>Recovery Mode</source>
         <translation>복구 모드</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="56"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="138"/>
         <source>Map areas like RAW (Region→Area, SubRegion→Zone)</source>
         <translation>RAW와 같은 지도 영역(지역→지역, 하위 지역→구역)</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="63"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="145"/>
         <source>Try mapping DC network to HVDC line devices</source>
         <translation>DC 네트워크를 HVDC 회선 장치에 매핑해 보세요.</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="70"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="152"/>
         <source>Create one busbar section per connectivity node</source>
         <translation>연결 노드당 하나의 버스바 섹션 생성</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="90"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="194"/>
         <source>Import</source>
         <translation>수입</translation>
     </message>
@@ -1382,6 +1406,26 @@ li.checked::마커 { content: &quot;\2612&quot;; }
     <message>
         <source>CGMES import</source>
         <translation>CGMES 가져오기</translation>
+    </message>
+    <message>
+        <source>1. Import Options</source>
+        <translation>1. 가져오기 옵션</translation>
+    </message>
+    <message>
+        <source>2. CGMES Explorer</source>
+        <translation>2. CGMES 탐색기</translation>
+    </message>
+    <message>
+        <source>CGMES files (*.zip *.xml *.rdf);;All files (*)</source>
+        <translation>CGMES 파일 (*.zip *.xml *.rdf);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>Select CGMES files</source>
+        <translation>CGMES 파일 선택</translation>
+    </message>
+    <message>
+        <source>Select CGMES files first.</source>
+        <translation>먼저 CGMES 파일을 선택하십시오.</translation>
     </message>
 </context>
 <context>
@@ -2327,6 +2371,30 @@ li.checked::마커 { content: &quot;\2612&quot;; }
         <source>The file type {file_extension} is not accepted :(</source>
         <translation>{file_extension} 파일 형식은 허용되지 않습니다.</translation>
     </message>
+    <message>
+        <source>Could not read coordinates: {error}</source>
+        <translation>좌표를 읽을 수 없습니다: {error}</translation>
+    </message>
+    <message>
+        <source>Invalid coordinate for {name}. Enter finite numbers in the selected columns.</source>
+        <translation>{name}에 대한 좌표가 유효하지 않습니다. 선택한 열에 유한한 숫자를 입력하십시오.</translation>
+    </message>
+    <message>
+        <source>No grid objects match the selected names or codes.</source>
+        <translation>선택한 이름 또는 코드와 일치하는 그리드 객체가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select a CSV or Excel coordinates file.</source>
+        <translation>CSV 또는 Excel 좌표 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select a coordinates file first.</source>
+        <translation>먼저 좌표 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select at least one coordinate field to import.</source>
+        <translation>가져올 좌표 필드를 최소 하나 선택하십시오.</translation>
+    </message>
 </context>
 <context>
     <name>CorrectInconsistenciesDialogue</name>
@@ -2607,94 +2675,32 @@ li.checked::마커 { content: &quot;\2612&quot;; }
         <translation>모델에 대한 의견을 여기에 입력하세요</translation>
     </message>
     <message>
-        <source>A circuit must retain at least one deterministic scenario.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Add</source>
         <translation>추가하다</translation>
-    </message>
-    <message>
-        <source>Add selected DB objects to current diagram</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add to current diagram</source>
         <translation>현재 다이어그램에 추가</translation>
     </message>
     <message>
-        <source>Are you sure that you want to crop the profiles to the clustered results?
-This cannot be undone.
-Also, the clustering will be removed after this.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete the selected elements?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to duplicate the selected elements?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to merge the selected substations?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Assign to profile</source>
         <translation>프로필에 할당</translation>
-    </message>
-    <message>
-        <source>Cannot crop buses referenced by protection devices: {names}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose an element from the table</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Colour branches like this</source>
         <translation>가지를 이렇게 색칠해요</translation>
     </message>
     <message>
-        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Copy idtag</source>
         <translation>ID 태그 복사</translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy table</source>
         <translation>테이블 복사</translation>
     </message>
     <message>
-        <source>Count</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Crop model to buses selection</source>
         <translation>모델을 버스 선택으로 자르기</translation>
-    </message>
-    <message>
-        <source>Crop model to buses selection?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>DB clean</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>DB clean logger</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Delete</source>
@@ -2705,28 +2711,12 @@ Also, the clustering will be removed after this.</source>
         <translation>불일치 삭제</translation>
     </message>
     <message>
-        <source>Delete profiles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Detect facilities</source>
         <translation>시설 감지</translation>
     </message>
     <message>
         <source>Detect substations</source>
         <translation>변전소 감지</translation>
-    </message>
-    <message>
-        <source>Do you want to correct the loads active profile based on the active power profile?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to try to detect facilities in the grid model?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -2741,32 +2731,12 @@ Also, the clustering will be removed after this.</source>
         <translation>편집하다</translation>
     </message>
     <message>
-        <source>Edit coordination pairs and plots</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Element in use</source>
         <translation>사용 중인 요소</translation>
     </message>
     <message>
-        <source>Generate PAR(p) inflow scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generate PAR(p) scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generated {} PAR(1) hydro inflow scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Grid reduction</source>
         <translation>그리드 축소</translation>
-    </message>
-    <message>
-        <source>Highlight</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Highlight based on property</source>
@@ -2775,18 +2745,6 @@ Also, the clustering will be removed after this.</source>
     <message>
         <source>Highlight buses selection</source>
         <translation>하이라이트 버스 선택</translation>
-    </message>
-    <message>
-        <source>How do you want to represent the merged grid?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Index column width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Island connections and repairs</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Match</source>
@@ -2809,105 +2767,16 @@ Also, the clustering will be removed after this.</source>
         <translation>선택 항목의 새 지도</translation>
     </message>
     <message>
-        <source>New substation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>New vicinity diagram</source>
         <translation>새로운 주변 다이어그램</translation>
-    </message>
-    <message>
-        <source>No editor available.
-The values can be changed from the table or via context menus in the graphical interface.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No object found :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing to paste</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste column</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste profile to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pasted!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profiles plot</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Restore investments</source>
         <translation>투자 회복</translation>
     </message>
     <message>
-        <source>Select a catalogue element and then a catalogue object</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a cell or a column first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a data structure</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a time series step to copy to the snapshot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some element to serve as source to copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some elements to highlight</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected profile values are not numeric</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected profiles cannot be charted</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Series reactance layout</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set index width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set snapshot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Set value to column</source>
         <translation>값을 열로 설정</translation>
-    </message>
-    <message>
-        <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The element is still referenced by: {names}</source>
@@ -2922,102 +2791,307 @@ The values can be changed from the table or via context menus in the graphical i
         <translation>그리드에 PAR(p) 시나리오를 맞출 시계열 데이터가 없습니다</translation>
     </message>
     <message>
-        <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The maximum value is 0, so the coloring cannot be applied</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The number of clusters in the stored results is different from the specified :(
 Run another clustering analysis.</source>
         <translation>저장된 결과의 클러스터 수가 지정된 값과 다릅니다 :(
 다른 클러스터링 분석을 실행하십시오.</translation>
     </message>
     <message>
+        <source>A circuit must retain at least one deterministic scenario.</source>
+        <translation>회로는 최소한 하나의 결정론적 시나리오를 유지해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Add selected DB objects to current diagram</source>
+        <translation>선택한 DB 객체를 현재 다이어그램에 추가</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to crop the profiles to the clustered results?
+This cannot be undone.
+Also, the clustering will be removed after this.</source>
+        <translation>프로파일을 클러스터링된 결과로 자르시겠습니까?
+이 작업은 되돌릴 수 없습니다.
+또한, 클러스터링은 이 작업 후에 제거됩니다.</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the selected elements?</source>
+        <translation>선택한 요소를 삭제하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to duplicate the selected elements?</source>
+        <translation>선택한 요소를 복제하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to merge the selected substations?</source>
+        <translation>선택한 변전소를 병합하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Cannot crop buses referenced by protection devices: {names}</source>
+        <translation>보호 장치에서 참조하는 버스는 자를 수 없습니다: {names}</translation>
+    </message>
+    <message>
+        <source>Choose an element from the table</source>
+        <translation>테이블에서 요소를 선택하십시오</translation>
+    </message>
+    <message>
+        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
+        <translation>컨버터는 AC 버스 1개, DC 버스 1개, 그리고 선택적 DC 버스가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation>프로파일을 클립보드에 복사</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>개수</translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation>새 다이어그램 생성</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection?</source>
+        <translation>모델을 버스 선택 영역으로 자를까요?</translation>
+    </message>
+    <message>
+        <source>DB clean</source>
+        <translation>DB 정리</translation>
+    </message>
+    <message>
+        <source>DB clean logger</source>
+        <translation>DB 정리 로거</translation>
+    </message>
+    <message>
+        <source>Delete profiles</source>
+        <translation>프로파일 삭제</translation>
+    </message>
+    <message>
+        <source>Do you want to correct the loads active profile based on the active power profile?</source>
+        <translation>활성 전력 프로파일을 기반으로 부하 활성 프로파일을 수정하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect facilities in the grid model?</source>
+        <translation>그리드 모델에서 시설을 감지해 보시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
+        <translation>그리드 모델에서 변전소 및 전압 레벨을 감지해 보시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Edit coordination pairs and plots</source>
+        <translation>협조 쌍 및 플롯 편집</translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) inflow scenarios</source>
+        <translation>PAR(p) 유입 시나리오 생성</translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) scenarios</source>
+        <translation>PAR(p) 시나리오 생성</translation>
+    </message>
+    <message>
+        <source>Generated {} PAR(1) hydro inflow scenarios</source>
+        <translation>{} PAR(1) 수력 유입 시나리오 생성됨</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>강조 표시</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation>병합된 그리드를 어떻게 표현하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Index column width</source>
+        <translation>인덱스 열 너비</translation>
+    </message>
+    <message>
+        <source>Island connections and repairs</source>
+        <translation>아일랜드 연결 및 복구</translation>
+    </message>
+    <message>
+        <source>New substation</source>
+        <translation>새 변전소</translation>
+    </message>
+    <message>
+        <source>No editor available.
+The values can be changed from the table or via context menus in the graphical interface.</source>
+        <translation>편집기가 사용할 수 없습니다.
+값은 테이블 또는 그래픽 인터페이스의 컨텍스트 메뉴를 통해 변경할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>No object found :(</source>
+        <translation>객체를 찾을 수 없습니다 :(</translation>
+    </message>
+    <message>
+        <source>Nothing to paste</source>
+        <translation>붙여넣을 내용 없음</translation>
+    </message>
+    <message>
+        <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
+        <translation>시나리오 개수. 기존 시나리오, 전이 및 시나리오 프로파일이 대체됩니다.</translation>
+    </message>
+    <message>
+        <source>Paste column</source>
+        <translation>열 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Paste data</source>
+        <translation>데이터 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Paste profile to clipboard</source>
+        <translation>클립보드에 프로파일 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted!</source>
+        <translation>붙여넣기 완료!</translation>
+    </message>
+    <message>
+        <source>Profiles plot</source>
+        <translation>프로파일 플롯</translation>
+    </message>
+    <message>
+        <source>Select a catalogue element and then a catalogue object</source>
+        <translation>카탈로그 요소를 선택한 다음 카탈로그 객체를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select a cell or a column first</source>
+        <translation>먼저 셀 또는 열을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select a data structure</source>
+        <translation>데이터 구조를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select a time series step to copy to the snapshot</source>
+        <translation>스냅샷에 복사할 시간 시리즈 단계를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select some element to serve as source to copy</source>
+        <translation>복사할 소스로 사용할 요소를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select some elements to highlight</source>
+        <translation>강조 표시할 요소를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Selected profile values are not numeric</source>
+        <translation>선택된 프로파일 값은 숫자가 아닙니다.</translation>
+    </message>
+    <message>
+        <source>Selected profiles cannot be charted</source>
+        <translation>선택된 프로파일은 차트로 그릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Series reactance layout</source>
+        <translation>직렬 리액턴스 레이아웃</translation>
+    </message>
+    <message>
+        <source>Set index width</source>
+        <translation>인덱스 너비 설정</translation>
+    </message>
+    <message>
+        <source>Set snapshot</source>
+        <translation>스냅샷 설정</translation>
+    </message>
+    <message>
+        <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
+        <translation>데이터베이스 버스의 위도 및 경도 값을 사용하여 x,y 위치를 설정하면 버스 값이 변경되지만 현재 다이어그램은 변경되지 않습니다. 새 다이어그램은 새 값을 사용합니다.</translation>
+    </message>
+    <message>
+        <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
+        <translation>여러 그리드 모델에서 프로파일을 가져오려면 그리드에 프로파일이 없어야 합니다 :/</translation>
+    </message>
+    <message>
+        <source>The maximum value is 0, so the coloring cannot be applied</source>
+        <translation>최대값이 0이므로 색상 적용이 불가능합니다.</translation>
+    </message>
+    <message>
         <source>The proprty {property_name} cannot be found :(</source>
-        <translation type="unfinished"></translation>
+        <translation>속성 {property_name}을(를) 찾을 수 없습니다 :(</translation>
     </message>
     <message>
         <source>The selected property must be of a numeric type</source>
-        <translation type="unfinished"></translation>
+        <translation>선택된 속성은 숫자 유형이어야 합니다.</translation>
     </message>
     <message>
         <source>There are no branches to monitor.</source>
-        <translation type="unfinished"></translation>
+        <translation>모니터링할 브랜치가 없습니다.</translation>
     </message>
     <message>
         <source>There are no buses to connect this device.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 장치에 연결할 버스가 없습니다.</translation>
     </message>
     <message>
         <source>There are no devices to target.</source>
-        <translation type="unfinished"></translation>
+        <translation>대상 장치가 없습니다.</translation>
     </message>
     <message>
         <source>There are no objects to which to assign a profile. 
 You need to load or create a grid!</source>
-        <translation type="unfinished"></translation>
+        <translation>프로파일을 할당할 객체가 없습니다. 그리드를 로드하거나 생성해야 합니다!</translation>
     </message>
     <message>
         <source>There are no profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>프로파일이 없습니다.</translation>
     </message>
     <message>
         <source>There are no supported devices to target.</source>
-        <translation type="unfinished"></translation>
+        <translation>대상 장치로 지원되는 장치가 없습니다.</translation>
     </message>
     <message>
         <source>There is no data displayed, please display one</source>
-        <translation type="unfinished"></translation>
+        <translation>표시된 데이터가 없습니다. 데이터를 표시해 주십시오.</translation>
     </message>
     <message>
         <source>There is no profile displayed, please display one</source>
-        <translation type="unfinished"></translation>
+        <translation>표시된 프로파일이 없습니다. 프로파일을 표시해 주십시오.</translation>
     </message>
     <message>
         <source>This action may delete_with_dialogue unused objects and references, 
 Are you sure?</source>
-        <translation type="unfinished"></translation>
+        <translation>이 작업은 사용되지 않는 객체 및 참조를 삭제할 수 있습니다. 
+정말 확실합니까?</translation>
     </message>
     <message>
         <source>This action removes all disconnected devices with no active profile and delete all small islands</source>
-        <translation type="unfinished"></translation>
+        <translation>이 작업은 활성 프로파일이 없는 모든 연결 해제된 장치를 제거하고 모든 작은 섬을 삭제합니다.</translation>
     </message>
     <message>
         <source>This action will restore the circuit to the state before the last investment modification. Do you want to proceed?</source>
-        <translation type="unfinished"></translation>
+        <translation>이 작업은 회로를 마지막 투자 수정 이전 상태로 복원합니다. 진행하시겠습니까?</translation>
     </message>
     <message>
         <source>This device type has no numeric histogram data.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 장치 유형에는 숫자 히스토그램 데이터가 없습니다.</translation>
     </message>
     <message>
         <source>This object does not support table-like addition.
 Use the schematic instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 객체는 테이블 형태의 추가를 지원하지 않습니다.
+대신 스키매틱을 사용하십시오.</translation>
     </message>
     <message>
         <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
 Are you sure?</source>
-        <translation type="unfinished"></translation>
+        <translation>이 작업은 선택되지 않은 모든 버스와 연결된 요소를 삭제합니다. 이 작업은 되돌릴 수 없으며 무엇을 하는지 모르면 위험합니다. 
+정말 확실합니까?</translation>
     </message>
     <message>
         <source>Type the object name or a smart filter expression ...</source>
-        <translation type="unfinished"></translation>
+        <translation>객체 이름을 입력하거나 스마트 필터 표현식을 입력하십시오...</translation>
     </message>
     <message>
         <source>Width in pixels</source>
-        <translation type="unfinished"></translation>
+        <translation>픽셀 단위 너비</translation>
     </message>
     <message>
         <source>{device_type} distributions</source>
-        <translation type="unfinished"></translation>
+        <translation>{device_type} 분포</translation>
     </message>
     <message>
         <source>{device_type} {property_name} distribution</source>
-        <translation type="unfinished"></translation>
+        <translation>{device_type} {property_name} 분포</translation>
     </message>
 </context>
 <context>
@@ -3438,7 +3512,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No template selected</source>
-        <translation type="unfinished"></translation>
+        <translation>템플릿이 선택되지 않았습니다.</translation>
     </message>
 </context>
 <context>
@@ -3552,22 +3626,37 @@ Are you sure?</source>
         <translation>DGS 가져오기</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="26"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="39"/>
+        <source>PowerFactory DGS Import</source>
+        <translation>PowerFactory DGS 가져오기</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="64"/>
+        <source>Select a DGS file...</source>
+        <translation>DGS 파일을 선택하십시오...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="75"/>
+        <source>Select file...</source>
+        <translation>파일 선택...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="91"/>
         <source>Use VSC model for controllable injections</source>
         <translation>제어 가능한 주입을 위해 VSC 모델 사용</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="33"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="98"/>
         <source>Use dynamic information (when available)</source>
         <translation>동적 정보 사용(가능한 경우)</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="40"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="105"/>
         <source>Dynamic simulation mode</source>
         <translation>동적 시뮬레이션 모드</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="63"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="150"/>
         <source>Import</source>
         <translation>수입</translation>
     </message>
@@ -3585,6 +3674,18 @@ Are you sure?</source>
     <message>
         <source>RMS</source>
         <translation>RMS</translation>
+    </message>
+    <message>
+        <source>PowerFactory DGS (*.dgs *.DGS)</source>
+        <translation>PowerFactory DGS (*.dgs *.DGS)</translation>
+    </message>
+    <message>
+        <source>Select DGS file</source>
+        <translation>DGS 파일 선택</translation>
+    </message>
+    <message>
+        <source>Select a DGS file first.</source>
+        <translation>먼저 DGS 파일을 선택하십시오.</translation>
     </message>
 </context>
 <context>
@@ -4117,122 +4218,32 @@ Are you sure?</source>
         <translation>결과 변형</translation>
     </message>
     <message>
-        <source>Add Child Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Add child scenario</source>
         <translation>하위 시나리오 추가</translation>
-    </message>
-    <message>
-        <source>Add selected to contingency</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add selected to investment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add selected to remedial action</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>All buses will be positioned to a 2D plane projection of their latitude and longitude. This updates the current diagram and the stored bus x, y, so diagrams created afterwards use the new positions. Are you sure of this?</source>
         <translation>모든 버스는 위도 및 경도의 2D 평면 투영 위치로 배치됩니다. 이는 현재 다이어그램과 저장된 버스 x, y를 업데이트하므로, 이후 생성되는 다이어그램은 새 위치를 사용합니다. 정말 확실합니까?</translation>
     </message>
     <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cannot group: no buses have the selected association.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cannot group: the selected category has no database entries.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Choose some elements from the schematic</source>
         <translation>스키마에서 요소를 선택하세요</translation>
-    </message>
-    <message>
-        <source>Commit Scenario</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Commit scenario</source>
         <translation>커밋 시나리오</translation>
     </message>
     <message>
-        <source>Consolidate diagram coordinates into the DB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Duplicate</source>
         <translation>복제하다</translation>
-    </message>
-    <message>
-        <source>Duplicate diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enter scenario name:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to merge child scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to remove scenario</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Fix buses locations</source>
         <translation>버스 위치 고정</translation>
     </message>
     <message>
-        <source>Folder name:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group buses by:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grouped schematic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid parent scenario selected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid scenario selected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge Children</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Merge children into scenario</source>
         <translation>어린이를 시나리오에 병합</translation>
-    </message>
-    <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
-
-This will remove the direct child scenarios after their changes are applied.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New Folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New folder</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>New map</source>
@@ -4247,68 +4258,8 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>선택 항목의 새 회로도</translation>
     </message>
     <message>
-        <source>New schematic from substation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses have the selected grouping association.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses were found associated with the substation {substation_name}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses were found associated with the substations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No grouping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No substations selected. Please select some substations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only the current scenario can be committed. Activate it first.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a parent scenario first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to commit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to merge into</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to rename</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to set as current</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>제거하다</translation>
-    </message>
-    <message>
-        <source>Remove Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove diagram</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove scenario</source>
@@ -4319,16 +4270,8 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>이름 바꾸기</translation>
     </message>
     <message>
-        <source>Rename Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rename scenario</source>
         <translation>시나리오 이름 바꾸기</translation>
-    </message>
-    <message>
-        <source>Reset diagram coordinates using the DB</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rotate diagram</source>
@@ -4339,84 +4282,244 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>회전 각도 (도)</translation>
     </message>
     <message>
-        <source>Save image file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save video file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Scenario name cannot be empty</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a time series simulation to record a video.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a valid diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some cells</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some elements in the schematic first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select the expansion level</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set Current Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Set as current scenario</source>
         <translation>현재 시나리오로 설정</translation>
-    </message>
-    <message>
-        <source>Set the expansion level from {bus_name}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Substations schematic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The current diagram cannot be automatically layed out</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>There are no time series.</source>
         <translation>시계열 데이터가 없습니다.</translation>
     </message>
     <message>
+        <source>Add Child Scenario</source>
+        <translation>자식 시나리오 추가</translation>
+    </message>
+    <message>
+        <source>Add selected to contingency</source>
+        <translation>선택 항목을 비상 상황에 추가</translation>
+    </message>
+    <message>
+        <source>Add selected to investment</source>
+        <translation>선택 항목을 투자에 추가</translation>
+    </message>
+    <message>
+        <source>Add selected to remedial action</source>
+        <translation>선택 항목을 복구 조치에 추가</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
+        <translation>폴더 '{0}'와 모든 내용을 삭제하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Cannot group: no buses have the selected association.</source>
+        <translation>그룹화할 수 없습니다: 선택된 연관 관계를 가진 버스가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot group: the selected category has no database entries.</source>
+        <translation>그룹화할 수 없음: 선택한 카테고리에 데이터베이스 항목이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Commit Scenario</source>
+        <translation>시나리오 커밋</translation>
+    </message>
+    <message>
+        <source>Consolidate diagram coordinates into the DB</source>
+        <translation>다이어그램 좌표를 DB에 통합</translation>
+    </message>
+    <message>
+        <source>Duplicate diagram</source>
+        <translation>다이어그램 복제</translation>
+    </message>
+    <message>
+        <source>Enter scenario name:</source>
+        <translation>시나리오 이름 입력:</translation>
+    </message>
+    <message>
+        <source>Failed to merge child scenarios</source>
+        <translation>하위 시나리오 병합 실패</translation>
+    </message>
+    <message>
+        <source>Failed to remove scenario</source>
+        <translation>시나리오 제거 실패</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation>폴더 이름:</translation>
+    </message>
+    <message>
+        <source>Group buses by:</source>
+        <translation>버스 그룹화 기준:</translation>
+    </message>
+    <message>
+        <source>Grouped schematic</source>
+        <translation>그룹화된 스키마틱</translation>
+    </message>
+    <message>
+        <source>Invalid parent scenario selected</source>
+        <translation>유효하지 않은 상위 시나리오가 선택되었습니다</translation>
+    </message>
+    <message>
+        <source>Invalid scenario selected</source>
+        <translation>유효하지 않은 시나리오가 선택되었습니다</translation>
+    </message>
+    <message>
+        <source>Merge Children</source>
+        <translation>하위 병합</translation>
+    </message>
+    <message>
+        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+
+This will remove the direct child scenarios after their changes are applied.</source>
+        <translation>{child_count}개의 하위 시나리오를 '{scenario_name}'에 병합하시겠습니까?
+
+이 작업은 변경 사항이 적용된 후 직접적인 하위 시나리오를 제거합니다.</translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>새 폴더</translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation>새 폴더</translation>
+    </message>
+    <message>
+        <source>New schematic from substation</source>
+        <translation>변전소에서 새 스키마틱 생성</translation>
+    </message>
+    <message>
+        <source>No buses have the selected grouping association.</source>
+        <translation>선택한 그룹화 연결이 적용된 버스가 없습니다.</translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substation {substation_name}</source>
+        <translation>변전소 {substation_name}와 연결된 버스를 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substations</source>
+        <translation>변전소와 연결된 버스를 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>No grouping</source>
+        <translation>그룹화 없음</translation>
+    </message>
+    <message>
+        <source>No substations selected. Please select some substations</source>
+        <translation>변전소가 선택되지 않았습니다. 변전소를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Only the current scenario can be committed. Activate it first.</source>
+        <translation>현재 시나리오만 커밋할 수 있습니다. 먼저 활성화해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a parent scenario first</source>
+        <translation>먼저 상위 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to commit</source>
+        <translation>커밋할 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to merge into</source>
+        <translation>병합할 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to remove</source>
+        <translation>제거할 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to rename</source>
+        <translation>이름을 변경할 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to set as current</source>
+        <translation>현재로 설정할 시나리오를 선택해 주세요.</translation>
+    </message>
+    <message>
+        <source>Remove Scenario</source>
+        <translation>시나리오 제거</translation>
+    </message>
+    <message>
+        <source>Remove diagram</source>
+        <translation>다이어그램 제거</translation>
+    </message>
+    <message>
+        <source>Rename Scenario</source>
+        <translation>시나리오 이름 변경</translation>
+    </message>
+    <message>
+        <source>Reset diagram coordinates using the DB</source>
+        <translation>DB를 사용하여 다이어그램 좌표 초기화</translation>
+    </message>
+    <message>
+        <source>Save image file</source>
+        <translation>이미지 파일 저장</translation>
+    </message>
+    <message>
+        <source>Save video file</source>
+        <translation>비디오 파일 저장</translation>
+    </message>
+    <message>
+        <source>Scenario name cannot be empty</source>
+        <translation>시나리오 이름은 비어 있을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select a time series simulation to record a video.</source>
+        <translation>비디오를 녹화할 시계열 시뮬레이션을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Select a valid diagram</source>
+        <translation>유효한 다이어그램을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Select some cells</source>
+        <translation>셀을 선택하세요</translation>
+    </message>
+    <message>
+        <source>Select some elements in the schematic first</source>
+        <translation>먼저 스키마틱에서 요소를 선택하세요</translation>
+    </message>
+    <message>
+        <source>Select the expansion level</source>
+        <translation>확장 레벨을 선택하세요</translation>
+    </message>
+    <message>
+        <source>Set Current Scenario</source>
+        <translation>현재 시나리오 설정</translation>
+    </message>
+    <message>
+        <source>Set the expansion level from {bus_name}</source>
+        <translation>{bus_name}에서 확장 레벨 설정</translation>
+    </message>
+    <message>
+        <source>Substations schematic</source>
+        <translation>변전소 스키마틱</translation>
+    </message>
+    <message>
+        <source>The current diagram cannot be automatically layed out</source>
+        <translation>현재 다이어그램은 자동으로 배치할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
+        <translation>다이어그램 좌표가 데이터베이스 값으로 초기화됩니다. 진행하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
+        <translation>다이어그램 좌표가 데이터베이스의 해당 속성에 저장되어 기존 값을 덮어씁니다. 진행하시겠습니까?</translation>
+    </message>
+    <message>
         <source>Type to search in the current diagram</source>
-        <translation type="unfinished"></translation>
+        <translation>현재 다이어그램에서 검색하려면 입력하세요</translation>
     </message>
     <message>
         <source>Unrecognized option {option_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>알 수 없는 옵션 {option_name}</translation>
     </message>
     <message>
         <source>Vicinity diagram</source>
-        <translation type="unfinished"></translation>
+        <translation>인근 다이어그램</translation>
     </message>
     <message>
         <source>Wait until the running operations finish before changing scenario.</source>
-        <translation type="unfinished"></translation>
+        <translation>시나리오를 변경하기 전에 실행 중인 작업이 완료될 때까지 기다리십시오.</translation>
     </message>
 </context>
 <context>
@@ -4472,89 +4575,97 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>데이터 포인트별 정의</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="131"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="166"/>
         <source>Bus longitude</source>
         <translation>버스 경도</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="206"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="245"/>
         <source>Load file</source>
         <translation>파일 로드</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="115"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="150"/>
         <location filename="../SubstationDesigner/substation_designer_gui.ui" line="133"/>
         <source>Name</source>
         <translation>이름</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="165"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="200"/>
         <source>Bus y position</source>
         <translation>버스 Y 위치</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="98"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="133"/>
         <location filename="../SubstationDesigner/substation_designer_gui.ui" line="40"/>
         <source>Code</source>
         <translation>암호</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="70"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="39"/>
+        <source>Bus Coordinates Import</source>
+        <translation>버스 좌표 가져오기</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="105"/>
         <source>Buses</source>
         <translation>버스</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="75"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="110"/>
         <source>Substations</source>
         <translation>변전소</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="80"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="115"/>
         <source>Injections</source>
         <translation>주입</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="108"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="143"/>
         <source>Target</source>
         <translation>목표</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="141"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="176"/>
         <source>Also update associated buses latitude and longitude</source>
         <translation>연결된 버스의 위도 및 경도도 업데이트합니다</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="155"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="190"/>
         <source>Match method:</source>
         <translation>일치 방법:</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="179"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="214"/>
         <source>Bus latitude</source>
         <translation>버스 위도</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="186"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="221"/>
         <source>Bus x position</source>
         <translation>버스x위치</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="367"/>
+        <source>Import</source>
+        <translation>수입</translation>
     </message>
     <message>
         <source>Match mathod:</source>
         <translation type="vanished">일치 방법:</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="172"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="207"/>
         <source>Assigning magnitudes</source>
         <translation>규모 할당</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="282"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="390"/>
         <source>Do it!</source>
         <translation>하세요!</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="288"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="396"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_models_gui.ui" line="180"/>
         <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="276"/>
@@ -4562,7 +4673,7 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>수용하다</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="299"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="317"/>
         <source>Match</source>
         <translation>성냥</translation>
     </message>
@@ -5117,15 +5228,15 @@ Reference: {status}</source>
     </message>
     <message>
         <source>Input and output ports can only be added inside a block</source>
-        <translation type="unfinished"></translation>
+        <translation>입력 및 출력 포트는 블록 내부에서만 추가할 수 있습니다.</translation>
     </message>
     <message>
         <source>The ports of this block are defined by its network terminals</source>
-        <translation type="unfinished"></translation>
+        <translation>이 블록의 포트는 네트워크 단자에 의해 정의됩니다.</translation>
     </message>
     <message>
         <source>{port_name} is used by the equations of this block. Remove it from the equations first.</source>
-        <translation type="unfinished"></translation>
+        <translation>{port_name}은 이 블록의 방정식에서 사용됩니다. 먼저 방정식에서 제거하십시오.</translation>
     </message>
 </context>
 <context>
@@ -5283,7 +5394,17 @@ Reference: {status}</source>
         <translation>LaTeX 소스</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="529"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="455"/>
+        <source>Interconnections</source>
+        <translation>상호 연결</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="461"/>
+        <source>Devices whose Interconnection out blocks receive the variables published by this block. Read from the models stored in the grid.</source>
+        <translation>상호 연결 출력 블록에서 이 블록이 게시한 변수를 수신하는 장치. 그리드에 저장된 모델에서 읽습니다.</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="572"/>
         <source>Accept changes</source>
         <translation>변경 사항 수락</translation>
     </message>
@@ -5465,7 +5586,7 @@ Reference: {status}</source>
         <translation type="vanished">온라인 블록 문서를 시스템 브라우저에서 열 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="457"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="500"/>
         <source>These settings contain structured data used to regenerate the block. Edit sequences with valid Python tuple/list syntax.</source>
         <translation>이 설정에는 블록을 재생성하는 데 사용되는 구조화된 데이터가 포함되어 있습니다. 유효한 Python 튜플/리스트 구문으로 시퀀스를 편집하십시오.</translation>
     </message>
@@ -5540,7 +5661,7 @@ Reference: {status}</source>
         <translation type="vanished">Python 코드 및 LaTeX 렌더링 도구 표시/숨기기</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="451"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="494"/>
         <source>Special configuration</source>
         <translation>특수 구성</translation>
     </message>
@@ -5553,7 +5674,7 @@ Reference: {status}</source>
         <translation>선택된 소유자에는 Python 코드 버퍼가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="502"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="545"/>
         <source>Validate model</source>
         <translation>모델 유효성 검사</translation>
     </message>
@@ -5604,6 +5725,18 @@ Reference: {status}</source>
     <message>
         <source>This block has predefined behavior. Its DAE equations can be inspected but not edited because changing them would alter the meaning of the block.</source>
         <translation>이 블록은 미리 정의된 동작을 가지고 있습니다. DAE 방정식은 검사할 수 있지만, 변경하면 블록의 의미가 바뀌므로 편집할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>장치</translation>
+    </message>
+    <message>
+        <source>Not received by any device</source>
+        <translation>어떤 장치도 수신하지 않음</translation>
+    </message>
+    <message>
+        <source>Published variable</source>
+        <translation>게시된 변수</translation>
     </message>
 </context>
 <context>
@@ -6894,6 +7027,14 @@ Do you want to continue?</translation>
     </message>
 </context>
 <context>
+    <name>ExportShell</name>
+    <message>
+        <location filename="../FileDialogues/export_shell_ui.ui" line="14"/>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+</context>
+<context>
     <name>FileTypeSelector</name>
     <message>
         <source>Format:</source>
@@ -7064,6 +7205,173 @@ select the expected processing format</source>
     <message>
         <source>Initial numeric value</source>
         <translation type="vanished">초기 수치 값</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="123"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/JsonDialogue/json_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="123"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/ScenarioDialogue/scenario_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="92"/>
+        <source>Browse...</source>
+        <translation>먹다...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/JsonDialogue/json_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/ScenarioDialogue/scenario_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_export_gui.ui" line="93"/>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="96"/>
+        <source>Add files...</source>
+        <translation>파일 추가...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="137"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="107"/>
+        <source>Clear</source>
+        <translation>분명한</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="133"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="147"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="102"/>
+        <source>Merge into current circuit instead of replacing it</source>
+        <translation>대체하는 대신 현재 회로에 병합</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="172"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="186"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="141"/>
+        <source>Import</source>
+        <translation>수입</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="85"/>
+        <source>Network file (.ech)</source>
+        <translation>네트워크 파일 (.ech)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="112"/>
+        <source>Dynamic file (.dta)</source>
+        <translation>동적 파일 (.dta)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="103"/>
+        <source>Base power (MVA)</source>
+        <translation>기본 전력 (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="105"/>
+        <source>Frequency (Hz)</source>
+        <translation>주파수 (Hz)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="107"/>
+        <source>Profile start time</source>
+        <translation>프로파일 시작 시간</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="108"/>
+        <source>yyyy-MM-dd HH:mm:ss</source>
+        <translation>yyyy-MM-dd HH:mm:ss</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="109"/>
+        <source>Profile interval (minutes)</source>
+        <translation>프로파일 간격 (분)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="85"/>
+        <source>PLEXOS project (.xml, .zip, .xlsx)</source>
+        <translation>PLEXOS 프로젝트 (.xml, .zip, .xlsx)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="112"/>
+        <source>PLEXOS results folder (optional)</source>
+        <translation>PLEXOS 결과 폴더 (선택 사항)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="130"/>
+        <source>Remove the optional results folder</source>
+        <translation>선택적 결과 폴더 제거</translation>
     </message>
 </context>
 <context>
@@ -7689,7 +7997,7 @@ IMPORTANT: This will take into account every movement of substation and line loc
     <message>
         <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="373"/>
         <source>Color palette</source>
-        <translation type="unfinished"></translation>
+        <translation>색상 팔레트</translation>
     </message>
     <message>
         <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
@@ -7986,7 +8294,7 @@ East: {2:.4f}  North: {3:.4f}</source>
     <message>
         <location filename="../Settings/harmonics_settings_ui.ui" line="156"/>
         <source>If selected the harmonic orders will be taken from the harmonic spectra objects assigned to the devices</source>
-        <translation type="unfinished"></translation>
+        <translation>선택된 경우 고조파 차수는 장치에 할당된 고조파 스펙트럼 객체에서 가져옵니다.</translation>
     </message>
     <message>
         <location filename="../Settings/harmonics_settings_ui.ui" line="159"/>
@@ -8018,6 +8326,14 @@ East: {2:.4f}  North: {3:.4f}</source>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>HvdcLine을 2개의 VSC 컨버터 + 1개의 DC 라인으로 변경하시겠습니까?</translation>
+    </message>
+</context>
+<context>
+    <name>ImportShell</name>
+    <message>
+        <location filename="../FileDialogues/import_shell_ui.ui" line="14"/>
+        <source>Import</source>
+        <translation>수입</translation>
     </message>
 </context>
 <context>
@@ -8553,12 +8869,12 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="26"/>
         <source>Connect geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>지리적 아일랜드 연결</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="50"/>
         <source>Repair snapshot data, merge nearby fragments, and optionally remove unmerged small garbage islands while keeping compact independent systems.</source>
-        <translation type="unfinished"></translation>
+        <translation>스냅샷 데이터를 복구하고, 근처의 조각들을 병합하며, 간소화된 독립 시스템을 유지하면서 선택적으로 병합되지 않은 작은 쓰레기 아일랜드를 제거합니다.</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="60"/>
@@ -8573,7 +8889,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="89"/>
         <source>Line / cable template:</source>
-        <translation type="unfinished"></translation>
+        <translation>선로 / 케이블 템플릿:</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="99"/>
@@ -8583,32 +8899,32 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="106"/>
         <source>After merging nearby fragments, delete remaining tiny disconnected fragments while keeping compact independent power systems and the largest grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>근처 조각들을 병합한 후, 가장 큰 그리드와 간소화된 독립 전력 시스템을 유지하면서 남아 있는 작은 연결되지 않은 조각들을 삭제합니다.</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="109"/>
         <source>Remove remaining small islands (OSM garbage)</source>
-        <translation type="unfinished"></translation>
+        <translation>남아 있는 작은 아일랜드 제거 (OSM 쓰레기)</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="119"/>
         <source>Minimum buses to keep an island:</source>
-        <translation type="unfinished"></translation>
+        <translation>아일랜드를 유지하기 위한 최소 버스 수:</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="129"/>
         <source>Disconnected components with fewer buses than this threshold are removed when pruning is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>가지치기가 활성화되면 이 임계값보다 적은 버스를 가진 연결되지 않은 구성 요소는 제거됩니다.</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="145"/>
         <source>Prevent separate power systems with at least the minimum bus count from being merged with each other.</source>
-        <translation type="unfinished"></translation>
+        <translation>최소 버스 수를 충족하는 별도의 전력 시스템이 서로 병합되는 것을 방지합니다.</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="148"/>
         <source>Keep compact power systems independent</source>
-        <translation type="unfinished"></translation>
+        <translation>간소화된 전력 시스템을 독립적으로 유지</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="158"/>
@@ -8618,7 +8934,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="161"/>
         <source>Include inactive lines and substations</source>
-        <translation type="unfinished"></translation>
+        <translation>비활성 선로 및 변전소 포함</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="171"/>
@@ -8628,7 +8944,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="174"/>
         <source>Treat controllable links as connected</source>
-        <translation type="unfinished"></translation>
+        <translation>제어 가능한 링크를 연결된 것으로 처리</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="184"/>
@@ -9094,7 +9410,7 @@ Controlled switch: {breaker}{inactive}</source>
     <message>
         <location filename="../Settings/linear_settings_ui.ui" line="97"/>
         <source>Linear / PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>선형 / PTDF</translation>
     </message>
     <message>
         <location filename="../Settings/linear_settings_ui.ui" line="173"/>
@@ -11436,7 +11752,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/ntc_linear_settings_ui.ui" line="97"/>
         <source>Linear NTC</source>
-        <translation type="unfinished"></translation>
+        <translation>선형 NTC</translation>
     </message>
     <message>
         <location filename="../Settings/ntc_linear_settings_ui.ui" line="179"/>
@@ -11469,7 +11785,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/ntc_optimization_settings_ui.ui" line="130"/>
         <source>NTC Optimization</source>
-        <translation type="unfinished"></translation>
+        <translation>NTC 최적화</translation>
     </message>
     <message>
         <location filename="../Settings/ntc_optimization_settings_ui.ui" line="242"/>
@@ -11728,7 +12044,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_general_settings_ui.ui" line="97"/>
         <source>OPF General</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 일반</translation>
     </message>
     <message>
         <location filename="../Settings/opf_general_settings_ui.ui" line="181"/>
@@ -11771,7 +12087,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_linear_settings_ui.ui" line="117"/>
         <source>OPF Linear</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 선형</translation>
     </message>
     <message>
         <location filename="../Settings/opf_linear_settings_ui.ui" line="231"/>
@@ -11939,14 +12255,12 @@ Cancel it and close the window?</source>
         <translation>분기 각도 제한 고려</translation>
     </message>
     <message>
-        <location filename="../Settings/opf_linear_settings_ui.ui" line="596"/>
         <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
-        <translation>선형 OPF 전력 흐름에 고정 변압기 탭 크기 포함. 이는 탭 위치를 최적화하지 않습니다.</translation>
+        <translation type="vanished">선형 OPF 전력 흐름에 고정 변압기 탭 크기 포함. 이는 탭 위치를 최적화하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../Settings/opf_linear_settings_ui.ui" line="599"/>
         <source>Consider tap magnitude</source>
-        <translation>탭 크기 고려</translation>
+        <translation type="vanished">탭 크기 고려</translation>
     </message>
 </context>
 <context>
@@ -11954,7 +12268,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="97"/>
         <source>OPF Nonlinear</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 비선형</translation>
     </message>
     <message>
         <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="194"/>
@@ -12499,7 +12813,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="50"/>
         <source>Import OSM power infrastructure into the current circuit.</source>
-        <translation type="unfinished"></translation>
+        <translation>OSM 전력 인프라를 현재 회로로 가져오기.</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="70"/>
@@ -12509,7 +12823,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="73"/>
         <source>Select area</source>
-        <translation type="unfinished"></translation>
+        <translation>영역 선택</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="84"/>
@@ -13332,41 +13646,52 @@ Consider loading a valid source of data.</source>
     <name>PsseImportDialog</name>
     <message>
         <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="14"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="39"/>
         <source>PSS/e Import</source>
         <translation>PSS/e 가져오기</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="35"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="64"/>
+        <source>Select a RAW or RAWX file...</source>
+        <translation>RAW 또는 RAWX 파일 선택...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="75"/>
+        <source>Select file...</source>
+        <translation>파일 선택...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use &amp;quot;I_J_ckt&amp;quot; insetad of &lt;/p&gt;&lt;p&gt;&amp;quot;I_Iname_VI_J_Jname_VJ_ckt&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&quot;I_Iname_VI_J_Jname_VJ_ckt&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;의 &quot;I_J_ckt&quot; 삽입을 사용하세요.&lt;/p&gt;&lt;p&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="38"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="103"/>
         <source>Use short branch names</source>
         <translation>짧은 지점 이름을 사용하세요.</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="45"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="110"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e taps might not come adjusted &lt;/p&gt;&lt;p&gt;to the specified tap positions, &lt;/p&gt;&lt;p&gt;Do you want to adjust them?&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e 탭이 지정된 탭 위치로 &lt;/p&gt;&lt;p&gt;조정되지 않을 수 있습니다. &lt;/p&gt;&lt;p&gt;조정하시겠습니까?&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="48"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="113"/>
         <source>Adjust taps to integer positions</source>
         <translation>탭을 정수 위치로 조정</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="55"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="165"/>
         <source>Import</source>
         <translation>수입</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="75"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="120"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e does not handle the difference of nominal &lt;/p&gt;&lt;p&gt;voltage between the bus and the transformer (the vitual tap) &lt;/p&gt;&lt;p&gt;If checked, this will make the transformer nominal voltages &lt;/p&gt;&lt;p&gt;equal to the buses nominal voltage to behave like PSS/e&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e는 버스와 변압기(가상 탭) 사이의 공칭 전압 차이를 처리하지 않습니다. &lt;/p&gt;&lt;p&gt;이 옵션을 선택하면 변압기 공칭 전압이 &lt;/p&gt;&lt;p&gt;버스 공칭 전압과 같아 PSS/e처럼 작동합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="78"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="123"/>
         <source>Flatten virtual taps</source>
         <translation>가상 탭을 평평하게 만듭니다.</translation>
     </message>
@@ -13376,6 +13701,18 @@ Consider loading a valid source of data.</source>
     <message>
         <source>PSS/e import</source>
         <translation>PSS/e 가져오기</translation>
+    </message>
+    <message>
+        <source>PSS/e files (*.raw *.RAW *.rawx *.RAWX)</source>
+        <translation>PSS/e 파일 (*.raw *.RAW *.rawx *.RAWX)</translation>
+    </message>
+    <message>
+        <source>Select PSS/e file</source>
+        <translation>PSS/e 파일 선택</translation>
+    </message>
+    <message>
+        <source>Select a PSS/e file first.</source>
+        <translation>먼저 PSS/e 파일을 선택하십시오.</translation>
     </message>
 </context>
 <context>
@@ -14013,44 +14350,8 @@ Are you ok with potentially waiting a lot?</source>
         <translation>보고서</translation>
     </message>
     <message>
-        <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>CSV (*.csv);;Excel files (*.xlsx)</source>
         <translation>CSV(*.csv);;Excel 파일(*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Copied!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not save the protection plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete driver</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to delete the results driver {study_name}?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dynamic parameter unavailable</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Export logs</source>
@@ -14059,14 +14360,6 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>Export results</source>
         <translation>결과 내보내기</translation>
-    </message>
-    <message>
-        <source>Filter parse</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Imaginary</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Message</source>
@@ -14081,22 +14374,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>새로운 동적 플롯</translation>
     </message>
     <message>
-        <source>Overwrite profiles with OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>P profiles set from the OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>P snapshot set from the OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>PNG image (*.png);;SVG image (*.svg)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Plot</source>
         <translation>구성</translation>
     </message>
@@ -14107,18 +14384,6 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>Plot name</source>
         <translation>플롯 이름</translation>
-    </message>
-    <message>
-        <source>Plot results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Plotting error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Real</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rename dynamic plot</source>
@@ -14137,14 +14402,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>변수 이름 바꾸기</translation>
     </message>
     <message>
-        <source>Results plot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save protection plot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Select a plot group first.</source>
         <translation>먼저 플롯 그룹을 선택하십시오.</translation>
     </message>
@@ -14157,34 +14414,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>먼저 변수를 선택하십시오.</translation>
     </message>
     <message>
-        <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select at least one valid mode column and state row.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select at least one valid result row and column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select the Real column and one configured Imaginary column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select valid mode rows to plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select valid rows and a complete magnitude-angle table.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The OPF time series has no results :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The plot group name is empty or already exists.</source>
         <translation>플롯 그룹 이름이 비어 있거나 이미 존재합니다.</translation>
     </message>
@@ -14193,65 +14422,12 @@ Are you ok with potentially waiting a lot?</source>
         <translation>선택한 동적 플롯 항목을 삭제할 수 없습니다.</translation>
     </message>
     <message>
-        <source>The selected dynamic plot entry could not be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected modes have no finite complex coordinates.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected parameter has no numerical value in these dynamic results.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected polar values cannot be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected results no longer contain a complex coordinate pair.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected values cannot be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The variable name is empty or could not be changed.</source>
         <translation>변수 이름이 비어 있거나 변경할 수 없습니다.</translation>
     </message>
     <message>
-        <source>There are no RMS dynamics results loaded.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are no results available to plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are {columns} columns, the plot might take a lot to render.
-Are you ok with potentially waiting a lot?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is no profile displayed, please display one</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This results table has no supported native plot mode.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Time Series (Y vs Time)</source>
         <translation>시계열(Y 대 시간)</translation>
-    </message>
-    <message>
-        <source>Unit circle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Variable name</source>
@@ -14264,6 +14440,168 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>{file_name} is not valid :(</source>
         <translation>{file_name}이 유효하지 않습니다 :(</translation>
+    </message>
+    <message>
+        <source>5% damping ratio</source>
+        <translation>5% 감쇠비</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
+        <translation>OPF 시계열 결과로 발전, 배터리 및 부하 프로파일을 덮어쓰시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
+        <translation>OPF 결과로 발전, 배터리 및 부하 스냅샷 값을 덮어쓰시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Copied!</source>
+        <translation>복사됨!</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation>프로파일을 클립보드에 복사</translation>
+    </message>
+    <message>
+        <source>Could not save the protection plot.</source>
+        <translation>보호 플롯을 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Delete driver</source>
+        <translation>드라이버 삭제</translation>
+    </message>
+    <message>
+        <source>Do you want to delete the results driver {study_name}?</source>
+        <translation>Do you want to delete the results driver {study_name}?</translation>
+    </message>
+    <message>
+        <source>Dynamic parameter unavailable</source>
+        <translation>동적 파라미터 사용 불가</translation>
+    </message>
+    <message>
+        <source>Filter parse</source>
+        <translation>필터 구문 분석</translation>
+    </message>
+    <message>
+        <source>Imaginary</source>
+        <translation>허수</translation>
+    </message>
+    <message>
+        <source>Overwrite profiles with OPF results</source>
+        <translation>OPF 결과로 프로파일 덮어쓰기</translation>
+    </message>
+    <message>
+        <source>P profiles set from the OPF results</source>
+        <translation>OPF 결과로 설정된 P 프로파일</translation>
+    </message>
+    <message>
+        <source>P snapshot set from the OPF results</source>
+        <translation>OPF 결과로 설정된 P 스냅샷</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png);;SVG image (*.svg)</source>
+        <translation>PNG 이미지 (*.png);;SVG 이미지 (*.svg)</translation>
+    </message>
+    <message>
+        <source>Plot results</source>
+        <translation>결과 플롯</translation>
+    </message>
+    <message>
+        <source>Plotting error</source>
+        <translation>플롯 오류</translation>
+    </message>
+    <message>
+        <source>Real</source>
+        <translation>실수</translation>
+    </message>
+    <message>
+        <source>Results plot</source>
+        <translation>결과 플롯</translation>
+    </message>
+    <message>
+        <source>Save protection plot</source>
+        <translation>보호 플롯 저장</translation>
+    </message>
+    <message>
+        <source>Select at least one valid X and Y column.</source>
+        <translation>유효한 X 및 Y 열을 최소 하나 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select at least one valid mode column and state row.</source>
+        <translation>유효한 모드 열과 상태 행을 최소 하나 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select at least one valid result row and column.</source>
+        <translation>유효한 결과 행과 열을 최소 하나 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select the Real column and one configured Imaginary column.</source>
+        <translation>실수 열과 구성된 허수 열을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select valid mode rows to plot.</source>
+        <translation>플롯할 유효한 모드 행을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select valid rows and a complete magnitude-angle table.</source>
+        <translation>유효한 행과 완전한 크기-각도 테이블을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>The OPF time series has no results :(</source>
+        <translation>OPF 시계열에 결과가 없습니다 :(</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be plotted.</source>
+        <translation>선택한 동적 플롯 항목을 플롯할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The selected modes have no finite complex coordinates.</source>
+        <translation>선택한 모드는 유한한 복소 좌표를 가지고 있지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The selected parameter has no numerical value in these dynamic results.</source>
+        <translation>선택한 파라미터가 이 동적 결과에 수치 값이 없습니다.</translation>
+    </message>
+    <message>
+        <source>The selected polar values cannot be plotted.</source>
+        <translation>선택한 극좌표 값을 플롯할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The selected results no longer contain a complex coordinate pair.</source>
+        <translation>선택한 결과에 더 이상 복소 좌표 쌍이 포함되어 있지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The selected values cannot be plotted.</source>
+        <translation>선택한 값을 플롯할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>There are no RMS dynamics results loaded.</source>
+        <translation>RMS 동적 결과가 로드되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>There are no results available to plot.</source>
+        <translation>플롯할 결과가 없습니다.</translation>
+    </message>
+    <message>
+        <source>There are {columns} columns, the plot might take a lot to render.
+Are you ok with potentially waiting a lot?</source>
+        <translation>{columns}개의 열이 있습니다. 플롯 렌더링에 시간이 오래 걸릴 수 있습니다.
+오래 기다리는 것에 괜찮으십니까?</translation>
+    </message>
+    <message>
+        <source>There is no profile displayed, please display one</source>
+        <translation>표시된 프로파일이 없습니다. 프로파일을 표시해 주십시오.</translation>
+    </message>
+    <message>
+        <source>This results table has no supported native plot mode.</source>
+        <translation>이 결과 테이블에는 지원되는 기본 플롯 모드가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Unit circle</source>
+        <translation>단위 원</translation>
+    </message>
+    <message>
+        <source>Unstable modes</source>
+        <translation>불안정 모드</translation>
     </message>
 </context>
 <context>
@@ -15282,7 +15620,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     <message>
         <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="433"/>
         <source>Color palette</source>
-        <translation type="unfinished"></translation>
+        <translation>색상 팔레트</translation>
     </message>
     <message>
         <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
@@ -15773,7 +16111,7 @@ Monte Carlo power flow results:</source>
     <message>
         <location filename="../Settings/sddp_settings_ui.ui" line="97"/>
         <source>SDDP</source>
-        <translation type="unfinished"></translation>
+        <translation>SDDP</translation>
     </message>
     <message>
         <location filename="../Settings/sddp_settings_ui.ui" line="181"/>
@@ -16300,16 +16638,16 @@ Monte Carlo power flow results:</source>
         <translation>언어</translation>
     </message>
     <message>
-        <source>The "from" aggregation has no buses!</source>
-        <translation>"from" 영역에 버스가 없습니다!</translation>
+        <source>The &quot;from&quot; aggregation has no buses!</source>
+        <translation>&quot;from&quot; 영역에 버스가 없습니다!</translation>
     </message>
     <message>
-        <source>The area "from" has no buses!</source>
-        <translation>"from" 영역에 버스가 없습니다!</translation>
+        <source>The area &quot;from&quot; has no buses!</source>
+        <translation>&quot;from&quot; 영역에 버스가 없습니다!</translation>
     </message>
     <message>
-        <source>The area "to" has no buses!</source>
-        <translation>"to" 영역에 버스가 없습니다!</translation>
+        <source>The area &quot;to&quot; has no buses!</source>
+        <translation>&quot;to&quot; 영역에 버스가 없습니다!</translation>
     </message>
     <message>
         <source>There are no compatible areas</source>
@@ -16318,14 +16656,6 @@ Monte Carlo power flow results:</source>
     <message>
         <source>There are no inter-area Branches!</source>
         <translation>계통 간 브랜치가 없습니다!</translation>
-    </message>
-    <message>
-        <source>Area / Zone Transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Branch Rating</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Cascading</source>
@@ -16340,28 +16670,12 @@ Monte Carlo power flow results:</source>
         <translation>만일의 사태</translation>
     </message>
     <message>
-        <source>Continuation PF</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Dynamics</source>
         <translation>역학</translation>
     </message>
     <message>
-        <source>EMT Dynamics</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>EMT Small-Signal</source>
         <translation>EMT 소신호</translation>
-    </message>
-    <message>
-        <source>General</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grid Reduction</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Harmonics</source>
@@ -16372,44 +16686,12 @@ Monte Carlo power flow results:</source>
         <translation>투자 항목</translation>
     </message>
     <message>
-        <source>Linear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Linear / PTDF</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Net Transfer Capacity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nodal Hosting Capacity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Node Grouping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nonlinear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Optimal Power Flow</source>
         <translation>최적의 전력 흐름</translation>
     </message>
     <message>
-        <source>Optimization</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Power Flow</source>
         <translation>전력 흐름</translation>
-    </message>
-    <message>
-        <source>RMS Dynamics</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>RMS Small-Signal</source>
@@ -16420,20 +16702,76 @@ Monte Carlo power flow results:</source>
         <translation>신뢰할 수 있음</translation>
     </message>
     <message>
+        <source>Area / Zone Transfer</source>
+        <translation>구역/영역 전송</translation>
+    </message>
+    <message>
+        <source>Branch Rating</source>
+        <translation>지점 정격</translation>
+    </message>
+    <message>
+        <source>Continuation PF</source>
+        <translation>연속 PF</translation>
+    </message>
+    <message>
+        <source>EMT Dynamics</source>
+        <translation>EMT 동역학</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>일반</translation>
+    </message>
+    <message>
+        <source>Grid Reduction</source>
+        <translation>그리드 축소</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>선형</translation>
+    </message>
+    <message>
+        <source>Linear / PTDF</source>
+        <translation>선형 / PTDF</translation>
+    </message>
+    <message>
+        <source>Net Transfer Capacity</source>
+        <translation>순 전송 용량</translation>
+    </message>
+    <message>
+        <source>Nodal Hosting Capacity</source>
+        <translation>노드 호스팅 용량</translation>
+    </message>
+    <message>
+        <source>Node Grouping</source>
+        <translation>노드 그룹화</translation>
+    </message>
+    <message>
+        <source>Nonlinear</source>
+        <translation>비선형</translation>
+    </message>
+    <message>
+        <source>Optimization</source>
+        <translation>최적화</translation>
+    </message>
+    <message>
+        <source>RMS Dynamics</source>
+        <translation>RMS 동역학</translation>
+    </message>
+    <message>
         <source>SDDP</source>
-        <translation type="unfinished"></translation>
+        <translation>SDDP</translation>
     </message>
     <message>
         <source>State Estimation</source>
-        <translation type="unfinished"></translation>
+        <translation>상태 추정</translation>
     </message>
     <message>
         <source>Stochastic PF</source>
-        <translation type="unfinished"></translation>
+        <translation>확률론적 PF</translation>
     </message>
     <message>
         <source>Topology</source>
-        <translation type="unfinished"></translation>
+        <translation>토폴로지</translation>
     </message>
 </context>
 <context>
@@ -19255,39 +19593,53 @@ You need to load or create a grid!</source>
         <translation type="vanished">이 섹션에서 발견된 문제</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="20"/>
         <source>Model Consistency Validation</source>
-        <translation>모델 일관성 검증</translation>
+        <translation type="vanished">모델 일관성 검증</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="31"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="20"/>
+        <source>Model Validation and Inspection</source>
+        <translation>모델 유효성 검사 및 검사</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="32"/>
+        <source>Validate</source>
+        <translation>검증</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="42"/>
         <source>Check the edited model&apos;s equation counts, variable names, parameter mappings, and variable initialization. This report is informational and does not block saving the model.</source>
         <translation>수정된 모델의 방정식 개수, 변수 이름, 매개변수 매핑 및 변수 초기화를 확인하십시오. 이 보고서는 정보 제공용이며 모델 저장에 영향을 주지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="53"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="64"/>
         <source>Show:</source>
         <translation>표시:</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="60"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="71"/>
         <source>Filter validation results by check</source>
         <translation>검사별로 유효성 검사 결과 필터링</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="85"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="96"/>
         <source>No validation results match this filter.</source>
         <translation>이 필터와 일치하는 유효성 검사 결과가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="95"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="106"/>
         <source>Show issues in the model</source>
         <translation>모델의 문제 표시</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="96"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="107"/>
         <source>Show Issues</source>
         <translation>문제 표시</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="121"/>
+        <source>Inspect model</source>
+        <translation>모델 검사</translation>
     </message>
     <message>
         <source>Run an informational validation of the edited model structure, mappings, initialization, and port connectivity. This check reports issues but does not block saving the model.</source>
@@ -19373,20 +19725,12 @@ You need to load or create a grid!</source>
         <translation>일부 작업이 아직 중지 중입니다. 완료된 후 다시 시도하십시오.</translation>
     </message>
     <message>
-        <source>A file is already being opened. Wait until it finishes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>A protection coordination study is already running.</source>
         <translation>A protection coordination study is already running.</translation>
     </message>
     <message>
         <source>A protection sequence is already running.</source>
         <translation>A protection sequence is already running.</translation>
-    </message>
-    <message>
-        <source>A results export is already running.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add at least one active protection coordination pair in the database.</source>
@@ -19521,49 +19865,8 @@ You need to load or create a grid!</source>
         <translation>다른 전압 붕괴 시뮬레이션이 실행 중입니다...</translation>
     </message>
     <message>
-        <source>Are you sure that you want to cancel the simulation?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete the current grid and replace it?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to quit the current grid and create a new one?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to quit the current grid and open a new one?
- If the process is cancelled the grid will remain.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>CSV (*.csv)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Cannot colour because the PTDF results have zero time steps :/</source>
         <translation>PTDF 결과에 시간 단계가 0개이므로 색칠할 수 없습니다 :/</translation>
-    </message>
-    <message>
-        <source>Catalogue Excel file (*.xlsx)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue added!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue file (*.xlsx)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue loaded!</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Catalogue optimization</source>
@@ -19572,10 +19875,6 @@ You need to load or create a grid!</source>
     <message>
         <source>Catalogue optimization requires an active schematic diagram with a selection.</source>
         <translation>카탈로그 최적화를 위해서는 선택된 활성 회로도가 필요합니다.</translation>
-    </message>
-    <message>
-        <source>Catalogue saved!</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check the selected start and finnish time series indices.</source>
@@ -19590,56 +19889,16 @@ You need to load or create a grid!</source>
         <translation>그리드 컴파일 중...</translation>
     </message>
     <message>
-        <source>Contingencies import</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Continuation Power Flow</source>
         <translation>연속 전력 흐름 계산</translation>
-    </message>
-    <message>
-        <source>Could not convert referenced lines: {names}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Current: {circuit_name}</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Data</source>
         <translation>데이터</translation>
     </message>
     <message>
-        <source>Do you want to open the Rosetta CGMES browser?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Does not seem to be a plugin :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Driver load from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dynamic Editor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Emt simulation</source>
         <translation>EMT 시뮬레이션</translation>
-    </message>
-    <message>
-        <source>Error while loading the file(s)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Excel (*.xlsx)</source>
@@ -19648,46 +19907,6 @@ You need to load or create a grid!</source>
     <message>
         <source>Excel file (*.xlsx)</source>
         <translation>엑셀 파일(*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export VeraGrid scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export all</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export object profiles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to CIM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to JSON</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Microsoft Excel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Power Grid Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Sqlite</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to VeraGrid HDF5</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File opening</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Fluid nodes are ignored for nonlinear OPF</source>
@@ -19702,28 +19921,12 @@ You need to load or create a grid!</source>
         <translation>이 시뮬레이션을 위해 인터페이스에서 일부 버스를 선택해야 합니다</translation>
     </message>
     <message>
-        <source>Formats (*.json)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Formats ({files_types})</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fuse devices</source>
         <translation>퓨즈 장치</translation>
     </message>
     <message>
         <source>Grid</source>
         <translation>그리드</translation>
-    </message>
-    <message>
-        <source>Grid generated randomly using the RPGM algorithm.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grid merge</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Harmonics 3ph</source>
@@ -19734,20 +19937,12 @@ You need to load or create a grid!</source>
         <translation>3상 고조파 실패</translation>
     </message>
     <message>
-        <source>How do you want to represent the merged grid?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Investments evaluation failed. Check the logs for details.</source>
         <translation>투자 평가에 실패했습니다. 자세한 내용은 로그를 확인하십시오.</translation>
     </message>
     <message>
         <source>Investments evaluation finished without results.</source>
         <translation>투자 평가가 결과 없이 완료되었습니다.</translation>
-    </message>
-    <message>
-        <source>JSON file (*.json)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Linear OPF and power flow investment studies need time data...</source>
@@ -19758,18 +19953,6 @@ You need to load or create a grid!</source>
         <translation>선형 OPF 투자 연구에는 시간 데이터가 필요합니다...</translation>
     </message>
     <message>
-        <source>Load catalogue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load results from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Message</source>
         <translation>메시지</translation>
     </message>
@@ -19778,16 +19961,8 @@ You need to load or create a grid!</source>
         <translation>모델 v. {model_version}</translation>
     </message>
     <message>
-        <source>No file driver declared :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>No from areas!</source>
         <translation>원본 지역이 없습니다!</translation>
-    </message>
-    <message>
-        <source>No grid to load :(</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No harmonic results are available.</source>
@@ -19804,10 +19979,6 @@ You need to load or create a grid!</source>
     <message>
         <source>No results for the time series simulation.</source>
         <translation>시계열 시뮬레이션에 대한 결과가 없습니다.</translation>
-    </message>
-    <message>
-        <source>No schematic diagram was selected...</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No to areas!</source>
@@ -19854,20 +20025,8 @@ You need to load or create a grid!</source>
         <translation>목적이 아직 지원되지 않습니다 :/</translation>
     </message>
     <message>
-        <source>Open CGMES file logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open catalogue logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Open file</source>
         <translation>파일 열기</translation>
-    </message>
-    <message>
-        <source>Open file logger</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Optimal power flow converged :)</source>
@@ -19890,18 +20049,6 @@ You may also use the diagnostic tool (F8)</source>
 모든 분기가 정격값을 가지고 있고
 발전기 경계가 올바른지 확인하십시오.
 진단 도구(F8)를 사용할 수도 있습니다.</translation>
-    </message>
-    <message>
-        <source>Plugin install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Power flow</source>
@@ -19956,10 +20103,6 @@ You may also use the diagnostic tool (F8)</source>
         <translation>RMS 사전 시뮬레이션 검사</translation>
     </message>
     <message>
-        <source>Random grid {bus_count} buses</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Reliability studies need time data...</source>
         <translation>신뢰도 연구에는 시간 데이터가 필요합니다...</translation>
     </message>
@@ -19970,14 +20113,6 @@ You may also use the diagnostic tool (F8)</source>
     <message>
         <source>Results</source>
         <translation>결과</translation>
-    </message>
-    <message>
-        <source>Results of </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Results parsing</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Results to set into the power flow:</source>
@@ -20022,24 +20157,12 @@ The results are needed to initialize this simulation.</source>
         <translation>SDDP 로그</translation>
     </message>
     <message>
-        <source>Save catalogue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Save file</source>
         <translation>파일 저장</translation>
     </message>
     <message>
-        <source>Save file logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Scripting</source>
         <translation>스크립팅</translation>
-    </message>
-    <message>
-        <source>Select a driver inside a session</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select at least one AC line or two-winding transformer in the schematic before running the catalogue optimization.</source>
@@ -20050,26 +20173,6 @@ The results are needed to initialize this simulation.</source>
         <translation>최소한 하나의 고조파 차수를 선택하십시오.</translation>
     </message>
     <message>
-        <source>Server file deleted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server file saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server model deleted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server save cancelled.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sessions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
@@ -20077,10 +20180,6 @@ The results are needed to initialize this simulation.</source>
         <source>Short circuit failed:
 </source>
         <translation>단락 회로 실패:</translation>
-    </message>
-    <message>
-        <source>Show Rosetta</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Simulation converged for all active simulation groups :)</source>
@@ -20175,10 +20274,6 @@ The results are needed to initialize this simulation.</source>
         <translation>오류가 발생했습니다. 노드 용량 시계열 결과가 없습니다.</translation>
     </message>
     <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>State estimation</source>
         <translation>상태 추정</translation>
     </message>
@@ -20199,37 +20294,20 @@ The results are needed to initialize this simulation.</source>
         <translation>저장 위치</translation>
     </message>
     <message>
-        <source>The area "from" has no buses!</source>
-        <translation>"from" 영역에 버스가 없습니다!</translation>
+        <source>The area &quot;from&quot; has no buses!</source>
+        <translation>&quot;from&quot; 영역에 버스가 없습니다!</translation>
     </message>
     <message>
-        <source>The area "to" has no buses!</source>
-        <translation>"to" 영역에 버스가 없습니다!</translation>
-    </message>
-    <message>
-        <source>The current save is still finishing. Please retry when it is done.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The file does not exist :( 
- {file_name}</source>
-        <translation type="unfinished"></translation>
+        <source>The area &quot;to&quot; has no buses!</source>
+        <translation>&quot;to&quot; 영역에 버스가 없습니다!</translation>
     </message>
     <message>
         <source>The file type {file_extension} is not accepted :(</source>
         <translation>{file_extension} 파일 형식은 허용되지 않습니다.</translation>
     </message>
     <message>
-        <source>The file was loaded but the current project was kept.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The grid doesn't have time series :/</source>
+        <source>The grid doesn&apos;t have time series :/</source>
         <translation>그리드에 시계열 데이터가 없습니다 :/</translation>
-    </message>
-    <message>
-        <source>The grid is quite big, no diagram is automatically created</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The number of clusters in the stored results is different from the specified :(
@@ -20304,14 +20382,6 @@ Is there any slack bus or generator?</source>
 슬랙 버스 또는 발전기가 있습니까?</translation>
     </message>
     <message>
-        <source>There are no profiles!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are no results available :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>There are no rms simulation results.</source>
         <translation>RMS 시뮬레이션 결과가 없습니다.</translation>
     </message>
@@ -20334,22 +20404,6 @@ Is there any slack bus or generator?</source>
         <translation>시계열 데이터가 없습니다...</translation>
     </message>
     <message>
-        <source>There is a file being processed now.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is a file being processed..</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is no manifest :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>There is no time series simulation.
  It is needed for this functionality.</source>
         <translation>시계열 시뮬레이션이 없습니다.
@@ -20364,36 +20418,12 @@ Is there any slack bus or generator?</source>
         <translation>이 작업은 노드별 및 카테고리별 모든 장치를 융합합니다. 정말로 하시겠습니까?</translation>
     </message>
     <message>
-        <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid zip (*.veragrid)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Voltage stability failed to start</source>
         <translation>전압 안정도 시작 실패</translation>
     </message>
     <message>
         <source>Voltage stability logs</source>
         <translation>전압 안정도 로그</translation>
-    </message>
-    <message>
-        <source>Wait until file operations finish before replacing the project.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Wait until the running simulations finish before clearing results.</source>
@@ -20418,16 +20448,8 @@ Add them by right click on a bus and selecting on the context menu.</source>
  버스에서 마우스 오른쪽 버튼을 클릭하고 컨텍스트 메뉴에서 추가하십시오.</translation>
     </message>
     <message>
-        <source>Zip file (*.zip)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>idtag. {idtag}</source>
         <translation>idtag. {idtag}</translation>
-    </message>
-    <message>
-        <source>profiles of </source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{missing_results}
@@ -20436,12 +20458,358 @@ The results are needed to initialize this simulation.</source>
 이 결과를 사용하여 시뮬레이션을 초기화해야 합니다.</translation>
     </message>
     <message>
+        <source>A file is already being opened. Wait until it finishes.</source>
+        <translation>파일이 이미 열리는 중입니다. 완료될 때까지 기다려 주십시오.</translation>
+    </message>
+    <message>
+        <source>A results export is already running.</source>
+        <translation>결과 내보내기가 이미 실행 중입니다.</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to cancel the simulation?</source>
+        <translation>시뮬레이션을 취소하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the current grid and replace it?</source>
+        <translation>현재 그리드를 삭제하고 교체하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and create a new one?</source>
+        <translation>현재 그리드를 종료하고 새 그리드를 생성하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and open a new one?
+ If the process is cancelled the grid will remain.</source>
+        <translation>현재 그리드를 종료하고 새 그리드를 열겠습니까?
+ 프로세스가 취소되면 그리드는 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>CGMES import logger</source>
+        <translation>CGMES 가져오기 로거</translation>
+    </message>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation>CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Catalogue Excel file (*.xlsx)</source>
+        <translation>카탈로그 엑셀 파일 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Catalogue added!</source>
+        <translation>카탈로그가 추가되었습니다!</translation>
+    </message>
+    <message>
+        <source>Catalogue file (*.xlsx)</source>
+        <translation>카탈로그 파일 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Catalogue loaded!</source>
+        <translation>카탈로그가 로드되었습니다!</translation>
+    </message>
+    <message>
+        <source>Catalogue saved!</source>
+        <translation>카탈로그가 저장되었습니다!</translation>
+    </message>
+    <message>
+        <source>Contingencies import</source>
+        <translation>계통 사고 가져오기</translation>
+    </message>
+    <message>
+        <source>Contingencies imported.</source>
+        <translation>계통 사고가 가져와졌습니다.</translation>
+    </message>
+    <message>
+        <source>Could not convert referenced lines: {names}</source>
+        <translation>참조된 선로를 변환할 수 없습니다: {names}</translation>
+    </message>
+    <message>
+        <source>Could not import contingencies: {error}</source>
+        <translation>계통 사고를 가져올 수 없습니다: {error}</translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation>새 다이어그램 생성</translation>
+    </message>
+    <message>
+        <source>Current: {circuit_name}</source>
+        <translation>현재: {circuit_name}</translation>
+    </message>
+    <message>
+        <source>Do you want to open the Rosetta CGMES browser?</source>
+        <translation>Rosetta CGMES 브라우저를 열겠습니까?</translation>
+    </message>
+    <message>
+        <source>Does not seem to be a plugin :/</source>
+        <translation>플러그인이 아닌 것 같습니다 :/</translation>
+    </message>
+    <message>
+        <source>Driver load from disk</source>
+        <translation>디스크에서 드라이버 로드</translation>
+    </message>
+    <message>
+        <source>Dynamic Editor</source>
+        <translation>동적 에디터</translation>
+    </message>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>전기 JSON V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Error while loading the file(s)</source>
+        <translation>파일 로드 중 오류가 발생했습니다</translation>
+    </message>
+    <message>
+        <source>Export VeraGrid scenario</source>
+        <translation>VeraGrid 시나리오 내보내기</translation>
+    </message>
+    <message>
+        <source>Export all</source>
+        <translation>모두 내보내기</translation>
+    </message>
+    <message>
+        <source>Export object profiles</source>
+        <translation>객체 프로파일 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to CIM</source>
+        <translation>CIM으로 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to JSON</source>
+        <translation>JSON으로 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to Microsoft Excel</source>
+        <translation>Microsoft Excel로 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to Power Grid Models</source>
+        <translation>전력 그리드 모델로 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to Sqlite</source>
+        <translation>Sqlite로 내보내기</translation>
+    </message>
+    <message>
+        <source>Export to VeraGrid HDF5</source>
+        <translation>VeraGrid HDF5로 내보내기</translation>
+    </message>
+    <message>
+        <source>File import cancelled.</source>
+        <translation>파일 가져오기가 취소되었습니다.</translation>
+    </message>
+    <message>
+        <source>Formats (*.json)</source>
+        <translation>형식 (*.json)</translation>
+    </message>
+    <message>
+        <source>Formats ({files_types})</source>
+        <translation>형식 ({files_types})</translation>
+    </message>
+    <message>
+        <source>Grid generated randomly using the RPGM algorithm.</source>
+        <translation>RPGM 알고리즘을 사용하여 그리드가 무작위로 생성되었습니다.</translation>
+    </message>
+    <message>
+        <source>Grid imported.</source>
+        <translation>그리드가 가져와졌습니다.</translation>
+    </message>
+    <message>
+        <source>Grid merge</source>
+        <translation>그리드 병합</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation>병합된 그리드를 어떻게 표현하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>JSON file (*.json)</source>
+        <translation>JSON 파일 (*.json)</translation>
+    </message>
+    <message>
+        <source>Load catalogue</source>
+        <translation>카탈로그 로드</translation>
+    </message>
+    <message>
+        <source>Load results from disk</source>
+        <translation>디스크에서 결과 로드</translation>
+    </message>
+    <message>
+        <source>Loaded '{study_name}' results from disk</source>
+        <translation>디스크에서 '{study_name}' 결과를 로드했습니다</translation>
+    </message>
+    <message>
+        <source>No file driver declared :/</source>
+        <translation>파일 드라이버가 선언되지 않았습니다 :/</translation>
+    </message>
+    <message>
+        <source>No grid to load :(</source>
+        <translation>로드할 그리드가 없습니다 :(</translation>
+    </message>
+    <message>
+        <source>No schematic diagram was selected...</source>
+        <translation>회로도가 선택되지 않았습니다...</translation>
+    </message>
+    <message>
+        <source>Open catalogue logger</source>
+        <translation>카탈로그 로거 열기</translation>
+    </message>
+    <message>
+        <source>Open file logger</source>
+        <translation>파일 로거 열기</translation>
+    </message>
+    <message>
+        <source>Plugin install</source>
+        <translation>플러그인 설치</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>전력망 모델을 사용할 수 없습니다: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>전력망 모델 (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Random grid {bus_count} buses</source>
+        <translation>무작위 그리드 {bus_count} 버스</translation>
+    </message>
+    <message>
+        <source>Results of </source>
+        <translation>~의 결과</translation>
+    </message>
+    <message>
+        <source>Results parsing</source>
+        <translation>결과 파싱</translation>
+    </message>
+    <message>
+        <source>Save catalogue</source>
+        <translation>카탈로그 저장</translation>
+    </message>
+    <message>
+        <source>Save file logger</source>
+        <translation>파일 로거 저장</translation>
+    </message>
+    <message>
+        <source>Select a driver inside a session</source>
+        <translation>세션 내에서 드라이버 선택</translation>
+    </message>
+    <message>
+        <source>Server file deleted.</source>
+        <translation>서버 파일이 삭제되었습니다.</translation>
+    </message>
+    <message>
+        <source>Server file saved.</source>
+        <translation>서버 파일이 저장되었습니다.</translation>
+    </message>
+    <message>
+        <source>Server model deleted.</source>
+        <translation>서버 모델이 삭제되었습니다.</translation>
+    </message>
+    <message>
+        <source>Server save cancelled.</source>
+        <translation>서버 저장 취소됨.</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>세션</translation>
+    </message>
+    <message>
+        <source>Show Rosetta</source>
+        <translation>로제타 표시</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+    <message>
+        <source>The current save is still finishing. Please retry when it is done.</source>
+        <translation>현재 저장 작업이 완료 중입니다. 완료되면 다시 시도해 주세요.</translation>
+    </message>
+    <message>
+        <source>The file does not exist: {file_name}</source>
+        <translation>파일이 존재하지 않습니다: {file_name}</translation>
+    </message>
+    <message>
+        <source>The file was loaded but the current project was kept.</source>
+        <translation>파일은 로드되었지만 현재 프로젝트가 유지되었습니다.</translation>
+    </message>
+    <message>
+        <source>The grid is quite big, no diagram is automatically created</source>
+        <translation>그리드가 매우 커서 다이어그램이 자동으로 생성되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>There are no profiles!</source>
+        <translation>프로필이 없습니다!</translation>
+    </message>
+    <message>
+        <source>There are no results available :/</source>
+        <translation>사용 가능한 결과가 없습니다 :/</translation>
+    </message>
+    <message>
+        <source>There is a file being processed now.</source>
+        <translation>현재 파일을 처리 중입니다.</translation>
+    </message>
+    <message>
+        <source>There is a file being processed..</source>
+        <translation>현재 파일을 처리 중입니다..</translation>
+    </message>
+    <message>
+        <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
+        <translation>이미 플러그인이 있습니다: {plugin_name} {plugin_version}. 새 플러그인은 {new_version}입니다. 설치하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>There is no manifest :(</source>
+        <translation>매니페스트가 없습니다 :(</translation>
+    </message>
+    <message>
+        <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
+        <translation>UI 잠금 해제가 조건에 따라 충돌을 일으킬 수 있습니다. 정말로 하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+    <message>
+        <source>VeraGrid zip (*.veragrid)</source>
+        <translation>VeraGrid zip (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid {version} - {file_name}</source>
+        <translation>VeraGrid {version} - {file_name}</translation>
+    </message>
+    <message>
+        <source>Wait until file operations finish before replacing the project.</source>
+        <translation>프로젝트를 교체하기 전에 파일 작업이 완료될 때까지 기다려 주세요.</translation>
+    </message>
+    <message>
+        <source>Wait until the AI operation finishes before replacing the project.</source>
+        <translation>프로젝트를 교체하기 전에 AI 작업이 완료될 때까지 기다려 주세요.</translation>
+    </message>
+    <message>
+        <source>Zip file (*.zip)</source>
+        <translation>zip 파일 (*.zip)</translation>
+    </message>
+    <message>
+        <source>profiles of </source>
+        <translation>~의 프로필</translation>
+    </message>
+    <message>
         <source>{name} {version} installed!</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} {version}이(가) 설치되었습니다!</translation>
     </message>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} {version}은(는) VeraGrid {veragrid_version}을(를) 필요로 합니다.</translation>
     </message>
 </context>
 <context>
@@ -23188,99 +23556,99 @@ The results are needed to initialize this simulation.</source>
     </message>
     <message>
         <source>Branch current angle "from" (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 각도 "from" (0)</translation>
     </message>
     <message>
         <source>Branch current angle "from" (1)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 각도 "from" (1)</translation>
     </message>
     <message>
         <source>Branch current angle "from" (2)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 각도 "from" (2)</translation>
     </message>
     <message>
         <source>Branch current module "from" (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 모듈 "from" (0)</translation>
     </message>
     <message>
         <source>Branch current module "from" (1)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 모듈 "from" (1)</translation>
     </message>
     <message>
         <source>Branch current module "from" (2)</source>
-        <translation type="unfinished"></translation>
+        <translation>브랜치 전류 모듈 "from" (2)</translation>
     </message>
     <message>
         <source>Imf: Current module "from"</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf: 전류 모듈 "from"</translation>
     </message>
     <message>
         <source>Imf: Current module "from" A</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf: 전류 모듈 "from" A</translation>
     </message>
     <message>
         <source>Imf: Current module "from" B</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf: 전류 모듈 "from" B</translation>
     </message>
     <message>
         <source>Imf: Current module "from" C</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf: 전류 모듈 "from" C</translation>
     </message>
     <message>
         <source>Imt: Current module "to"</source>
-        <translation type="unfinished"></translation>
+        <translation>Imt: 전류 모듈 "to"</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 각도</translation>
     </message>
     <message>
         <source>Short circuit current angle A</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 각도 A</translation>
     </message>
     <message>
         <source>Short circuit current angle B</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 각도 B</translation>
     </message>
     <message>
         <source>Short circuit current angle C</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 각도 C</translation>
     </message>
     <message>
         <source>Short circuit current module</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 크기</translation>
     </message>
     <message>
         <source>Short circuit current module A</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 크기 A</translation>
     </message>
     <message>
         <source>Short circuit current module B</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 크기 B</translation>
     </message>
     <message>
         <source>Short circuit current module C</source>
-        <translation type="unfinished"></translation>
+        <translation>단락 전류 크기 C</translation>
     </message>
     <message>
         <source>θIf: Current angle "from"</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf: "from" 전류 각도</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" A</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf: "from" 전류 각도 A</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" B</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf: "from" 전류 각도 B</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" C</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf: "from" 전류 각도 C</translation>
     </message>
     <message>
         <source>θIt: Current angle "to"</source>
-        <translation type="unfinished"></translation>
+        <translation>θIt: "to" 전류 각도</translation>
     </message>
 </context>
 <context>
@@ -23536,7 +23904,7 @@ The results are needed to initialize this simulation.</source>
         <translation>베라그리드</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="340"/>
+        <location filename="../Main/MainWindow.ui" line="286"/>
         <source>Model</source>
         <translation>모델</translation>
     </message>
@@ -23955,7 +24323,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">스크립팅 창 열기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="729"/>
+        <location filename="../Main/MainWindow.ui" line="674"/>
         <source>Compiled arrays</source>
         <translation>컴파일된 배열</translation>
     </message>
@@ -23992,7 +24360,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">모델에 대한 의견을 여기에 입력하세요</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1803"/>
+        <location filename="../Main/MainWindow.ui" line="1667"/>
         <source>Results</source>
         <translation>결과</translation>
     </message>
@@ -24041,9 +24409,8 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">numpy 형식의 데이터를 클립보드에 복사</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="231"/>
         <source>Export data</source>
-        <translation>데이터 내보내기</translation>
+        <translation type="vanished">데이터 내보내기</translation>
     </message>
     <message>
         <source>Plot the data in a separated window</source>
@@ -24070,37 +24437,37 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">인터페이스 잠금 해제</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1641"/>
+        <location filename="../Main/MainWindow.ui" line="1586"/>
         <source>Add RMS event</source>
         <translation>RMS 이벤트 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1644"/>
+        <location filename="../Main/MainWindow.ui" line="1589"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS 이벤트 추가&lt;/span&gt;&lt;/p&gt;&lt;p&gt;RMS 이벤트를 선호하는 동적 이벤트 에디터를 엽니다&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1854"/>
+        <location filename="../Main/MainWindow.ui" line="1718"/>
         <source>Candidate investment generator</source>
         <translation>후보 투자 생성기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1857"/>
+        <location filename="../Main/MainWindow.ui" line="1721"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1917"/>
+        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
         <translation>AI 채팅</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1950"/>
+        <location filename="../Main/MainWindow.ui" line="1814"/>
         <source>Add EMT event</source>
         <translation>EMT 이벤트 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1953"/>
+        <location filename="../Main/MainWindow.ui" line="1817"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT 이벤트 추가&lt;/span&gt;&lt;/p&gt;&lt;p&gt;EMT 이벤트를 선호하는 동적 이벤트 에디터를 엽니다&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24109,7 +24476,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">동적 모델 편집기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2001"/>
+        <location filename="../Main/MainWindow.ui" line="1856"/>
         <source>Community chat</source>
         <translation>커뮤니티 채팅</translation>
     </message>
@@ -24510,7 +24877,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">목표</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="567"/>
+        <location filename="../Main/MainWindow.ui" line="512"/>
         <source>Continuation power flow</source>
         <translation>연속 전력 흐름</translation>
     </message>
@@ -24535,7 +24902,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">고정된 여유분</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1659"/>
+        <location filename="../Main/MainWindow.ui" line="1604"/>
         <source>State estimation</source>
         <translation>상태 추정</translation>
     </message>
@@ -24772,7 +25139,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2028"/>
+        <location filename="../Main/MainWindow.ui" line="1883"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>확률적 쌍대 동적 계획법 (SDDP)</translation>
     </message>
@@ -25053,8 +25420,8 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">지점 모니터링 선택 기준</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1794"/>
-        <location filename="../Main/MainWindow.ui" line="1821"/>
+        <location filename="../Main/MainWindow.ui" line="1658"/>
+        <location filename="../Main/MainWindow.ui" line="1685"/>
         <source>Contingencies</source>
         <translation>만일의 사태</translation>
     </message>
@@ -25295,57 +25662,67 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">평가 시간</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="732"/>
+        <location filename="../Main/MainWindow.ui" line="677"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>컴파일된 회로 배열 검사</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="837"/>
+        <location filename="../Main/MainWindow.ui" line="782"/>
         <source>Add circuit</source>
         <translation>회로 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="867"/>
+        <location filename="../Main/MainWindow.ui" line="812"/>
         <source>Symbolic blocks...</source>
         <translation>심볼릭 블록...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="870"/>
+        <location filename="../Main/MainWindow.ui" line="815"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>.vgblock 또는 .veragrid 파일에서 심볼릭 블록 템플릿 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="975"/>
+        <location filename="../Main/MainWindow.ui" line="920"/>
         <source>Grid generator</source>
         <translation>그리드 발전기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1449"/>
+        <location filename="../Main/MainWindow.ui" line="1394"/>
         <source>Scale wizard</source>
         <translation>스케일 마법사</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1575"/>
+        <location filename="../Main/MainWindow.ui" line="1520"/>
         <source>Connect geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>지리적 아일랜드 연결</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1578"/>
+        <location filename="../Main/MainWindow.ui" line="1523"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>스냅샷 데이터 복구 및 인근 지리적 아일랜드 연결</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2013"/>
+        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <source>Import</source>
+        <translation>수입</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="1868"/>
         <source>Operator View</source>
         <translation>운영자 보기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2016"/>
+        <location filename="../Main/MainWindow.ui" line="1871"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>전력망 운영자에게 익숙한 방식으로 정보를 볼 수 있는 창</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2031"/>
+        <location filename="../Main/MainWindow.ui" line="1886"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;물 값, 배터리 전기 값 및 최적의 수열-저장 디스패치를 계산하기 위해 다단계 SDDP를 실행합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25474,7 +25851,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">x 투자 횟수</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1299"/>
+        <location filename="../Main/MainWindow.ui" line="1244"/>
         <source>Clustering</source>
         <translation>클러스터링</translation>
     </message>
@@ -25551,7 +25928,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">계단식</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="552"/>
+        <location filename="../Main/MainWindow.ui" line="497"/>
         <source>Stochastic power flow</source>
         <translation>확률론적 전력 흐름</translation>
     </message>
@@ -25588,7 +25965,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">토폴로지 관련 설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1563"/>
+        <location filename="../Main/MainWindow.ui" line="1508"/>
         <source>Grid reduction</source>
         <translation>그리드 축소</translation>
     </message>
@@ -25650,7 +26027,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">파일 정보</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2047"/>
+        <location filename="../Main/MainWindow.ui" line="1901"/>
         <source>Server</source>
         <translation>섬기는 사람</translation>
     </message>
@@ -25692,27 +26069,24 @@ The results are needed to initialize this simulation.</source>
         <translation>프로세스 취소</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="210"/>
         <source>Export grid</source>
-        <translation>그리드 내보내기</translation>
+        <translation type="vanished">그리드 내보내기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="244"/>
         <source>Import data</source>
-        <translation>데이터 가져오기</translation>
+        <translation type="vanished">데이터 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="271"/>
+        <location filename="../Main/MainWindow.ui" line="221"/>
         <source>Help</source>
         <translation>돕다</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="280"/>
         <source>Actions</source>
-        <translation>행위</translation>
+        <translation type="vanished">행위</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="292"/>
+        <location filename="../Main/MainWindow.ui" line="238"/>
         <source>Simulations</source>
         <translation>시뮬레이션</translation>
     </message>
@@ -25725,42 +26099,42 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">가지 그리기 스타일</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="363"/>
+        <location filename="../Main/MainWindow.ui" line="309"/>
         <source>plugins</source>
         <translation>플러그인</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="368"/>
+        <location filename="../Main/MainWindow.ui" line="314"/>
         <source>Events</source>
         <translation>이벤트</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="380"/>
+        <location filename="../Main/MainWindow.ui" line="326"/>
         <source>Utils</source>
         <translation>유틸리티</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="407"/>
+        <location filename="../Main/MainWindow.ui" line="352"/>
         <source>toolBar</source>
         <translation>도구 모음</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="468"/>
+        <location filename="../Main/MainWindow.ui" line="413"/>
         <source>Open file</source>
         <translation>파일 열기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="474"/>
+        <location filename="../Main/MainWindow.ui" line="419"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="483"/>
+        <location filename="../Main/MainWindow.ui" line="428"/>
         <source>Save</source>
         <translation>구하다</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="489"/>
+        <location filename="../Main/MainWindow.ui" line="434"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -25769,42 +26143,42 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">사진을 찍다</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="498"/>
+        <location filename="../Main/MainWindow.ui" line="443"/>
         <source>New project</source>
         <translation>새 프로젝트</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="504"/>
+        <location filename="../Main/MainWindow.ui" line="449"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="513"/>
+        <location filename="../Main/MainWindow.ui" line="458"/>
         <source>Power Flow</source>
         <translation>전력 흐름</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="516"/>
+        <location filename="../Main/MainWindow.ui" line="461"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;전력 흐름 분석 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="522"/>
+        <location filename="../Main/MainWindow.ui" line="467"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="534"/>
+        <location filename="../Main/MainWindow.ui" line="479"/>
         <source>Power flow time series</source>
         <translation>전력 흐름 시계열</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="537"/>
+        <location filename="../Main/MainWindow.ui" line="482"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터를 사용하여 전력 흐름 연구 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="543"/>
+        <location filename="../Main/MainWindow.ui" line="488"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -25841,17 +26215,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="555"/>
+        <location filename="../Main/MainWindow.ui" line="500"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;확률적 전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대해 확률적 전력 흐름 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="570"/>
+        <location filename="../Main/MainWindow.ui" line="515"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;연속 전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;스냅샷 데이터에 대해 연속 전력 흐름 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="582"/>
+        <location filename="../Main/MainWindow.ui" line="527"/>
         <source>About</source>
         <translation>에 대한</translation>
     </message>
@@ -25868,12 +26242,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="594"/>
+        <location filename="../Main/MainWindow.ui" line="539"/>
         <source>Short Circuit</source>
         <translation>단락</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="597"/>
+        <location filename="../Main/MainWindow.ui" line="542"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;단락&lt;/span&gt;&lt;/p&gt;&lt;p&gt;스냅샷 데이터에 대한 단락 연구 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25886,102 +26260,102 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">그리드의 자동 레이아웃</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="612"/>
+        <location filename="../Main/MainWindow.ui" line="557"/>
         <source>Blackout cascade</source>
         <translation>정전 캐스케이드</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="615"/>
+        <location filename="../Main/MainWindow.ui" line="560"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>시뮬레이션 또는 단계별 정전 캐스케이드 실행</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="627"/>
+        <location filename="../Main/MainWindow.ui" line="572"/>
         <source>Optimal power flow</source>
         <translation>최적의 전력 흐름</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="630"/>
+        <location filename="../Main/MainWindow.ui" line="575"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;최적의 전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;최적의 전력 흐름을 실행합니다&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="636"/>
+        <location filename="../Main/MainWindow.ui" line="581"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="645"/>
+        <location filename="../Main/MainWindow.ui" line="590"/>
         <source>Optimal power flow time series</source>
         <translation>최적의 전력 흐름 시계열</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="648"/>
+        <location filename="../Main/MainWindow.ui" line="593"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;최적의 전력 흐름&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대한 최적의 전력 흐름을 실행합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="654"/>
+        <location filename="../Main/MainWindow.ui" line="599"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="663"/>
+        <location filename="../Main/MainWindow.ui" line="608"/>
         <source>Detect transformers</source>
         <translation>변압기 감지</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="666"/>
+        <location filename="../Main/MainWindow.ui" line="611"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;변압기를 감지합니다.&lt;/p&gt;&lt;p&gt;노드 공칭 전압을 사용하여 어떤 분기가 변압기가 되어야 하는지 결정합니다.&lt;/p&gt;&lt;p&gt;분기가 서로 다른 전압 레벨을 가진 두 노드를 연결하는 경우 해당 분기는 변압기여야 합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="678"/>
+        <location filename="../Main/MainWindow.ui" line="623"/>
         <source>Auto rate branches</source>
         <translation>자동 요금 지점</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="681"/>
+        <location filename="../Main/MainWindow.ui" line="626"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;가지의 자동 등급.&lt;/p&gt;&lt;p&gt;가지 비율을 알 수 없는 경우 가지 계산 전력을 사용하여 비율을 설정합니다. 설정에서 요소를 사용할 수 있습니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="696"/>
+        <location filename="../Main/MainWindow.ui" line="641"/>
         <source>Storage location suggestion</source>
         <translation>저장 위치 제안</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="699"/>
+        <location filename="../Main/MainWindow.ui" line="644"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>저장장치가 유용한 곳을 추천해 주세요</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="711"/>
+        <location filename="../Main/MainWindow.ui" line="656"/>
         <source>Launch data analysis tool</source>
         <translation>데이터 분석 도구 출시</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="714"/>
+        <location filename="../Main/MainWindow.ui" line="659"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;데이터 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;일반적인 그리드 모델링 문제를 찾아 수정하는 데이터 분석 도구 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="720"/>
+        <location filename="../Main/MainWindow.ui" line="665"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="741"/>
+        <location filename="../Main/MainWindow.ui" line="686"/>
         <source>Online documentation</source>
         <translation>온라인 문서</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="747"/>
+        <location filename="../Main/MainWindow.ui" line="692"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="756"/>
+        <location filename="../Main/MainWindow.ui" line="701"/>
         <source>Save as</source>
         <translation>다른 이름으로 저장</translation>
     </message>
@@ -25998,17 +26372,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">델</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="768"/>
+        <location filename="../Main/MainWindow.ui" line="713"/>
         <source>Linear analysis</source>
         <translation>선형 분석</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="771"/>
+        <location filename="../Main/MainWindow.ui" line="716"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;선형 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;분포 요인(PTDF, LODF)을 사용하여 선형 분석 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="777"/>
+        <location filename="../Main/MainWindow.ui" line="722"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -26017,12 +26391,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">콘솔 재설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="789"/>
+        <location filename="../Main/MainWindow.ui" line="734"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>OPF 결과를 전력 흐름으로 설정(비파괴)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="792"/>
+        <location filename="../Main/MainWindow.ui" line="737"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;OPF 데이터 복사&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF 결과를 전력 흐름 또는 시계열 시뮬레이션으로 설정(비파괴)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26035,27 +26409,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">선택한 버스 위치를 이웃에 더 가깝게 설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="804"/>
+        <location filename="../Main/MainWindow.ui" line="749"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>OPF 생성을 데이터베이스에 복사(파괴)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="807"/>
+        <location filename="../Main/MainWindow.ui" line="752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;OPF 데이터 복사&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF 생성 결과를 입력 프로필에 파괴적으로 복사&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="819"/>
+        <location filename="../Main/MainWindow.ui" line="764"/>
         <source>Linear analysis time series power flow</source>
         <translation>선형 분석 시계열 전력 흐름</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="822"/>
+        <location filename="../Main/MainWindow.ui" line="767"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;선형 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF 기반 시계열 전력 흐름&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="828"/>
+        <location filename="../Main/MainWindow.ui" line="773"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -26064,57 +26438,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">회로 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="840"/>
+        <location filename="../Main/MainWindow.ui" line="785"/>
         <source>Add circuit to the current circuit</source>
         <translation>현재 회로에 회로 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="846"/>
+        <location filename="../Main/MainWindow.ui" line="791"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="855"/>
+        <location filename="../Main/MainWindow.ui" line="800"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="858"/>
+        <location filename="../Main/MainWindow.ui" line="803"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>재사용 가능한 동적 모델로 제조사 FMU 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="879"/>
+        <location filename="../Main/MainWindow.ui" line="824"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>네이티브 라이브러리 (IEEE/CIGRE 또는 IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="882"/>
+        <location filename="../Main/MainWindow.ui" line="827"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>제조사에서 제공하는 네이티브 모델 라이브러리 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="894"/>
+        <location filename="../Main/MainWindow.ui" line="839"/>
         <source>Sync</source>
         <translation>동조</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="897"/>
+        <location filename="../Main/MainWindow.ui" line="842"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>그리드의 공동 편집을 위해 파일과 동기화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="906"/>
+        <location filename="../Main/MainWindow.ui" line="851"/>
         <source>Draw schematic</source>
         <translation>회로도 그리기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="915"/>
+        <location filename="../Main/MainWindow.ui" line="860"/>
         <source>Sigma analysis</source>
         <translation>시그마 분석</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="918"/>
+        <location filename="../Main/MainWindow.ui" line="863"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;시그마 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;스냅샷 데이터에 대한 HELM-Sigma 분석 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26123,17 +26497,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&quot;지금 실행 중인 항목&quot; 지우기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="945"/>
+        <location filename="../Main/MainWindow.ui" line="890"/>
         <source>Add default catalogue</source>
         <translation>기본 카탈로그 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="960"/>
+        <location filename="../Main/MainWindow.ui" line="905"/>
         <source>Find node groups</source>
         <translation>노드 그룹 찾기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="963"/>
+        <location filename="../Main/MainWindow.ui" line="908"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;전기적 거리와 DBSCAN 클러스터링 방법을 이용하여 전기적으로 관련된 노드를 찾습니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26142,52 +26516,52 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">그리드 생성기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="981"/>
+        <location filename="../Main/MainWindow.ui" line="926"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="990"/>
+        <location filename="../Main/MainWindow.ui" line="935"/>
         <source>Node load</source>
         <translation>노드 로드</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="999"/>
+        <location filename="../Main/MainWindow.ui" line="944"/>
         <source>Generator generation</source>
         <translation>발전기 생성</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1008"/>
+        <location filename="../Main/MainWindow.ui" line="953"/>
         <source>Contingency analysis time series</source>
         <translation>비상 분석 시계열</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1011"/>
+        <location filename="../Main/MainWindow.ui" line="956"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;우발상황 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대해 선택한 방법으로 우발상황 분석 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1017"/>
+        <location filename="../Main/MainWindow.ui" line="962"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1026"/>
+        <location filename="../Main/MainWindow.ui" line="971"/>
         <source>Branch rates</source>
         <translation>지점요금</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1035"/>
+        <location filename="../Main/MainWindow.ui" line="980"/>
         <source>Set selected buses&apos; Area</source>
         <translation>선택한 버스의 지역을 설정하세요</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1047"/>
+        <location filename="../Main/MainWindow.ui" line="992"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>선택한 버스의 Zone 설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1059"/>
+        <location filename="../Main/MainWindow.ui" line="1004"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>선택한 버스의 국가를 설정하세요</translation>
     </message>
@@ -26196,58 +26570,58 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">버스 좌표 가져오기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="930"/>
-        <location filename="../Main/MainWindow.ui" line="933"/>
+        <location filename="../Main/MainWindow.ui" line="875"/>
+        <location filename="../Main/MainWindow.ui" line="878"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>&quot;현재 실행 중인 작업&quot; 중지</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1071"/>
+        <location filename="../Main/MainWindow.ui" line="1016"/>
         <source>Coordinates</source>
         <translation>좌표</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1083"/>
+        <location filename="../Main/MainWindow.ui" line="1028"/>
         <source>Available Transfer Capacity</source>
         <translation>사용 가능한 전송 용량</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1086"/>
+        <location filename="../Main/MainWindow.ui" line="1031"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;순 전송 용량&lt;/span&gt;&lt;/p&gt;&lt;p&gt;스냅샷 데이터에 대한 선형 순 전송 용량 평가 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1098"/>
+        <location filename="../Main/MainWindow.ui" line="1043"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>사용 가능한 전송 용량 시계열</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1101"/>
+        <location filename="../Main/MainWindow.ui" line="1046"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;순 전송 용량&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대한 선형 순 전송 용량 평가 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1113"/>
+        <location filename="../Main/MainWindow.ui" line="1058"/>
         <source>Contingency analysis</source>
         <translation>우발상황 분석</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1116"/>
+        <location filename="../Main/MainWindow.ui" line="1061"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;우발 상황 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;선택한 방법으로 우발 상황 분석 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1122"/>
+        <location filename="../Main/MainWindow.ui" line="1067"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1131"/>
+        <location filename="../Main/MainWindow.ui" line="1076"/>
         <source>Optimal net transfer capacity</source>
         <translation>최적의 순 전송 용량</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1134"/>
+        <location filename="../Main/MainWindow.ui" line="1079"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;최적 순 전송 용량&lt;/span&gt;&lt;/p&gt;&lt;p&gt;최적 순 전송 용량 최적화 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26256,99 +26630,99 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">(lat, lon)에서 회로도(x,y) 설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1146"/>
+        <location filename="../Main/MainWindow.ui" line="1091"/>
         <source>Inputs analysis</source>
         <translation>입력 분석</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1149"/>
+        <location filename="../Main/MainWindow.ui" line="1094"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;입력 분석&lt;/span&gt;&lt;/p&gt;&lt;p&gt;스냅샷 및 시계열 데이터 모두에 대한 입력 분석 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1155"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1164"/>
+        <location filename="../Main/MainWindow.ui" line="1109"/>
         <source>Fuse devices</source>
         <translation>퓨즈 장치</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1167"/>
+        <location filename="../Main/MainWindow.ui" line="1112"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>장치를 노드당 각 범주의 단일 장치로 융합</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1179"/>
-        <location filename="../Main/MainWindow.ui" line="1182"/>
+        <location filename="../Main/MainWindow.ui" line="1124"/>
+        <location filename="../Main/MainWindow.ui" line="1127"/>
         <source>Delete inconsistencies</source>
         <translation>불일치 삭제</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1194"/>
+        <location filename="../Main/MainWindow.ui" line="1139"/>
         <source>Optimal NTC time series</source>
         <translation>최적의 NTC 시계열</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1197"/>
+        <location filename="../Main/MainWindow.ui" line="1142"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;순 전송 용량&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대한 순 전송 용량 최적화 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1209"/>
+        <location filename="../Main/MainWindow.ui" line="1154"/>
         <source>re-index time</source>
         <translation>재인덱싱 시간</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1221"/>
+        <location filename="../Main/MainWindow.ui" line="1166"/>
         <source>Fix generators active based on the power</source>
         <translation>전력에 따라 발전기를 활성화하는 문제 수정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1233"/>
-        <location filename="../Main/MainWindow.ui" line="1236"/>
+        <location filename="../Main/MainWindow.ui" line="1178"/>
+        <location filename="../Main/MainWindow.ui" line="1181"/>
         <source>Fix loads active based on the power</source>
         <translation>전력에 따라 활성 부하를 수정합니다.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1248"/>
+        <location filename="../Main/MainWindow.ui" line="1193"/>
         <source>Initialize contingencies</source>
         <translation>우발상황 초기화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1251"/>
+        <location filename="../Main/MainWindow.ui" line="1196"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;우발 상황 마법사&lt;/span&gt;&lt;/p&gt;&lt;p&gt;우발 상황 마법사를 실행하여 우발 상황 개체를 자동으로 설정하세요&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1263"/>
+        <location filename="../Main/MainWindow.ui" line="1208"/>
         <source>Add selected as new contingency</source>
         <translation>선택한 항목을 새 우발상황으로 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1266"/>
+        <location filename="../Main/MainWindow.ui" line="1211"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;우발사항 추가&lt;/span&gt;&lt;/p&gt;&lt;p&gt;도식 선택에서 새 우발사항 생성&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1272"/>
+        <location filename="../Main/MainWindow.ui" line="1217"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1281"/>
+        <location filename="../Main/MainWindow.ui" line="1226"/>
         <source>Add selected as new investment</source>
         <translation>신규 투자로 선택 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1284"/>
+        <location filename="../Main/MainWindow.ui" line="1229"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;투자&lt;/span&gt;&lt;/p&gt;&lt;p&gt;도식 선택으로 새로운 투자 창출&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1290"/>
+        <location filename="../Main/MainWindow.ui" line="1235"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
@@ -26369,32 +26743,32 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1302"/>
+        <location filename="../Main/MainWindow.ui" line="1247"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;클러스터링&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시계열 데이터에 대한 클러스터링 연구 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1320"/>
+        <location filename="../Main/MainWindow.ui" line="1265"/>
         <source>Use clustering</source>
         <translation>클러스터링 사용</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1323"/>
+        <location filename="../Main/MainWindow.ui" line="1268"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;클러스터링&lt;/span&gt;&lt;/p&gt;&lt;p&gt;활성화되면 시계열 데이터를 비파괴적으로 처리하는 모든 시뮬레이션에서 사용 가능한 클러스터링 결과가 사용됩니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1335"/>
+        <location filename="../Main/MainWindow.ui" line="1280"/>
         <source>Investments evaluation</source>
         <translation>투자 평가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1338"/>
+        <location filename="../Main/MainWindow.ui" line="1283"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;투자&lt;/span&gt;&lt;/p&gt;&lt;p&gt;투자 평가 수행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1344"/>
+        <location filename="../Main/MainWindow.ui" line="1289"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -26411,57 +26785,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">새로운 지도</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1353"/>
+        <location filename="../Main/MainWindow.ui" line="1298"/>
         <source>Remove selected diagram</source>
         <translation>선택한 다이어그램 제거</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1362"/>
+        <location filename="../Main/MainWindow.ui" line="1307"/>
         <source>Report a bug or feature</source>
         <translation>버그 또는 기능 신고</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1374"/>
+        <location filename="../Main/MainWindow.ui" line="1319"/>
         <source>Search</source>
         <translation>찾다</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1386"/>
+        <location filename="../Main/MainWindow.ui" line="1331"/>
         <source>Process topology</source>
         <translation>프로세스 토폴로지</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1398"/>
+        <location filename="../Main/MainWindow.ui" line="1343"/>
         <source>Edit simulation time limits</source>
         <translation>시뮬레이션 시간 제한 편집</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1401"/>
+        <location filename="../Main/MainWindow.ui" line="1346"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;시계열&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시뮬레이션 시간 제한 편집&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1416"/>
+        <location filename="../Main/MainWindow.ui" line="1361"/>
         <source>activate time series</source>
         <translation>시계열 활성화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1419"/>
+        <location filename="../Main/MainWindow.ui" line="1364"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;시계열 모드&lt;/span&gt;&lt;/p&gt;&lt;p&gt;활성화되면 시뮬레이션이 시계열 버전을 실행합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1425"/>
+        <location filename="../Main/MainWindow.ui" line="1370"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1434"/>
+        <location filename="../Main/MainWindow.ui" line="1379"/>
         <source>Clean database</source>
         <translation>데이터베이스 정리</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1440"/>
+        <location filename="../Main/MainWindow.ui" line="1385"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -26470,7 +26844,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">규모</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1452"/>
+        <location filename="../Main/MainWindow.ui" line="1397"/>
         <source>Scale the system load and or generation</source>
         <translation>시스템 로드 및/또는 생성 규모 조정</translation>
     </message>
@@ -26483,22 +26857,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">모든 결과 태그 활성화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1464"/>
+        <location filename="../Main/MainWindow.ui" line="1409"/>
         <source>Detect substations</source>
         <translation>변전소 감지</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1476"/>
+        <location filename="../Main/MainWindow.ui" line="1421"/>
         <source>Optimal hosting capacity</source>
         <translation>최적의 호스팅 용량</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1479"/>
+        <location filename="../Main/MainWindow.ui" line="1424"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;노드 호스팅 용량&lt;/span&gt;&lt;/p&gt;&lt;p&gt;선택한 최적화 방법을 사용하여 노드 호스팅 용량 계산 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1494"/>
+        <location filename="../Main/MainWindow.ui" line="1439"/>
         <source>Enable server mode</source>
         <translation>서버 모드 활성화</translation>
     </message>
@@ -26511,7 +26885,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">회로도 비디오 녹화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1506"/>
+        <location filename="../Main/MainWindow.ui" line="1451"/>
         <source>Save  differential</source>
         <translation>차등 저장</translation>
     </message>
@@ -26520,22 +26894,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">좌표 통합</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1518"/>
+        <location filename="../Main/MainWindow.ui" line="1463"/>
         <source>Add selected as new remedial action</source>
         <translation>선택 항목을 새 교정 조치로 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1521"/>
+        <location filename="../Main/MainWindow.ui" line="1466"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;수정 조치 추가&lt;/span&gt;&lt;/p&gt;&lt;p&gt;도식 선택에서 새 수정 조치 생성&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1527"/>
+        <location filename="../Main/MainWindow.ui" line="1472"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1536"/>
+        <location filename="../Main/MainWindow.ui" line="1481"/>
         <source>Detect facilities</source>
         <translation>시설 감지</translation>
     </message>
@@ -26548,12 +26922,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">다이어그램 좌표를 데이터베이스 값으로 재설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1545"/>
+        <location filename="../Main/MainWindow.ui" line="1490"/>
         <source>Reliability analysis</source>
         <translation>신뢰성 분석</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1548"/>
+        <location filename="../Main/MainWindow.ui" line="1493"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;신뢰성 연구&lt;/span&gt;&lt;/p&gt;&lt;p&gt;신뢰성 계산 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26570,27 +26944,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">버스를 선택하세요...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1590"/>
+        <location filename="../Main/MainWindow.ui" line="1535"/>
         <source>Substation wizard</source>
         <translation>변전소 마법사</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1593"/>
+        <location filename="../Main/MainWindow.ui" line="1538"/>
         <source>Add substation with a wizard form</source>
         <translation>마법사 양식으로 변전소 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1596"/>
+        <location filename="../Main/MainWindow.ui" line="1541"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1608"/>
+        <location filename="../Main/MainWindow.ui" line="1553"/>
         <source>Dynamic RMS Simulation</source>
         <translation>동적 RMS 시뮬레이션</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1611"/>
+        <location filename="../Main/MainWindow.ui" line="1556"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;RMS 시뮬레이션&lt;/span&gt;&lt;/p&gt;&lt;p&gt;동적 RMS 시뮬레이션 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26603,13 +26977,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;RMS 동적 플롯 준비&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시뮬레이션을 실행하기 전에 RMS 동적 플롯 편집기 열기&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1623"/>
-        <location filename="../Main/MainWindow.ui" line="1626"/>
+        <location filename="../Main/MainWindow.ui" line="1568"/>
+        <location filename="../Main/MainWindow.ui" line="1571"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>소신호 RMS 시뮬레이션</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1629"/>
+        <location filename="../Main/MainWindow.ui" line="1574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;소신호 시뮬레이션(RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;RMS 소신호 안정성 분석 시뮬레이션 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26626,115 +27000,104 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">하이라이트 지우기</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1662"/>
+        <location filename="../Main/MainWindow.ui" line="1607"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;상태 추정&lt;/span&gt;&lt;/p&gt;&lt;p&gt;상태 추정 분석 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1674"/>
+        <location filename="../Main/MainWindow.ui" line="1619"/>
         <source>Add short circuit events</source>
         <translation>단락 이벤트 추가</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1686"/>
         <source>PSS/e Raw / Rawx</source>
-        <translation>PSS/e 원시/Rawx</translation>
+        <translation type="vanished">PSS/e 원시/Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1695"/>
         <source>Power Factory DGS</source>
-        <translation>발전공장 DGS</translation>
+        <translation type="vanished">발전공장 DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
         <source>Matpower</source>
-        <translation>맷파워</translation>
+        <translation type="vanished">맷파워</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1713"/>
         <source>UCTE</source>
-        <translation>UCTE</translation>
+        <translation type="vanished">UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1722"/>
         <source>CGMES</source>
-        <translation>CGMES</translation>
+        <translation type="vanished">CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1731"/>
         <source>Power Grid Models</source>
-        <translation>전력망 모델</translation>
+        <translation type="vanished">전력망 모델</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1740"/>
         <source>CIM</source>
-        <translation>CIM</translation>
+        <translation type="vanished">CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1749"/>
         <source>H5</source>
-        <translation>H5</translation>
+        <translation type="vanished">H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1758"/>
         <source>JSON</source>
-        <translation>JSON</translation>
+        <translation type="vanished">JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1767"/>
         <source>Microsoft Excel</source>
-        <translation>마이크로소프트 엑셀</translation>
+        <translation type="vanished">마이크로소프트 엑셀</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1776"/>
         <source>SQLite</source>
-        <translation>SQLite</translation>
+        <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1785"/>
+        <location filename="../Main/MainWindow.ui" line="1649"/>
         <source>Profiles</source>
         <translation>프로필</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1812"/>
-        <location filename="../Main/MainWindow.ui" line="1830"/>
+        <location filename="../Main/MainWindow.ui" line="1676"/>
+        <location filename="../Main/MainWindow.ui" line="1694"/>
         <source>Catalogue</source>
         <translation>목록</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1839"/>
+        <location filename="../Main/MainWindow.ui" line="1703"/>
         <source>Clean Room</source>
         <translation>클린룸</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1842"/>
+        <location filename="../Main/MainWindow.ui" line="1706"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>정적 시계열의 기계 학습 통계 표현을 생성하는 클린룸 유틸리티</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1866"/>
+        <location filename="../Main/MainWindow.ui" line="1730"/>
         <source>Procedural grid expansion</source>
         <translation>절차적 그리드 확장</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1875"/>
+        <location filename="../Main/MainWindow.ui" line="1739"/>
         <source>Catalogue element optimization</source>
         <translation>카탈로그 요소 최적화</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1884"/>
+        <location filename="../Main/MainWindow.ui" line="1748"/>
         <source>Dynamic EMT Simulation</source>
         <translation>동적 EMT 시뮬레이션</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1887"/>
+        <location filename="../Main/MainWindow.ui" line="1751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;EMT 시뮬레이션&lt;/span&gt;&lt;/p&gt;&lt;p&gt;동적 EMT 시뮬레이션 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2050"/>
+        <location filename="../Main/MainWindow.ui" line="1904"/>
         <source>Show or hide server window</source>
-        <translation type="unfinished"></translation>
+        <translation>서버 창 표시 또는 숨기기</translation>
     </message>
     <message>
         <source>Prepare EMT dynamic plots</source>
@@ -26745,13 +27108,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;EMT 동적 플롯 준비&lt;/span&gt;&lt;/p&gt;&lt;p&gt;시뮬레이션을 실행하기 전에 EMT 동적 플롯 편집기를 엽니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1899"/>
-        <location filename="../Main/MainWindow.ui" line="1902"/>
+        <location filename="../Main/MainWindow.ui" line="1763"/>
+        <location filename="../Main/MainWindow.ui" line="1766"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>소신호 EMT 시뮬레이션</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1905"/>
+        <location filename="../Main/MainWindow.ui" line="1769"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;소신호 시뮬레이션(EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;EMT 소신호 안정성 분석 시뮬레이션 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26768,17 +27131,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1920"/>
+        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;VeraGrid AI 채팅 표시&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1932"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Power Flow 3-phase</source>
         <translation>전력 흐름 3상</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1935"/>
+        <location filename="../Main/MainWindow.ui" line="1799"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;전력 흐름 3상&lt;/span&gt;&lt;/p&gt;&lt;p&gt;불균형 3상 전력 흐름 분석 실행&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26791,19 +27154,18 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:700;&quot;&gt;EMT 이벤트 추가&lt;/span&gt;&lt;/p&gt;&lt;p&gt;회로도 선택에 새 EMT 이벤트 생성&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1962"/>
+        <location filename="../Main/MainWindow.ui" line="1826"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>(위도, 경도)를 기준으로 모델 (x,y) 설정</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1971"/>
+        <location filename="../Main/MainWindow.ui" line="1835"/>
         <source>Restore investments</source>
         <translation>투자 회복</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1983"/>
         <source>Veragrid Scenario</source>
-        <translation>베라그리드 시나리오</translation>
+        <translation type="vanished">베라그리드 시나리오</translation>
     </message>
     <message>
         <source>Show dynamic models editor</source>
@@ -26814,7 +27176,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">수리 다이어그램</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1992"/>
+        <location filename="../Main/MainWindow.ui" line="1847"/>
         <source>Clear cache</source>
         <translation>캐시 지우기</translation>
     </message>
@@ -26839,10 +27201,759 @@ The results are needed to initialize this simulation.</source>
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>사용자 지정 카탈로그 내보내기</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>회로 장비 카탈로그를 재사용 가능한 사용자 지정 카탈로그 파일로 저장합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>CIM 내보내기</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>활성 회로를 CIM XML 파일(.xml)로 내보냅니다.</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>CIM 가져오기</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>CIM XML 파일은 다른 폴더에서 선택하더라도 이름이 달라야 합니다.</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>CIM ZIP 아카이브는 모든 XML 파일에 소문자 .xml 확장자를 사용해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>CIM XML 파일(.xml) 또는 ZIP 아카이브(.zip)를 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>{file_name}에서 CIM XML 파일을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>먼저 CIM 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>선택된 CIM 파일에 동일한 경로를 가진 XML 항목이 포함되어 있습니다. 고유한 XML 경로를 가진 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>카탈로그 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>부품 카탈로그 가져오기</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>카탈로그를 가져올 수 없습니다: {error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>Excel 워크북에서 사용자 지정 부품 카탈로그를 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>먼저 카탈로그 워크북을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>부품 카탈로그 선택</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>카탈로그 파일이 존재하지 않습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>비상 상황 내보내기</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>회로 비상 상황 및 비상 상황 그룹을 JSON 파일(.json)로 내보냅니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>비상 상황 가져오기</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>JSON 파일에서 비상 상황 및 비상 상황 그룹을 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>먼저 비상 상황 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>비상 상황 선택</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>먼저 차분 파일(differential file)을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>현재 기본 회로에 병합할 변경 사항을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>VeraGrid 차분 가져오기</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>VeraGrid 차분 (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>DPX 가져오기</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>DPX 파일을 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>먼저 DPX 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>GE PSLF EPC 가져오기</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>General Electric PSLF EPC 파일을 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>GE PSLF EPC 파일을 먼저 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>Eurostag 가져오기</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>Eurostag 동적 데이터 (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>Eurostag 네트워크 (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>Eurostag 동적 데이터 선택</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>Eurostag 네트워크 선택</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>.ech 파일 하나와 .dta 파일 하나를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>Eurostag 네트워크(.ech) 및 동적(.dta) 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>엑셀(*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>활성 회로를 VeraGrid Excel 워크북(.xlsx)으로 내보내기.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>Microsoft Excel 내보내기</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>VeraGrid Excel 워크북(.xlsx, .xls)을 VeraGrid로 가져오기.</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>Microsoft Excel 가져오기</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>Excel 파일을 먼저 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>{file} 가져오기 실패: {error}</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>FMU 검사 실패: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>FMU 모델 가져오기</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>FMU 및 라이브러리 (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>하나의 FMU 플랫폼과 일치하는 라이브러리가 하나 이상입니다.</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
+        <translation>FMU 아카이브와 선택적 일치 라이브러리(.so, .dll, .dylib)를 선택하십시오. 쌍을 이룬 아카이브는 VeraGrid의 데이터 폴더에 저장되며 프로젝트에서 참조됩니다.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>FMU 및 라이브러리 선택</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>FMU 파일을 먼저 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>각 라이브러리에 대한 FMU를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>FMU 모델 식별자가 유효하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>라이브러리 이름은 하나의 FMU 인터페이스를 식별해야 합니다.</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>선택한 Linux 라이브러리가 유효한 ELF 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>선택한 macOS 라이브러리에 유효하지 않은 Mach-O 헤더가 있습니다.</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>유니버설 macOS 라이브러리에 유효하지 않은 아키텍처 테이블이 있습니다.</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>지원되지 않는 Linux 라이브러리 아키텍처입니다.</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>지원되지 않는 Windows 라이브러리 아키텍처입니다.</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>지원되지 않는 라이브러리 유형입니다.</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>지원되지 않는 macOS 라이브러리 아키텍처입니다.</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>{file}은 정확히 하나의 FMU 이름 또는 모델 식별자와 일치해야 합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>활성 회로를 VeraGrid HDF5 파일(.gch5)로 내보내기.</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>HDF5 내보내기</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>HDF5 가져오기</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>VeraGrid HDF5 파일(.gch5, .h5)을 VeraGrid로 가져오기. PyTables가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>VeraGrid HDF5 파일을 먼저 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>IIDM 가져오기</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>PowSyBl 그리드 파일(.xiidm, .xiidm.bz2, .iidm, .xml)을 VeraGrid로 가져오기.</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>IIDM 파일을 먼저 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>전기 JSON V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>활성 회로를 Electrical Json V3 파일(.ejson3)로 내보내기.</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>JSON 내보내기</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>Electrical Json (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>Electrical JSON v3(.ejson3) 또는 레거시 JSON(.json) 파일을 가져오기.</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>JSON 가져오기</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>JSON 파일을 먼저 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>MATPOWER 케이스 파일(.m)을 VeraGrid로 가져오기.</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>MATPOWER 가져오기</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>먼저 MATPOWER 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>IEEE / CIGRE DLL 가져오기</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>Windows용 (.dll) 또는 Linux용 (.so) 제조사 동적 모델을 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>네이티브 라이브러리 (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>먼저 네이티브 라이브러리를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>제조사 라이브러리 선택</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>OpenDSS 마스터 파일을 VeraGrid로 가져옵니다. OpenDSSDirect.py가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>OpenDSS 가져오기</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>먼저 OpenDSS 마스터 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>pandapower 네트워크 파일(.json, .p, .sqlite, .xlsx)을 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>Pandapower 가져오기</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>먼저 pandapower 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>활성 회로를 전력 그리드 모델 파일(.pgm)로 내보냅니다.</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>전력망 모델을 사용할 수 없습니다: {reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>전력망 모델 (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>전력 그리드 모델 내보내기</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>VeraGrid에서 내보낸 전력 그리드 모델 파일(.pgm)을 가져옵니다. 파일에는 기본 전력, 주파수 또는 프로필 타임스탬프가 포함되어 있지 않으므로 아래에 해당 값을 입력하십시오.</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>전력 그리드 모델 (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>전력 그리드 모델 가져오기</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>먼저 전력 그리드 모델 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>PLEXOS 가져오기</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>PLEXOS 프로젝트 (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>PLEXOS 프로젝트 선택</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>PLEXOS 결과 폴더 선택</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>PLEXOS 프로젝트를 선택하십시오. 내보낸 결과 폴더는 선택 사항입니다. 제공되는 경우, 간격별 발전 및 노드 부하 CSV 파일이 포함되어야 합니다.</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>기존 PLEXOS 프로젝트 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>결과 폴더에는 발전 및 노드 부하 CSV 파일이 포함되어야 합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>장치 프로필 내보내기</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>모든 장치 시계열 프로필을 Excel 통합 문서(.xlsx)로 내보냅니다.</translation>
+    </message>
+</context>
+<context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>ANAREDE PWF 가져오기</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>ANAREDE PWF 파일을 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>먼저 ANAREDE PWF 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>PyPSA NetCDF 또는 HDF5 네트워크를 가져옵니다. HDF5는 PyTables가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>PyPSA 가져오기</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>PyPSA 네트워크 (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>PyPSA NetCDF 또는 HDF5 파일을 선택하십시오.</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>내보내다</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>사용 가능한 모든 시뮬레이션 결과를 단일 ZIP 아카이브(.zip)로 내보냅니다.</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>시뮬레이션 결과 내보내기</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>선택한 확률적 시나리오를 독립적인 .veragrid 파일로 내보냅니다.</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>VeraGrid 시나리오 내보내기</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>활성 회로를 VeraGrid SQLite 데이터베이스(.sqlite)로 내보냅니다.</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>SQLite 내보내기</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>VeraGrid SQLite 데이터베이스(.sqlite)를 VeraGrid로 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>SQLite 가져오기</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>먼저 VeraGrid SQLite 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>.vgblock 또는 .veragrid 파일에서 심볼릭 템플릿을 가져옵니다.</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>먼저 심볼릭 소스를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>심볼릭 템플릿 선택</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>심볼릭 블록 가져오기</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>심볼릭 소스 (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
+    </message>
+</context>
+<context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>UCTE 그리드 교환 파일(.uct)을 VeraGrid로 가져오기.</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>먼저 UCTE 파일을 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>UCTE 가져오기</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>VeraGrid 또는 레거시 GridCal 프로젝트 가져오기.</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>먼저 VeraGrid 프로젝트를 선택하십시오.</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>VeraGrid 프로젝트 가져오기</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>VeraGrid 프로젝트 (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
+    </message>
+</context>
+<context>
     <name>WindowManager</name>
     <message>
         <source>Detach tab</source>
-        <translation type="unfinished"></translation>
+        <translation>탭 분리</translation>
     </message>
 </context>
 </TS>
