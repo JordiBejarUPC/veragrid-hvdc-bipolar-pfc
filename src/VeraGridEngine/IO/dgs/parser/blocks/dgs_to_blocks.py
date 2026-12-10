@@ -1486,6 +1486,9 @@ class DgsExpressionParser(ast.NodeVisitor):
         """
         if declaration.adapter == DgsEventAdapter.Unsupported:
             raise UnsupportedDgsExpression("Unsupported event declaration")
+        elif declaration.adapter == DgsEventAdapter.ShortCircuit:
+            # Only programmed (simulation-folder) short circuits are imported.
+            raise UnsupportedDgsExpression("DSL-created short-circuit events are not implemented")
         elif (declaration.adapter == DgsEventAdapter.Reference and known_event_names is not None
               and declaration.fields["name"] not in known_event_names):
             raise UnsupportedDgsExpression("Named event definition is unavailable")
@@ -2775,6 +2778,7 @@ class DgsGraphicalIndexes:
     :param element_by_id: Parsed DGS elements keyed by identifier.
     :param shared_instances: DSL instances read by composites that do not own them, keyed by (composite FID,
         element FID).
+    :param cable_node_ids: Identifiers of every node that a BlkSig starts or ends at.
     """
 
     __slots__ = (
@@ -2784,6 +2788,7 @@ class DgsGraphicalIndexes:
         "element_by_id",
         "connection_map",
         "shared_instances",
+        "cable_node_ids",
     )
 
     def __init__(
@@ -2793,6 +2798,7 @@ class DgsGraphicalIndexes:
         node_signals: Dict[str, Set[str]],
         element_by_id: Dict[str, object],
         shared_instances: Dict[Tuple[str, str], DgsSharedInstance] | None = None,
+        cable_node_ids: Set[str] | None = None,
     ) -> None:
         """Store the indexes reused by graphical slot materialization.
 
@@ -2802,6 +2808,7 @@ class DgsGraphicalIndexes:
         :param node_signals: Signal names attached to each graphical object.
         :param element_by_id: Parsed DGS elements keyed by identifier.
         :param shared_instances: DSL instances read by composites that do not own them.
+        :param cable_node_ids: Identifiers of every node that a BlkSig starts or ends at.
         :return: None.
         """
         self.adjacency: Dict[str, Set[str]] = adjacency
@@ -2811,6 +2818,7 @@ class DgsGraphicalIndexes:
         self.connection_map: DgsDynamicConnectionMap | None = None
         self.shared_instances: Dict[Tuple[str, str], DgsSharedInstance] = (
             dict() if shared_instances is None else shared_instances)
+        self.cable_node_ids: Set[str] = set() if cable_node_ids is None else cable_node_ids
 
 
 class DgsDirectRootBuildResult:
@@ -6198,33 +6206,38 @@ def build_dgs_element_index(
         by the owning import stage.
     :return: Dictionary from identifier to object.
     """
-    element_by_id: dict[str, object] = dict()
-    element: DGSElement
     effective_excluded_element_ids: Set[str]
     if excluded_element_ids is None:
         effective_excluded_element_ids = set()
     else:
         effective_excluded_element_ids = excluded_element_ids
 
-    # pElm can reference dynamic or physical objects. Preserve every exact FID
-    # through the circuit's public, typed element boundary.
-    for element in circuit.get_all_elements_iter():
-        if (
-                element.ID == ""
-                or element.ID in effective_excluded_element_ids
-        ):
+    # pElm can reference dynamic or physical objects. The circuit keeps one
+    # shared FID index, so this call costs a copy instead of a full walk.
+    shared_index: Dict[str, DGSElement]
+    duplicates: List[str]
+    shared_index, duplicates = circuit.get_shared_element_index()
+
+    # A duplicated FID is ambiguous unless the import stage already rejected it.
+    duplicate_id: str
+    for duplicate_id in duplicates:
+        if duplicate_id in effective_excluded_element_ids:
             pass
         else:
-            existing_element: object | None = element_by_id.get(
-                element.ID,
-                None,
-            )
-            if existing_element is None:
-                element_by_id[element.ID] = element
+            raise ValueError(f"DGS element FID is duplicated: {duplicate_id}")
+
+    element_by_id: dict[str, object]
+    if len(effective_excluded_element_ids) == 0:
+        element_by_id = dict(shared_index)
+    else:
+        element_by_id = dict()
+        element_id: str
+        element: DGSElement
+        for element_id, element in shared_index.items():
+            if element_id in effective_excluded_element_ids:
+                pass
             else:
-                raise ValueError(
-                    f"DGS element FID is duplicated: {element.ID}"
-                )
+                element_by_id[element_id] = element
 
     return element_by_id
 
@@ -6758,7 +6771,24 @@ def build_dgs_graphical_indexes(
             excluded_element_ids=excluded_element_ids,
         ),
         shared_instances=build_dgs_shared_instances(circuit=circuit),
+        cable_node_ids=_build_cable_node_ids(circuit=circuit),
     )
+
+
+def _build_cable_node_ids(circuit: DgsCircuit) -> Set[str]:
+    """Collect every node a graphical signal starts or ends at.
+
+    Each graphical occurrence asks whether a cable touches its definition;
+    answering from this set avoids scanning every BlkSig per occurrence.
+
+    :param circuit: Already parsed DGS circuit.
+    :return: Normalised pnodfrom and pnodto identifiers of all BlkSigs.
+    """
+    node_ids: Set[str] = set()
+    for signal in circuit.blksigs:
+        node_ids.add(normalize_dgs_pointer_id(signal.pnodfrom))
+        node_ids.add(normalize_dgs_pointer_id(signal.pnodto))
+    return node_ids
 
 
 def _materialize_graphical_parent_initialization(
@@ -7705,10 +7735,7 @@ def _extract_graphical_instance_tree(
     adjacency: dict[str, set[str]] = resolved_graphical_indexes.adjacency
     root_node_id: str = str(selection.instance_entry.type_id)
     explicit_component: set[str] = _graphic_connected_component(adjacency, root_node_id)
-    has_boundary_cable: bool = any(
-        normalize_dgs_pointer_id(signal.pnodfrom) == root_node_id
-        or normalize_dgs_pointer_id(signal.pnodto) == root_node_id
-        for signal in circuit.blksigs)
+    has_boundary_cable: bool = root_node_id in resolved_graphical_indexes.cable_node_ids
     if len(explicit_component) <= 1 and not has_boundary_cable:
         # Formula leaves can have isMacro=1 too. Their equations must be built
         # by the ordinary parser rather than replaced by an empty graph shell.

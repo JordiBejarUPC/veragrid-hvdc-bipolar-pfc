@@ -8,7 +8,7 @@ import copy
 import json
 import math
 import ast
-import uuid
+import os
 import builtins
 import numpy as np
 from enum import Enum
@@ -27,8 +27,19 @@ NUMBER = Union[int, float, complex]
 # -----------------------------------------------------------------------------
 
 def _new_uid() -> int:
-    """Generate a fresh UUID‑v4 string."""
-    return uuid.uuid4().int
+    """Generate a fresh UUID-v4 value as an integer.
+
+    Large imports create millions of variables, and building a ``uuid.UUID``
+    object only to read its ``int`` dominated that cost. This sets the same
+    variant and version bits that ``uuid.uuid4().int`` sets, on 16 random bytes.
+
+    :return: UUID-v4 in integer format.
+    """
+    value: int = int.from_bytes(os.urandom(16), "big")
+    # RFC 4122 variant (10xx in bits 62-63) and version 4 (bits 76-79).
+    value = (value & ~(0xC000 << 48)) | (0x8000 << 48)
+    value = (value & ~(0xF000 << 64)) | (4 << 76)
+    return value
 
 
 # -----------------------------------------------------------------------------
@@ -1970,21 +1981,40 @@ def _substitute_expression(expression: Expr, mapping: Dict[Expr | str, Expr],
 
     replacement: Expr | None = mapping.get(expression, None)
     result: Expr
+    # Composite nodes are rebuilt only when a child changed. Expressions are
+    # never edited after construction, so an untouched subtree is returned as
+    # is: one connection then copies only the paths to the replaced variables
+    # instead of every node of every equation in the block tree.
     if replacement is not None:
         # Replacements are simultaneous: do not substitute inside an incoming
         # expression, which may itself contain a source variable.
         result = replacement
     elif isinstance(expression, BinOp):
-        result = BinOp(_substitute_expression(expression.left, mapping, memo), expression.op,
-                       _substitute_expression(expression.right, mapping, memo))
+        left: Expr = _substitute_expression(expression.left, mapping, memo)
+        right: Expr = _substitute_expression(expression.right, mapping, memo)
+        if left is expression.left and right is expression.right:
+            result = expression
+        else:
+            result = BinOp(left, expression.op, right)
     elif isinstance(expression, UnOp):
-        result = UnOp(expression.op, _substitute_expression(expression.operand, mapping, memo))
+        operand: Expr = _substitute_expression(expression.operand, mapping, memo)
+        if operand is expression.operand:
+            result = expression
+        else:
+            result = UnOp(expression.op, operand)
     elif isinstance(expression, Func):
-        result = Func(_substitute_expression(expression.arg, mapping, memo), expression.op)
+        argument: Expr = _substitute_expression(expression.arg, mapping, memo)
+        if argument is expression.arg:
+            result = expression
+        else:
+            result = Func(argument, expression.op)
     elif isinstance(expression, Func2):
-        result = Func2(expression.name,
-                       _substitute_expression(expression.arg1, mapping, memo),
-                       _substitute_expression(expression.arg2, mapping, memo))
+        first: Expr = _substitute_expression(expression.arg1, mapping, memo)
+        second: Expr = _substitute_expression(expression.arg2, mapping, memo)
+        if first is expression.arg1 and second is expression.arg2:
+            result = expression
+        else:
+            result = Func2(expression.name, first, second)
     elif isinstance(expression, (Var, Const)):
         # Atomic nodes retain their existing name and unbound-constant rules.
         result = expression.subs(mapping)

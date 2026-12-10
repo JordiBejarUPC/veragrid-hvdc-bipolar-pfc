@@ -258,15 +258,8 @@ def build_dgs_element_index(dgs_circuit: DgsCircuit) -> Dict[str, DGSElement]:
     :param dgs_circuit: Parsed source DGS.
     :return: DGS element lookup keyed by FID.
     """
-    element_by_id: Dict[str, DGSElement] = dict()
-    element: DGSElement
-
-    for element in dgs_circuit.get_all_elements_iter():
-        if element.ID == "":
-            pass
-        else:
-            element_by_id[element.ID] = element
-    return element_by_id
+    # The circuit keeps one shared FID index; copy it so the caller owns it.
+    return dgs_circuit.build_dgs_element_index()
 
 
 def build_dynamic_device_index(circuit: MultiCircuit) -> Dict[str, DynamicDevice]:

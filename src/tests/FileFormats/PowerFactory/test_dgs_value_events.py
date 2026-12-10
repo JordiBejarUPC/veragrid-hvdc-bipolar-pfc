@@ -107,7 +107,8 @@ def test_all_scheduled_value_event_tables(tmp_path: Path) -> None:
 
 
 def test_unsupported_fault_and_outage_are_not_scheduled() -> None:
-    """Retain unsupported event families without creating misleading RMS events.
+    """Retain unsupported events (an outage, a fault on a non-bus target) without
+    creating misleading RMS events.
 
     :return: None.
     """
@@ -126,7 +127,7 @@ def test_unsupported_fault_and_outage_are_not_scheduled() -> None:
     assert import_dgs_events(dgs, grid, list(), logger) == 0
     assert len(grid.rms_events) == 0
     assert len(logger.entries) == 2
-    assert all(event.adapter == DgsEventAdapter.Unsupported for event in dgs.events)
+    assert [event.adapter for event in dgs.events] == [DgsEventAdapter.Unsupported, DgsEventAdapter.ShortCircuit]
 
 
 def build_source(dgs: DgsCircuit, generator: Generator, gain: Var,

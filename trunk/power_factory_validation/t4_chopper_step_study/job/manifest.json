@@ -1,0 +1,11 @@
+{
+  "Runtime": "powershell",
+  "Entrypoint": "scripts\\run.ps1",
+  "Arguments": ["chopper_step_study.py"],
+  "TimeoutSeconds": 1800,
+  "RequestedCpu": 1,
+  "RequestedMemoryGiB": 4,
+  "Outputs": [
+    "output/**"
+  ]
+}

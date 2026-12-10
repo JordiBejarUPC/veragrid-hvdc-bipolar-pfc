@@ -60,12 +60,39 @@ This returned `"status":"ready"` on 6 November 2026. It avoids a fixed IP
 address and does not disable TLS verification. The certificate file contains
 only the public certificate; the personal API token is separate.
 
-## Next checks
+## Using the compute API (verified 2 to 3 December 2026)
 
-The health check confirms reachability, not personal API authorization. The
-next step is to query `/api/v1/jobs` with the personal compute token, keeping
-the token out of command arguments and terminal output. Then submit the kit's
-small `generic-job.zip` example and inspect its status, logs, and result ZIP.
-Coordinate heavier jobs: the gateway allows up to four processes but does not
-reserve CPU, memory, application licences, or shared project folders. Its job
-list shows only the authenticated user's jobs.
+These points come from about twenty jobs run from Ubuntu. What runs inside a
+job (PowerFactory, its Python binding and DGS import) is described in
+`trunk/power_factory_validation/POWERFACTORY_2024_JOBS.md`.
+
+### Calling the API
+
+- Read the bearer token from the private credential file into a temporary header
+  file with mode 0600, pass it with `curl -H @file`, and delete it straight after
+  the call. That keeps the token out of command lines, shell history and logs.
+- Use the same `--cacert` and `--connect-to` options as in the health check.
+- Submit a job by posting the ZIP body itself, not a multipart form:
+  `POST /jobs -H "Content-Type: application/zip" --data-binary @job.zip`.
+  The reply holds `JobId` and `State` (`queued`, `running`, `succeeded`, `failed`).
+- `GET /jobs/{id}` returns the state, `GET /jobs/{id}/logs` the console output and
+  `GET /jobs/{id}/result` the ZIP of `output/`.
+- `POST /jobs/{id}/cancel` needs an explicit `-H "Content-Length: 0"`.
+- **On timeout the gateway returns no output files**, only the state. Make the
+  job stop itself before `TimeoutSeconds`.
+- Poll every 15 s or so, with a short `timeout` on each call, instead of one
+  long blocking request.
+
+### Job layout
+
+`manifest.json` with `"Runtime": "powershell"`, `"Entrypoint": "scripts\\run.ps1"`,
+the Python file name in `Arguments`, `TimeoutSeconds` and `"Outputs": ["output/**"]`.
+Files under `data/` arrive below the job's `input` folder, so a script should find
+them by searching from its working directory rather than by a fixed path.
+
+### Shared machine
+
+- The gateway runs four job slots, and jobs from all users share them.
+- Python processes left over from earlier jobs run under the gateway's service
+  account. A job cannot stop them: `Stop-Process` returns *Access denied*. Ask the
+  VM100 administrator.

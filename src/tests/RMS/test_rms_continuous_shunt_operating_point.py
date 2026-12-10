@@ -1,4 +1,4 @@
-"""Verify RMS recovers shared voltage-shunt Q from unchanged power-flow results."""
+"""Verify the power flow reports shared voltage-shunt Q and RMS starts from that report."""
 import numpy as np
 import pytest
 
@@ -72,6 +72,9 @@ def test_generator_and_voltage_shunt_share_one_solved_bus_residual(
     assert generator_q > 0.
     assert shunt_q > 0.
     assert result.St[0].imag + 30. - shunt_q - generator_q == pytest.approx(0., abs=1e-7)
-    # Recovery is local to RMS; it must leave the user's PF report untouched.
+    # The power flow report already holds the shared allocation, and RMS starts
+    # from it without changing it: shunt_q uses the consumption convention.
+    assert result.gen_q[1] == pytest.approx(generator_q, abs=1e-9)
+    assert -result.shunt_q[len(grid.shunts)] == pytest.approx(shunt_q, abs=1e-9)
     np.testing.assert_array_equal(result.gen_q, original_gen_q)
     np.testing.assert_array_equal(result.shunt_q, original_shunt_q)

@@ -7,8 +7,7 @@ from scipy.sparse import csc_matrix
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_ts import BackEulerImplicitTensygrid
-from VeraGridEngine.Simulations.Rms.numerical.midpoint import MidpointImplicitIntegration
-from VeraGridEngine.Simulations.Rms.numerical.trapezoidal import TrapezoidalImplicitIntegration
+from VeraGridEngine.enumerations import ImplicitDiscretization
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
 from tests.RMS.test_adaptive_bdf15 import DecayDae
 from tests.RMS.test_rms_sparse_lu_selection import CountingProvider
@@ -130,13 +129,13 @@ class InitialConditionDae(DecayDae):
             self._variable_parameters_values[0] = 0.0
 
 
-def make_initial_condition_solver(solver_class: type, problem: InitialConditionDae,
-                                  provider: CountingProvider, step: float) -> (
-        BackEulerImplicitIntegration | BackEulerImplicitTensygrid | MidpointImplicitIntegration |
-        TrapezoidalImplicitIntegration):
+def make_initial_condition_solver(solver_class: type, discretization: ImplicitDiscretization | None,
+                                  problem: InitialConditionDae, provider: CountingProvider, step: float) -> (
+        BackEulerImplicitIntegration | BackEulerImplicitTensygrid):
     """Build actual solvers with comparable loose nonlinear tolerances.
 
     :param solver_class: Production integrator implementation.
+    :param discretization: Discretization of the fixed-step solver, None for the legacy class.
     :param problem: Shared differential-algebraic model.
     :param provider: Actual SuperLU provider with work counters.
     :param step: Output interval in seconds.
@@ -147,25 +146,31 @@ def make_initial_condition_solver(solver_class: type, problem: InitialConditionD
         return solver_class(problem, 0.0, 20.0 * step, step, 20,
                             sparse_solver_backend_provider=provider)
     else:
-        return solver_class(problem, 0.0, 20.0 * step, step, 20, tolerance=1e-3,
-                            sparse_solver_backend_provider=provider)
+        return BackEulerImplicitIntegration(problem, 0.0, 20.0 * step, step, 20, tolerance=1e-3,
+                                            sparse_solver_backend_provider=provider,
+                                            discretization=discretization)
 
 
-@pytest.mark.parametrize('solver_class', (BackEulerImplicitIntegration, BackEulerImplicitTensygrid,
-    MidpointImplicitIntegration, TrapezoidalImplicitIntegration))
+@pytest.mark.parametrize(('solver_class', 'discretization'), (
+    (BackEulerImplicitIntegration, ImplicitDiscretization.BackwardEuler),
+    (BackEulerImplicitTensygrid, None),
+    (BackEulerImplicitIntegration, ImplicitDiscretization.Midpoint),
+    (BackEulerImplicitIntegration, ImplicitDiscretization.Trapezoidal)))
 @pytest.mark.parametrize('initial_rate', (0.0, 1e-9, -1.0))
-def test_all_integrators_preserve_equilibrium_and_advance_small_steps(solver_class: type,
-                                                                     initial_rate: float) -> None:
+def test_all_integrators_preserve_equilibrium_and_advance_small_steps(
+        solver_class: type, discretization: ImplicitDiscretization | None, initial_rate: float) -> None:
     """Require no equilibrium solves and a correct response below timestep tolerance.
 
     :param solver_class: Production integrator under test.
+    :param discretization: Discretization of the fixed-step solver, None for the legacy class.
     :param initial_rate: Exact/noisy equilibrium or nonzero initial decay.
     :return: None; assert the complete saved trajectory and observed solve work.
     """
     problem: InitialConditionDae = InitialConditionDae(initial_rate)
     provider: CountingProvider = CountingProvider(SuperLUSparseBackendProvider())
     step: float = 1e-5 if solver_class is not BackEulerImplicitTensygrid else 1e-8
-    solver: BackEulerImplicitIntegration | BackEulerImplicitTensygrid | MidpointImplicitIntegration | TrapezoidalImplicitIntegration = make_initial_condition_solver(solver_class, problem, provider, step)
+    solver: BackEulerImplicitIntegration | BackEulerImplicitTensygrid = make_initial_condition_solver(
+        solver_class, discretization, problem, provider, step)
     times: Vec
     values: Mat
     initialized: bool
@@ -182,17 +187,23 @@ def test_all_integrators_preserve_equilibrium_and_advance_small_steps(solver_cla
         assert provider.solves > 0
 
 
-@pytest.mark.parametrize('solver_class', (BackEulerImplicitIntegration, BackEulerImplicitTensygrid,
-    MidpointImplicitIntegration, TrapezoidalImplicitIntegration))
-def test_all_integrators_detect_later_inputs(solver_class: type) -> None:
+@pytest.mark.parametrize(('solver_class', 'discretization'), (
+    (BackEulerImplicitIntegration, ImplicitDiscretization.BackwardEuler),
+    (BackEulerImplicitTensygrid, None),
+    (BackEulerImplicitIntegration, ImplicitDiscretization.Midpoint),
+    (BackEulerImplicitIntegration, ImplicitDiscretization.Trapezoidal)))
+def test_all_integrators_detect_later_inputs(solver_class: type,
+                                             discretization: ImplicitDiscretization | None) -> None:
     """A sub-tolerance input must end the unchanged-initial-condition shortcut.
 
     :param solver_class: Production integrator under test.
+    :param discretization: Discretization of the fixed-step solver, None for the legacy class.
     :return: None; assert initial equilibrium and later physical advancement.
     """
     problem: InitialConditionDae = InitialConditionDae(0.0, event_time=5e-4)
     provider: CountingProvider = CountingProvider(SuperLUSparseBackendProvider())
-    solver: BackEulerImplicitIntegration | BackEulerImplicitTensygrid | MidpointImplicitIntegration | TrapezoidalImplicitIntegration = make_initial_condition_solver(solver_class, problem, provider, 1e-4)
+    solver: BackEulerImplicitIntegration | BackEulerImplicitTensygrid = make_initial_condition_solver(
+        solver_class, discretization, problem, provider, 1e-4)
     times: Vec
     values: Mat
     initialized: bool

@@ -5380,6 +5380,26 @@ class CascadeType(Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class ImplicitDiscretization(Enum):
+    """
+    Discretization of the differential equations in the fixed-step implicit RMS solver.
+
+    BackwardEuler evaluates the slope at the new point (theta = 1), Trapezoidal averages the slopes of both
+    points (theta = 1/2), Midpoint evaluates every equation at the average of both points.
+    """
+    BackwardEuler = "BackwardEuler"
+    Trapezoidal = "Trapezoidal"
+    Midpoint = "Midpoint"
+
+    def __str__(self) -> str:
+        """Return the enum value as text."""
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation."""
+        return str(self)
+
+
 class DynamicIntegrationMethod(Enum):
     """
     Dynamic integration methods.
@@ -5387,6 +5407,7 @@ class DynamicIntegrationMethod(Enum):
     # Implicit time-stepping (DAE form)
     DaeTrapezoidal = "DAE_Trapezoidal"
     DaeBackEuler = "DAE_BackEuler"
+    DaeMidpoint = "DAE_Midpoint"
     DaeAdaptiveBdf12 = "DAE_Adaptive_BDF_1_2"
     DaeAdaptiveBdf15 = "DAE_Adaptive_BDF_1_5"
     DaeBDF2 = "DAE_bdf2"
@@ -6932,6 +6953,7 @@ class RmsVectorizedNodalBalanceKind(Enum):
     REACTIVE_POWER = 2
     CAPACITIVE_DC_POWER = 3
     FIXED_VOLTAGE = 4
+    POLE_SYMMETRY = 5
 
     def __str__(self) -> str:
         """Return the enum value as text."""

@@ -1,0 +1,11 @@
+{
+  "Runtime": "powershell",
+  "Entrypoint": "scripts\\run.ps1",
+  "Arguments": ["gov_valve_probe.py"],
+  "TimeoutSeconds": 900,
+  "RequestedCpu": 1,
+  "RequestedMemoryGiB": 4,
+  "Outputs": [
+    "output/**"
+  ]
+}

@@ -10,7 +10,7 @@ import numpy as np
 from VeraGridEngine import Facility
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
-    split_reactive_power_between_generators_and_batteries,
+    split_reactive_power_between_voltage_controllers,
     split_slack_bus_quantity_between_generators_and_batteries,
 )
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOptions, multi_island_pf_nc
@@ -339,7 +339,7 @@ def test_reactive_split_removes_fixed_bus_q_before_voltage_control_share() -> No
 
     q_gen: np.ndarray
     q_batt: np.ndarray
-    q_gen, q_batt = split_reactive_power_between_generators_and_batteries(
+    q_gen, q_batt, _ = split_reactive_power_between_voltage_controllers(
         Qbus=qbus,
         Qfixed_bus=qfixed_bus,
         gen_bus_idx=gen_bus_idx,
@@ -357,6 +357,8 @@ def test_reactive_split_removes_fixed_bus_q_before_voltage_control_share() -> No
         batt_status=batt_status,
         control_mode_int_batt=control_mode_int_batt,
         Q0_batt=q0_batt,
+        shunt_bus_idx=np.zeros(0, dtype=int), Qmin_sh=np.zeros(0), Qmax_sh=np.zeros(0),
+        shunt_status=np.zeros(0, dtype=bool), Vset_sh=np.zeros(0),
         v_ctrl_val_gen=GeneratorControlMode.V.idx(),
         qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
         Vm=vm,
@@ -374,7 +376,7 @@ def test_reactive_split_handles_extreme_finite_limits() -> None:
     :return: None.
     """
     maximum: float = np.finfo(float).max
-    q_gen, q_batt = split_reactive_power_between_generators_and_batteries(
+    q_gen, q_batt, _ = split_reactive_power_between_voltage_controllers(
         Qbus=np.array([3.0]), Qfixed_bus=np.array([0.0]),
         gen_bus_idx=np.array([0, 0]), Qmin_gen=np.array([-maximum, -0.1]),
         Qmax_gen=np.array([maximum, 0.1]), gen_status=np.array([True, True]),
@@ -383,6 +385,8 @@ def test_reactive_split_handles_extreme_finite_limits() -> None:
         dead_band_gen=np.zeros(2), batt_bus_idx=np.array([0]), Qmin_batt=np.array([-maximum]),
         Qmax_batt=np.array([maximum]), batt_status=np.array([True]),
         control_mode_int_batt=np.array([GeneratorControlMode.V.idx()]), Q0_batt=np.array([0.0]),
+        shunt_bus_idx=np.zeros(0, dtype=int), Qmin_sh=np.zeros(0), Qmax_sh=np.zeros(0),
+        shunt_status=np.zeros(0, dtype=bool), Vset_sh=np.zeros(0),
         v_ctrl_val_gen=GeneratorControlMode.V.idx(), qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
         Vm=np.array([1.0]), enforce_q_limits=True,
     )
@@ -415,7 +419,7 @@ def test_reactive_split_can_report_voltage_controller_q_without_limits() -> None
     q0_batt: np.ndarray = np.zeros(0, dtype=float)
     vm: np.ndarray = np.array([1.0], dtype=float)
 
-    q_limited, _ = split_reactive_power_between_generators_and_batteries(
+    q_limited, _, _ = split_reactive_power_between_voltage_controllers(
         Qbus=qbus,
         Qfixed_bus=qfixed_bus,
         gen_bus_idx=gen_bus_idx,
@@ -433,6 +437,8 @@ def test_reactive_split_can_report_voltage_controller_q_without_limits() -> None
         batt_status=batt_status,
         control_mode_int_batt=control_mode_int_batt,
         Q0_batt=q0_batt,
+        shunt_bus_idx=np.zeros(0, dtype=int), Qmin_sh=np.zeros(0), Qmax_sh=np.zeros(0),
+        shunt_status=np.zeros(0, dtype=bool), Vset_sh=np.zeros(0),
         v_ctrl_val_gen=GeneratorControlMode.V.idx(),
         qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
         Vm=vm,
@@ -440,7 +446,7 @@ def test_reactive_split_can_report_voltage_controller_q_without_limits() -> None
         atol=1e-12,
     )
 
-    q_unlimited, _ = split_reactive_power_between_generators_and_batteries(
+    q_unlimited, _, _ = split_reactive_power_between_voltage_controllers(
         Qbus=qbus,
         Qfixed_bus=qfixed_bus,
         gen_bus_idx=gen_bus_idx,
@@ -458,6 +464,8 @@ def test_reactive_split_can_report_voltage_controller_q_without_limits() -> None
         batt_status=batt_status,
         control_mode_int_batt=control_mode_int_batt,
         Q0_batt=q0_batt,
+        shunt_bus_idx=np.zeros(0, dtype=int), Qmin_sh=np.zeros(0), Qmax_sh=np.zeros(0),
+        shunt_status=np.zeros(0, dtype=bool), Vset_sh=np.zeros(0),
         v_ctrl_val_gen=GeneratorControlMode.V.idx(),
         qv_droop_val_gen=GeneratorControlMode.QVDroop.idx(),
         Vm=vm,

@@ -20,13 +20,15 @@ from VeraGridEngine.enumerations import (
 )
 
 def build_equivalence_classes_dict(grid: MultiCircuit,
-                                  injection_devices: Sequence | None = None) -> Tuple[Dict[int, List[int]], Dict[int, List[List[int]]], Dict[int, List[int]], Dict[int, List[int]]]:
+                                  injection_devices: Sequence | None = None,
+                                  branch_devices: Sequence | None = None) -> Tuple[Dict[int, List[int]], Dict[int, List[List[int]]], Dict[int, List[int]], Dict[int, List[int]]]:
     """
     this functions receives the grid and return a dictionary with clases of equivalence of the dynamic models
     and a dictionary with clases of equivalence of their variables.
     :param grid:
     :type grid:
     :param injection_devices: Injections whose models the problem assembles; None classifies every injection.
+    :param branch_devices: Branches whose models the problem assembles; None classifies every branch and switch.
     :return: Tuple of:
         - Dict with new uid as keys and lists of equivalent block uids as values
         - Dict with representative uid as keys and lists of lists of equivalent variable uids as values
@@ -49,7 +51,7 @@ def build_equivalence_classes_dict(grid: MultiCircuit,
     #     all_model_lists[BUS].append(elm.rms_model)
 
     # Match the RMS assembler: ideal switches also need a category owner.
-    for elm in grid.get_branches_iter(add_switch=True):
+    for elm in (grid.get_branches_iter(add_switch=True) if branch_devices is None else branch_devices):
         if elm.device_type == DeviceType.LoadDevice:
             all_model_lists[LOAD].append(elm.rms_model)
         elif elm.device_type == DeviceType.StaticGeneratorDevice:

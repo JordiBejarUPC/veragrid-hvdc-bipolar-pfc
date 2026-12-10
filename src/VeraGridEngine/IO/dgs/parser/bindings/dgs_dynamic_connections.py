@@ -216,7 +216,8 @@ class DgsDynamicConnectionGroup:
 class DgsDynamicConnectionMap:
     """Authoritative source connection plan applied by DgsVariableBindings."""
     __slots__ = ('variables', 'relations', 'groups', 'group_details', 'group_by_variable',
-                 'diagnostics', 'native_bindings', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases')
+                 'diagnostics', 'native_bindings', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases',
+                 '_variables_by_root', '_relations_by_root')
 
     def __init__(self, variables: tuple[DgsDynamicVariable, ...],
                  relations: tuple[DgsDynamicRelation, ...], groups: tuple[tuple[int, ...], ...],
@@ -253,6 +254,53 @@ class DgsDynamicConnectionMap:
         self.unresolved_inputs: dict[tuple[str, ...], tuple[str, ...]] = dict() if unresolved_inputs is None else unresolved_inputs
         self.slot_signals: dict[tuple[tuple[str, ...], DgsVariableCategory], tuple[str, ...]] = dict() if slot_signals is None else slot_signals
         self.signal_aliases: dict[int, tuple[str, ...]] = dict() if signal_aliases is None else signal_aliases
+        # Built on first use: every parser assembly asks for its own subtree.
+        self._variables_by_root: dict[str, list[int]] | None = None
+        self._relations_by_root: dict[str, list[int]] | None = None
+
+    def variable_indices_under(self, prefix: tuple[str, ...]) -> list[int]:
+        """Return the variables declared at or below one instance path, in order.
+
+        :param prefix: Instance path of the owning assembly; empty selects all.
+        :return: Indices into ``variables`` whose path starts with ``prefix``.
+        """
+        if len(prefix) == 0:
+            return list(range(len(self.variables)))
+        else:
+            if self._variables_by_root is None:
+                # Group by the first path element once; the map never changes.
+                by_root: dict[str, list[int]] = dict()
+                index: int
+                for index in range(len(self.variables)):
+                    path: tuple[str, ...] = self.variables[index].instance_path
+                    by_root.setdefault(path[0] if len(path) > 0 else "", list()).append(index)
+                self._variables_by_root = by_root
+            else:
+                pass
+            return [index for index in self._variables_by_root.get(prefix[0], list())
+                    if self.variables[index].instance_path[:len(prefix)] == prefix]
+
+    def relation_indices_under(self, prefix: tuple[str, ...]) -> list[int]:
+        """Return the relations recorded at or below one instance path, in order.
+
+        :param prefix: Instance path of the owning assembly; empty selects all.
+        :return: Indices into ``relations`` whose path starts with ``prefix``.
+        """
+        if len(prefix) == 0:
+            return list(range(len(self.relations)))
+        else:
+            if self._relations_by_root is None:
+                # Group by the first path element once; the map never changes.
+                by_root: dict[str, list[int]] = dict()
+                index: int
+                for index in range(len(self.relations)):
+                    path: tuple[str, ...] = self.relations[index].instance_path
+                    by_root.setdefault(path[0] if len(path) > 0 else "", list()).append(index)
+                self._relations_by_root = by_root
+            else:
+                pass
+            return [index for index in self._relations_by_root.get(prefix[0], list())
+                    if self.relations[index].instance_path[:len(prefix)] == prefix]
 
     def get_graphical_nodes(self, path: tuple[str, ...]) -> tuple[str, ...]:
         """Return validated diagram membership before constructing its children.
@@ -353,7 +401,7 @@ class _ConnectionBuilder:
     __slots__ = ('circuit', 'elements', 'definitions', 'scopes', 'owners', 'variables',
                  'relations', 'diagnostics', 'native_bindings', 'visited_definitions', 'visited_references',
                  'equipment_instances', 'node_sets', 'resolvers', 'boundary_definitions', 'graphical_nodes', 'unresolved_inputs', 'slot_signals', 'signal_aliases',
-                 '_cables_by_node', '_references_by_boundary')
+                 '_cables_by_node', '_references_by_boundary', '_cable_records')
 
     def __init__(self, circuit: DgsCircuit) -> None:
         """Index source evidence without mutating its records.
@@ -403,6 +451,13 @@ class _ConnectionBuilder:
                                   normalize_dgs_pointer_id(cable.pnodto)))
             for endpoint in neighbors:
                 self._references_by_boundary.setdefault(endpoint, list()).append(reference)
+        # Every macro occurrence walks all cables by signal name and endpoints;
+        # normalise them once: (cable, signal name, source FID, target FID).
+        self._cable_records: list[tuple[BlkSig, str, str, str]] = list()
+        for cable in circuit.blksigs:
+            self._cable_records.append((cable, normalize_graph_signal_name(cable.loc_name),
+                                        normalize_dgs_pointer_id(cable.pnodfrom),
+                                        normalize_dgs_pointer_id(cable.pnodto)))
 
     def declare(self, instance: _Instance, category: DgsVariableCategory,
                 declarations: list[str], producers: set[str]) -> None:
@@ -901,24 +956,26 @@ class _ConnectionBuilder:
             if isinstance(element, BlkFrom):
                 routed_names.update(element.signals)
                 cable: BlkSig
-                for cable in self.circuit.blksigs:
-                    if identifier in (normalize_dgs_pointer_id(cable.pnodfrom), normalize_dgs_pointer_id(cable.pnodto)):
-                        routed_names.add(normalize_graph_signal_name(cable.loc_name))
-                    else:
-                        pass
+                # Only cables that start or end at this BlkFrom carry its name.
+                for cable in self._cables_by_node.get(identifier, list()):
+                    routed_names.add(normalize_graph_signal_name(cable.loc_name))
             else:
                 pass
+        # Parent internals by name, so each cable looks its parent up directly.
+        internals_by_name: dict[str, list[int]] = dict()
+        internal_index: int
+        for internal_index in boundary.categories.get(DgsVariableCategory.INTERNAL, list()):
+            internals_by_name.setdefault(self.variables[internal_index].name, list()).append(internal_index)
         connected: set[int] = set(relation.right for relation in self.relations
             if relation.instance_path == boundary.path and relation.source is not None)
         resolved_names: set[str] = set()
         unresolved: set[str] = set()
         cable: BlkSig
-        for cable in self.circuit.blksigs:
-            name: str = normalize_graph_signal_name(cable.loc_name)
-            parents: list[int] = list(index for index in boundary.categories.get(DgsVariableCategory.INTERNAL, list())
-                                      if self.variables[index].name == name)
-            source_id: str = normalize_dgs_pointer_id(cable.pnodfrom)
-            target_id: str = normalize_dgs_pointer_id(cable.pnodto)
+        name: str
+        source_id: str
+        target_id: str
+        for cable, name, source_id, target_id in self._cable_records:
+            parents: list[int] = internals_by_name.get(name, list())
             if len(parents) != 1 or name in resolved_names or (source_id not in nodes and target_id not in nodes):
                 pass
             elif source_id in nodes and source_id != boundary.definition_id:
@@ -930,12 +987,9 @@ class _ConnectionBuilder:
                     pass
             else:
                 pass
-        for cable in self.circuit.blksigs:
-            name = normalize_graph_signal_name(cable.loc_name)
-            parents = list(index for index in boundary.categories.get(DgsVariableCategory.INTERNAL, list())
-                           if self.variables[index].name == name)
-            target_id = normalize_dgs_pointer_id(cable.pnodto)
-            if normalize_dgs_pointer_id(cable.pnodfrom) or len(parents) != 1 or name in resolved_names or target_id not in nodes:
+        for cable, name, source_id, target_id in self._cable_records:
+            parents = internals_by_name.get(name, list())
+            if source_id or len(parents) != 1 or name in resolved_names or target_id not in nodes:
                 pass
             else:
                 targets: tuple[int, ...] = self.endpoint(cable, False, nodes, boundary.definition_id, boundary.path)
@@ -968,11 +1022,9 @@ class _ConnectionBuilder:
             if isinstance(element, (BlkFrom, BlkGoto)):
                 labels: set[str] = set(element.signals)
                 cable: BlkSig
-                for cable in self.circuit.blksigs:
-                    if identifier in (normalize_dgs_pointer_id(cable.pnodfrom), normalize_dgs_pointer_id(cable.pnodto)):
-                        labels.update(normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
-                    else:
-                        pass
+                # Only cables that start or end at this routing node carry its labels.
+                for cable in self._cables_by_node.get(identifier, list()):
+                    labels.update(normalize_graph_signal_name(name) for name in cable.loc_name.split(';'))
                 merged: set[str] = set(labels)
                 label: str
                 for label in labels:

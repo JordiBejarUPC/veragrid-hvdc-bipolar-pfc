@@ -3038,6 +3038,11 @@ def convert_dgs_to_line(
     else:
         raise ValueError(f"{line.name}: unsupported native distributed-line selector")
 
+    # A passive line is symmetric under phase-sequence reversal, so its
+    # negative-sequence parameters equal the final positive-sequence ones
+    # (the transformer conversion already applies the same rule).
+    line.R2, line.X2, line.G2, line.B2 = line.R, line.X, line.G, line.B
+
     phases = get_element_phases(
         element_id=lne.ID,
         cubics_by_objid=cubics_by_objid,
@@ -3827,6 +3832,50 @@ def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator,
         logger.add_warning('Generator Z2 response omitted: export both r2 and x2.', device=gen.name)
 
 
+def set_dgs_genstat_qv_droop(gen: dev.Generator, elmgenstat: ElmGenstat, logger: Logger) -> None:
+    """
+    Give a generator imported from an ElmGenstat the PowerFactory percentage Q-V droop, with its Q limits.
+
+    PF: Q = 100 sgn / ddroop (usetp - u) + qgini, clipped to the Q capability (TechRef Static Generator).
+    VeraGrid's generator droop multiplies a gain by Qmax, is centred on Q=0 and clips to the Q limits,
+    which the static generator Q-V droop does not. A capability curve applied later replaces the limits.
+
+    :param gen: Generator converted from the ElmGenstat.
+    :param elmgenstat: Source ElmGenstat in voltage-droop mode.
+    :param logger: Logger receiving the units imported without exported Q limits.
+    :return: None.
+    """
+    # Reactive limits of one unit: PF q_min/q_max are pu of that unit's sgn; cQ_min/cQ_max are the MVAr fallback.
+    qmin: float
+    qmax: float
+    if elmgenstat.q_min is not None and elmgenstat.q_max is not None:
+        qmin = float(elmgenstat.q_min) * float(elmgenstat.sgn)
+        qmax = float(elmgenstat.q_max) * float(elmgenstat.sgn)
+    elif elmgenstat.cQ_min != 0.0 or elmgenstat.cQ_max != 0.0:
+        qmin = float(elmgenstat.cQ_min)
+        qmax = float(elmgenstat.cQ_max)
+    else:
+        # Without exported limits the rated power bounds Q and is the droop gain base.
+        qmin = -float(elmgenstat.sgn)
+        qmax = float(elmgenstat.sgn)
+        logger.add_warning("ElmGenstat Q limits not exported; the droop is clipped to +/- sgn",
+                           device=gen.name, device_class="ElmGenstat", device_property="q_max")
+
+    if (not math.isfinite(elmgenstat.ddroop) or elmgenstat.ddroop <= 0.0
+            or not math.isfinite(elmgenstat.sgn) or elmgenstat.sgn <= 0.0):
+        raise ValueError(f"{gen.name}: percentage Q-V droop requires positive ddroop and sgn")
+    elif not math.isfinite(qmax) or qmax <= 0.0:
+        raise ValueError(f"{gen.name}: converting voltage droop to k_droop requires a positive finite Qmax")
+    else:
+        # The PF slope in Mvar per pu becomes a gain on Qmax; the zero-Q voltage absorbs qgini.
+        slope: float = 100.0 * float(elmgenstat.sgn) / float(elmgenstat.ddroop)
+        gen.Qmin = qmin
+        gen.Qmax = qmax
+        gen.k_droop = slope / qmax
+        gen.Vset = float(elmgenstat.usetp) + float(elmgenstat.qgini) / slope
+        gen.control_mode = GeneratorControlMode.QVDroop
+
+
 def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
@@ -3987,7 +4036,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     )
 
     # Storage droop uses the existing AC control unless VSC import was explicitly requested.
-    if elmgenstat.cCategory in ('Storage', 'HVDC Terminal') and elmgenstat.av_mode == 'vdroop':
+    # HVDC terminals are imported as generators (convert_dgs_staticgen_to_gen), whose droop has Q limits.
+    if elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
         stagen.control_mode = StaticGeneratorControlMode.QVDroop
         stagen.Vset = float(elmgenstat.usetp)
         stagen.droop = float(elmgenstat.ddroop)
