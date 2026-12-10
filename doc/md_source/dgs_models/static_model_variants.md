@@ -44,15 +44,15 @@ Variants per result:
 | Result | Generation and sources | Branches and transformers | Loads, shunts, buses and grouping | Total |
 |---|---|---|---|---|
 | Imported | 104 | 215 | 94 | 413 |
-| Imported with warning | 61 | 14 | 5 | 80 |
-| Imported (selector ignored) | 31 | 83 | 106 | 220 |
+| Imported with warning | 62 | 14 | 5 | 81 |
+| Imported (selector ignored) | 30 | 83 | 106 | 219 |
 | Skipped | 89 | 27 | 28 | 144 |
 | Skipped (no diagnostic) | 0 | 0 | 0 | 0 |
 | Import aborted | 2 | 2 | 0 | 4 |
 | **Total** | **287** | **341** | **233** | **861** |
 
 - Not imported: 148 variants (Skipped, Skipped (no diagnostic) or Import aborted).
-- Imported as a different model without a warning: 220 variants.
+- Imported as a different model without a warning: 219 variants.
 - Variants whose DGS code is not documented: 268.
 - Data conditions, listed separately: 181.
 
@@ -186,7 +186,7 @@ Variants per result:
 | ElmAsm | bustp = 'AS', pmode = 2, idfig = 0 | Slip iteration, mechanical torque input, standard machine | Imported with warning | Asynchronous Generator, P = 0. 'Bus type is not AS or the input mode is not Electrical power.' | parser/equipment/dgs_injection_conversions.py:1317-1331 |
 | ElmAsm | bustp = 'AS', pmode = 2, idfig = 1 | Slip iteration, mechanical torque input, Doubly Fed Induction Machine | Imported with warning | Asynchronous Generator, P = 0. 'The AG is not an Standard Asynchronous Machine.' | parser/equipment/dgs_injection_conversions.py:1333-1347 |
 | ElmAsm | bustp = 'AS', pmode = 2, idfig = 2 | Slip iteration, mechanical torque input, with Variable Rotor Resistance | Imported with warning | Asynchronous Generator, P = 0. 'Bus type is not AS or the input mode is not Electrical power.' | parser/equipment/dgs_injection_conversions.py:1317-1331 |
-| ElmAsm | iconfed = 1 (static converter-fed drive) | Converter-fed drive | Imported (selector ignored) | No effect on the load flow, which is imported correctly. It only changes the IEC/VDE short circuit: PowerFactory uses |Z1| = Ur²/(3·Sr), R/X = 0.1, contribution to I''k and ip only, none to Ib/Ik, and neglects the machine in unbalanced faults (TechRef Asynchronous Machine §3.1.1.2). VeraGrid does not read iconfed and leaves R1/X1 at their defaults, so the short-circuit solver takes the asynchronous-machine contribution from the equivalent circuit (short_circuit_sequences.py:905-916) for every ElmAsm. Code 1 seen only in synthetic test exports (asm_015…) | parser/equipment/dgs_injection_conversions.py:1199-1310 |
+| ElmAsm | iconfed = 1 (static converter-fed drive) | Converter-fed drive | Imported with warning | No effect on the load flow, which is imported correctly. iconfed is read only by the PowerFactory IEC/VDE short circuit (TechRef Asynchronous Machine §3.1.1.2): |Z1| = Ur²/(3·Sr), R/X = 0.1, contribution to I''k and ip only, none to Ib/Ik, neglected in unbalanced faults. The Complete and ANSI methods ignore it. VeraGrid has no IEC/VDE method: its short circuit starts from the pre-fault load flow (closest to Complete) and models the machine as an ordinary asynchronous machine. Warning (once per source): the converter-fed drive option cannot be used because VeraGrid does not implement the IEC/VDE short circuit. Code 1 seen only in synthetic test exports (asm_015…) | parser/equipment/dgs_injection_conversions.py (convert_dgs_to_asm_generator) |
 | ElmAsm | iopt_slip = not documented (constant slip) | Variable rotor resistance, constant slip | Imported (selector ignored) | Not read on the static path | TechRef_InductionMachine.pdf §2 |
 | ElmAsm | iopt_slip = not documented (slip characteristic P-dependent) | Variable rotor resistance, slip characteristic | Imported (selector ignored) | Not read on the static path | TechRef_InductionMachine.pdf §2 |
 | ElmAsm | iintgnd = not documented (no N-connection) | YN grounding: no neutral connection | Imported (selector ignored) | Not read; YN machines get NeutralStar with a warning (see TypAsmo nslty = 2) | TechRef_InductionMachineTypAsm1.pdf §5 (grounding options) |

@@ -1257,6 +1257,19 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
     name = get_parallel_device_name(name, parallel_index, parallel_count)
     generator_idtag = get_parallel_device_idtag(ref_id(elmasm.ID), parallel_index, parallel_count)
 
+    # TechRef Asynchronous Machine 3.1.1.2: a static converter-fed drive only changes the IEC/VDE
+    # short circuit, a method VeraGrid does not have. Report it once per source, not per parallel unit.
+    if elmasm.iconfed == 1 and parallel_index == 0:
+        logger.add_warning(
+            "ElmAsm static converter-fed drive (iconfed = 1) cannot be used: it only applies to the PowerFactory "
+            "IEC/VDE short circuit (Z1 = Ur^2/(3*Sr), R/X = 0.1, contribution to I''k and ip only, neglected for "
+            "unbalanced faults), which VeraGrid does not implement. The VeraGrid short circuit starts from the "
+            "pre-fault load flow (closest to the PowerFactory Complete method) and models the machine as an "
+            "ordinary asynchronous machine",
+            device=name, device_class='ElmAsm', device_property='iconfed', value=elmasm.iconfed)
+    else:
+        pass
+
     # Bus resolution must be StaCubic-based (PowerFactory connectivity)
     bus = get_injection_bus(elm_id=elmasm.ID,
                             stacubic_dict=stacubic_dict,

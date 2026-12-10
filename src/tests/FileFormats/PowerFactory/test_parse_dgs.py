@@ -6,7 +6,7 @@
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import apply_elmtow_tower_coupling
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmgenstat_devices, add_elmlod_loads, add_elmshnt_devices, add_elmsvs_devices, add_elmsym_generators, bind_dgs_station_voltage_controls, convert_dgs_svs_to_droop_shunt
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import convert_dgs_to_asm_generator, add_elmgenstat_devices, add_elmlod_loads, add_elmshnt_devices, add_elmsvs_devices, add_elmsym_generators, bind_dgs_station_voltage_controls, convert_dgs_svs_to_droop_shunt
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import build_switch_by_cubic_id, convert_dgs_to_line, get_tap_dependent_impedance_factors
 import os
 
@@ -240,6 +240,45 @@ def test_dgs_genstat_unsupported_local_controllers_import_with_a_warning(
     messages: list[str] = list(entry.msg for entry in logger.entries if entry.device == source.loc_name)
     assert sum(1 for message in messages if expected_text in message) == 1
     assert not any(message.startswith("DGS equipment skipped") for message in messages)
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize("iconfed", (None, 0, 1))
+def test_dgs_asm_converter_fed_drive_warns_that_iec_short_circuit_is_unavailable(
+        iconfed: int | None, parallel_count: int) -> None:
+    """A static converter-fed drive (ElmAsm iconfed = 1) only changes the PowerFactory IEC/VDE short circuit.
+
+    VeraGrid has no IEC/VDE short-circuit method, so the import reports once per source, not per
+    parallel unit, that the option cannot be used, and imports the machine as usual.
+
+    :param iconfed: Exported converter-fed drive selector, None when not exported.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    source: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
+    source.ID = "drive"
+    source.loc_name = "Drive"
+    source.i_mot = 1
+    source.bustp = "PQ"
+    source.outserv = 0
+    source.pgini, source.qgini = 2.0, 0.5
+    source.iconfed = iconfed
+    bus: dev.Bus = dev.Bus(name="Terminal", Vnom=6.0)
+    logger: Logger = Logger()
+    parallel_index: int
+    for parallel_index in range(parallel_count):
+        _, generator = convert_dgs_to_asm_generator(
+            elmasm=source, stacubic_dict=dict(((source.ID, list((0,))),)), buses=list((bus,)),
+            typasmo_dict=dict(), logger=logger, cubics_by_objid=dict(), bus_by_term_id=dict(),
+            parallel_index=parallel_index, parallel_count=parallel_count)
+        # The load flow keeps the exported motor consumption whatever the short-circuit option.
+        assert generator.P == pytest.approx(-source.pgini)
+    warnings: list[str] = list(entry.msg for entry in logger.entries if "iconfed = 1" in entry.msg)
+    assert len(warnings) == (1 if iconfed == 1 else 0)
+    if iconfed == 1:
+        assert "IEC/VDE short circuit" in warnings[0]
+    else:
+        pass
 
 
 @pytest.mark.parametrize("parallel_count", (1, 2))
