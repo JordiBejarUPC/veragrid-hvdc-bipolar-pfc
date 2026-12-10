@@ -517,7 +517,10 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert all(generator.freq == 50.0 for generator in grid.generators)
     # Z13 and Z16 Solar (constq) remain PV with their curves. The nine HVDC
     # vdroop terminals are Q-V droop generators (not PV) with their curves.
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
+    # The 28 Marine sources and the out-of-service Solar (3) and Hydrogen (1) station members
+    # are generators with their curves as well: out-of-service station members keep the
+    # station voltage control, and the one Marine outside a station keeps its Q-V droop.
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 276
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
     # Looked up by name: a new export renumbers the FIDs.
     gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]
