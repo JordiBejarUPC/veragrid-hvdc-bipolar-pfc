@@ -12,11 +12,22 @@ import warnings
 
 import numpy as np
 import scipy.optimize as spo
-import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, resolve_sparse_lu_provider
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.csc_numba import (
+    Csc,
+    as_csc,
+    csc_diags_numba,
+    csc_from_coo,
+    csc_lsqr,
+    csc_hstack_numba,
+    csc_vstack_numba,
+)
+
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    resolve_sparse_lu_provider,
+)
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -134,7 +145,7 @@ class RmsInitializationProblem(Protocol):
         """
         ...
 
-    def get_j22(self, x: Vec, dx: Vec, h: float, /) -> sp.csc_matrix:
+    def get_j22(self, x: Vec, dx: Vec, h: float, /) -> Csc:
         """Evaluate the compiled algebraic Jacobian for the native projection.
 
         :param x: Ordered state and algebraic values.
@@ -154,7 +165,7 @@ class RmsInitializationProblem(Protocol):
 
 
 def solve_rms_newton_correction(
-        jacobian: sp.csc_matrix,
+        jacobian: Csc,
         residual: Vec,
         reference_column: int | None,
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None,
@@ -187,21 +198,17 @@ def solve_rms_newton_correction(
             and reference_column is not None
             and 0 <= reference_column < column_count
         )
+        jac_csc: Csc = as_csc(jacobian)
         if has_single_reference_coordinate:
-            reference_row: sp.csc_matrix = sp.csc_matrix(
-                (
-                    np.ones(1, dtype=float),
-                    (
-                        np.zeros(1, dtype=int),
-                        np.array([reference_column], dtype=int),
-                    ),
-                ),
-                shape=(1, column_count),
+            reference_row: Csc = csc_from_coo(
+                1,
+                column_count,
+                np.zeros(1, dtype=np.int32),
+                np.array([reference_column], dtype=np.int32),
+                np.ones(1, dtype=np.float64),
+                dtype=np.float64,
             )
-            augmented_jacobian: sp.csc_matrix = sp.vstack(
-                (jacobian, reference_row),
-                format="csc",
-            )
+            augmented_jacobian: Csc = csc_vstack_numba([jac_csc, reference_row])
             augmented_residual: Vec = np.concatenate(
                 (residual, np.zeros(1, dtype=float))
             )
@@ -209,22 +216,21 @@ def solve_rms_newton_correction(
             # and time identities over several orders of magnitude. Symmetric
             # row/column equilibration keeps the reference-augmented solve from
             # losing the small time and controller residuals to pivot scaling.
-            row_magnitudes: Vec = np.asarray(
-                np.abs(augmented_jacobian).max(axis=1).toarray()
-            ).ravel()
+            row_magnitudes: Vec = np.zeros(augmented_jacobian.shape[0], dtype=np.float64)
+            np.maximum.at(row_magnitudes, augmented_jacobian.indices, np.abs(augmented_jacobian.data))
             row_magnitudes[row_magnitudes < 1.0e-14] = 1.0
             row_scaling: Vec = 1.0 / row_magnitudes
-            row_scaled_jacobian: sp.csc_matrix = (
-                sp.diags(row_scaling, format="csc") @ augmented_jacobian
-            ).tocsc()
-            column_magnitudes: Vec = np.asarray(
-                np.abs(row_scaled_jacobian).max(axis=0).toarray()
-            ).ravel()
+            row_scaled_jacobian: Csc = csc_diags_numba(row_scaling) @ augmented_jacobian
+            column_magnitudes: Vec = np.zeros(row_scaled_jacobian.shape[1], dtype=np.float64)
+            for col in range(row_scaled_jacobian.shape[1]):
+                col_vals: Vec = np.abs(
+                    row_scaled_jacobian.data[row_scaled_jacobian.indptr[col]:row_scaled_jacobian.indptr[col + 1]]
+                )
+                if col_vals.size > 0:
+                    column_magnitudes[col] = float(np.max(col_vals))
             column_magnitudes[column_magnitudes < 1.0e-14] = 1.0
             column_scaling: Vec = 1.0 / column_magnitudes
-            equilibrated_jacobian: sp.csc_matrix = (
-                row_scaled_jacobian @ sp.diags(column_scaling, format="csc")
-            ).tocsc()
+            equilibrated_jacobian: Csc = row_scaled_jacobian @ csc_diags_numba(column_scaling)
             equilibrated_residual: Vec = augmented_residual * row_scaling
 
             equilibrated_correction: Vec = solve_sparse_system_once(
@@ -232,6 +238,8 @@ def solve_rms_newton_correction(
                 -equilibrated_residual,
                 sparse_solver_backend_provider,
                 linear_solver=linear_solver)
+            if linear_solver is not None:
+                linear_solver._last_gauge_scales = (row_scaling, column_scaling)
             correction = column_scaling * equilibrated_correction
         else:
             # Rectangular imported controller systems can mix very small
@@ -240,15 +248,16 @@ def solve_rms_newton_correction(
             # those constraints, stalling otherwise consistent initialization.
             # Row scaling preserves the exact solution set and the minimum-norm
             # choice for underdetermined systems; do not move fixed state values.
-            row_magnitudes = np.asarray(np.abs(jacobian).max(axis=1).toarray()).ravel()
+            row_magnitudes = np.zeros(jac_csc.shape[0], dtype=np.float64)
+            np.maximum.at(row_magnitudes, jac_csc.indices, np.abs(jac_csc.data))
             row_magnitudes[row_magnitudes < 1.0e-14] = 1.0
             row_scaling = 1.0 / row_magnitudes
-            correction = sp.linalg.lsqr(
-                sp.diags(row_scaling, format="csc") @ jacobian,
+            correction = csc_lsqr(
+                csc_diags_numba(row_scaling) @ jac_csc,
                 -residual * row_scaling,
-                atol=1.0e-12, btol=1.0e-12, conlim=1.0e12,
-                iter_lim=max(1000, 10 * min(row_count, column_count)),
-            )[0]
+                tol=1.0e-12,
+                max_iter=max(1000, 10 * min(row_count, column_count)),
+            )
 
     return correction
 
@@ -290,18 +299,18 @@ def project_initial_algebraic_state(
     else:
         pass
     projection_provider: SparseLinearSolverBackendProvider = (
-        SuperLUSparseBackendProvider() if sparse_solver_backend_provider is None
+        CluNumbaSparseBackendProvider() if sparse_solver_backend_provider is None
         else sparse_solver_backend_provider)
     linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(projection_provider)
     residual_inf: float = float(np.linalg.norm(residual, np.inf))
     iteration: int = 0
 
     while residual_inf > tolerance and iteration < max_iter:
-        jacobian: sp.csc_matrix = problem.get_j22(
+        jacobian: Csc = as_csc(problem.get_j22(
             projected_values,
             differential_values,
             1.0,
-        ).tocsc()
+        ))
         reference_indices: tuple[int, int] | None = (
             problem.get_small_signal_reference_indices()
         )
@@ -319,7 +328,7 @@ def project_initial_algebraic_state(
         if np.all(np.isfinite(delta)):
             pass
         else:
-            delta = sp.linalg.lsqr(jacobian, -residual)[0]
+            delta = csc_lsqr(jacobian, -residual)
 
         if np.all(np.isfinite(delta)):
             pass
@@ -486,7 +495,7 @@ def _max_abs_value(values: np.ndarray) -> float:
 
 
 def _solve_square_linear_system(
-        matrix: sp.csc_matrix,
+        matrix: Csc,
         rhs: np.ndarray,
         linear_solver: SparseProviderLinearSolver | None = None) -> np.ndarray:
     """Solve current coefficients without changing the established dense threshold.
@@ -506,11 +515,11 @@ def _solve_square_linear_system(
             warnings.simplefilter("error")
             return solve_sparse_system_once(matrix, rhs, None, linear_solver)
     except Exception:
-        return np.asarray(spla.lsqr(matrix, rhs)[0], dtype=np.float64)
+        return np.asarray(csc_lsqr(matrix, rhs), dtype=np.float64)
 
 
 def _solve_equilibrated_linear_system(
-        matrix: sp.csc_matrix,
+        matrix: Csc,
         rhs: np.ndarray,
         linear_solver: SparseProviderLinearSolver | None = None) -> np.ndarray:
     """Retain L2 row/column scaling around the same initialization's LU session.
@@ -520,19 +529,16 @@ def _solve_equilibrated_linear_system(
     :param linear_solver: Resident sparse phase, without changing dense fallback.
     :return: Correction descaled into the original reduced coordinates.
     """
-    squared = matrix.multiply(matrix)
-    row_scale = np.maximum(
-        np.sqrt(np.asarray(squared.sum(axis=1)).ravel()),
-        1.0e-12,
-    )
-    row_scaled = (sp.diags(1.0 / row_scale, format="csc") @ matrix).tocsc()
-    column_scale = np.maximum(
-        np.sqrt(np.asarray(row_scaled.multiply(row_scaled).sum(axis=0)).ravel()),
-        1.0e-12,
-    )
-    equilibrated = (
-        row_scaled @ sp.diags(1.0 / column_scale, format="csc")
-    ).tocsc()
+    mat: Csc = as_csc(matrix)
+    row_sq: Vec = np.bincount(mat.indices, weights=mat.data * mat.data, minlength=mat.shape[0])
+    row_scale = np.maximum(np.sqrt(row_sq), 1.0e-12)
+    row_scaled: Csc = csc_diags_numba(1.0 / row_scale) @ mat
+    col_sq: Vec = np.zeros(row_scaled.shape[1], dtype=np.float64)
+    for col in range(row_scaled.shape[1]):
+        col_vals: Vec = row_scaled.data[row_scaled.indptr[col]:row_scaled.indptr[col + 1]]
+        col_sq[col] = float(np.sum(col_vals * col_vals))
+    column_scale = np.maximum(np.sqrt(col_sq), 1.0e-12)
+    equilibrated: Csc = row_scaled @ csc_diags_numba(1.0 / column_scale)
     scaled_step: np.ndarray = _solve_square_linear_system(equilibrated, rhs / row_scale, linear_solver=linear_solver)
     return scaled_step / column_scale
 
@@ -596,7 +602,43 @@ def _solve_initialization_problem(
     max_iter = max(1, int(problem.options.max_iter))
     tol: float = float(problem.options.tolerance)
     optimizer_tolerance: float = max(min(tol * 0.01, 1.0e-12), 10.0 * np.finfo(np.float64).eps)
-    evaluator = _RmsInitEvaluator(
+    dense_root_skip_reported: bool = False
+
+    # Use inexpensive damped Newton while the system is square.
+    if len(residual_eqs) == len(unknown_vars):
+        for _ in range(max_iter):
+            current_residual = _eval_init_residual(
+                reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn,
+            )
+            residual_norm = _max_abs_value(current_residual)
+            if np.all(np.isfinite(reduced_x)) and np.all(np.isfinite(current_residual)) and residual_norm <= tol:
+                return True
+            else:
+                pass
+            delta = _solve_square_linear_system(
+                _eval_init_jacobian(
+                    reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn, jacobian_fn,
+                ),
+                -current_residual,
+                linear_solver=linear_solver)
+            if not np.all(np.isfinite(delta)):
+                break
+            alpha = 1.0
+            accepted = False
+            while alpha >= 1.0e-4:
+                trial_x = reduced_x + alpha * delta
+                trial_res: np.ndarray = _eval_init_residual(
+                    trial_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn,
+                )
+                if _max_abs_value(trial_res) < residual_norm:
+                    reduced_x = trial_x
+                    accepted = True
+                    break
+                alpha *= 0.5
+            if not accepted:
+                break
+
+    converged, final_values, dense_root_skip_reported = _finish_consistent_init(
         problem=problem,
         unknown_vars=unknown_vars,
         x=x,
@@ -605,41 +647,12 @@ def _solve_initialization_problem(
         constant_params=constant_params,
         residual_fn=residual_fn,
         jacobian_fn=jacobian_fn,
-    )
-
-    # Use inexpensive damped Newton while the system is square.
-    if len(residual_eqs) == len(unknown_vars):
-        for _ in range(max_iter):
-            current_residual = evaluator.residual(reduced_x)
-            residual_norm = _max_abs_value(current_residual)
-            if np.all(np.isfinite(reduced_x)) and np.all(np.isfinite(current_residual)) and residual_norm <= tol:
-                return True
-            else:
-                pass
-            delta = _solve_square_linear_system(
-                evaluator.jacobian(reduced_x), -current_residual,
-                linear_solver=linear_solver)
-            if not np.all(np.isfinite(delta)):
-                break
-            alpha = 1.0
-            accepted = False
-            while alpha >= 1.0e-4:
-                trial_x = reduced_x + alpha * delta
-                if _max_abs_value(evaluator.residual(trial_x)) < residual_norm:
-                    reduced_x = trial_x
-                    accepted = True
-                    break
-                alpha *= 0.5
-            if not accepted:
-                break
-
-    converged, final_values = _finish_consistent_init(
-        evaluator=evaluator,
         start_values=reduced_x,
         optimizer_tolerance=optimizer_tolerance,
         max_iter=max_iter,
         tol=tol,
         logger=logger,
+        dense_root_skip_reported=dense_root_skip_reported,
     )
     if converged:
         return True
@@ -654,21 +667,21 @@ def _solve_initialization_problem(
         dtau_min = 1.0e-8
         dtau_max = 1.0e6
         for _ in range(max_iter * 4):
-            steady_residual = evaluator.residual(reduced_x)
+            steady_residual = _eval_init_residual(
+                reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn,
+            )
             ptc_residual = row_sign * steady_residual
             residual_norm = _max_abs_value(ptc_residual)
             if residual_norm <= tol:
                 return True
 
-            ptc_jacobian = (
-                sp.diags(row_sign, format="csc") @ evaluator.jacobian(reduced_x)
-            ).tocsc()
+            ptc_jacobian = csc_diags_numba(row_sign) @ _eval_init_jacobian(
+                reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn, jacobian_fn,
+            )
             mass_diagonal = (
                 state_equilibrium_mask * (0.01 + np.abs(ptc_residual)) / dtau
             )
-            linear_matrix = (
-                ptc_jacobian + sp.diags(mass_diagonal, format="csc")
-            ).tocsc()
+            linear_matrix = ptc_jacobian + csc_diags_numba(mass_diagonal)
             delta = _solve_equilibrated_linear_system(
                 linear_matrix,
                 -ptc_residual,
@@ -681,7 +694,10 @@ def _solve_initialization_problem(
             best_norm = np.inf
             for scale in (1.0, 0.5, 0.25, 0.125):
                 trial_values = reduced_x + scale * delta
-                trial_norm = _max_abs_value(row_sign * evaluator.residual(trial_values))
+                trial_res_ptc: np.ndarray = _eval_init_residual(
+                    trial_values, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn,
+                )
+                trial_norm = _max_abs_value(row_sign * trial_res_ptc)
                 if np.isfinite(trial_norm) and trial_norm < best_norm:
                     best_values = trial_values
                     best_norm = trial_norm
@@ -697,13 +713,21 @@ def _solve_initialization_problem(
             reduced_x = best_values
             dtau = float(np.clip(dtau * beta, dtau_min, dtau_max))
 
-        converged, final_values = _finish_consistent_init(
-            evaluator=evaluator,
+        converged, final_values, dense_root_skip_reported = _finish_consistent_init(
+            problem=problem,
+            unknown_vars=unknown_vars,
+            x=x,
+            dx=dx,
+            runtime_params=runtime_params,
+            constant_params=constant_params,
+            residual_fn=residual_fn,
+            jacobian_fn=jacobian_fn,
             start_values=reduced_x,
             optimizer_tolerance=optimizer_tolerance,
             max_iter=max_iter,
             tol=tol,
             logger=logger,
+            dense_root_skip_reported=dense_root_skip_reported,
         )
         if converged:
             return True
@@ -780,7 +804,7 @@ def _collect_steady_state_memory_substitutions(problem: RmsInitializationProblem
 
 
 def _solve_pseudo_transient_step(
-        matrix: sp.csc_matrix,
+        matrix: Csc,
         rhs: np.ndarray,
         linear_solver: SparseProviderLinearSolver | None = None) -> np.ndarray:
     """Solve one pseudo-transient step, taking the minimum-norm step when the matrix is singular.
@@ -816,13 +840,16 @@ def _solve_pseudo_transient_step(
     if delta is None:
         # Singular case: minimum-norm least-squares step from the regularized augmented system.
         regularization: float = 1.0e-8
-        augmented: sp.csc_matrix = sp.bmat(
-            [[sp.identity(size, format="csc"), matrix],
-             [matrix.T, -(regularization ** 2) * sp.identity(size, format="csc")]], format="csc")
+        identity: Csc = csc_diags_numba(np.ones(size, dtype=np.float64))
+        augmented: Csc = csc_vstack_numba([
+            csc_hstack_numba([identity, matrix]),
+            csc_hstack_numba([matrix.T, csc_diags_numba(np.full(size, -(regularization ** 2), dtype=np.float64))]),
+        ])
         augmented_rhs: np.ndarray = np.concatenate((np.asarray(rhs, dtype=np.float64), np.zeros(size)))
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="Matrix is exactly singular")
-            solution: np.ndarray = np.asarray(spla.spsolve(augmented, augmented_rhs), dtype=np.float64)
+            solution: np.ndarray = np.asarray(solve_sparse_system_once(augmented, augmented_rhs, None),
+                                              dtype=np.float64)
         delta = solution[size:]
     else:
         pass
@@ -920,15 +947,12 @@ def _solve_steady_state_pseudo_transient(
         PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
         use_jit=False,
     )
-    evaluator: _RmsInitEvaluator = _RmsInitEvaluator(
-        problem=problem, unknown_vars=unknown_vars, x=x, dx=dx, runtime_params=runtime_params,
-        constant_params=constant_params, residual_fn=residual_fn, jacobian_fn=jacobian_fn)
 
     # The state rows carry f = dx/dt; flipping their sign gives F = [-f; g], whose Jacobian plus D/dtau is the
     # implicit Euler matrix of the transient.
     state_mask: np.ndarray = np.asarray(state_flags, dtype=np.float64)
     row_sign: np.ndarray = 1.0 - 2.0 * state_mask
-    row_sign_matrix: sp.csc_matrix = sp.diags(row_sign, format="csc")
+    row_sign_matrix: Csc = csc_diags_numba(row_sign)
 
     reduced_x: np.ndarray = _extract_unknown_vector(problem, unknown_vars, x)
     dtau: float = STEADY_STATE_PTC_DTAU0
@@ -936,7 +960,8 @@ def _solve_steady_state_pseudo_transient(
     step_index: int = 0
     while step_index < STEADY_STATE_PTC_MAX_STEPS and not converged:
         step_index += 1
-        steady_residual: np.ndarray = evaluator.residual(reduced_x)
+        steady_residual: np.ndarray = _eval_init_residual(
+            reduced_x, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn)
         if not np.all(np.isfinite(steady_residual)):
             # The start point or the last accepted step left the domain of some equation: nothing to continue from.
             step_index = STEADY_STATE_PTC_MAX_STEPS
@@ -951,9 +976,10 @@ def _solve_steady_state_pseudo_transient(
                 pseudo_time_weights = state_mask * (STEADY_STATE_PTC_STATE_SCALE_FLOOR + np.abs(steady_residual))
             else:
                 pseudo_time_weights = state_mask
-            linear_matrix: sp.csc_matrix = (
-                row_sign_matrix @ evaluator.jacobian(reduced_x) + sp.diags(pseudo_time_weights / dtau, format="csc")
-            ).tocsc()
+            linear_matrix: Csc = (
+                row_sign_matrix @ _eval_init_jacobian(reduced_x, problem, unknown_vars, x, dx, runtime_params,
+                                                      constant_params, residual_fn, jacobian_fn)
+                + csc_diags_numba(pseudo_time_weights / dtau))
             delta: np.ndarray = _solve_pseudo_transient_step(linear_matrix, -ptc_residual,
                                                             linear_solver=linear_solver)
             if np.all(np.isfinite(delta)):
@@ -965,7 +991,9 @@ def _solve_steady_state_pseudo_transient(
                 for scale in (1.0, 0.5, 0.25, 0.125):
                     if best_norm >= residual_norm:
                         trial_values: np.ndarray = reduced_x + scale * delta
-                        trial_norm: float = float(np.linalg.norm(row_sign * evaluator.residual(trial_values)))
+                        trial_norm: float = float(np.linalg.norm(row_sign * _eval_init_residual(
+                            trial_values, problem, unknown_vars, x, dx, runtime_params, constant_params,
+                            residual_fn)))
                         if np.isfinite(trial_norm) and trial_norm < best_norm:
                             best_values = trial_values
                             best_norm = trial_norm
@@ -1009,99 +1037,139 @@ def _solve_steady_state_pseudo_transient(
     return converged
 
 
-class _RmsInitEvaluator:
-    """Callable residual and Jacobian evaluator for reduced RMS initialization."""
+def _eval_init_residual(
+    values: np.ndarray,
+    problem: RmsInitializationProblem,
+    unknown_vars: list[Any],
+    x: np.ndarray,
+    dx: np.ndarray,
+    runtime_params: np.ndarray,
+    constant_params: np.ndarray,
+    residual_fn: SymbolicVector,
+    jacobian_fn: SymbolicJacobian | None = None,
+) -> np.ndarray:
+    """Scatter unknowns and evaluate the initialization residual vector.
 
-    __slots__ = (
-        "_problem",
-        "_unknown_vars",
-        "_x",
-        "_dx",
-        "_runtime_params",
-        "_constant_params",
-        "_residual_fn",
-        "_jacobian_fn",
-        "dense_root_skip_reported",
-    )
+    :param values: Candidate unknown vector.
+    :param problem: RMS initialization problem instance.
+    :param unknown_vars: Ordered list of unknown variables.
+    :param x: Full variable buffer.
+    :param dx: Derivative buffer.
+    :param runtime_params: Runtime parameter vector.
+    :param constant_params: Constant parameter vector.
+    :param residual_fn: Compiled residual evaluator.
+    :param jacobian_fn: Optional unused Jacobian evaluator for shared scipy args.
+    :return: Residual vector copy.
+    """
+    _unused: SymbolicJacobian | None = jacobian_fn
+    _scatter_unknown_vector(problem, unknown_vars, x, values)
+    return residual_fn(x, dx, runtime_params, constant_params).copy()
 
-    def __init__(
-        self,
-        problem: RmsInitializationProblem,
-        unknown_vars: list[Any],
-        x: np.ndarray,
-        dx: np.ndarray,
-        runtime_params: np.ndarray,
-        constant_params: np.ndarray,
-        residual_fn: SymbolicVector,
-        jacobian_fn: SymbolicJacobian,
-    ) -> None:
-        self._problem = problem
-        self._unknown_vars = unknown_vars
-        self._x = x
-        self._dx = dx
-        self._runtime_params = runtime_params
-        self._constant_params = constant_params
-        self._residual_fn = residual_fn
-        self._jacobian_fn = jacobian_fn
-        self.dense_root_skip_reported: bool = False
 
-    def residual(self, values: np.ndarray) -> np.ndarray:
-        """Scatter unknowns and evaluate the initialization residual vector.
+def _eval_init_jacobian(
+    values: np.ndarray,
+    problem: RmsInitializationProblem,
+    unknown_vars: list[Any],
+    x: np.ndarray,
+    dx: np.ndarray,
+    runtime_params: np.ndarray,
+    constant_params: np.ndarray,
+    residual_fn: SymbolicVector,
+    jacobian_fn: SymbolicJacobian,
+) -> Csc:
+    """Scatter unknowns and evaluate the sparse initialization Jacobian.
 
-        :param values: Candidate unknown vector.
-        :return: Residual vector copy.
-        """
-        _scatter_unknown_vector(self._problem, self._unknown_vars, self._x, values)
-        return self._residual_fn(self._x, self._dx, self._runtime_params, self._constant_params).copy()
+    :param values: Candidate unknown vector.
+    :param problem: RMS initialization problem instance.
+    :param unknown_vars: Ordered list of unknown variables.
+    :param x: Full variable buffer.
+    :param dx: Derivative buffer.
+    :param runtime_params: Runtime parameter vector.
+    :param constant_params: Constant parameter vector.
+    :param residual_fn: Compiled residual evaluator.
+    :param jacobian_fn: Compiled Jacobian evaluator.
+    :return: Sparse CSC Jacobian matrix.
+    """
+    _eval_init_residual(values, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn)
+    return as_csc(jacobian_fn(x, dx, runtime_params, constant_params, 1.0)).copy()
 
-    def jacobian(self, values: np.ndarray) -> sp.csc_matrix:
-        """Scatter unknowns and evaluate the sparse initialization Jacobian.
 
-        :param values: Candidate unknown vector.
-        :return: Sparse CSC Jacobian matrix.
-        """
-        self.residual(values)
-        return self._jacobian_fn(
-            self._x, self._dx, self._runtime_params, self._constant_params, 1.0
-        ).tocsc(copy=True)
+def _eval_init_dense_jacobian(
+    values: np.ndarray,
+    problem: RmsInitializationProblem,
+    unknown_vars: list[Any],
+    x: np.ndarray,
+    dx: np.ndarray,
+    runtime_params: np.ndarray,
+    constant_params: np.ndarray,
+    residual_fn: SymbolicVector,
+    jacobian_fn: SymbolicJacobian,
+) -> np.ndarray:
+    """Evaluate the dense initialization Jacobian for root polishing.
 
-    def dense_jacobian(self, values: np.ndarray) -> np.ndarray:
-        """Evaluate the dense initialization Jacobian for root polishing.
-
-        :param values: Candidate unknown vector.
-        :return: Dense Jacobian matrix.
-        """
-        return self.jacobian(values).toarray()
+    :param values: Candidate unknown vector.
+    :param problem: RMS initialization problem instance.
+    :param unknown_vars: Ordered list of unknown variables.
+    :param x: Full variable buffer.
+    :param dx: Derivative buffer.
+    :param runtime_params: Runtime parameter vector.
+    :param constant_params: Constant parameter vector.
+    :param residual_fn: Compiled residual evaluator.
+    :param jacobian_fn: Compiled Jacobian evaluator.
+    :return: Dense Jacobian matrix.
+    """
+    return _eval_init_jacobian(
+        values, problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn, jacobian_fn,
+    ).toarray()
 
 
 def _finish_consistent_init(
-    evaluator: _RmsInitEvaluator,
+    problem: RmsInitializationProblem,
+    unknown_vars: list[Any],
+    x: np.ndarray,
+    dx: np.ndarray,
+    runtime_params: np.ndarray,
+    constant_params: np.ndarray,
+    residual_fn: SymbolicVector,
+    jacobian_fn: SymbolicJacobian,
     start_values: np.ndarray,
     optimizer_tolerance: float,
     max_iter: int,
     tol: float,
     logger: Logger | None,
-) -> Tuple[bool, np.ndarray]:
+    dense_root_skip_reported: bool = False,
+) -> Tuple[bool, np.ndarray, bool]:
     """Run sparse least-squares and optional dense root polishing on the initialization residual.
 
-    :param evaluator: Residual and Jacobian evaluator.
+    :param problem: RMS initialization problem instance.
+    :param unknown_vars: Ordered list of unknown variables.
+    :param x: Full variable buffer.
+    :param dx: Derivative buffer.
+    :param runtime_params: Runtime parameter vector.
+    :param constant_params: Constant parameter vector.
+    :param residual_fn: Compiled residual evaluator.
+    :param jacobian_fn: Compiled Jacobian evaluator.
     :param start_values: Starting unknown vector.
     :param optimizer_tolerance: Optimizer stopping tolerance.
     :param max_iter: Maximum iteration budget multiplier.
     :param tol: Acceptance residual tolerance.
     :param logger: Optional logger for diagnostics.
-    :return: Tuple of convergence flag and final unknown vector.
+    :param dense_root_skip_reported: Whether the dense root skip warning was already logged.
+    :return: Tuple of convergence flag, final unknown vector, and updated skip-report flag.
     """
-    start_residual: np.ndarray = evaluator.residual(start_values)
+    res_args: tuple[Any, ...] = (problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn)
+    jac_args: tuple[Any, ...] = (problem, unknown_vars, x, dx, runtime_params, constant_params, residual_fn, jacobian_fn)
+    start_residual: np.ndarray = _eval_init_residual(start_values, *res_args)
     if np.all(np.isfinite(start_values)) and np.all(np.isfinite(start_residual)):
         pass
     else:
-        return False, start_values
+        return False, start_values, dense_root_skip_reported
     try:
         least_squares_result = spo.least_squares(
-            fun=evaluator.residual,
+            fun=_eval_init_residual,
             x0=start_values,
-            jac=evaluator.jacobian,
+            jac=_eval_init_dense_jacobian,
+            args=jac_args,
             x_scale="jac",
             ftol=optimizer_tolerance,
             xtol=optimizer_tolerance,
@@ -1111,17 +1179,17 @@ def _finish_consistent_init(
     except IndexError:
         # Installed sparse TRF has a one-variable subspace edge; fail without installing a trial.
         if start_values.size == 1:
-            return False, start_values
+            return False, start_values, dense_root_skip_reported
         else:
             raise
-    final_values = least_squares_result.x
-    final_residual = evaluator.residual(final_values)
+    final_values: np.ndarray = least_squares_result.x
+    final_residual: np.ndarray = _eval_init_residual(final_values, *res_args)
     # The hybr fallback works on a dense Jacobian; above the limit it would need gigabytes (about 9 GB at
     # 33 850 unknowns), so the candidate is left to the acceptance check unconverged instead.
     if (len(final_residual) == len(final_values)
             and len(final_values) > DENSE_ROOT_MAX_UNKNOWNS
             and _max_abs_value(final_residual) > tol):
-        if logger is not None and not evaluator.dense_root_skip_reported:
+        if logger is not None and not dense_root_skip_reported:
             logger.add_warning(
                 msg="RMS consistent initialization: dense root fallback skipped above DENSE_ROOT_MAX_UNKNOWNS.",
                 device_class="RMS",
@@ -1131,13 +1199,14 @@ def _finish_consistent_init(
             )
         else:
             pass
-        evaluator.dense_root_skip_reported = True
+        dense_root_skip_reported = True
     elif (len(final_residual) == len(final_values)
           and _max_abs_value(final_residual) > tol):
         root_result = spo.root(
-            fun=evaluator.residual,
+            fun=_eval_init_residual,
             x0=final_values,
-            jac=evaluator.dense_jacobian,
+            jac=_eval_init_dense_jacobian,
+            args=jac_args,
             method="hybr",
             options={
                 "xtol": min(tol * 0.01, 1.0e-12),
@@ -1146,13 +1215,13 @@ def _finish_consistent_init(
         )
         if np.all(np.isfinite(root_result.x)):
             final_values = root_result.x
-            final_residual = evaluator.residual(final_values)
-    converged = bool(
+            final_residual = _eval_init_residual(final_values, *res_args)
+    converged: bool = bool(
         np.all(np.isfinite(final_values))
         and np.all(np.isfinite(final_residual))
         and _max_abs_value(final_residual) <= tol
     )
-    return converged, final_values
+    return converged, final_values, dense_root_skip_reported
 
 
 def _apply_solution(problem: Any, x: np.ndarray) -> None:

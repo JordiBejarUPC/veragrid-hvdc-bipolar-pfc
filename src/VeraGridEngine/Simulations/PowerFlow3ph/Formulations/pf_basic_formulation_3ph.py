@@ -2819,6 +2819,13 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         "asynchronous_generator_idx",
         "positive_sequence",
         "common_mode",
+        "power_bus_idx",
+        "power_star",
+        "power_delta",
+        "power_floating",
+        "current_star",
+        "current_delta",
+        "current_floating",
     )
 
     def __init__(self,
@@ -2828,7 +2835,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
                  Qmax: Vec,
                  nc: NumericalCircuit,
                  options: PowerFlowOptions,
-                 logger: Logger) -> None:
+                 logger: Logger,
+                 additional_Sbus: CxVec | None = None) -> None:
         """
         PfBasicFormulation3Ph
         :param V0: Array of nodal initial solution (3N)
@@ -2837,6 +2845,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         :param Qmax: Array of bus reactive power lower limit (N, not 3N)
         :param nc: NumericalCircuit
         :param options: PowerFlowOptions
+        :param additional_Sbus: Additional balanced bus injections in system per unit.
         """
         self.Ybus, self.Yf, self.Yt, self.Yshunt_bus, self.mask, self.bus_lookup, self.branch_lookup = compute_ybus(nc)
         # Post-processing uses the original conductor layout after passive neutrals are reconstructed.
@@ -2874,6 +2883,34 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         PfFormulationTemplate.__init__(self, V0=V0new.astype(complex), options=options)
         self.logger = logger
         self.nc = nc
+        self.power_bus_idx: IntVec = nc.load_data.bus_idx
+        self.power_star: CxVec = nc.load_data.S3_star
+        self.power_delta: CxVec = nc.load_data.S3_delta
+        self.power_floating: CxVec = nc.load_data.S3_floatingstar
+        self.current_star: CxVec = nc.load_data.I3_star
+        self.current_delta: CxVec = nc.load_data.I3_delta
+        self.current_floating: CxVec = nc.load_data.I3_floatingstar
+        if additional_Sbus is not None:
+            if additional_Sbus.shape != (nc.nbus,):
+                raise ValueError("Additional three-phase bus power has an invalid shape")
+            else:
+                pass
+            buses: IntVec = np.flatnonzero(additional_Sbus)
+            if len(buses) > 0:
+                phase_power: CxVec = np.zeros(4 * len(buses), dtype=complex)
+                phase_power.reshape(-1, 4)[:, 1:] = (-additional_Sbus[buses] * nc.Sbase / 3.0)[:, None]
+                empty: CxVec = np.zeros(4 * len(buses), dtype=complex)
+                self.power_bus_idx = np.concatenate((self.power_bus_idx, buses))
+                self.power_star = np.concatenate((self.power_star, phase_power))
+                self.power_delta = np.concatenate((self.power_delta, empty))
+                self.power_floating = np.concatenate((self.power_floating, empty))
+                self.current_star = np.concatenate((self.current_star, empty))
+                self.current_delta = np.concatenate((self.current_delta, empty))
+                self.current_floating = np.concatenate((self.current_floating, empty))
+            else:
+                pass
+        else:
+            pass
         self.S0: CxVec = S0[self.mask].copy()
         self.positive_sequence: PositiveSequenceControl = PositiveSequenceControl(nc, self.bus_lookup)
         regular: IntVec = self.positive_sequence.regular_idx
@@ -3089,23 +3126,23 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         (Ipower,
          Y_power_linear,
          floating_power) = compute_power_loads(
-            bus_idx=self.nc.load_data.bus_idx,
+            bus_idx=self.power_bus_idx,
             bus_lookup=self.bus_lookup,
             V=V,
-            Sstar=self.nc.load_data.S3_star,
-            Sfloating=self.nc.load_data.S3_floatingstar,
-            Sdelta=self.nc.load_data.S3_delta
+            Sstar=self.power_star,
+            Sfloating=self.power_floating,
+            Sdelta=self.power_delta
         )
 
         (Icurrent,
          Y_current_linear,
          floating_current) = compute_current_loads(
-            bus_idx=self.nc.load_data.bus_idx,
+            bus_idx=self.power_bus_idx,
             bus_lookup=self.bus_lookup,
             V=V,
-            Istar=self.nc.load_data.I3_star,
-            Idelta=self.nc.load_data.I3_delta,
-            Ifloating=self.nc.load_data.I3_floatingstar
+            Istar=self.current_star,
+            Idelta=self.current_delta,
+            Ifloating=self.current_floating
         )
 
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (V / np.abs(V))
@@ -3147,21 +3184,21 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Ipower,
          Y_power_linear,
-         floating_power) = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
+         floating_power) = compute_power_loads(bus_idx=self.power_bus_idx,
                                                        bus_lookup=self.bus_lookup,
                                                        V=V,
-                                                       Sstar=self.nc.load_data.S3_star,
-                                                       Sfloating=self.nc.load_data.S3_floatingstar,
-                                                       Sdelta=self.nc.load_data.S3_delta)
+                                                       Sstar=self.power_star,
+                                                       Sfloating=self.power_floating,
+                                                       Sdelta=self.power_delta)
 
         (Icurrent,
          Y_current_linear,
-         floating_current) = compute_current_loads(bus_idx=self.nc.load_data.bus_idx,
+         floating_current) = compute_current_loads(bus_idx=self.power_bus_idx,
                                                            bus_lookup=self.bus_lookup,
                                                            V=V,
-                                                           Istar=self.nc.load_data.I3_star,
-                                                           Idelta=self.nc.load_data.I3_delta,
-                                                           Ifloating=self.nc.load_data.I3_floatingstar)
+                                                           Istar=self.current_star,
+                                                           Idelta=self.current_delta,
+                                                           Ifloating=self.current_floating)
 
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (V / np.abs(V))
         Icalc = compute_current(self.Ybus, V) / (V / np.abs(V))
@@ -3228,21 +3265,21 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         (Ipower,
          Y_power_linear,
-         self.Un_floating_power) = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
+         self.Un_floating_power) = compute_power_loads(bus_idx=self.power_bus_idx,
                                                        bus_lookup=self.bus_lookup,
                                                        V=self.V,
-                                                       Sstar=self.nc.load_data.S3_star,
-                                                       Sfloating=self.nc.load_data.S3_floatingstar,
-                                                       Sdelta=self.nc.load_data.S3_delta)
+                                                       Sstar=self.power_star,
+                                                       Sfloating=self.power_floating,
+                                                       Sdelta=self.power_delta)
 
         (Icurrent,
          Y_current_linear,
-         self.Un_floating_current) = compute_current_loads(bus_idx=self.nc.load_data.bus_idx,
+         self.Un_floating_current) = compute_current_loads(bus_idx=self.power_bus_idx,
                                                            bus_lookup=self.bus_lookup,
                                                            V=self.V,
-                                                           Istar=self.nc.load_data.I3_star,
-                                                           Idelta=self.nc.load_data.I3_delta,
-                                                           Ifloating=self.nc.load_data.I3_floatingstar)
+                                                           Istar=self.current_star,
+                                                           Idelta=self.current_delta,
+                                                           Ifloating=self.current_floating)
 
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
         Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
@@ -3310,19 +3347,19 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
 
         Igen = self.generator_currents(self.V, self.positive_sequence.q)
 
-        Ipower, Y_power_linear, self.Un_floating_power = compute_power_loads(bus_idx=self.nc.load_data.bus_idx,
+        Ipower, Y_power_linear, self.Un_floating_power = compute_power_loads(bus_idx=self.power_bus_idx,
                                                                              bus_lookup=self.bus_lookup,
                                                                              V=self.V,
-                                                                             Sstar=self.nc.load_data.S3_star,
-                                                                             Sfloating=self.nc.load_data.S3_floatingstar,
-                                                                             Sdelta=self.nc.load_data.S3_delta)
+                                                                             Sstar=self.power_star,
+                                                                             Sfloating=self.power_floating,
+                                                                             Sdelta=self.power_delta)
 
-        Icurrent, Y_current_linear, self.Un_floating_current = compute_current_loads(bus_idx=self.nc.load_data.bus_idx,
+        Icurrent, Y_current_linear, self.Un_floating_current = compute_current_loads(bus_idx=self.power_bus_idx,
                                                                                      bus_lookup=self.bus_lookup,
                                                                                      V=self.V,
-                                                                                     Istar=self.nc.load_data.I3_star,
-                                                                                     Idelta=self.nc.load_data.I3_delta,
-                                                                                     Ifloating=self.nc.load_data.I3_floatingstar)
+                                                                                     Istar=self.current_star,
+                                                                                     Idelta=self.current_delta,
+                                                                                     Ifloating=self.current_floating)
 
         Ibus = (Igen + Ipower + Icurrent) / (self.nc.Sbase / 3) / (self.V / np.abs(self.V))
         Icalc = compute_current(self.Ybus, self.V) / (self.V / np.abs(self.V))
@@ -3364,20 +3401,20 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             q=self.positive_sequence.q)
 
         Ipower, _, _ = compute_power_loads(
-            bus_idx=self.nc.load_data.bus_idx,
+            bus_idx=self.power_bus_idx,
             bus_lookup=self.bus_lookup,
             V=self.V,
-            Sstar=self.nc.load_data.S3_star,
-            Sfloating=self.nc.load_data.S3_floatingstar,
-            Sdelta=self.nc.load_data.S3_delta)
+            Sstar=self.power_star,
+            Sfloating=self.power_floating,
+            Sdelta=self.power_delta)
 
         Icurrent, _, _ = compute_current_loads(
-            bus_idx=self.nc.load_data.bus_idx,
+            bus_idx=self.power_bus_idx,
             bus_lookup=self.bus_lookup,
             V=self.V,
-            Istar=self.nc.load_data.I3_star,
-            Idelta=self.nc.load_data.I3_delta,
-            Ifloating=self.nc.load_data.I3_floatingstar)
+            Istar=self.current_star,
+            Idelta=self.current_delta,
+            Ifloating=self.current_floating)
 
         source_dVa, source_dVm, source_dq = self.positive_sequence.current_derivative_blocks(
             voltage=self.V,
@@ -3401,13 +3438,13 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             Ipower=Ipower,
             Icurrent=Icurrent,
             bus_lookup=self.bus_lookup,
-            load_bus_idx=self.nc.load_data.bus_idx,
-            Sstar=self.nc.load_data.S3_star,
-            Sfloating=self.nc.load_data.S3_floatingstar,
-            Sdelta=self.nc.load_data.S3_delta,
-            Istar=self.nc.load_data.I3_star,
-            Idelta=self.nc.load_data.I3_delta,
-            Ifloating=self.nc.load_data.I3_floatingstar,
+            load_bus_idx=self.power_bus_idx,
+            Sstar=self.power_star,
+            Sfloating=self.power_floating,
+            Sdelta=self.power_delta,
+            Istar=self.current_star,
+            Idelta=self.current_delta,
+            Ifloating=self.current_floating,
             source_dVa=source_dVa,
             source_dVm=source_dVm,
             source_dq=source_dq,
@@ -3536,8 +3573,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         return NumericPowerFlowResults(
             V=V_expanded,
             Scalc=Sbus * (self.nc.Sbase / 3),
-            m=np.ones(3 * self.nc.nbr, dtype=float),
-            tau=np.zeros(3 * self.nc.nbr, dtype=float),
+            m=expand3ph(self.nc.active_branch_data.tap_module),
+            tau=expand3ph(self.nc.active_branch_data.tap_angle),
             Sf=Sf,
             St=St,
             If=If,

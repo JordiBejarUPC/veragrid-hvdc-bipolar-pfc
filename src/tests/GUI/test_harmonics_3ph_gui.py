@@ -31,19 +31,19 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
     load: Load = grid.add_load(bus=bus, api_obj=Load(P=3.0, Q=0.3))
     gui: VeraGridMainGUI = VeraGridMainGUI()
     gui.circuit = grid
-    gui.setup_objects_tree()
-    filter_index: int = gui.ui.dbFilterComboBox.findData(PrpCat.Harmonics)
+    gui.database_tab.setup_objects_tree()
+    filter_index: int = gui.database_tab.ui.dbFilterComboBox.findData(PrpCat.Harmonics)
     assert filter_index >= 0
-    gui.ui.dbFilterComboBox.setCurrentIndex(filter_index)
-    generator_model = gui.create_objects_model(grid.generators, DeviceType.GeneratorDevice)
+    gui.database_tab.ui.dbFilterComboBox.setCurrentIndex(filter_index)
+    generator_model = gui.database_tab.create_objects_model(grid.generators, DeviceType.GeneratorDevice)
     assert {'name', 'harmonic_spectrum', 'R1', 'X1', 'R2', 'X2', 'R0', 'X0'}.issubset(generator_model.attributes)
     for prop in grid.generators[0].property_list:
         if prop.name in ('harmonic_spectrum', 'conn', 'R1', 'X1', 'R2', 'X2', 'R0', 'X0'):
             assert PrpCat.Harmonics in prop.category
         else:
             pass
-    gui.ui.dbFilterComboBox.setCurrentIndex(gui.ui.dbFilterComboBox.findData(PrpCat.All))
-    tree = gui.ui.dataStructuresTreeView
+    gui.database_tab.ui.dbFilterComboBox.setCurrentIndex(gui.database_tab.ui.dbFilterComboBox.findData(PrpCat.All))
+    tree = gui.database_tab.ui.dataStructuresTreeView
     model = tree.model()
     spectrum_index: QtCore.QModelIndex = QtCore.QModelIndex()
     for group in range(model.rowCount()):
@@ -56,10 +56,10 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
                 pass
     assert spectrum_index.isValid()
     tree.setCurrentIndex(spectrum_index)
-    gui.view_objects_data()
-    gui.add_objects()
+    gui.database_tab.view_objects_data()
+    gui.database_tab.add_objects()
     assert len(grid.harmonic_spectra) == 1
-    spectrum_model = gui.create_objects_model(grid.harmonic_spectra, DeviceType.HarmonicSpectrumDevice)
+    spectrum_model = gui.database_tab.create_objects_model(grid.harmonic_spectra, DeviceType.HarmonicSpectrumDevice)
     assert 'entries' not in spectrum_model.attributes
     editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(grid.harmonic_spectra[0])
     for row, values in enumerate((('5', '0.2', '30'), ('7', '0.1', '-90'))):
@@ -67,9 +67,9 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
         for column, value in enumerate(values):
             editor.table.item(row, column).setText(value)
     editor.ui.acceptButton.click()
-    load_model = gui.create_objects_model([load], DeviceType.LoadDevice)
+    load_model = gui.database_tab.create_objects_model([load], DeviceType.LoadDevice)
     spectrum_column: int = load_model.attributes.index('harmonic_spectrum')
-    assert isinstance(gui.ui.dataStructureTableView.itemDelegateForColumn(spectrum_column), DeviceSelectorDelegate)
+    assert isinstance(gui.database_tab.ui.dataStructureTableView.itemDelegateForColumn(spectrum_column), DeviceSelectorDelegate)
     assert load_model.setData(load_model.index(0, spectrum_column), grid.harmonic_spectra[0])
     filename: str = str(tmp_path / 'spectrum.veragrid')
     save_file(grid, filename)
@@ -77,7 +77,7 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
     assert restored.loads[0].harmonic_spectrum is restored.harmonic_spectra[0]
     assert restored.harmonic_spectra[0].entries == '5,0.2,30;7,0.1,-90'
     gui.circuit = restored
-    gui.ui.harmonics_use_spectra_checkBox.setChecked(True)
+    gui.settings_window.harmonics_ui.harmonics_use_spectra_checkBox.setChecked(True)
     gui.harmonics_3ph_action.trigger()
     wait_for_simulation(gui, qt_app, SimulationTypes.Harmonics3phase_run, 60.0)
     _, results = gui.session.get_driver_results(SimulationTypes.Harmonics3phase_run)
@@ -109,18 +109,18 @@ def test_harmonics_action_runs_and_exposes_results(qt_app: QtWidgets.QApplicatio
     assert gui.harmonics_3ph_action in gui.pf_menu_button.menu().actions()
     assert not gui.harmonics_3ph_action.icon().isNull()
     assert not gui.harmonics_3ph_action.icon().pixmap(48, 48).isNull()
-    assert gui.ui.pf_tab.isAncestorOf(gui.ui.harmonics_selection_widget)
-    gui.ui.harmonics_use_spectra_checkBox.setChecked(False)
-    assert gui.ui.harmonics_selection_widget.isEnabled()
-    for index in range(gui.ui.harmonics_orders_listWidget.count()):
-        item: QtWidgets.QListWidgetItem = gui.ui.harmonics_orders_listWidget.item(index)
+    assert gui.settings_window.harmonics_widget.isAncestorOf(gui.settings_window.harmonics_ui.harmonics_selection_widget)
+    gui.settings_window.harmonics_ui.harmonics_use_spectra_checkBox.setChecked(False)
+    assert gui.settings_window.harmonics_ui.harmonics_selection_widget.isEnabled()
+    for index in range(gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count()):
+        item: QtWidgets.QListWidgetItem = gui.settings_window.harmonics_ui.harmonics_orders_listWidget.item(index)
         item.setCheckState(QtCore.Qt.CheckState.Checked if item.data(QtCore.Qt.ItemDataRole.UserRole) == 5.0
                            else QtCore.Qt.CheckState.Unchecked)
-    gui.ui.harmonics_order_doubleSpinBox.setValue(7.5)
-    gui.ui.harmonics_add_order_pushButton.click()
-    count: int = gui.ui.harmonics_orders_listWidget.count()
-    gui.ui.harmonics_add_order_pushButton.click()
-    assert gui.ui.harmonics_orders_listWidget.count() == count
+    gui.settings_window.harmonics_ui.harmonics_order_doubleSpinBox.setValue(7.5)
+    gui.settings_window.harmonics_ui.harmonics_add_order_pushButton.click()
+    count: int = gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count()
+    gui.settings_window.harmonics_ui.harmonics_add_order_pushButton.click()
+    assert gui.settings_window.harmonics_ui.harmonics_orders_listWidget.count() == count
     gui.harmonics_3ph_action.trigger()
     wait_for_simulation(gui, qt_app, SimulationTypes.Harmonics3phase_run, 60.0)
     driver, results = gui.session.get_driver_results(SimulationTypes.Harmonics3phase_run)
@@ -222,9 +222,9 @@ def test_plot_zero_harmonic_voltage_without_cell_selection(qt_app: QtWidgets.QAp
     results.voltage[:] = 0.0
     gui: VeraGridMainGUI = VeraGridMainGUI()
     model: ResultsModel = ResultsModel(results.mdl(ResultTypes.HarmonicVoltageMagnitudeN))
-    gui.ui.resultsTableView.setModel(model)
-    gui.ui.resultsTableView.clearSelection()
-    gui.plot_results()
+    gui.results_tab.ui.resultsTableView.setModel(model)
+    gui.results_tab.ui.resultsTableView.clearSelection()
+    gui.results_tab.plot_results()
     assert len(gui._open_plot_dialogs) == 1
     chart = gui._open_plot_dialogs[0].get_current_chart()
     assert chart.get_series_count() == 2
@@ -234,9 +234,9 @@ def test_plot_zero_harmonic_voltage_without_cell_selection(qt_app: QtWidgets.QAp
     table: ResultsTable = ResultsTable(data=np.zeros((2, 2)), columns=np.array(['B1', 'B2']),
                                        index=np.array([1., 2.]), title='Bus voltage',
                                        cols_device_type=DeviceType.BusDevice, idx_device_type=DeviceType.NoDevice)
-    gui.ui.resultsTableView.setModel(ResultsModel(table))
-    gui.ui.resultsTableView.clearSelection()
-    gui.plot_results()
+    gui.results_tab.ui.resultsTableView.setModel(ResultsModel(table))
+    gui.results_tab.ui.resultsTableView.clearSelection()
+    gui.results_tab.plot_results()
     assert gui._open_plot_dialogs[-1].get_current_chart().get_series_count() == 2
     gui._open_plot_dialogs[-1].close()
     gui.close()

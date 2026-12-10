@@ -106,8 +106,15 @@ def _build_problem(path=OPF_GRID, acopf_mode=gce.AcOpfMode.ACOPFstd):
         voltage_pf=nc.bus_data.Vbus[isl.bus_data.original_idx], logger=Logger())
 
 
-def _problem_at_pf_point(path=OPF_GRID):
-    """OPF problem with state injected from the converged generalized-PF point."""
+def _problem_at_pf_point(path: str = OPF_GRID,
+                         acopf_mode: gce.AcOpfMode = gce.AcOpfMode.ACOPFstd
+                         ) -> tuple[NonLinearOptimalPfProblem, np.ndarray]:
+    """Build an OPF state from a converged generalized power flow.
+
+    :param path: AC/DC grid fixture.
+    :param acopf_mode: Hard constraints or soft operational limits.
+    :return: Formulation and independent packed operating point.
+    """
     grid = gce.open_file(path)
     pfp, sol = _solve_generalized_pf(grid)
     assert bool(sol.converged)
@@ -115,7 +122,7 @@ def _problem_at_pf_point(path=OPF_GRID):
     Pt = np.asarray(pfp.Pt_vsc)
     Qt = np.asarray(pfp.Qt_vsc)
     Pf = np.asarray(sol.Pfp_vsc / grid.Sbase)
-    p = _build_problem(path)
+    p = _build_problem(path, acopf_mode=acopf_mode)
     p.Vm = Vm.copy()
     p.Va = np.angle(sol.V)
     p.Va[p.dc_bus_idx] = 0.0
@@ -307,12 +314,13 @@ def test_vsc_residuals_match_generalized_pf():
     assert abs(g2[p.nbus + p.dc_bus_idx[0]] - 0.037) < 1e-12
 
 
-def test_jacobians_match_finite_difference():
+@pytest.mark.parametrize("acopf_mode", (gce.AcOpfMode.ACOPFstd, gce.AcOpfMode.ACOPFslacks))
+def test_jacobians_match_finite_difference(acopf_mode: gce.AcOpfMode) -> None:
     """
     Every analytic Gx/Hx/fx entry (the new VSC columns/rows, the DC-bus row
     swap, and the untouched AC blocks) matches central finite differences.
     """
-    p, x = _problem_at_pf_point()
+    p, x = _problem_at_pf_point(acopf_mode=acopf_mode)
     lam = np.zeros(p.neq)
     mu = np.zeros(p.nineq)
     p.update(x)
@@ -405,7 +413,8 @@ def test_acdc_opf_converges_end_to_end():
     opt = gce.OptimalPowerFlowOptions(
         ips_method=gce.SolverType.NR, ips_tolerance=1e-6, ips_iterations=300,
         acopf_mode=gce.AcOpfMode.ACOPFstd, ips_init_with_pf=True,
-        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus)
+        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus,
+        acopf_pf_converged=bool(pf_drv.results.converged))
     res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
 
     assert bool(res.converged)
@@ -420,21 +429,16 @@ def test_acdc_opf_converges_end_to_end():
     assert np.all(res.vsc_It <= 1.0 + 1e-5)
 
 
-def test_vsc_soft_slack_rescues_infeasible_hard_limit():
+def test_vsc_soft_slack_rescues_infeasible_hard_limit() -> None:
     """
     With a very tight VSC rating the hard current limit is infeasible; in
     ACOPFslacks mode the soft slack must engage so that at least one VSC
     loading exceeds 1.0 (the behaviour under test).
 
-    Note this grid is deliberately near-infeasible, and
-    the slacked AC/DC ACOPF on this topology has a degenerate / non-unique
-    feasible region. The interior-point solve is consequently so
-    ill-conditioned that in some builds it will converge (macOS Accelerate),
-    while it will fail in some others. 
-    
-    Convergence is treated as best-effort and
-    only the behavioural intent is asserted. Making the AC/DC slacked ACOPF
-    numerically robust is tracked as separate solver work.
+    The fixed-control PF fails on the stressed loads. Retain its finite
+    voltage guess, but disable the converged-PF multiplier initialization.
+
+    :return: None.
     """
     grid = gce.open_file(OPF_GRID_TIGHT_VSC)
     _, sol = _solve_generalized_pf(grid)
@@ -445,16 +449,13 @@ def test_vsc_soft_slack_rescues_infeasible_hard_limit():
         acopf_mode=gce.AcOpfMode.ACOPFslacks,
         ips_init_with_pf=True,
         acopf_v0=sol.V,
-        acopf_S0=sol.Scalc
+        acopf_S0=sol.Scalc,
+        acopf_pf_converged=bool(sol.converged)
     )
     res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
-    if not bool(res.converged):
-        pytest.xfail(
-            "AC/DC slacked ACOPF on this deliberately near-infeasible "
-            f"floating-point-environment dependent (error={float(res.error):.2e}). "
-        )
-    # documented intent: when it converges, the soft slack absorbs an
-    # overload, so at least one VSC loading exceeds 1.0
+    assert not bool(sol.converged)
+    assert bool(res.converged), f"Tight-VSC slacked OPF failed: {res.error}"
+    assert res.error < opt.ips_tolerance
     assert np.max(res.vsc_loading) > 1.0
 
 

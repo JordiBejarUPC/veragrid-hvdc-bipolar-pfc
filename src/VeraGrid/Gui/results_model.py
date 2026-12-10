@@ -70,7 +70,7 @@ class ResultsModel(WrappableTableModel):
     """
     Class to populate a Qt table view with data from the results
     """
-    def __init__(self, table: ResultsTable, parent=None):
+    def __init__(self, table: ResultsTable, parent: QtWidgets.QTableView | None = None):
         """
 
         :param table:
@@ -101,7 +101,7 @@ class ResultsModel(WrappableTableModel):
         self.layoutAboutToBeChanged.emit()
         self.layoutChanged.emit()
 
-    def rowCount(self, parent: QtCore.QModelIndex = None) -> int:
+    def rowCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
         """
 
         :param parent:
@@ -109,7 +109,7 @@ class ResultsModel(WrappableTableModel):
         """
         return self.table.r
 
-    def columnCount(self, parent: QtCore.QModelIndex = None) -> int:
+    def columnCount(self, parent: QtCore.QModelIndex = QtCore.QModelIndex()) -> int:
         """
 
         :param parent:

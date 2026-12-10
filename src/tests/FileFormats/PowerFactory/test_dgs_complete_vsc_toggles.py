@@ -81,8 +81,9 @@ def test_complete_native_supported_toggle_attaches_its_equipment(filename, defau
                           dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
     converter = next(device for device in grid.vsc_devices if device.name == 'Conv_Onshore')
     assert converter.active and converter.rms_template.name == 'Onshore Controller'
-    root = converter.rms_template.block
-    bias = [expression for variable, expression in root.event_dict.items() if variable.name == 'mdc']
+    # The converter equations are the first child of the model, beside its controllers.
+    equipment = converter.rms_template.block.children[0]
+    bias = [expression for variable, expression in equipment.event_dict.items() if variable.name == 'mdc']
     assert bool(bias) is default_bias
     if filename == 'vsc_full_bridge.dgs':
         assert not isinstance(bias[0], Const)

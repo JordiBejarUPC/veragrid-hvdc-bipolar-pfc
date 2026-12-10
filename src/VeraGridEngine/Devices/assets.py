@@ -697,6 +697,7 @@ class Assets:
                 dev.IPFC(),
                 dev.STATCOM(),
                 dev.SVC(),
+                dev.SynchronousCompensator(),
                 dev.Switch()
             ],
             "Fluid": [
@@ -9988,7 +9989,7 @@ class Assets:
         else:
             raise Exception('Element type not understood ' + str(device_type))
 
-    def add_element(self, obj: ALL_DEV_TYPES) -> None:
+    def add_element(self, obj: ALL_DEV_TYPES | dev.HarmonicSpectrum) -> None:
         """
         Add a device in its corresponding list
         :param obj: device object to add

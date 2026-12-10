@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Dict, Union
+from typing import Dict, Sequence, Union
 
 from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import fill_profile
@@ -118,7 +118,7 @@ def add_fluid_injections(circuit: MultiCircuit,
         generator.get_idtag(): generator
         for generator in gslv_grid.generators
     }
-    injection_groups: tuple[tuple[list[FluidInjectionTemplate], object], ...] = (
+    injection_groups: tuple[tuple[Sequence[FluidInjectionTemplate], type["pg.FluidTurbine"] | type["pg.FluidPump"] | type["pg.FluidP2x"]], ...] = (
         (circuit.get_fluid_turbines(), pg.FluidTurbine),
         (circuit.get_fluid_pumps(), pg.FluidPump),
         (circuit.get_fluid_p2xs(), pg.FluidP2x),

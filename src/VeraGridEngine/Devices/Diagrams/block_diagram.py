@@ -320,6 +320,7 @@ class BlockDiagram:
         'con_data',
         'projection_node_data',
         'signal_pair_data',
+        'grid_enabled',
     )
 
     # Todo: add parse and to_dict functions
@@ -333,6 +334,9 @@ class BlockDiagram:
         self.con_data: Dict[int, BlockDiagramConnection] = dict()
         self.projection_node_data: Dict[int, BlockDiagramProjectionNode] = dict()
         self.signal_pair_data: Dict[int, BlockDiagramSignalPair] = dict()
+        # Editor grid: when enabled it is drawn and blocks, ports and wire
+        # elbows snap to it. Its spacing follows the port layout of the editor.
+        self.grid_enabled: bool = False
 
 
     def empty(self) -> bool:
@@ -349,6 +353,7 @@ class BlockDiagram:
         diag = BlockDiagram()
 
         diag.status = self.status
+        diag.grid_enabled = self.grid_enabled
         # diag.block_counters = self.block_counters
 
         diag.node_data = {key: val.copy() for key, val in self.node_data.items()}
@@ -621,6 +626,7 @@ class BlockDiagram:
             "cons_data": self.get_con_data_dict(),
             "projection_nodes_data": self.get_projection_node_data_dict(),
             "signal_pairs_data": self.get_signal_pair_data_dict(),
+            "grid_enabled": self.grid_enabled,
         }
 
 
@@ -650,6 +656,11 @@ class BlockDiagram:
             projection_nodes_data = data.get("projection_nodes_data", dict())
             signal_pairs_data = data.get("signal_pairs_data", dict())
             self.status = data.get("status", None)
+
+            # Files saved before the grid existed omit the switch; an invalid
+            # value falls back to the default instead of failing the load.
+            grid_enabled: object = data.get("grid_enabled", False)
+            self.grid_enabled = grid_enabled if isinstance(grid_enabled, bool) else False
 
         self.parse_nodes(nodes_data)
         self.parse_branches(cons_data)

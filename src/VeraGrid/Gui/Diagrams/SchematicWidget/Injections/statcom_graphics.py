@@ -13,12 +13,13 @@ from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
 
 
 class StatcomGraphicItem(InjectionTemplateGraphicItem):
     """STATCOM graphic item."""
 
-    def __init__(self, parent, api_obj: STATCOM, editor: SchematicWidget, draw_labels: bool = True):
+    def __init__(self, parent, api_obj: STATCOM, editor: SchematicWidget | OperatorSchematic, draw_labels: bool = True):
         """
         Initialize a STATCOM schematic item.
 

@@ -98,7 +98,9 @@ def test_native_onshore_controller_attaches_with_its_pll_and_fixed_half_bridge_b
     plls = [block for block in root.get_all_blocks() if block.name.startswith('Phase meter ')]
     assert len(plls) == 1 and len(plls[0].state_vars) == 2
     assert sorted(value.value for value in plls[0].parameters.values()) == [3., 30., 50.]
-    assert next(value.value for variable, value in root.event_dict.items() if variable.name == 'mdc') == 1.
+    # The converter equations are the first child of the model, beside its controllers.
+    equipment = root.children[0]
+    assert next(value.value for variable, value in equipment.event_dict.items() if variable.name == 'mdc') == 1.
     assert {variable.name for variable in root.in_vars} == {'Vdc_positive', 'Vdc_negative', 'Vm', 'Va'}
     assert not any(entry.device == 'Onshore Controller' and 'could not' in entry.msg for entry in logger.entries)
 

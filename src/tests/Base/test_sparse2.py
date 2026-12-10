@@ -12,7 +12,6 @@ from scipy.sparse import rand
 from scipy.sparse.linalg import MatrixRankWarning, spsolve as spsolve_scipy
 from VeraGridEngine.Utils.Sparse.csc2 import (sp_slice, sp_slice_rows, csc_stack_2d_ff, scipy_to_mat, spsolve_csc,
                                               extend, CscTuple, csc_multiply_ff, csc_add_ff, mat_to_scipy, csc_todense)
-from VeraGridEngine.Utils.Sparse.csc import sp_slice as csc_sp_slice
 
 
 def get_scipy_random_matrix(m: int | None = None, n: int | None = None) -> csc_matrix:
@@ -146,7 +145,7 @@ def test_slices_without_rows_have_no_entries() -> None:
     assert (checked[0], checked[1], len(checked[4])) == (0, 2, 0)
     empty: CscTuple = sp_slice(mat, no_rows, cols)
     assert len(empty[4]) == 0
-    assert csc_sp_slice(a, no_rows, cols).nnz == 0
+    assert mat_to_scipy(sp_slice(scipy_to_mat(a), no_rows, cols)).nnz == 0
     full: CscTuple = sp_slice(mat, all_rows, cols)
     stacked: CscTuple = csc_stack_2d_ff(nb.typed.List([empty, full]), 2, 1)
     assert len(stacked[4]) == stacked[3][-1] == len(full[4])

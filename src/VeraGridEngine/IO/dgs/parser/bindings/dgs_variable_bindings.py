@@ -12,6 +12,7 @@ from __future__ import annotations
 from enum import Enum, auto
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import (
     DgsConnectionIssue, DgsDynamicDiagnostic, DgsDynamicConnectionGroup, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory,
 )
@@ -352,10 +353,20 @@ class DgsVariableBindings:
             declaration: DgsDynamicVariable = self.connection_map.variables[index]
             group: int = self.connection_map.group_by_variable[index]
             detail: DgsDynamicConnectionGroup = self.connection_map.group_details[group]
-            supplied: bool = bool(detail.producer_variables) or any(
-                self.connection_map.variables[member].category == DgsVariableCategory.INPUT
-                and self.connection_map.variables[member].instance_path == self.assembly_path
-                for member in self.connection_map.groups[group])
+            # A frame input of the assembled composite has no cable outside it
+            # in PowerFactory, which runs it at its inc() value. The device
+            # supplies it only when it is bound to a network quantity (ref).
+            supplied: bool = bool(detail.producer_variables)
+            member: int
+            for member in self.connection_map.groups[group]:
+                member_declaration: DgsDynamicVariable = self.connection_map.variables[member]
+                frame_binding: DgsVariableBinding | None = self.bindings.get(member, None)
+                if (member_declaration.category == DgsVariableCategory.INPUT
+                        and member_declaration.instance_path == self.assembly_path
+                        and frame_binding is not None and frame_binding.variable.ref is not None):
+                    supplied = True
+                else:
+                    pass
             # Empty optional slots have no executable producer. A cable from
             # such a placeholder must not prevent the receiving controller's
             # exported inc() value from becoming a held startup default.
@@ -367,6 +378,100 @@ class DgsVariableBindings:
             else:
                 pass
         return names
+
+    def uncabled_output_uids(self, native_inputs_read: bool) -> set[int]:
+        """Return the variables of slot outputs that no model input reads in PowerFactory.
+
+        An identity group joins an output with every input its cables, routes
+        and signal aliases reach, through all the frames in between. Only some
+        of those inputs read the value:
+
+        - an input nested inside the producing instance reads it within that
+          block, not through a cable to its port;
+        - a slot declaration only names the signal: when the model filling the
+          slot declares the input, that model input is in the group as well,
+          and when it does not (or the slot is empty), nothing reads the cable;
+        - a native equipment input reads it only if the equipment implements
+          that input, which ``native_inputs_read`` states.
+
+        An output of the assembled frame itself is the device interface and
+        always counts as read.
+
+        :param native_inputs_read: Whether a native equipment input counts as a reader.
+        :return: Effective UIDs of the bound variables of the unread outputs.
+        """
+        # The interface paths of the slots and of the native equipment.
+        slot_paths: set[tuple[str, ...]] = set(key[0] for key in self.connection_map.slot_signals)
+        native_paths: set[tuple[str, ...]] = set(
+            native.instance_path for native in self.connection_map.native_bindings)
+        uids: set[int] = set()
+        binding: DgsVariableBinding
+        for binding in self.bindings.values():
+            declaration: DgsDynamicVariable = self.connection_map.variables[binding.declaration_index]
+            # Only outputs of instances below the assembled frame are candidates:
+            # the frame outputs are the device interface.
+            is_slot_output: bool = (declaration.category == DgsVariableCategory.OUTPUT
+                                    and len(declaration.instance_path) > len(self.assembly_path))
+            if is_slot_output:
+                detail: DgsDynamicConnectionGroup = self.connection_map.group_details[binding.group_index]
+                reaches_frame: bool = any(
+                    self.connection_map.variables[member].category == DgsVariableCategory.OUTPUT
+                    and len(self.connection_map.variables[member].instance_path) <= len(self.assembly_path)
+                    for member in detail.members)
+                own_path: tuple[str, ...] = declaration.instance_path
+                is_read: bool = False
+                member: int
+                for member in detail.input_variables:
+                    reader_path: tuple[str, ...] = self.connection_map.variables[member].instance_path
+                    is_nested: bool = len(reader_path) > len(own_path) and reader_path[:len(own_path)] == own_path
+                    is_native: bool = reader_path in native_paths
+                    if is_nested or reader_path in slot_paths:
+                        pass
+                    elif is_native and not native_inputs_read:
+                        pass
+                    else:
+                        is_read = True
+                if not is_read and not reaches_frame:
+                    uids.add(binding.variable.uid)
+                else:
+                    pass
+            else:
+                pass
+        return uids
+
+    def unbound_native_output_uids(self) -> set[int]:
+        """Return the outputs of built native equipment that PowerFactory does not declare.
+
+        The native adapters expose more outputs than the PowerFactory
+        equipment (terminal power, voltage and current, observers), so a
+        controller could read them under a supported label. An output bound
+        to no DGS declaration has no cable in the source diagram.
+
+        :return: Effective UIDs of the native equipment outputs bound to no declaration.
+        """
+        native_paths: set[tuple[str, ...]] = set(
+            native.instance_path for native in self.connection_map.native_bindings)
+        # The built native blocks, and every variable bound to a declaration.
+        owners: dict[int, Block] = dict()
+        bound_uids: set[int] = set()
+        binding: DgsVariableBinding
+        for binding in self.bindings.values():
+            bound_uids.add(binding.variable.uid)
+            declaration: DgsDynamicVariable = self.connection_map.variables[binding.declaration_index]
+            if declaration.instance_path in native_paths:
+                owners[id(binding.owner)] = binding.owner
+            else:
+                pass
+        uids: set[int] = set()
+        owner: Block
+        for owner in owners.values():
+            variable: Var
+            for variable in owner.out_vars:
+                if variable.uid in bound_uids:
+                    pass
+                else:
+                    uids.add(variable.uid)
+        return uids
 
     def reference_alias_pairs(self, child_path: tuple[str, ...],
                               kind: DgsRelationKind) -> tuple[tuple[str, str], ...]:
@@ -615,3 +720,89 @@ class DgsVariableBindings:
             else:
                 pass
         return tuple(self.diagnostics)
+
+
+def remove_uncabled_slot_outputs(model: Block, bindings: DgsVariableBindings, logger: Logger) -> int:
+    """Stop exposing as ports the slot outputs that PowerFactory leaves without a cable.
+
+    The editor draws one port per output, so an output that nothing reads in
+    the source diagram is drawn unconnected. The variable is not removed: it
+    stays an internal variable of the block that computes it, so it can still
+    be plotted, and the blocks inside that block keep reading it. An output
+    that a block outside it reads, or that the model maps to the network,
+    keeps its port.
+
+    :param model: Final device model, with its controllers and equipment.
+    :param bindings: Correspondence of the DGS declarations of this model.
+    :param logger: Receives the outputs that only a native equipment input reads in PowerFactory.
+    :return: Number of output ports removed.
+    """
+    # A native equipment input the built equipment does not implement reads
+    # nothing; one it implements is caught below, as a reader in the model.
+    candidates: set[int] = bindings.uncabled_output_uids(native_inputs_read=False)
+    natively_read: set[int] = candidates - bindings.uncabled_output_uids(native_inputs_read=True)
+    # The extra outputs of the native adapters are dropped by the same rule:
+    # only when nothing outside the equipment reads them.
+    candidates.update(bindings.unbound_native_output_uids())
+    removed: int = 0
+    if len(candidates) == 0:
+        pass
+    else:
+        # Count the readers of each candidate in the whole model, and keep only
+        # the candidates some block owns as a state, an algebraic variable or a
+        # parameter (a port-only alias would be lost).
+        read_count: dict[int, int] = dict()
+        owned_uids: set[int] = set()
+        block: Block
+        variable: Var
+        all_blocks: list[Block] = model.get_all_blocks()
+        for block in all_blocks:
+            for variable in block.in_vars:
+                if variable.uid in candidates:
+                    read_count[variable.uid] = read_count.get(variable.uid, 0) + 1
+                else:
+                    pass
+            for variable in block.state_vars:
+                owned_uids.add(variable.uid)
+            for variable in block.algebraic_vars:
+                owned_uids.add(variable.uid)
+            for variable in block.parameters:
+                owned_uids.add(variable.uid)
+        mapped_uids: set[int] = set(
+            variable.uid for variable in model.external_mapping.values() if variable is not None)
+        removable: set[int] = set(
+            uid for uid in candidates if uid not in mapped_uids and uid in owned_uids)
+
+        # The root keeps its interface: only the ports drawn inside it change.
+        # A block drops a candidate port when every reader of it is inside the
+        # block itself, so no cable leaves the port.
+        for block in all_blocks:
+            if block is model or removable.isdisjoint(variable.uid for variable in block.out_vars):
+                pass
+            else:
+                inner_count: dict[int, int] = dict()
+                inner: Block
+                for inner in block.get_all_blocks():
+                    if inner is block:
+                        pass
+                    else:
+                        for variable in inner.in_vars:
+                            inner_count[variable.uid] = inner_count.get(variable.uid, 0) + 1
+                retained: list[Var] = list(
+                    variable for variable in block.out_vars
+                    if variable.uid not in removable
+                    or read_count.get(variable.uid, 0) != inner_count.get(variable.uid, 0))
+                retained_uids: set[int] = set(variable.uid for variable in retained)
+                dropped: list[Var] = list(
+                    variable for variable in block.out_vars if variable.uid not in retained_uids)
+                for variable in dropped:
+                    if variable.uid in natively_read:
+                        # PowerFactory cables this output to native equipment
+                        # that the built model does not drive from it.
+                        logger.add_info(msg="DGS output read only by an unimplemented native input",
+                                        device=block.name, value=variable.name)
+                    else:
+                        pass
+                removed += len(dropped)
+                block.out_vars = retained
+    return removed

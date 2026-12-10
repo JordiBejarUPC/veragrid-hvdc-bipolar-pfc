@@ -214,7 +214,7 @@ class _GraphicsManagerStub:
         return None
 
 
-class _DiagramStub:
+class _DiagramStub(SchematicDiagram):
     __slots__ = ("docks", "attachments", "locations", "use_api_colors")
 
     def __init__(self) -> None:
@@ -223,6 +223,7 @@ class _DiagramStub:
 
         :return: ``None``.
         """
+        SchematicDiagram.__init__(self)
         self.docks: dict[int, dict[str, Any]] = dict()
         self.attachments: dict[tuple[int, str], dict[str, Any]] = dict()
         self.locations: dict[int, GraphicLocation] = dict()
@@ -469,7 +470,7 @@ class _DiagramStub:
             return False
 
 
-class _ChildApiStub:
+class _ChildApiStub(Load):
     __slots__ = ("_bus_pos",)
 
     def __init__(self, bus_pos: int) -> None:
@@ -479,6 +480,7 @@ class _ChildApiStub:
         :param bus_pos: Bus order index.
         :return: ``None``.
         """
+        Load.__init__(self)
         self._bus_pos = bus_pos
 
     def get_bus_pos(self, bus: Any) -> int:

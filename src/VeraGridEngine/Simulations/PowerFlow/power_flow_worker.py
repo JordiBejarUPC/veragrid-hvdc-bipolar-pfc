@@ -87,11 +87,13 @@ def _split_controller_reactive_power(nc: NumericalCircuit, results: PowerFlowRes
     :param enforce_q_limits: Whether the allocation respects the controller limits.
     :return: None.
     """
-    # Select the shunts that control voltage like a generator does. For a continuous shunt qmin = -Bmax and
+    # Select the shunts that control voltage like a generator does (FACTS shunts keep their solved Q,
+    # already counted as fixed). For a continuous shunt qmin = -Bmax and
     # qmax = -Bmin, so its injected-Q range at the solved voltage is [-qmax, -qmin] * Vm^2.
     shunt_indices: np.ndarray = np.flatnonzero(
         nc.shunt_data.active
         & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
+        & ~(nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)
         & ~slack_bus_mask[nc.shunt_data.bus_idx])
     shunt_bus: np.ndarray = nc.shunt_data.bus_idx[shunt_indices]
     shunt_vm2: Vec = vm_abs[shunt_bus] ** 2
@@ -933,6 +935,7 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
                 hvdc_idx=island.hvdc_data.original_idx,
                 vsc_idx=island.converter_data.original_idx,
                 bus_types=island.bus_data.bus_types,
+                shunt_idx=island.shunt_data.original_idx,
             )
             results.convergence_reports.append(report)
 
@@ -1128,7 +1131,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         )
         or np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator))
     )
-    if has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
+    if has_upfc or has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
             nc=nc,
@@ -1205,7 +1208,11 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         # Reconstruct the fixed shunt-like device reactive power from the final
         # solved voltage so the reported device values remain in nodal balance.
+        solved_shunt_q: Vec = results.shunt_q.copy()
         results.shunt_q = -(nc.shunt_data.Y.imag * np.power(vm_abs[nc.shunt_data.bus_idx], 2.0)) * nc.shunt_data.active
+        facts_mask: np.ndarray = nc.shunt_data.active & (
+            nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)
+        results.shunt_q[facts_mask] = solved_shunt_q[facts_mask]
         # A droop shunt has no compiled admittance; it reports the Q its law gives at the final voltage
         results.shunt_q[shunt_droop.idx] = -shunt_droop.q(V_for_q) * nc.Sbase
         if len(static_droop.shunt_idx) > 0:
@@ -1216,6 +1223,15 @@ def multi_island_pf_nc(nc: NumericalCircuit,
 
         # Split only the remaining generator-like reactive power after removing
         # the fixed compiled bus contribution.
+        # FACTS shunts (STATCOM, SVC, synchronous compensator) keep the Q solved by
+        # the power flow; it is fixed bus Q for the generator allocation below.
+        if np.any(facts_mask):
+            facts_q_bus: Vec = np.bincount(nc.shunt_data.bus_idx[facts_mask],
+                weights=-results.shunt_q[facts_mask], minlength=len(results.voltage))
+            fixed_non_generator_bus += 1j * facts_q_bus
+            qfixed_bus += np.bincount(nc.get_reduction_bus_mapping(), weights=facts_q_bus, minlength=nc.nbus)
+        else:
+            pass
         # Share the free bus Q between generators, batteries and continuous
         # voltage-controlled shunts, and report each controller's part.
         _split_controller_reactive_power(nc=nc, results=results, qfixed_bus=qfixed_bus, q0_gen=q0_gen,

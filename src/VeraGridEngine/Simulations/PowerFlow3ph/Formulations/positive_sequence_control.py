@@ -358,21 +358,25 @@ class PositiveSequenceControl:
             # One shared U1 constraint avoids duplicate equations for colocated units.
             # Share the group variable over their available Q / nominal-B ranges.
             if len(shunt_members):
+                # The compiler stores network-side Q = -B. The current model
+                # controls physical susceptance, so reverse and negate bounds.
+                shunt_lower: Vec = -nc.shunt_data.qmax[shunt_members]
+                shunt_upper: Vec = -nc.shunt_data.qmin[shunt_members]
                 remote = nc.shunt_data.controllable_bus_idx[shunt_members]
                 if np.any((remote >= 0) & (remote != bus)):
                     raise ValueError('Continuous shunt U1 control requires a local ABC bus.')
                 elif not np.allclose(nc.shunt_data.vset[shunt_members], self.vset[index], rtol=0.0, atol=1e-8):
                     raise ValueError('Positive-sequence regulators on the same bus need the same voltage setpoint.')
-                elif (not np.all(np.isfinite(nc.shunt_data.qmin[shunt_members]))
-                      or not np.all(np.isfinite(nc.shunt_data.qmax[shunt_members]))
-                      or np.any(nc.shunt_data.qmin[shunt_members] > nc.shunt_data.qmax[shunt_members])):
+                elif (not np.all(np.isfinite(shunt_lower))
+                      or not np.all(np.isfinite(shunt_upper))
+                      or np.any(shunt_lower > shunt_upper)):
                     raise ValueError('Continuous shunt U1 control requires finite, ordered limits.')
                 else:
                     pass
                 generator_min: float = self.qmin[index]
                 generator_range: float = self.qmax[index] - generator_min
-                self.qmin[index] += np.sum(nc.shunt_data.qmin[shunt_members]) / nc.Sbase
-                self.qmax[index] += np.sum(nc.shunt_data.qmax[shunt_members]) / nc.Sbase
+                self.qmin[index] += np.sum(shunt_lower) / nc.Sbase
+                self.qmax[index] += np.sum(shunt_upper) / nc.Sbase
                 span: float = self.qmax[index] - self.qmin[index]
                 if span < 0.0 or not np.isfinite(span):
                     raise ValueError('Continuous shunt U1 control requires finite, ordered limits.')
@@ -383,7 +387,7 @@ class PositiveSequenceControl:
                 else:
                     self.generator_share[index] = generator_range / span
                 self.generator_offset[index] = generator_min - self.qmin[index] * self.generator_share[index]
-                for member in shunt_members:
+                for position, member in enumerate(shunt_members):
                     connection: int = nc.shunt_data.conn[member]
                     if connection == ShuntConnectionType.GroundedStar.idx():
                         pattern: np.ndarray = np.eye(3, dtype=complex)
@@ -392,10 +396,10 @@ class PositiveSequenceControl:
                     else:
                         raise ValueError('Continuous shunt U1 control does not support an explicit neutral: '
                                          + str(nc.shunt_data.names[member]))
-                    share: float = ((nc.shunt_data.qmax[member] - nc.shunt_data.qmin[member]) / nc.Sbase / span
+                    share: float = ((shunt_upper[position] - shunt_lower[position]) / nc.Sbase / span
                                     if span > 0.0 else 0.0)
                     self.shunt_slope[index] += share * pattern
-                    self.shunt_offset[index] += (nc.shunt_data.qmin[member] / nc.Sbase
+                    self.shunt_offset[index] += (shunt_lower[position] / nc.Sbase
                                                  - self.qmin[index] * share) * pattern
             else:
                 pass
@@ -593,30 +597,32 @@ class PositiveSequenceControl:
         droop_slopes: Vec = self.static_droop.dq_dvm_per_device(droop_v1)
         sequence_factor: CxVec = self.rotation.conj() / 3.0
         for droop in range(len(droop_power)):
-            if nstatic <= droop < shunt_end:
-                continue  # Both physical shunt laws are differentiated below.
-            phases: IntVec = self.droop_phases[droop]
-            local_voltage: CxVec = voltage[phases]
-            bus: int = original_bus[phases[0]]
-            v1: complex = droop_v1[droop]
-            slope: float = droop_slopes[droop]
-            angle_u1: CxVec = 1j * local_voltage * sequence_factor
-            magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
-            angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
-            magnitude_power: CxVec = 1j * slope * np.real(np.conj(v1) * magnitude_u1) / abs(v1)
-            if droop < nstatic:
-                # Static droop remains a pure I1 injection, including 1/U1.
-                angle_current: CxVec = np.conj(
-                    angle_power / v1 - droop_power[droop] * angle_u1 / v1 ** 2)
-                magnitude_current: CxVec = np.conj(
-                    magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
-                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
-                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
+            if not (nstatic <= droop < shunt_end):
+                phases: IntVec = self.droop_phases[droop]
+                local_voltage: CxVec = voltage[phases]
+                bus: int = original_bus[phases[0]]
+                v1: complex = droop_v1[droop]
+                slope: float = droop_slopes[droop]
+                angle_u1: CxVec = 1j * local_voltage * sequence_factor
+                magnitude_u1: CxVec = local_voltage / np.abs(local_voltage) * sequence_factor
+                angle_power: CxVec = 1j * slope * np.real(np.conj(v1) * angle_u1) / abs(v1)
+                magnitude_power: CxVec = 1j * slope * np.real(np.conj(v1) * magnitude_u1) / abs(v1)
+                if droop < nstatic:
+                    # Static droop remains a pure I1 injection, including 1/U1.
+                    angle_current: CxVec = np.conj(
+                        angle_power / v1 - droop_power[droop] * angle_u1 / v1 ** 2)
+                    magnitude_current: CxVec = np.conj(
+                        magnitude_power / v1 - droop_power[droop] * magnitude_u1 / v1 ** 2)
+                    d_va[bus, 1:4, 1:4] += self.rotation[:, None] * angle_current[None, :]
+                    d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * magnitude_current[None, :]
+                else:
+                    # PQ source derivatives above already include the passive response
+                    # and 1/U1. Add only the synchronous droop power sensitivity.
+                    d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
+                    d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
             else:
-                # PQ source derivatives above already include the passive response
-                # and 1/U1. Add only the synchronous droop power sensitivity.
-                d_va[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(angle_power / v1)[None, :]
-                d_vm[bus, 1:4, 1:4] += self.rotation[:, None] * np.conj(magnitude_power / v1)[None, :]
+                # Both physical shunt laws are differentiated below.
+                pass
 
         # For B=Q/mean(|pattern V|^2), both B and the conducting voltage
         # depend on the phases. At a physical B limit only the latter varies.

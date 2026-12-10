@@ -914,19 +914,19 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     <name>BaseMainGui</name>
     <message>
         <source>Are you sure that you want to cancel the simulation?</source>
-        <translation>Weet u zeker dat u de simulatie wilt annuleren?</translation>
+        <translation type="vanished">Weet u zeker dat u de simulatie wilt annuleren?</translation>
     </message>
     <message>
         <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
-        <translation>Het ontgrendelen van de UI kan, afhankelijk van de omstandigheden, tot een crash leiden. Weet u zeker?</translation>
+        <translation type="vanished">Het ontgrendelen van de UI kan, afhankelijk van de omstandigheden, tot een crash leiden. Weet u zeker?</translation>
     </message>
     <message>
         <source>Could not convert referenced lines: {names}</source>
-        <translation>Kon geen verwezenlijkte lijnen converteren: {names}</translation>
+        <translation type="vanished">Kon geen verwezenlijkte lijnen converteren: {names}</translation>
     </message>
     <message>
         <source>Harmonics 3ph</source>
-        <translation>Harmonischen 3f</translation>
+        <translation type="vanished">Harmonischen 3f</translation>
     </message>
 </context>
 <context>
@@ -952,62 +952,67 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="238"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="239"/>
         <source>CheckModel</source>
         <translation>CheckModel</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="241"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="242"/>
         <source>Inspect model</source>
         <translation>Model inspecteren</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="253"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="254"/>
         <source>Center</source>
         <translation>Centrum</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="265"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="266"/>
         <source>Zoom in</source>
         <translation>Zoom in</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="277"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="278"/>
         <source>Zoom out</source>
         <translation>Uitzoomen</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="292"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="293"/>
+        <source>Grid and snapping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="308"/>
         <source>Delete all</source>
         <translation>Alles verwijderen</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="295"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="311"/>
         <source>Delete all blocks to start from scratch.</source>
         <translation>Verwijder alle blokken om helemaal opnieuw te beginnen.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="307"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="323"/>
         <source>Validate</source>
         <translation>Valideer</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="319"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="335"/>
         <source>Save</source>
         <translation>Redden</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="322"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="338"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="334"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="350"/>
         <source>Export selected models</source>
         <translation>Geëxporteer geselecteerde modellen</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="337"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="353"/>
         <source>Export the selected block models as a user symbolic VeraGrid archive.</source>
         <translation>Exporteer de geselecteerde blokmodellen als een gebruikerssymbolisch VeraGrid-archief.</translation>
     </message>
@@ -1113,6 +1118,29 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
 </context>
 <context>
+    <name>BranchRatingSettingsWidget</name>
+    <message>
+        <location filename="../Settings/branch_rating_settings_ui.ui" line="100"/>
+        <source>Branch rating</source>
+        <translation>Branchebeoordeling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/branch_rating_settings_ui.ui" line="172"/>
+        <source>Branch rating factor</source>
+        <translation>Branchebeoordelingsfactor</translation>
+    </message>
+    <message>
+        <location filename="../Settings/branch_rating_settings_ui.ui" line="179"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die moet worden toegepast op het berekende vermogen van de branche om als beoordeling te gebruiken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/branch_rating_settings_ui.ui" line="198"/>
+        <source>override values</source>
+        <translation>waarden overschrijven</translation>
+    </message>
+</context>
+<context>
     <name>BusGraphicItem</name>
     <message>
         <source>Do you want to update the time series active status accordingly?</source>
@@ -1124,7 +1152,7 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
     <message>
         <source>The api object is none :(</source>
-        <translation>Het API-object is none :(</translation>
+        <translation type="vanished">Het API-object is none :(</translation>
     </message>
     <message>
         <source>Update time series active status</source>
@@ -1136,6 +1164,24 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     <message>
         <source>Bus selection</source>
         <translation>Busselectie</translation>
+    </message>
+</context>
+<context>
+    <name>CascadingSettingsWidget</name>
+    <message>
+        <location filename="../Settings/cascading_settings_ui.ui" line="9"/>
+        <source>Number of islands produced until the analysis stops</source>
+        <translation>Aantal geproduceerde eilanden totdat de analyse stopt</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cascading_settings_ui.ui" line="67"/>
+        <source>Cascading</source>
+        <translation>Cascaderend</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cascading_settings_ui.ui" line="77"/>
+        <source>Aditional islands until stop</source>
+        <translation>Extra eilanden tot stop</translation>
     </message>
 </context>
 <context>
@@ -1349,6 +1395,29 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     <message>
         <source>Select the CGMES options</source>
         <translation>Selecteer de CGMES-opties</translation>
+    </message>
+</context>
+<context>
+    <name>ClusteringSettingsWidget</name>
+    <message>
+        <location filename="../Settings/clustering_settings_ui.ui" line="122"/>
+        <source>Clustering</source>
+        <translation>Clustering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/clustering_settings_ui.ui" line="135"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal clusters, dit heeft invloed op alle simulaties die met clustering te maken hebben&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/clustering_settings_ui.ui" line="138"/>
+        <source> Clusters</source>
+        <translation>Clusters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/clustering_settings_ui.ui" line="154"/>
+        <source>Number of clusters</source>
+        <translation>Aantal clusters</translation>
     </message>
 </context>
 <context>
@@ -2059,6 +2128,130 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
 </context>
 <context>
+    <name>ContingenciesSettingsWidget</name>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="14"/>
+        <source>Contingencies settings</source>
+        <translation>Instellingen voor onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="207"/>
+        <source>Contingencies</source>
+        <translation>Onvoorziene gebeurtenissen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="229"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hoeveelheid onvoorziene belasting ten opzichte van de basissituatiebelasting die aanleiding geeft tot de melding van de onvoorziene gebeurtenis. Dit is met name handig als we willen voorkomen dat er onvoorziene gebeurtenissen worden gerapporteerd die niet significant zijn ten opzichte van de basissituatie.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="232"/>
+        <source>Contingency dead band</source>
+        <translation>Onvoorziene dode band</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="239"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dode band boven de SRAP-rating.&lt;/p&gt;&lt;p&gt;Indien groter dan nul, wordt de SRAP onderzocht op waarden boven de filiaalbeschermingsclassificatie tot aan de opgegeven waarde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="242"/>
+        <source>SRAP dead band</source>
+        <translation>SRAP dode band</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="249"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, is de objectieve SRAP-oplossing het nominale tarief van het filiaal. Anders is de objectieve beoordeling de contingentiebeoordeling.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="252"/>
+        <source>Revert to nominal rating</source>
+        <translation>Keer terug naar de nominale beoordeling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="265"/>
+        <source>Base power flow</source>
+        <translation>Basis stroomstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="295"/>
+        <source>Contingency power flow</source>
+        <translation>Onvoorziene gebeurtenis stroomstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="302"/>
+        <source>Contingency engine</source>
+        <translation>Noodmotor</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="309"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, wordt een enorm, mogelijk hardnekkig rapport gegenereerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="312"/>
+        <source>Detailed report</source>
+        <translation>Gedetailleerd rapport</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="319"/>
+        <source>SRAP limit</source>
+        <translation>SRAP-limiet</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="326"/>
+        <source>Maximum number of generation nodes to participate in the SRAP</source>
+        <translation>Maximaal aantal generatieknooppunten om deel te nemen aan de SRAP</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="329"/>
+        <source>SRAP top N</source>
+        <translation>SRAP-top N</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="349"/>
+        <source>Filter contingencies by</source>
+        <translation>Onvoorziene gebeurtenissen filteren op</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="359"/>
+        <source>Distributed slack</source>
+        <translation>Verdeelde speling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="366"/>
+        <source>Maximum overload power that is solvable using the SRAP technique.</source>
+        <translation>Maximaal overbelastingsvermogen dat oplosbaar is met behulp van de SRAP-techniek.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="369"/>
+        <source> MW</source>
+        <translation>MW</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="385"/>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="398"/>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="414"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP activeren (Systeem van automatische potentiaalvermindering)&lt;/p&gt;&lt;p&gt;Het is een mechanisme dat helpt voorkomen dat er rekening wordt gehouden met een onvoorziene gebeurtenis als deze uiteindelijk zou worden opgelost door een generatiewisseling in de buurt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="417"/>
+        <source>Use SRAP</source>
+        <translation>Gebruik SRAP</translation>
+    </message>
+    <message>
+        <location filename="../Settings/contingencies_settings_ui.ui" line="430"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter onvoorziene gebeurtenissen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Met deze optie kunt u alleen rekening houden met de onvoorziene gebeurtenissen die in bepaalde groepen vallen, zoals Gebied, Zone of Land. De filtering wordt uitgevoerd op basis van de informatie die is opgeslagen in de bussen.&lt;/p&gt;&lt;p&gt;Dit wordt sterk afgeraden. Wij raden u ten zeerste aan om de onvoorziene gebeurtenissen niet te filteren en Alle onvoorziene gebeurtenissen te selecteren. Gebruik deze functie op eigen risico.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+</context>
+<context>
     <name>ContingencyPlannerGUI</name>
     <message>
         <source>Contingency planner</source>
@@ -2149,126 +2342,361 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
     </message>
 </context>
 <context>
-    <name>DataBaseTableMain</name>
+    <name>CpfSettingsWidget</name>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="6"/>
+        <source>Continuation power flow settings</source>
+        <translation>Vervolg stroominstellingen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="37"/>
+        <source>Stop at</source>
+        <translation>Stop bij</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="44"/>
+        <source>Refer to the NTC areas (Linear tab)</source>
+        <translation>Raadpleeg de NTC-gebieden (tabblad Lineair)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="124"/>
+        <source>Now</source>
+        <translation>Nu</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="131"/>
+        <source>Use departure and target points from time series</source>
+        <translation>Gebruik vertrek- en doelpunten uit tijdreeksen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="141"/>
+        <source>Available transfer capacity</source>
+        <translation>Beschikbare overdrachtscapaciteit</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="155"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda-factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="162"/>
+        <source>Max. Iterations</source>
+        <translation>Max. Iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="169"/>
+        <source>Target</source>
+        <translation>Doel</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="271"/>
+        <source>Continuation power flow</source>
+        <translation>Voortzetting van de stroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="289"/>
+        <source>Simulation mode</source>
+        <translation>Simulatiemodus</translation>
+    </message>
+    <message>
+        <location filename="../Settings/cpf_settings_ui.ui" line="296"/>
+        <source>Increase system loading</source>
+        <translation>Verhoog de systeembelasting</translation>
+    </message>
+</context>
+<context>
+    <name>DataBaseTabWidget</name>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="70"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ alles om het apparaat te zoeken. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="73"/>
+        <source>Search device type</source>
+        <translation>Apparaattype zoeken</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="138"/>
+        <source>Objects</source>
+        <translation>Objecten</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="189"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ iets om te zoeken op de naameigenschap.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Voor geavanceerdere zoekopdrachten kunt u een filterexpressie samenstellen:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;Als er niets is opgegeven, wordt idxobj gebruikt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter alle objectnamen die vergelijkbaar zijn met &apos;alba&apos; en hun Vnom-eigenschap &gt; 200&lt;/p&gt;&lt;p&gt;-&gt; IDx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name zoals alba en idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Op gelijkwaardige wijze:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; naam als alba en Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] om te zoeken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="192"/>
+        <source>Device smart search</source>
+        <translation>Slim zoeken naar apparaten</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="199"/>
+        <source>Smart filter</source>
+        <translation>Slim filteren</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="232"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de histogramanalyse uit van de geselecteerde gegevensstructuur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="282"/>
+        <source>Select the time series point to search</source>
+        <translation>Selecteer het tijdreekspunt waarnaar u wilt zoeken</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="289"/>
+        <source>Search and navigate to the selected time series point</source>
+        <translation>Zoek en navigeer naar het geselecteerde tijdreekspunt</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="306"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Momentopname&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Wijs de waarden van de geselecteerde tijdstap toe aan de momentopname&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="323"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijd schuifregelaar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Verplaats deze tijdschuifregelaar om het juiste tijdslot te selecteren om te bekijken.&lt;/p&gt;&lt;p&gt;De eerste positie stelt de momentopnamewaarden in, de rest houdt zich bezig met de tijdreekswaarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="339"/>
+        <source>Snapshot</source>
+        <translation>Momentopname</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="362"/>
+        <source>Add new object</source>
+        <translation>Nieuw object toevoegen</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="379"/>
+        <source>Delete selection</source>
+        <translation>Selectie verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="404"/>
+        <source>Associations</source>
+        <translation>Verenigingen</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="459"/>
+        <source>...</source>
+        <translation>...</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="514"/>
+        <source>Time series</source>
+        <translation>Tijdreeksen</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="559"/>
+        <source>Scenario selection</source>
+        <translation>Scenario selectie</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="572"/>
+        <source>Magnitude with profile</source>
+        <translation>Omvang met profiel</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="579"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Maak profielen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen van het object gemaakt&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="596"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen verwijderen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen verwijderd en blijft de momentopname achter.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="613"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen importeren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Importeren vanuit gegevens in CSV- of Excel-bestanden&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="630"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Importeer profielen uit rastermodellen.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit betekent dat u veel individuele rasters in een van de ondersteunde VeraGrid-formaten laadt en de operationele gegevens daaruit haalt en deze op alle profielen toepast.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="647"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeks wordt bijgesneden tot het geselecteerde tijdsinterval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="664"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeksen worden bijgesneden naar de tijdindexen van de clusters.&lt;/p&gt;&lt;p&gt;Daarvoor heb je clustersimulatie in het geheugen nodig&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="694"/>
+        <source>Plot the selected object&apos;s profile</source>
+        <translation>Teken het profiel van het geselecteerde object</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="748"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="768"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gegevens plakken&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Plak het klembord in het weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="785"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profiel kopiëren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer het huidige profiel naar het profiel dat is geselecteerd door de vervolgkeuzelijst&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="808"/>
+        <source>Profile where to copy the current profile</source>
+        <translation>Profiel waar het huidige profiel moet worden gekopieerd</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="828"/>
+        <source>Add value to the profile</source>
+        <translation>Voeg waarde toe aan het profiel</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="845"/>
+        <source>Subtract value from the profile</source>
+        <translation>Trek de waarde af van het profiel</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="862"/>
+        <source>Multiply the profile by a value</source>
+        <translation>Vermenigvuldig het profiel met een waarde</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="879"/>
+        <source>Divide the profile by a value</source>
+        <translation>Deel het profiel door een waarde</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="896"/>
+        <source>Set the value to all or to the selection</source>
+        <translation>Stel de waarde in op alles of op de selectie</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="934"/>
+        <source>Comments</source>
+        <translation>Opmerkingen</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="940"/>
+        <source>Write here some comments about the grid</source>
+        <translation>Schrijf hier enkele opmerkingen over het raster</translation>
+    </message>
+    <message>
+        <location filename="../DataBase/database_tab_ui.ui" line="943"/>
+        <source>Type here your comments about the model</source>
+        <translation>Typ hier uw opmerkingen over het model</translation>
+    </message>
+    <message>
+        <source>A circuit must retain at least one deterministic scenario.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Add</source>
         <translation>Toevoegen</translation>
+    </message>
+    <message>
+        <source>Add selected DB objects to current diagram</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add to current diagram</source>
         <translation>Voeg toe aan huidig ​​diagram</translation>
     </message>
     <message>
+        <source>Are you sure that you want to crop the profiles to the clustered results?
+This cannot be undone.
+Also, the clustering will be removed after this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the selected elements?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to duplicate the selected elements?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to merge the selected substations?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Assign to profile</source>
         <translation>Toewijzen aan profiel</translation>
+    </message>
+    <message>
+        <source>Cannot crop buses referenced by protection devices: {names}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose an element from the table</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Colour branches like this</source>
         <translation>Kleur takken zo</translation>
     </message>
     <message>
+        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy idtag</source>
         <translation>Kopieer idtag</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Copy table</source>
         <translation>Kopieer tabel</translation>
     </message>
     <message>
+        <source>Count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Crop model to buses selection</source>
         <translation>Model bijsnijden op busselectie</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DB clean</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DB clean logger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Delete</source>
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <source>Duplicate object</source>
-        <translation>Dubbel object</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Bewerking</translation>
-    </message>
-    <message>
-        <source>Grid reduction</source>
-        <translation>Netreductie</translation>
-    </message>
-    <message>
-        <source>Highlight based on property</source>
-        <translation>Markeer op basis van eigendom</translation>
-    </message>
-    <message>
-        <source>Highlight buses selection</source>
-        <translation>Busselectie markeren</translation>
-    </message>
-    <message>
-        <source>Merge</source>
-        <translation>Samenvoegen</translation>
-    </message>
-    <message>
-        <source>New diagram from selection</source>
-        <translation>Nieuw diagram uit selectie</translation>
-    </message>
-    <message>
-        <source>New map from selection</source>
-        <translation>Nieuwe kaart uit selectie</translation>
-    </message>
-    <message>
-        <source>New vicinity diagram</source>
-        <translation>Nieuw omgevingsdiagram</translation>
-    </message>
-    <message>
-        <source>Set value to column</source>
-        <translation>Stel de waarde in op kolom</translation>
-    </message>
-    <message>
-        <source>Type the object name or a smart filter expression ...</source>
-        <translation>Voer de objectnaam of een slim filterexpressie in...</translation>
-    </message>
-    <message>
-        <source>Add selected DB objects to current diagram</source>
-        <translation>Voeg geselecteerde DB-objecten toe aan het huidige diagram</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete_with_dialogue the selected elements?</source>
-        <translation type="vanished">Weet u zeker dat u de geselecteerde elementen wilt verwijderen_with_dialogue?</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to duplicate the selected elements?</source>
-        <translation>Weet u zeker dat u de geselecteerde elementen wilt dupliceren?</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to merge the selected substations?</source>
-        <translation>Weet u zeker dat u de geselecteerde transformatorstations wilt samenvoegen?</translation>
-    </message>
-    <message>
-        <source>Choose an element from the table</source>
-        <translation>Kies een element uit de tabel</translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation>Kopieer profiel naar klembord</translation>
-    </message>
-    <message>
-        <source>Create new diagram</source>
-        <translation>Nieuw diagram maken</translation>
-    </message>
-    <message>
-        <source>Crop model to buses selection?</source>
-        <translation>Model knippen naar busselectie?</translation>
-    </message>
-    <message>
-        <source>DB clean</source>
-        <translation>DB clean</translation>
-    </message>
-    <message>
-        <source>DB clean logger</source>
-        <translation>DB clean logger</translation>
-    </message>
-    <message>
         <source>Delete inconsistencies</source>
         <translation>Verwijder inconsistenties</translation>
+    </message>
+    <message>
+        <source>Delete profiles</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Detect facilities</source>
@@ -2279,38 +2707,141 @@ li.checked::markering { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;
         <translation>Detecteer onderstations</translation>
     </message>
     <message>
+        <source>Do you want to correct the loads active profile based on the active power profile?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Do you want to try to detect facilities in the grid model?</source>
-        <translation>Wilt u proberen faciliteiten in het netwerkmodel te detecteren?</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
-        <translation>Wilt u proberen transformatorstations en spanningsniveaus in het netwerkmodel te detecteren?</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Duplicate</source>
         <translation>Duplicaat</translation>
     </message>
     <message>
+        <source>Duplicate object</source>
+        <translation>Dubbel object</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Bewerking</translation>
+    </message>
+    <message>
+        <source>Edit coordination pairs and plots</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Element in use</source>
+        <translation>Element in gebruik</translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) inflow scenarios</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) scenarios</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Generated {} PAR(1) hydro inflow scenarios</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grid reduction</source>
+        <translation>Netreductie</translation>
+    </message>
+    <message>
         <source>Highlight</source>
-        <translation>Markeren</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Highlight based on property</source>
+        <translation>Markeer op basis van eigendom</translation>
+    </message>
+    <message>
+        <source>Highlight buses selection</source>
+        <translation>Busselectie markeren</translation>
     </message>
     <message>
         <source>How do you want to represent the merged grid?</source>
-        <translation>Hoe wilt u het samengevoegde raster weergeven?</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Index column width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Island connections and repairs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Match</source>
+        <translation>Overeenkomst</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Samenvoegen</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>New diagram from selection</source>
+        <translation>Nieuw diagram uit selectie</translation>
+    </message>
+    <message>
+        <source>New map from selection</source>
+        <translation>Nieuwe kaart uit selectie</translation>
     </message>
     <message>
         <source>New substation</source>
-        <translation>Nieuw transformatorstation</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New vicinity diagram</source>
+        <translation>Nieuw omgevingsdiagram</translation>
     </message>
     <message>
         <source>No editor available.
 The values can be changed from the table or via context menus in the graphical interface.</source>
-        <translation>Geen bewerker beschikbaar.
-De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu&apos;s in de grafische interface.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No object found :(</source>
-        <translation>Geen object gevonden :(</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing to paste</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste profile to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pasted!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profiles plot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Restore investments</source>
@@ -2318,73 +2849,404 @@ De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu&apos;s in 
     </message>
     <message>
         <source>Select a catalogue element and then a catalogue object</source>
-        <translation>Selecteer eerst een cataloguselement en daarna een catalogusobject</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a cell or a column first</source>
-        <translation>Selecteer eerst een cel of een kolom</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a data structure</source>
-        <translation>Selecteer een datastructuur</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a time series step to copy to the snapshot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select some element to serve as source to copy</source>
-        <translation>Selecteer een element om als bron voor kopiëren</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select some elements to highlight</source>
-        <translation>Selecteer elementen om te markeren</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected profile values are not numeric</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected profiles cannot be charted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Series reactance layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set index width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set snapshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set value to column</source>
+        <translation>Stel de waarde in op kolom</translation>
     </message>
     <message>
         <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
-        <translation>Het instellen van de x,y-positie van de databasebussen op basis van hun breedte- en langgraadwaarden zal de buswaarden wijzigen, maar niet de huidige diagrammen. Nieuwe diagrammen zullen de nieuwe waarden gebruiken</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The element is still referenced by: {names}</source>
+        <translation>Het element wordt nog steeds verwezen naar door: {names}</translation>
+    </message>
+    <message>
+        <source>The grid has no fluid nodes to generate inflow scenarios</source>
+        <translation>Het netwerk heeft geen vloeistofknooppunten om instroomscenario's te genereren</translation>
+    </message>
+    <message>
+        <source>The grid has no time series to fit PAR(p) scenarios</source>
+        <translation>Het netwerk heeft geen tijdreeks om PAR(p) scenario's te passen</translation>
+    </message>
+    <message>
+        <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The maximum value is 0, so the coloring cannot be applied</source>
-        <translation>De maximale waarde is 0, dus de kleuring kan niet worden toegepast</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The number of clusters in the stored results is different from the specified :(
+Run another clustering analysis.</source>
+        <translation>Het aantal clusters in de opgeslagen resultaten wijkt af van het gespecificeerde :( 
+Voer een andere clusteringanalyse uit.</translation>
     </message>
     <message>
         <source>The proprty {property_name} cannot be found :(</source>
-        <translation>Het eigenschap {property_name} kan niet worden gevonden :(</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The selected property must be of a numeric type</source>
-        <translation>Het geselecteerde eigenschap moet van een numeriek type zijn</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no branches to monitor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no buses to connect this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no devices to target.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no objects to which to assign a profile. 
+You need to load or create a grid!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no supported devices to target.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>There is no data displayed, please display one</source>
-        <translation>Er worden geen gegevens weergegeven, gelieve er een weer te geven</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no profile displayed, please display one</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This action may delete_with_dialogue unused objects and references, 
 Are you sure?</source>
-        <translation>Deze actie kan ongebruikte objecten en referenties verwijderen_with_dialogue, 
-Weet u zeker?</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This action removes all disconnected devices with no active profile and delete all small islands</source>
-        <translation>Deze actie verwijdert alle ontkoppelde apparaten zonder actief profiel en verwijdert alle kleine eilanden</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This action will restore the circuit to the state before the last investment modification. Do you want to proceed?</source>
-        <translation>Deze actie herstelt het circuit naar de staat vóór de laatste investeringswijziging. Wilt u doorgaan?</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This device type has no numeric histogram data.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This object does not support table-like addition.
 Use the schematic instead.</source>
-        <translation>Dit object ondersteunt geen tabelachtige toevoeging.
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
+Are you sure?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the object name or a smart filter expression ...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Width in pixels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{device_type} distributions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{device_type} {property_name} distribution</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DataBaseTableMain</name>
+    <message>
+        <source>Add</source>
+        <translation type="vanished">Toevoegen</translation>
+    </message>
+    <message>
+        <source>Add to current diagram</source>
+        <translation type="vanished">Voeg toe aan huidig ​​diagram</translation>
+    </message>
+    <message>
+        <source>Assign to profile</source>
+        <translation type="vanished">Toewijzen aan profiel</translation>
+    </message>
+    <message>
+        <source>Colour branches like this</source>
+        <translation type="vanished">Kleur takken zo</translation>
+    </message>
+    <message>
+        <source>Copy idtag</source>
+        <translation type="vanished">Kopieer idtag</translation>
+    </message>
+    <message>
+        <source>Copy table</source>
+        <translation type="vanished">Kopieer tabel</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection</source>
+        <translation type="vanished">Model bijsnijden op busselectie</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="vanished">Verwijderen</translation>
+    </message>
+    <message>
+        <source>Duplicate object</source>
+        <translation type="vanished">Dubbel object</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation type="vanished">Bewerking</translation>
+    </message>
+    <message>
+        <source>Grid reduction</source>
+        <translation type="vanished">Netreductie</translation>
+    </message>
+    <message>
+        <source>Highlight based on property</source>
+        <translation type="vanished">Markeer op basis van eigendom</translation>
+    </message>
+    <message>
+        <source>Highlight buses selection</source>
+        <translation type="vanished">Busselectie markeren</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation type="vanished">Samenvoegen</translation>
+    </message>
+    <message>
+        <source>New diagram from selection</source>
+        <translation type="vanished">Nieuw diagram uit selectie</translation>
+    </message>
+    <message>
+        <source>New map from selection</source>
+        <translation type="vanished">Nieuwe kaart uit selectie</translation>
+    </message>
+    <message>
+        <source>New vicinity diagram</source>
+        <translation type="vanished">Nieuw omgevingsdiagram</translation>
+    </message>
+    <message>
+        <source>Set value to column</source>
+        <translation type="vanished">Stel de waarde in op kolom</translation>
+    </message>
+    <message>
+        <source>Type the object name or a smart filter expression ...</source>
+        <translation type="vanished">Voer de objectnaam of een slim filterexpressie in...</translation>
+    </message>
+    <message>
+        <source>Add selected DB objects to current diagram</source>
+        <translation type="vanished">Voeg geselecteerde DB-objecten toe aan het huidige diagram</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete_with_dialogue the selected elements?</source>
+        <translation type="vanished">Weet u zeker dat u de geselecteerde elementen wilt verwijderen_with_dialogue?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to duplicate the selected elements?</source>
+        <translation type="vanished">Weet u zeker dat u de geselecteerde elementen wilt dupliceren?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to merge the selected substations?</source>
+        <translation type="vanished">Weet u zeker dat u de geselecteerde transformatorstations wilt samenvoegen?</translation>
+    </message>
+    <message>
+        <source>Choose an element from the table</source>
+        <translation type="vanished">Kies een element uit de tabel</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation type="vanished">Kopieer profiel naar klembord</translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation type="vanished">Nieuw diagram maken</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection?</source>
+        <translation type="vanished">Model knippen naar busselectie?</translation>
+    </message>
+    <message>
+        <source>DB clean</source>
+        <translation type="vanished">DB clean</translation>
+    </message>
+    <message>
+        <source>DB clean logger</source>
+        <translation type="vanished">DB clean logger</translation>
+    </message>
+    <message>
+        <source>Delete inconsistencies</source>
+        <translation type="vanished">Verwijder inconsistenties</translation>
+    </message>
+    <message>
+        <source>Detect facilities</source>
+        <translation type="vanished">Voorzieningen detecteren</translation>
+    </message>
+    <message>
+        <source>Detect substations</source>
+        <translation type="vanished">Detecteer onderstations</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect facilities in the grid model?</source>
+        <translation type="vanished">Wilt u proberen faciliteiten in het netwerkmodel te detecteren?</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
+        <translation type="vanished">Wilt u proberen transformatorstations en spanningsniveaus in het netwerkmodel te detecteren?</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="vanished">Duplicaat</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation type="vanished">Markeren</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation type="vanished">Hoe wilt u het samengevoegde raster weergeven?</translation>
+    </message>
+    <message>
+        <source>New substation</source>
+        <translation type="vanished">Nieuw transformatorstation</translation>
+    </message>
+    <message>
+        <source>No editor available.
+The values can be changed from the table or via context menus in the graphical interface.</source>
+        <translation type="vanished">Geen bewerker beschikbaar.
+De waarden kunnen worden gewijzigd vanuit de tabel of via contextmenu&apos;s in de grafische interface.</translation>
+    </message>
+    <message>
+        <source>No object found :(</source>
+        <translation type="vanished">Geen object gevonden :(</translation>
+    </message>
+    <message>
+        <source>Restore investments</source>
+        <translation type="vanished">Investeringen herstellen</translation>
+    </message>
+    <message>
+        <source>Select a catalogue element and then a catalogue object</source>
+        <translation type="vanished">Selecteer eerst een cataloguselement en daarna een catalogusobject</translation>
+    </message>
+    <message>
+        <source>Select a cell or a column first</source>
+        <translation type="vanished">Selecteer eerst een cel of een kolom</translation>
+    </message>
+    <message>
+        <source>Select a data structure</source>
+        <translation type="vanished">Selecteer een datastructuur</translation>
+    </message>
+    <message>
+        <source>Select some element to serve as source to copy</source>
+        <translation type="vanished">Selecteer een element om als bron voor kopiëren</translation>
+    </message>
+    <message>
+        <source>Select some elements to highlight</source>
+        <translation type="vanished">Selecteer elementen om te markeren</translation>
+    </message>
+    <message>
+        <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
+        <translation type="vanished">Het instellen van de x,y-positie van de databasebussen op basis van hun breedte- en langgraadwaarden zal de buswaarden wijzigen, maar niet de huidige diagrammen. Nieuwe diagrammen zullen de nieuwe waarden gebruiken</translation>
+    </message>
+    <message>
+        <source>The maximum value is 0, so the coloring cannot be applied</source>
+        <translation type="vanished">De maximale waarde is 0, dus de kleuring kan niet worden toegepast</translation>
+    </message>
+    <message>
+        <source>The proprty {property_name} cannot be found :(</source>
+        <translation type="vanished">Het eigenschap {property_name} kan niet worden gevonden :(</translation>
+    </message>
+    <message>
+        <source>The selected property must be of a numeric type</source>
+        <translation type="vanished">Het geselecteerde eigenschap moet van een numeriek type zijn</translation>
+    </message>
+    <message>
+        <source>There is no data displayed, please display one</source>
+        <translation type="vanished">Er worden geen gegevens weergegeven, gelieve er een weer te geven</translation>
+    </message>
+    <message>
+        <source>This action may delete_with_dialogue unused objects and references, 
+Are you sure?</source>
+        <translation type="vanished">Deze actie kan ongebruikte objecten en referenties verwijderen_with_dialogue, 
+Weet u zeker?</translation>
+    </message>
+    <message>
+        <source>This action removes all disconnected devices with no active profile and delete all small islands</source>
+        <translation type="vanished">Deze actie verwijdert alle ontkoppelde apparaten zonder actief profiel en verwijdert alle kleine eilanden</translation>
+    </message>
+    <message>
+        <source>This action will restore the circuit to the state before the last investment modification. Do you want to proceed?</source>
+        <translation type="vanished">Deze actie herstelt het circuit naar de staat vóór de laatste investeringswijziging. Wilt u doorgaan?</translation>
+    </message>
+    <message>
+        <source>This object does not support table-like addition.
+Use the schematic instead.</source>
+        <translation type="vanished">Dit object ondersteunt geen tabelachtige toevoeging.
 Gebruik in plaats daarvan het schema.</translation>
     </message>
     <message>
         <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don&apos;t knowwhat you are doing. 
 Are you sure?</source>
-        <translation>Dit verwijdert alle bussen en hun verbonden elementen die niet geselecteerd waren. Dit kan niet ongedaan gemaakt worden en het is gevaarlijk als u niet weet wat u doet. 
+        <translation type="vanished">Dit verwijdert alle bussen en hun verbonden elementen die niet geselecteerd waren. Dit kan niet ongedaan gemaakt worden en het is gevaarlijk als u niet weet wat u doet. 
 Weet u zeker?</translation>
     </message>
     <message>
         <source>There are no buses to connect this device.</source>
-        <translation>Er zijn geen bussen om dit apparaat mee te verbinden.</translation>
+        <translation type="vanished">Er zijn geen bussen om dit apparaat mee te verbinden.</translation>
     </message>
     <message>
         <source>VSC devices need one AC bus and two DC buses.</source>
@@ -2392,11 +3254,11 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>There are no devices to target.</source>
-        <translation>Er zijn geen apparaten om te selecteren.</translation>
+        <translation type="vanished">Er zijn geen apparaten om te selecteren.</translation>
     </message>
     <message>
         <source>There are no supported devices to target.</source>
-        <translation>Er zijn geen ondersteunde apparaten om te selecteren.</translation>
+        <translation type="vanished">Er zijn geen ondersteunde apparaten om te selecteren.</translation>
     </message>
     <message>
         <source>VSC devices need one AC bus, one DC bus, and an optional DC bus.</source>
@@ -2404,7 +3266,7 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Nothing to paste</source>
-        <translation>Niets plakken</translation>
+        <translation type="vanished">Niets plakken</translation>
     </message>
     <message>
         <source>Paste</source>
@@ -2412,27 +3274,27 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Paste data</source>
-        <translation>Gegevens plakken</translation>
+        <translation type="vanished">Gegevens plakken</translation>
     </message>
     <message>
         <source>Pasted!</source>
-        <translation>Geplakt!</translation>
+        <translation type="vanished">Geplakt!</translation>
     </message>
     <message>
         <source>Paste column</source>
-        <translation>Plak kolom</translation>
+        <translation type="vanished">Plak kolom</translation>
     </message>
     <message>
         <source>Index column width</source>
-        <translation>Breedte van de indexkolom</translation>
+        <translation type="vanished">Breedte van de indexkolom</translation>
     </message>
     <message>
         <source>Set index width</source>
-        <translation>Stel indexbreedte in</translation>
+        <translation type="vanished">Stel indexbreedte in</translation>
     </message>
     <message>
         <source>Width in pixels</source>
-        <translation>Breedte in pixels</translation>
+        <translation type="vanished">Breedte in pixels</translation>
     </message>
     <message>
         <source>Object histogram</source>
@@ -2440,75 +3302,75 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation>Aantal</translation>
+        <translation type="vanished">Aantal</translation>
     </message>
     <message>
         <source>This device type has no numeric histogram data.</source>
-        <translation>Dit apparaattype heeft geen numerieke histogramgegevens.</translation>
+        <translation type="vanished">Dit apparaattype heeft geen numerieke histogramgegevens.</translation>
     </message>
     <message>
         <source>{device_type} distributions</source>
-        <translation>{device_type} verdelingen</translation>
+        <translation type="vanished">{device_type} verdelingen</translation>
     </message>
     <message>
         <source>{device_type} {property_name} distribution</source>
-        <translation>{device_type} {property_name} verdeling</translation>
+        <translation type="vanished">{device_type} {property_name} verdeling</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete the selected elements?</source>
-        <translation>Weet u zeker dat u de geselecteerde elementen wilt verwijderen?</translation>
+        <translation type="vanished">Weet u zeker dat u de geselecteerde elementen wilt verwijderen?</translation>
     </message>
     <message>
         <source>Element in use</source>
-        <translation>Element in gebruik</translation>
+        <translation type="vanished">Element in gebruik</translation>
     </message>
     <message>
         <source>The element is still referenced by: {names}</source>
-        <translation>Het element wordt nog steeds verwezen naar door: {names}</translation>
+        <translation type="vanished">Het element wordt nog steeds verwezen naar door: {names}</translation>
     </message>
     <message>
         <source>Generate PAR(p) inflow scenarios</source>
-        <translation>Genereer PAR(p) instroomscenario&apos;s</translation>
+        <translation type="vanished">Genereer PAR(p) instroomscenario&apos;s</translation>
     </message>
     <message>
         <source>Generate PAR(p) scenarios</source>
-        <translation>Genereer PAR(p) scenario&apos;s</translation>
+        <translation type="vanished">Genereer PAR(p) scenario&apos;s</translation>
     </message>
     <message>
         <source>Generated {} PAR(1) hydro inflow scenarios</source>
-        <translation>Gecreëerde {} PAR(1) hydro instroomscenario&apos;s</translation>
+        <translation type="vanished">Gecreëerde {} PAR(1) hydro instroomscenario&apos;s</translation>
     </message>
     <message>
         <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
-        <translation>Aantal scenario&apos;s. Bestaande scenario&apos;s, overgangen en scenario&apos;s zullen worden vervangen.</translation>
+        <translation type="vanished">Aantal scenario&apos;s. Bestaande scenario&apos;s, overgangen en scenario&apos;s zullen worden vervangen.</translation>
     </message>
     <message>
         <source>The grid has no fluid nodes to generate inflow scenarios</source>
-        <translation>Het netwerk heeft geen vloeistofknooppunten om instroomscenario&apos;s te genereren</translation>
+        <translation type="vanished">Het netwerk heeft geen vloeistofknooppunten om instroomscenario&apos;s te genereren</translation>
     </message>
     <message>
         <source>The grid has no time series to fit PAR(p) scenarios</source>
-        <translation>Het netwerk heeft geen tijdreeks om PAR(p) scenario&apos;s te passen</translation>
+        <translation type="vanished">Het netwerk heeft geen tijdreeks om PAR(p) scenario&apos;s te passen</translation>
     </message>
     <message>
         <source>Cannot crop buses referenced by protection devices: {names}</source>
-        <translation>Kan geen bussen knippen die worden verwezen naar door beschermingsapparaten: {names}</translation>
+        <translation type="vanished">Kan geen bussen knippen die worden verwezen naar door beschermingsapparaten: {names}</translation>
     </message>
     <message>
         <source>Edit coordination pairs and plots</source>
-        <translation>Bewerk coördinatieparen en plots</translation>
+        <translation type="vanished">Bewerk coördinatieparen en plots</translation>
     </message>
     <message>
         <source>There are no branches to monitor.</source>
-        <translation>Er zijn geen takken om te monitoren.</translation>
+        <translation type="vanished">Er zijn geen takken om te monitoren.</translation>
     </message>
     <message>
         <source>A circuit must retain at least one deterministic scenario.</source>
-        <translation>Een circuit moet ten minste één deterministisch scenario behouden.</translation>
+        <translation type="vanished">Een circuit moet ten minste één deterministisch scenario behouden.</translation>
     </message>
     <message>
         <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation>Omvormers hebben één AC-bus, één DC-bus en een optionele DC-bus nodig.</translation>
+        <translation type="vanished">Omvormers hebben één AC-bus, één DC-bus en een optionele DC-bus nodig.</translation>
     </message>
 </context>
 <context>
@@ -2563,6 +3425,10 @@ Weet u zeker?</translation>
     <message>
         <source>Use Cable System</source>
         <translation>Kabelsysteem gebruiken</translation>
+    </message>
+    <message>
+        <source>No template selected</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2723,6 +3589,69 @@ Weet u zeker?</translation>
     </message>
 </context>
 <context>
+    <name>DiagramColouring</name>
+    <message>
+        <source> only has values for the snapshot</source>
+        <translation>heeft alleen waarden voor de snapshot</translation>
+    </message>
+    <message>
+        <source>Final switch state: A {0}, B {1}, C {2}</source>
+        <translation>Eindschakelaarstatus: A {0}, B {1}, C {2}</translation>
+    </message>
+    <message>
+        <source>No NTC time series values to show :/</source>
+        <translation>Geen NTC tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No OPF time series values to show :/</source>
+        <translation>Geen OPF tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No contingencies to show :/</source>
+        <translation>Geen contingenies om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No contingency time series values to show :/</source>
+        <translation>Geen contingenie tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No continuation power flow values to show :/</source>
+        <translation>Geen voortzetting stroomafvoerwaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No linear analysis time series values to show :/</source>
+        <translation>Geen lineaire analyse tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No nodal capacity time series values to show :/</source>
+        <translation>Geen knooppuntcapaciteit tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No stochastic power flow values to show :/</source>
+        <translation>Geen stochastische stroomafvoerwaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>No time series values to show :/</source>
+        <translation>Geen tijdreekswaarden om te tonen :/</translation>
+    </message>
+    <message>
+        <source>closed</source>
+        <translation>gesloten</translation>
+    </message>
+    <message>
+        <source>does not have values for the snapshot</source>
+        <translation>heeft geen waarden voor de momentopname</translation>
+    </message>
+    <message>
+        <source>only has values for the snapshot</source>
+        <translation>heeft alleen waarden voor de momentopname</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>open</translation>
+    </message>
+</context>
+<context>
     <name>DiagramGroupGraphic</name>
     <message>
         <source>Change colour</source>
@@ -2803,6 +3732,14 @@ Weet u zeker?</translation>
         <source>Add to plot...</source>
         <translation>Toevoegen aan plot...</translation>
     </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Plakken</translation>
+    </message>
 </context>
 <context>
     <name>DiagramSettingsWindow</name>
@@ -2812,9 +3749,8 @@ Weet u zeker?</translation>
         <translation>Schematische instellingen</translation>
     </message>
     <message>
-        <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
         <source>Palette</source>
-        <translation>Palet</translation>
+        <translation type="vanished">Palet</translation>
     </message>
     <message>
         <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
@@ -2827,14 +3763,12 @@ Weet u zeker?</translation>
         <translation>Expansiefactor</translation>
     </message>
     <message>
-        <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
         <source>Use the objects&apos; color</source>
-        <translation>Gebruik de kleur van de objecten</translation>
+        <translation type="vanished">Gebruik de kleur van de objecten</translation>
     </message>
     <message>
-        <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
         <source>Orthogonal grid and snapping</source>
-        <translation>Orthogonaal rooster en snappen</translation>
+        <translation type="vanished">Orthogonaal rooster en snappen</translation>
     </message>
     <message>
         <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
@@ -2850,7 +3784,7 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Duplicate</source>
-        <translation>Duplicaat</translation>
+        <translation type="vanished">Duplicaat</translation>
     </message>
     <message>
         <source>Message</source>
@@ -2858,67 +3792,67 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>New map</source>
-        <translation>Nieuwe kaart</translation>
+        <translation type="vanished">Nieuwe kaart</translation>
     </message>
     <message>
         <source>New schematic</source>
-        <translation>Nieuw schema</translation>
+        <translation type="vanished">Nieuw schema</translation>
     </message>
     <message>
         <source>New schematic from selection</source>
-        <translation>Nieuw schema uit selectie</translation>
+        <translation type="vanished">Nieuw schema uit selectie</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Verwijderen</translation>
+        <translation type="vanished">Verwijderen</translation>
     </message>
     <message>
         <source>Save image file</source>
-        <translation>Afbeeldingsbestand opslaan</translation>
+        <translation type="vanished">Afbeeldingsbestand opslaan</translation>
     </message>
     <message>
         <source>Save video file</source>
-        <translation>Videobestand opslaan</translation>
+        <translation type="vanished">Videobestand opslaan</translation>
     </message>
     <message>
         <source>Type to search in the current diagram</source>
-        <translation>Typen om te zoeken in het huidige diagram</translation>
+        <translation type="vanished">Typen om te zoeken in het huidige diagram</translation>
     </message>
     <message>
         <source>Add selected to contingency</source>
-        <translation>Selecteer toevoegen aan contingentie</translation>
+        <translation type="vanished">Selecteer toevoegen aan contingentie</translation>
     </message>
     <message>
         <source>Add selected to investment</source>
-        <translation>Selecteer toevoegen aan investering</translation>
+        <translation type="vanished">Selecteer toevoegen aan investering</translation>
     </message>
     <message>
         <source>Add selected to remedial action</source>
-        <translation>Selecteer toevoegen aan herstelactie</translation>
+        <translation type="vanished">Selecteer toevoegen aan herstelactie</translation>
     </message>
     <message>
         <source>All buses will be positioned to a 2D plane projection of their latitude and longitude. This updates the current diagram and the stored bus x, y, so diagrams created afterwards use the new positions. Are you sure of this?</source>
-        <translation>Alle bussen worden gepositioneerd naar een 2D-vlakprojectie van hun breedte- en langgraad. Dit werkt het huidige diagram en de opgeslagen bus x, y bij, zodat diagrammen die later worden gemaakt de nieuwe posities gebruiken. Weet u zeker van dit?</translation>
+        <translation type="vanished">Alle bussen worden gepositioneerd naar een 2D-vlakprojectie van hun breedte- en langgraad. Dit werkt het huidige diagram en de opgeslagen bus x, y bij, zodat diagrammen die later worden gemaakt de nieuwe posities gebruiken. Weet u zeker van dit?</translation>
     </message>
     <message>
         <source>Choose some elements from the schematic</source>
-        <translation>Kies elementen uit het schema</translation>
+        <translation type="vanished">Kies elementen uit het schema</translation>
     </message>
     <message>
         <source>Consolidate diagram coordinates into the DB</source>
-        <translation>Diagramcoördinaten consolideren in de DB</translation>
+        <translation type="vanished">Diagramcoördinaten consolideren in de DB</translation>
     </message>
     <message>
         <source>Duplicate diagram</source>
-        <translation>Diagram dupliceren</translation>
+        <translation type="vanished">Diagram dupliceren</translation>
     </message>
     <message>
         <source>Fix buses locations</source>
-        <translation>Buslocaties fixeren</translation>
+        <translation type="vanished">Buslocaties fixeren</translation>
     </message>
     <message>
         <source>New schematic from substation</source>
-        <translation>Nieuw schema van transformatorstation</translation>
+        <translation type="vanished">Nieuw schema van transformatorstation</translation>
     </message>
     <message>
         <source>No EMT Events Group</source>
@@ -2938,75 +3872,75 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>No buses were found associated with the substation {substation_name}</source>
-        <translation>Geen bussen gevonden geassocieerd met het transformatorstation {substation_name}</translation>
+        <translation type="vanished">Geen bussen gevonden geassocieerd met het transformatorstation {substation_name}</translation>
     </message>
     <message>
         <source>No buses were found associated with the substations</source>
-        <translation>Geen bussen gevonden geassocieerd met de transformatorstations</translation>
+        <translation type="vanished">Geen bussen gevonden geassocieerd met de transformatorstations</translation>
     </message>
     <message>
         <source>No substations selected. Please select some substations</source>
-        <translation>Geen transformatorstations geselecteerd. Gelieve enkele transformatorstations te selecteren</translation>
+        <translation type="vanished">Geen transformatorstations geselecteerd. Gelieve enkele transformatorstations te selecteren</translation>
     </message>
     <message>
         <source>Remove diagram</source>
-        <translation>Diagram verwijderen</translation>
+        <translation type="vanished">Diagram verwijderen</translation>
     </message>
     <message>
         <source>Reset diagram coordinates using the DB</source>
-        <translation>Diagramcoördinaten resetten met behulp van de DB</translation>
+        <translation type="vanished">Diagramcoördinaten resetten met behulp van de DB</translation>
     </message>
     <message>
         <source>Rotate diagram</source>
-        <translation>Diagram roteren</translation>
+        <translation type="vanished">Diagram roteren</translation>
     </message>
     <message>
         <source>Rotation angle (degrees)</source>
-        <translation>Rotatiehoek (graden)</translation>
+        <translation type="vanished">Rotatiehoek (graden)</translation>
     </message>
     <message>
         <source>Select a valid diagram</source>
-        <translation>Selecteer een geldig diagram</translation>
+        <translation type="vanished">Selecteer een geldig diagram</translation>
     </message>
     <message>
         <source>Select some cells</source>
-        <translation>Selecteer enkele cellen</translation>
+        <translation type="vanished">Selecteer enkele cellen</translation>
     </message>
     <message>
         <source>Select some elements in the schematic first</source>
-        <translation>Selecteer eerst enkele elementen in het schema</translation>
+        <translation type="vanished">Selecteer eerst enkele elementen in het schema</translation>
     </message>
     <message>
         <source>Select the expansion level</source>
-        <translation>Selecteer het uitbreidingsniveau</translation>
+        <translation type="vanished">Selecteer het uitbreidingsniveau</translation>
     </message>
     <message>
         <source>Set the expansion level from {bus_name}</source>
-        <translation>Stel het uitbreidingsniveau in vanuit {bus_name}</translation>
+        <translation type="vanished">Stel het uitbreidingsniveau in vanuit {bus_name}</translation>
     </message>
     <message>
         <source>Substations schematic</source>
-        <translation>Schema van transformatorstations</translation>
+        <translation type="vanished">Schema van transformatorstations</translation>
     </message>
     <message>
         <source>The current diagram cannot be automatically layed out</source>
-        <translation>Het huidige diagram kan niet automatisch worden gerangschikt</translation>
+        <translation type="vanished">Het huidige diagram kan niet automatisch worden gerangschikt</translation>
     </message>
     <message>
         <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
-        <translation>De diagramcoördinaten worden gereset naar de waarden in de database. Wilt u dit doen?</translation>
+        <translation type="vanished">De diagramcoördinaten worden gereset naar de waarden in de database. Wilt u dit doen?</translation>
     </message>
     <message>
         <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
-        <translation>De diagramcoördinaten worden opgeslagen in de corresponderende eigenschappen van de database, waarbij de bestaande worden overschreven. Wilt u dit doen?</translation>
+        <translation type="vanished">De diagramcoördinaten worden opgeslagen in de corresponderende eigenschappen van de database, waarbij de bestaande worden overschreven. Wilt u dit doen?</translation>
     </message>
     <message>
         <source>Unrecognized option {option_name}</source>
-        <translation>Onbekende optie {option_name}</translation>
+        <translation type="vanished">Onbekende optie {option_name}</translation>
     </message>
     <message>
         <source>Vicinity diagram</source>
-        <translation>Nabijheidsdiagram</translation>
+        <translation type="vanished">Nabijheidsdiagram</translation>
     </message>
     <message>
         <source> only has values for the snapshot</source>
@@ -3058,31 +3992,31 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete folder &apos;{0}&apos; and all its contents?</source>
-        <translation>Bent u zeker dat u de map &apos;{0}&apos; en al zijn inhoud wilt verwijderen?</translation>
+        <translation type="vanished">Bent u zeker dat u de map &apos;{0}&apos; en al zijn inhoud wilt verwijderen?</translation>
     </message>
     <message>
         <source>Folder name:</source>
-        <translation>Mappennaam:</translation>
+        <translation type="vanished">Mappennaam:</translation>
     </message>
     <message>
         <source>New Folder</source>
-        <translation>Nieuwe map</translation>
+        <translation type="vanished">Nieuwe map</translation>
     </message>
     <message>
         <source>New folder</source>
-        <translation>Nieuwe map</translation>
+        <translation type="vanished">Nieuwe map</translation>
     </message>
     <message>
         <source>Rename</source>
-        <translation>Hernoemen</translation>
+        <translation type="vanished">Hernoemen</translation>
     </message>
     <message>
         <source>Select a time series simulation to record a video.</source>
-        <translation>Selecteer een tijdreeks-simulatie om een video op te nemen.</translation>
+        <translation type="vanished">Selecteer een tijdreeks-simulatie om een video op te nemen.</translation>
     </message>
     <message>
         <source>There are no time series.</source>
-        <translation>Er zijn geen tijdreeksen.</translation>
+        <translation type="vanished">Er zijn geen tijdreeksen.</translation>
     </message>
     <message>
         <source>Voltage-level colouring is available for schematic diagrams.</source>
@@ -3102,27 +4036,377 @@ Weet u zeker?</translation>
     </message>
     <message>
         <source>Cannot group: no buses have the selected association.</source>
-        <translation>Kan niet groeperen: geen bussen hebben de geselecteerde associatie.</translation>
+        <translation type="vanished">Kan niet groeperen: geen bussen hebben de geselecteerde associatie.</translation>
     </message>
     <message>
         <source>Cannot group: the selected category has no database entries.</source>
-        <translation>Kan niet groeperen: de geselecteerde categorie heeft geen database-ingangen.</translation>
+        <translation type="vanished">Kan niet groeperen: de geselecteerde categorie heeft geen database-ingangen.</translation>
     </message>
     <message>
         <source>Group buses by:</source>
-        <translation>Bussen groeperen op:</translation>
+        <translation type="vanished">Bussen groeperen op:</translation>
     </message>
     <message>
         <source>Grouped schematic</source>
-        <translation>Ge­groepeerd schema</translation>
+        <translation type="vanished">Ge­groepeerd schema</translation>
     </message>
     <message>
         <source>No buses have the selected grouping association.</source>
-        <translation>Geen bussen hebben de geselecteerde groeperingsassociatie.</translation>
+        <translation type="vanished">Geen bussen hebben de geselecteerde groeperingsassociatie.</translation>
     </message>
     <message>
         <source>No grouping</source>
-        <translation>Geen groepering</translation>
+        <translation type="vanished">Geen groepering</translation>
+    </message>
+</context>
+<context>
+    <name>DiagramsTabWidget</name>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="140"/>
+        <source>Diagrams settings and control</source>
+        <translation>Diagrammen instellingen en bediening</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="147"/>
+        <source>Diagrams</source>
+        <translation>Diagrammen</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="195"/>
+        <source>Search diagram by name</source>
+        <translation>Diagram zoeken op naam</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="219"/>
+        <source>Tree of available diagrams and categories</source>
+        <translation>Overzicht van beschikbare diagrammen en categorieën</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="274"/>
+        <source>Scenarios selection and control</source>
+        <translation>Scenarioselectie en controle</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="281"/>
+        <source>Multiverse</source>
+        <translation>Multiversum</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="340"/>
+        <source>...</source>
+        <translation>...</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="359"/>
+        <source>Results variations control</source>
+        <translation>Controle van resultaatvariaties</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/diagrams_tab_ui.ui" line="366"/>
+        <source>Results variations</source>
+        <translation>Resultaatvariaties</translation>
+    </message>
+    <message>
+        <source>Add Child Scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add child scenario</source>
+        <translation>Onderliggend scenario toevoegen</translation>
+    </message>
+    <message>
+        <source>Add selected to contingency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add selected to investment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add selected to remedial action</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All buses will be positioned to a 2D plane projection of their latitude and longitude. This updates the current diagram and the stored bus x, y, so diagrams created afterwards use the new positions. Are you sure of this?</source>
+        <translation>Alle bussen worden gepositioneerd naar een 2D-vlakprojectie van hun breedte- en langgraad. Dit werkt het huidige diagram en de opgeslagen bus x, y bij, zodat diagrammen die later worden gemaakt de nieuwe posities gebruiken. Weet u zeker van dit?</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot group: no buses have the selected association.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot group: the selected category has no database entries.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose some elements from the schematic</source>
+        <translation>Kies elementen uit het schema</translation>
+    </message>
+    <message>
+        <source>Commit Scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Commit scenario</source>
+        <translation>Commit-scenario</translation>
+    </message>
+    <message>
+        <source>Consolidate diagram coordinates into the DB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicaat</translation>
+    </message>
+    <message>
+        <source>Duplicate diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter scenario name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed to merge child scenarios</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed to remove scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fix buses locations</source>
+        <translation>Buslocaties fixeren</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Group buses by:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grouped schematic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid parent scenario selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid scenario selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merge Children</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merge children into scenario</source>
+        <translation>Voeg kinderen samen in een scenario</translation>
+    </message>
+    <message>
+        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+
+This will remove the direct child scenarios after their changes are applied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New map</source>
+        <translation>Nieuwe kaart</translation>
+    </message>
+    <message>
+        <source>New schematic</source>
+        <translation>Nieuw schema</translation>
+    </message>
+    <message>
+        <source>New schematic from selection</source>
+        <translation>Nieuw schema uit selectie</translation>
+    </message>
+    <message>
+        <source>New schematic from substation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No buses have the selected grouping association.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substation {substation_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No grouping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No substations selected. Please select some substations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the current scenario can be committed. Activate it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a parent scenario first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a scenario to commit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a scenario to merge into</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a scenario to remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a scenario to rename</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please select a scenario to set as current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Remove Scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove scenario</source>
+        <translation>Scenario verwijderen</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Hernoemen</translation>
+    </message>
+    <message>
+        <source>Rename Scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename scenario</source>
+        <translation>Scenario hernoemen</translation>
+    </message>
+    <message>
+        <source>Reset diagram coordinates using the DB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rotate diagram</source>
+        <translation>Diagram roteren</translation>
+    </message>
+    <message>
+        <source>Rotation angle (degrees)</source>
+        <translation>Rotatiehoek (graden)</translation>
+    </message>
+    <message>
+        <source>Save image file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save video file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scenario name cannot be empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a time series simulation to record a video.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a valid diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select some cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select some elements in the schematic first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select the expansion level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Current Scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set as current scenario</source>
+        <translation>Instellen als huidig ​​scenario</translation>
+    </message>
+    <message>
+        <source>Set the expansion level from {bus_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Substations schematic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The current diagram cannot be automatically layed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no time series.</source>
+        <translation>Er zijn geen tijdreeksen.</translation>
+    </message>
+    <message>
+        <source>Type to search in the current diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unrecognized option {option_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vicinity diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wait until the running operations finish before changing scenario.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -3821,6 +5105,18 @@ Referentie: {status}</translation>
         <source>The selected measurement cannot be built from the available bus and power variables.</source>
         <translation>De geselecteerde meting kan niet worden opgebouwd uit de beschikbare bus- en vermogensvariabelen.</translation>
     </message>
+    <message>
+        <source>Input and output ports can only be added inside a block</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The ports of this block are defined by its network terminals</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{port_name} is used by the equations of this block. Remove it from the equations first.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>DynamicBlockPropertiesDialog</name>
@@ -4378,6 +5674,21 @@ Referentie: {status}</translation>
     <message>
         <source>Type</source>
         <translation>Type</translation>
+    </message>
+</context>
+<context>
+    <name>DynamicEditorTab</name>
+    <message>
+        <source>Generate internal block diagram?</source>
+        <translation>Intern blokdiagram genereren?</translation>
+    </message>
+    <message>
+        <source>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
+
+Do you want to continue?</source>
+        <translation>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
+
+Do you want to continue?</translation>
     </message>
 </context>
 <context>
@@ -5398,6 +6709,162 @@ Referentie: {status}</translation>
     </message>
 </context>
 <context>
+    <name>EmtSettingsWidget</name>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="122"/>
+        <source>EMT</source>
+        <translation>EMT</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="169"/>
+        <location filename="../Settings/emt_settings_ui.ui" line="303"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="172"/>
+        <location filename="../Settings/emt_settings_ui.ui" line="306"/>
+        <source> s</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="194"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="197"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="213"/>
+        <source>Problem</source>
+        <translation>Probleem</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="220"/>
+        <source>Tolerance</source>
+        <translation>Tolerantie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="236"/>
+        <location filename="../Settings/emt_settings_ui.ui" line="240"/>
+        <source>trapezoid</source>
+        <translation>trapezium</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="245"/>
+        <source>implicit euler</source>
+        <translation>impliciete euler</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="250"/>
+        <source>bdf2</source>
+        <translation>bdf2</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="261"/>
+        <source>Solver</source>
+        <translation>Oplosser</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="268"/>
+        <source>Integration</source>
+        <translation>Integratie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="275"/>
+        <source>Simulation time</source>
+        <translation>Simulatie tijd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="282"/>
+        <source>Time step</source>
+        <translation>Tijd stap</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="290"/>
+        <source>standard</source>
+        <translation>standaard</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="295"/>
+        <source>vectorized</source>
+        <translation>gevectoriseerd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_settings_ui.ui" line="328"/>
+        <source>Initialization</source>
+        <translation>Initialisatie</translation>
+    </message>
+</context>
+<context>
+    <name>EmtSmallSignalSettingsWidget</name>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="97"/>
+        <source>EMT Small-Signal</source>
+        <translation>EMT Klein signaal</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="172"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subruimte bouwtype. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="175"/>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="179"/>
+        <source>Arnoldi</source>
+        <translation>Arnoldi</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="184"/>
+        <source>Hybrid Arnoldi</source>
+        <translation>Hybride Arnoldi</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="192"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="195"/>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="258"/>
+        <source> s</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="217"/>
+        <source>Build type</source>
+        <translation>Bouwtype</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="224"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal modi.&lt;br/&gt;Indien nul, worden alle modi opgenomen en wordt de berekening uitgevoerd met behulp van dichte matrices.&lt;br/&gt;Als een aantal modi groter dan nul wordt gegeven, is de berekening schaars.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="234"/>
+        <source>Target period</source>
+        <translation>Doelperiode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="241"/>
+        <source>Assessment time</source>
+        <translation>Beoordelingstijd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="248"/>
+        <source>Modes</source>
+        <translation>Modi</translation>
+    </message>
+    <message>
+        <location filename="../Settings/emt_small_signal_settings_ui.ui" line="255"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Periode van de periodieke baan. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+</context>
+<context>
     <name>EquationLatexModel</name>
     <message>
         <source>Equation</source>
@@ -5641,6 +7108,107 @@ selecteer het verwachte verwerkingsformaat</translation>
         <location filename="../DeviceEditors/FuseDeviceEditor/fuse_device_editor_gui.ui" line="105"/>
         <source>Apply curves</source>
         <translation>Curves toepassen</translation>
+    </message>
+</context>
+<context>
+    <name>GeneralSettingsWidget</name>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="123"/>
+        <source>General settings</source>
+        <translation>Algemene instellingen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="213"/>
+        <source>Snapshot time</source>
+        <translation>Momentopname</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="227"/>
+        <source>Base power</source>
+        <translation>Basiskracht</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="234"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Systeemfrequentie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit heeft alleen effect in het programma bij het berekenen van de impedantie per eenheid van lijnen op basis van ohm-waarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="237"/>
+        <source> Hz</source>
+        <translation>Hz</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="256"/>
+        <source>Engine</source>
+        <translation>Motor</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="263"/>
+        <source>Name of the grid model</source>
+        <translation>Naam van het rastermodel</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="266"/>
+        <source>Name of the grid</source>
+        <translation>Naam van het netwerk</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="273"/>
+        <source>Language</source>
+        <translation>Taal</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="304"/>
+        <source>Frequency</source>
+        <translation>Frequentie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="311"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Basiskracht&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ondanks alle bibliografie zou het veranderen van dit getal naar iets anders dan 100 MVA de betekenis kunnen veranderen van wat verstandige spanning per eenheid is.&lt;/p&gt;&lt;p&gt;Raak het dus niet aan. Om stroom te hebben in kW, gebruikt u de optie bij de belastingen, generatoren, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="314"/>
+        <source> MVA</source>
+        <translation>MVA</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="340"/>
+        <source>Engine to be used when available</source>
+        <translation>Motor te gebruiken indien beschikbaar</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="350"/>
+        <source>Grid name</source>
+        <translation>Rasternaam</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="357"/>
+        <source>Dark mode</source>
+        <translation>Donkere modus</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="364"/>
+        <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
+        <translation>Indien aangevinkt, worden de resultaten in een gecomprimeerd formaat opgeslagen in het VeraGrid-bestand.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="367"/>
+        <source>Save results in .veragrid files</source>
+        <translation>Bewaar resultaten in .veragrid-bestanden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="374"/>
+        <source>File path</source>
+        <translation>Bestandspad</translation>
+    </message>
+    <message>
+        <location filename="../Settings/general_settings_ui.ui" line="381"/>
+        <location filename="../Settings/general_settings_ui.ui" line="394"/>
+        <location filename="../Settings/general_settings_ui.ui" line="401"/>
+        <location filename="../Settings/general_settings_ui.ui" line="408"/>
+        <source>...</source>
+        <translation>...</translation>
     </message>
 </context>
 <context>
@@ -6110,16 +7678,21 @@ BELANGRIJK: Dit houdt rekening met elke verplaatsing van de locatie van het tran
     </message>
     <message>
         <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="373"/>
+        <source>Color palette</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
         <source>Available results</source>
         <translation>Beschikbare resultaten</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="387"/>
         <source>Color the grid with the selected study</source>
         <translation>Kleur het raster met het geselecteerde onderzoek</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="401"/>
+        <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="408"/>
         <source>Snapshot</source>
         <translation>Momentopname</translation>
     </message>
@@ -6203,7 +7776,7 @@ BELANGRIJK: Dit houdt rekening met elke verplaatsing van de locatie van het tran
     </message>
     <message>
         <source>Island connections and repairs</source>
-        <translation>Eilandverbindingen en reparaties</translation>
+        <translation type="vanished">Eilandverbindingen en reparaties</translation>
     </message>
     <message>
         <source>No mapped devices have a known nominal voltage.</source>
@@ -6219,7 +7792,7 @@ BELANGRIJK: Dit houdt rekening met elke verplaatsing van de locatie van het tran
     </message>
     <message>
         <source>OSM import and repairs</source>
-        <translation>OSM-import en reparaties</translation>
+        <translation type="vanished">OSM-import en reparaties</translation>
     </message>
     <message>
         <source>OSM power import failed: </source>
@@ -6230,7 +7803,7 @@ BELANGRIJK: Dit houdt rekening met elke verplaatsing van de locatie van het tran
         <translation>OSM-vermogensimport log</translation>
     </message>
     <message>
-        <source>OSM power imported. Equipment is inactive; see the map's OSM import log for details.</source>
+        <source>OSM power imported. Equipment is inactive; see the map&apos;s OSM import log for details.</source>
         <translation>OSM-vermogen geïmporteerd. Apparatuur is inactief; zie de OSM-import log van de kaart voor details.</translation>
     </message>
     <message>
@@ -6287,6 +7860,34 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>GridReductionSettingsWidget</name>
+    <message>
+        <location filename="../Settings/grid_reduction_settings_ui.ui" line="100"/>
+        <source>Grid reduction</source>
+        <translation>Netreductie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/grid_reduction_settings_ui.ui" line="163"/>
+        <source>Select branch types to reduce</source>
+        <translation>Selecteer vertakkingstypen om te verminderen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/grid_reduction_settings_ui.ui" line="173"/>
+        <source>Filter by r+x under threshold</source>
+        <translation>Filter op r+x onder drempelwaarde</translation>
+    </message>
+    <message>
+        <location filename="../Settings/grid_reduction_settings_ui.ui" line="183"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent van de te gebruiken drempel.&lt;/p&gt;&lt;p&gt;drempel = 1x10^-factor&lt;/p&gt;&lt;p&gt;d.w.z.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;drempel = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/grid_reduction_settings_ui.ui" line="186"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+</context>
+<context>
     <name>GroupResizeHandle</name>
     <message>
         <source>Drag to resize</source>
@@ -6302,6 +7903,29 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     <message>
         <source>Neighbour distance (schematic units):</source>
         <translation>Nabuurafstand (schema-eenheden):</translation>
+    </message>
+</context>
+<context>
+    <name>HarmonicSpectrumEditor</name>
+    <message>
+        <source>Harmonic order</source>
+        <translation>Harmonische orde</translation>
+    </message>
+    <message>
+        <source>Harmonic spectrum: </source>
+        <translation>Harmonisch spectrum:</translation>
+    </message>
+    <message>
+        <source>Invalid spectrum</source>
+        <translation>Ongeldig spectrum</translation>
+    </message>
+    <message>
+        <source>Magnitude (pu)</source>
+        <translation>Magnitude (pu)</translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation>Spectrum</translation>
     </message>
 </context>
 <context>
@@ -6343,6 +7967,39 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>HarmonicsSettingsWidget</name>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="96"/>
+        <source>Harmonics</source>
+        <translation>Harmonischen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="156"/>
+        <source>If selected the harmonic orders will be taken from the harmonic spectra objects assigned to the devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="159"/>
+        <source>Use orders from device spectra</source>
+        <translation>Gebruik orders uit apparaatspectra</translation>
+    </message>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="187"/>
+        <source>Harmonic orders to simulate</source>
+        <translation>Harmonische orders om te simuleren</translation>
+    </message>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="238"/>
+        <source>Add</source>
+        <translation>Toevoegen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/harmonics_settings_ui.ui" line="252"/>
+        <source>Remove selected</source>
+        <translation>Verwijder geselecteerd</translation>
+    </message>
+</context>
+<context>
     <name>HvdcGraphicItem</name>
     <message>
         <source>Change by a VSC system</source>
@@ -6380,106 +8037,159 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     </message>
 </context>
 <context>
+    <name>InvestmentsSettingsWidget</name>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="29"/>
+        <source>Method</source>
+        <translation>Methode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="39"/>
+        <source>Select the investment evaluation method</source>
+        <translation>Selecteer de investeringsevaluatiemethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="46"/>
+        <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
+        <translation>In adequaatheid en eenvoudige verzending is aangegeven dat het minimale aandeel van de totale vaste capaciteit van het systeem wenselijk is, minder wordt bestraft</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="49"/>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="65"/>
+        <source>Minimum form capacity</source>
+        <translation>Minimale vormcapaciteit</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="72"/>
+        <source>Number of maximum evaluations for the optimization methods</source>
+        <translation>Aantal maximale evaluaties voor de optimalisatiemethoden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="75"/>
+        <source> x number of investments</source>
+        <translation>x aantal investeringen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="154"/>
+        <source>Maximum evaluations</source>
+        <translation>Maximale evaluaties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="161"/>
+        <source>Objective function</source>
+        <translation>Objectieve functie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/investments_settings_ui.ui" line="223"/>
+        <source>Investment evaluation</source>
+        <translation>Evaluatie van investeringen</translation>
+    </message>
+</context>
+<context>
     <name>IoMain</name>
     <message>
         <source>The file type {file_extension} is not accepted :(</source>
-        <translation>Het bestandstype {file_extension} wordt niet geaccepteerd :(</translation>
+        <translation type="vanished">Het bestandstype {file_extension} wordt niet geaccepteerd :(</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation>Bericht</translation>
+        <translation type="vanished">Bericht</translation>
     </message>
     <message>
         <source>Are you sure that you want to quit the current grid and open a new one?
  If the process is cancelled the grid will remain.</source>
-        <translation>Weet u zeker dat u het huidige raster wilt verlaten en een nieuw raster wilt openen?
+        <translation type="vanished">Weet u zeker dat u het huidige raster wilt verlaten en een nieuw raster wilt openen?
  Als het proces wordt geannuleerd, blijft het raster bestaan.</translation>
     </message>
     <message>
         <source>Are you sure that you want to quit the current grid and create a new one?</source>
-        <translation>Weet u zeker dat u het huidige raster wilt verlaten en een nieuw raster wilt maken?</translation>
+        <translation type="vanished">Weet u zeker dat u het huidige raster wilt verlaten en een nieuw raster wilt maken?</translation>
     </message>
     <message>
         <source>There is a file being processed now.</source>
-        <translation>Er wordt nu een bestand verwerkt.</translation>
+        <translation type="vanished">Er wordt nu een bestand verwerkt.</translation>
     </message>
     <message>
         <source>Formats ({files_types})</source>
-        <translation>Formaten ({files_types})</translation>
+        <translation type="vanished">Formaten ({files_types})</translation>
     </message>
     <message>
         <source>The file does not exist :( 
  {file_name}</source>
-        <translation>Het bestand bestaat niet :( 
+        <translation type="vanished">Het bestand bestaat niet :( 
  {file_name}</translation>
     </message>
     <message>
         <source>File opening</source>
-        <translation>Bestand openen</translation>
+        <translation type="vanished">Bestand openen</translation>
     </message>
     <message>
         <source>No grid to load :(</source>
-        <translation>Geen raster om te laden :(</translation>
+        <translation type="vanished">Geen raster om te laden :(</translation>
     </message>
     <message>
         <source>Current: {circuit_name}</source>
-        <translation>Huidig: {circuit_name}</translation>
+        <translation type="vanished">Huidig: {circuit_name}</translation>
     </message>
     <message>
         <source>The grid is quite big, no diagram is automatically created</source>
-        <translation>Het raster is vrij groot, er wordt niet automatisch een diagram gemaakt</translation>
+        <translation type="vanished">Het raster is vrij groot, er wordt niet automatisch een diagram gemaakt</translation>
     </message>
     <message>
         <source>Sessions</source>
-        <translation>Sessies</translation>
+        <translation type="vanished">Sessies</translation>
     </message>
     <message>
         <source>Show Rosetta</source>
-        <translation>Laat Rosetta zien</translation>
+        <translation type="vanished">Laat Rosetta zien</translation>
     </message>
     <message>
         <source>Do you want to open the Rosetta CGMES browser?</source>
-        <translation>Wilt u de Rosetta CGMES-browser openen?</translation>
+        <translation type="vanished">Wilt u de Rosetta CGMES-browser openen?</translation>
     </message>
     <message>
         <source>Open CGMES file logger</source>
-        <translation>Open de CGMES-bestandslogger</translation>
+        <translation type="vanished">Open de CGMES-bestandslogger</translation>
     </message>
     <message>
         <source>Open file logger</source>
-        <translation>Bestandslogger openen</translation>
+        <translation type="vanished">Bestandslogger openen</translation>
     </message>
     <message>
         <source>Error while loading the file(s)</source>
-        <translation>Fout bij het laden van de bestanden</translation>
+        <translation type="vanished">Fout bij het laden van de bestanden</translation>
     </message>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
-        <translation>{name} {version} vereist VeraGrid {veragrid_version}</translation>
+        <translation type="vanished">{name} {version} vereist VeraGrid {veragrid_version}</translation>
     </message>
     <message>
         <source>Plugin install</source>
-        <translation>Plug-in installeren</translation>
+        <translation type="vanished">Plug-in installeren</translation>
     </message>
     <message>
         <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
-        <translation>Er is al een plug-in: {plugin_name} {plugin_version}. De nieuwe plug-in is {new_version}. Installeren?</translation>
+        <translation type="vanished">Er is al een plug-in: {plugin_name} {plugin_version}. De nieuwe plug-in is {new_version}. Installeren?</translation>
     </message>
     <message>
         <source>{name} {version} installed!</source>
-        <translation>{name} {version} geïnstalleerd!</translation>
+        <translation type="vanished">{name} {version} geïnstalleerd!</translation>
     </message>
     <message>
         <source>There is no manifest :(</source>
-        <translation>Er is geen manifest :(</translation>
+        <translation type="vanished">Er is geen manifest :(</translation>
     </message>
     <message>
         <source>Does not seem to be a plugin :/</source>
-        <translation>Lijkt geen plug-in te zijn :/</translation>
+        <translation type="vanished">Lijkt geen plug-in te zijn :/</translation>
     </message>
     <message>
         <source>CSV (*.csv)</source>
-        <translation>CSV (*.csv)</translation>
+        <translation type="vanished">CSV (*.csv)</translation>
     </message>
     <message>
         <source>Open CSV file</source>
@@ -6487,31 +8197,31 @@ Oost: {2:.4f}  Noord: {3:.4f}</translation>
     </message>
     <message>
         <source>Grid merge</source>
-        <translation>Raster samenvoegen</translation>
+        <translation type="vanished">Raster samenvoegen</translation>
     </message>
     <message>
         <source>How do you want to represent the merged grid?</source>
-        <translation>Hoe wilt u het samengevoegde raster weergeven?</translation>
+        <translation type="vanished">Hoe wilt u het samengevoegde raster weergeven?</translation>
     </message>
     <message>
         <source>Create new diagram</source>
-        <translation>Nieuw diagram maken</translation>
+        <translation type="vanished">Nieuw diagram maken</translation>
     </message>
     <message>
         <source>Add to current diagram</source>
-        <translation>Voeg toe aan huidig ​​diagram</translation>
+        <translation type="vanished">Voeg toe aan huidig ​​diagram</translation>
     </message>
     <message>
         <source>No schematic diagram was selected...</source>
-        <translation>Er is geen schematisch diagram geselecteerd...</translation>
+        <translation type="vanished">Er is geen schematisch diagram geselecteerd...</translation>
     </message>
     <message>
         <source>Save file</source>
-        <translation>Bestand opslaan</translation>
+        <translation type="vanished">Bestand opslaan</translation>
     </message>
     <message>
         <source>VeraGrid zip (*.veragrid)</source>
-        <translation>VeraGrid ritssluiting (*.veragrid)</translation>
+        <translation type="vanished">VeraGrid ritssluiting (*.veragrid)</translation>
     </message>
     <message>
         <source>There is a saving procedure running.
@@ -6521,63 +8231,63 @@ Annuleren en opnieuw proberen?</translation>
     </message>
     <message>
         <source>There is a file being processed..</source>
-        <translation>Er wordt een bestand verwerkt..</translation>
+        <translation type="vanished">Er wordt een bestand verwerkt..</translation>
     </message>
     <message>
         <source>Save file logger</source>
-        <translation>Bestandslogger opslaan</translation>
+        <translation type="vanished">Bestandslogger opslaan</translation>
     </message>
     <message>
         <source>Are you sure that you want to delete the current grid and replace it?</source>
-        <translation>Weet u zeker dat u het huidige raster wilt verwijderen en vervangen?</translation>
+        <translation type="vanished">Weet u zeker dat u het huidige raster wilt verwijderen en vervangen?</translation>
     </message>
     <message>
         <source>Model v. {model_version}</source>
-        <translation>Model v. {model_version}</translation>
+        <translation type="vanished">Model v. {model_version}</translation>
     </message>
     <message>
         <source>idtag. {idtag}</source>
-        <translation>IDtag. {idtag}</translation>
+        <translation type="vanished">IDtag. {idtag}</translation>
     </message>
     <message>
         <source>Random grid {bus_count} buses</source>
-        <translation>Willekeurig raster {bus_count}-bussen</translation>
+        <translation type="vanished">Willekeurig raster {bus_count}-bussen</translation>
     </message>
     <message>
         <source>Grid generated randomly using the RPGM algorithm.</source>
-        <translation>Raster willekeurig gegenereerd met behulp van het RPGM-algoritme.</translation>
+        <translation type="vanished">Raster willekeurig gegenereerd met behulp van het RPGM-algoritme.</translation>
     </message>
     <message>
         <source>Excel file (*.xlsx)</source>
-        <translation>Excel-bestand (*.xlsx)</translation>
+        <translation type="vanished">Excel-bestand (*.xlsx)</translation>
     </message>
     <message>
         <source>profiles of </source>
-        <translation>profielen van</translation>
+        <translation type="vanished">profielen van</translation>
     </message>
     <message>
         <source>There are no profiles!</source>
-        <translation>Er zijn geen profielen!</translation>
+        <translation type="vanished">Er zijn geen profielen!</translation>
     </message>
     <message>
         <source>Export object profiles</source>
-        <translation>Objectprofielen exporteren</translation>
+        <translation type="vanished">Objectprofielen exporteren</translation>
     </message>
     <message>
         <source>Zip file (*.zip)</source>
-        <translation>Zip-bestand (*.zip)</translation>
+        <translation type="vanished">Zip-bestand (*.zip)</translation>
     </message>
     <message>
         <source>Results of </source>
-        <translation>Resultaten van</translation>
+        <translation type="vanished">Resultaten van</translation>
     </message>
     <message>
         <source>There are no results available :/</source>
-        <translation>Er zijn geen resultaten beschikbaar :/</translation>
+        <translation type="vanished">Er zijn geen resultaten beschikbaar :/</translation>
     </message>
     <message>
         <source>Export all</source>
-        <translation>Alles exporteren</translation>
+        <translation type="vanished">Alles exporteren</translation>
     </message>
     <message>
         <source>Done!</source>
@@ -6585,91 +8295,91 @@ Annuleren en opnieuw proberen?</translation>
     </message>
     <message>
         <source>Results parsing</source>
-        <translation>Resultaten parseren</translation>
+        <translation type="vanished">Resultaten parseren</translation>
     </message>
     <message>
         <source>Loaded &apos;{study_name}&apos; results from disk</source>
-        <translation>Geladen &apos;{study_name}&apos;-resultaten van schijf</translation>
+        <translation type="vanished">Geladen &apos;{study_name}&apos;-resultaten van schijf</translation>
     </message>
     <message>
         <source>No file driver declared :/</source>
-        <translation>Geen bestandsstuurprogramma gedeclareerd :/</translation>
+        <translation type="vanished">Geen bestandsstuurprogramma gedeclareerd :/</translation>
     </message>
     <message>
         <source>Select a driver inside a session</source>
-        <translation>Selecteer een bestuurder binnen een sessie</translation>
+        <translation type="vanished">Selecteer een bestuurder binnen een sessie</translation>
     </message>
     <message>
         <source>Driver load from disk</source>
-        <translation>Stuurprogramma laden vanaf schijf</translation>
+        <translation type="vanished">Stuurprogramma laden vanaf schijf</translation>
     </message>
     <message>
         <source>Load results from disk</source>
-        <translation>Resultaten laden vanaf schijf</translation>
+        <translation type="vanished">Resultaten laden vanaf schijf</translation>
     </message>
     <message>
         <source>Formats (*.json)</source>
-        <translation>Formaten (*.json)</translation>
+        <translation type="vanished">Formaten (*.json)</translation>
     </message>
     <message>
         <source>Open file</source>
-        <translation>Bestand openen</translation>
+        <translation type="vanished">Bestand openen</translation>
     </message>
     <message>
         <source>Contingencies import</source>
-        <translation>Onvoorziene gebeurtenissen importeren</translation>
+        <translation type="vanished">Onvoorziene gebeurtenissen importeren</translation>
     </message>
     <message>
         <source>JSON file (*.json)</source>
-        <translation>JSON-bestand (*.json)</translation>
+        <translation type="vanished">JSON-bestand (*.json)</translation>
     </message>
     <message>
         <source>Catalogue added!</source>
-        <translation>Catalogus toegevoegd!</translation>
+        <translation type="vanished">Catalogus toegevoegd!</translation>
     </message>
     <message>
         <source>Load catalogue</source>
-        <translation>Catalogus laden</translation>
+        <translation type="vanished">Catalogus laden</translation>
     </message>
     <message>
         <source>Open catalogue logger</source>
-        <translation>Cataloguslogger openen</translation>
+        <translation type="vanished">Cataloguslogger openen</translation>
     </message>
     <message>
         <source>Catalogue loaded!</source>
-        <translation>Catalogus geladen!</translation>
+        <translation type="vanished">Catalogus geladen!</translation>
     </message>
     <message>
         <source>Catalogue file (*.xlsx)</source>
-        <translation>Catalogusbestand (*.xlsx)</translation>
+        <translation type="vanished">Catalogusbestand (*.xlsx)</translation>
     </message>
     <message>
         <source>Catalogue Excel file (*.xlsx)</source>
-        <translation>Catalogus Excel-bestand (*.xlsx)</translation>
+        <translation type="vanished">Catalogus Excel-bestand (*.xlsx)</translation>
     </message>
     <message>
         <source>Save catalogue</source>
-        <translation>Catalogus opslaan</translation>
+        <translation type="vanished">Catalogus opslaan</translation>
     </message>
     <message>
         <source>Catalogue saved!</source>
-        <translation>Catalogus opgeslagen!</translation>
+        <translation type="vanished">Catalogus opgeslagen!</translation>
     </message>
     <message>
         <source>CIM (*.xml)</source>
-        <translation>CIM (*.xml)</translation>
+        <translation type="vanished">CIM (*.xml)</translation>
     </message>
     <message>
         <source>Export to CIM</source>
-        <translation>Exporteren naar CIM</translation>
+        <translation type="vanished">Exporteren naar CIM</translation>
     </message>
     <message>
         <source>Power Grid Models (*.pgm)</source>
-        <translation>Elektriciteitsnetmodellen (*.pgm)</translation>
+        <translation type="vanished">Elektriciteitsnetmodellen (*.pgm)</translation>
     </message>
     <message>
         <source>Export to Power Grid Models</source>
-        <translation>Exporteren naar elektriciteitsnetmodellen</translation>
+        <translation type="vanished">Exporteren naar elektriciteitsnetmodellen</translation>
     </message>
     <message>
         <source>Power Grid Models not installed :/</source>
@@ -6677,59 +8387,59 @@ Annuleren en opnieuw proberen?</translation>
     </message>
     <message>
         <source>Electrical Json V3 (*.ejson3)</source>
-        <translation>Elektrische Json V3 (*.ejson3)</translation>
+        <translation type="vanished">Elektrische Json V3 (*.ejson3)</translation>
     </message>
     <message>
         <source>Export to JSON</source>
-        <translation>Exporteren naar JSON</translation>
+        <translation type="vanished">Exporteren naar JSON</translation>
     </message>
     <message>
         <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation>VeraGrid HDF5 (*.gch5)</translation>
+        <translation type="vanished">VeraGrid HDF5 (*.gch5)</translation>
     </message>
     <message>
         <source>Export to VeraGrid HDF5</source>
-        <translation>Exporteren naar VeraGrid HDF5</translation>
+        <translation type="vanished">Exporteren naar VeraGrid HDF5</translation>
     </message>
     <message>
         <source>Excel (*.xlsx)</source>
-        <translation>Excel (*.xlsx)</translation>
+        <translation type="vanished">Excel (*.xlsx)</translation>
     </message>
     <message>
         <source>Export to Microsoft Excel</source>
-        <translation>Exporteren naar Microsoft Excel</translation>
+        <translation type="vanished">Exporteren naar Microsoft Excel</translation>
     </message>
     <message>
         <source>Sqlite (*.sqlite)</source>
-        <translation>Sqlite (*.sqlite)</translation>
+        <translation type="vanished">Sqlite (*.sqlite)</translation>
     </message>
     <message>
         <source>Export to Sqlite</source>
-        <translation>Exporteren naar SQLite</translation>
+        <translation type="vanished">Exporteren naar SQLite</translation>
     </message>
     <message>
         <source>VeraGrid (*.veragrid)</source>
-        <translation>VeraGrid (*.veragrid)</translation>
+        <translation type="vanished">VeraGrid (*.veragrid)</translation>
     </message>
     <message>
         <source>Export VeraGrid scenario</source>
-        <translation>Exporteer het VeraGrid-scenario</translation>
+        <translation type="vanished">Exporteer het VeraGrid-scenario</translation>
     </message>
     <message>
         <source>Server file deleted.</source>
-        <translation>Serverbestand verwijderd.</translation>
+        <translation type="vanished">Serverbestand verwijderd.</translation>
     </message>
     <message>
         <source>Server file saved.</source>
-        <translation>Serverbestand opgeslagen.</translation>
+        <translation type="vanished">Serverbestand opgeslagen.</translation>
     </message>
     <message>
         <source>Server model deleted.</source>
-        <translation>Servermodel verwijderd.</translation>
+        <translation type="vanished">Servermodel verwijderd.</translation>
     </message>
     <message>
         <source>Server save cancelled.</source>
-        <translation>Serveropslag geannuleerd.</translation>
+        <translation type="vanished">Serveropslag geannuleerd.</translation>
     </message>
     <message>
         <source>The file was loaded but the current project was kept because closing a dynamic editor was cancelled.</source>
@@ -6737,35 +8447,42 @@ Annuleren en opnieuw proberen?</translation>
     </message>
     <message>
         <source>Some operations are still stopping. Try again after they finish.</source>
-        <translation>Sommige operaties stoppen nog. Probeer het opnieuw nadat ze zijn voltooid.</translation>
+        <translation type="vanished">Sommige operaties stoppen nog. Probeer het opnieuw nadat ze zijn voltooid.</translation>
     </message>
     <message>
         <source>The current save is still finishing. Please retry when it is done.</source>
-        <translation>De huidige opslag is nog bezig. Probeer het opnieuw wanneer deze voltooid is.</translation>
+        <translation type="vanished">De huidige opslag is nog bezig. Probeer het opnieuw wanneer deze voltooid is.</translation>
     </message>
     <message>
         <source>Power Grid Model unavailable: {reason}</source>
-        <translation>Stroomnetmodel niet beschikbaar: {reason}</translation>
+        <translation type="vanished">Stroomnetmodel niet beschikbaar: {reason}</translation>
     </message>
     <message>
         <source>A file is already being opened. Wait until it finishes.</source>
-        <translation>Er wordt al een bestand geopend. Wacht tot dit is voltooid.</translation>
+        <translation type="vanished">Er wordt al een bestand geopend. Wacht tot dit is voltooid.</translation>
     </message>
     <message>
         <source>A results export is already running.</source>
-        <translation>Er draait al een resultatenexport.</translation>
+        <translation type="vanished">Er draait al een resultatenexport.</translation>
     </message>
     <message>
         <source>The file was loaded but the current project was kept.</source>
-        <translation>Het bestand is geladen, maar het huidige project is behouden.</translation>
+        <translation type="vanished">Het bestand is geladen, maar het huidige project is behouden.</translation>
     </message>
     <message>
         <source>Wait until file operations finish before replacing the project.</source>
-        <translation>Wacht tot de bestandsbewerkingen zijn voltooid voordat u het project vervangt.</translation>
+        <translation type="vanished">Wacht tot de bestandsbewerkingen zijn voltooid voordat u het project vervangt.</translation>
     </message>
     <message>
         <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation>Wacht tot de AI-bewerking is voltooid voordat u het project vervangt.</translation>
+        <translation type="vanished">Wacht tot de AI-bewerking is voltooid voordat u het project vervangt.</translation>
+    </message>
+</context>
+<context>
+    <name>IpfcDeviceEditor</name>
+    <message>
+        <source>IPFC editor</source>
+        <translation>IPFC bewerker</translation>
     </message>
 </context>
 <context>
@@ -6819,6 +8536,99 @@ Annuleren en opnieuw proberen?</translation>
         <location filename="../DeviceEditors/IpfcEditor/ipfc_editor_gui.ui" line="33"/>
         <source>Apply</source>
         <translation>Toepassen</translation>
+    </message>
+</context>
+<context>
+    <name>IslandRepairDialog</name>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="26"/>
+        <source>Connect geographic islands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="50"/>
+        <source>Repair snapshot data, merge nearby fragments, and optionally remove unmerged small garbage islands while keeping compact independent systems.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="60"/>
+        <source>Maximum connection distance:</source>
+        <translation>Maximale verbindingsafstand:</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="70"/>
+        <source> km</source>
+        <translation>km</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="89"/>
+        <source>Line / cable template:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="99"/>
+        <source>Only candidates compatible with the selected catalogue template can use it.</source>
+        <translation>Alleen kandidaten die compatibel zijn met de geselecteerde catalogustemplate kunnen deze gebruiken.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="106"/>
+        <source>After merging nearby fragments, delete remaining tiny disconnected fragments while keeping compact independent power systems and the largest grid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="109"/>
+        <source>Remove remaining small islands (OSM garbage)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="119"/>
+        <source>Minimum buses to keep an island:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="129"/>
+        <source>Disconnected components with fewer buses than this threshold are removed when pruning is enabled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="145"/>
+        <source>Prevent separate power systems with at least the minimum bus count from being merged with each other.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="148"/>
+        <source>Keep compact power systems independent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="158"/>
+        <source>Useful for OSM imports, whose equipment is initially inactive.</source>
+        <translation>Handig voor OSM-imports, waarvan de apparatuur aanvankelijk inactief is.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="161"/>
+        <source>Include inactive lines and substations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="171"/>
+        <source>Clear this to keep separate AC synchronous islands distinct across HVDC and VSC links.</source>
+        <translation>Wis dit om aparte AC-synchrone eilanden onderscheiden te houden over HVDC- en VSC-verbindingen.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="174"/>
+        <source>Treat controllable links as connected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="184"/>
+        <source>New lines and transformers remain inactive until reviewed.</source>
+        <translation>Nieuwe lijnen en transformatoren blijven inactief totdat beoordeeld.</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="207"/>
+        <source>Accept</source>
+        <translation>Accepteren</translation>
     </message>
 </context>
 <context>
@@ -7267,6 +9077,64 @@ Gecontroleerde schakelaar: {breaker}{inactive}</translation>
     <message>
         <source>Locations</source>
         <translation>Locaties.</translation>
+    </message>
+</context>
+<context>
+    <name>LinearSettingsWidget</name>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="97"/>
+        <source>Linear / PTDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="173"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretisch zouden de PTDF- en LODF-waarden binnen het bereik (-1, 1) moeten liggen&lt;br/&gt;Dit geldt echter in het algemeen niet voor welk netwerk dan ook vanwege het bestaan ​​van antennes.&lt;br/&gt;Met deze optie worden de waarden afgekapt tot het bereik (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="176"/>
+        <source>Correct nonsense values</source>
+        <translation>Corrigeer onzinwaarden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="186"/>
+        <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
+        <translation>Drempel waaronder gevoeligheden worden genegeerd wanneer de PTDF wordt omgezet naar sparse</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="229"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Met deze optie wordt de PTDF zodanig berekend dat de slack-effecten worden verdeeld&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="232"/>
+        <source>Distributed slack</source>
+        <translation>Verdeelde speling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="242"/>
+        <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
+        <translation>Drempel waaronder gevoeligheden worden genegeerd wanneer de LODF wordt geconverteerd naar sparse</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="261"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit wordt aangevinkt, wordt de PTDF berekend met behulp van de Jacobiaanmatrix in plaats van de Susceptantie-matrices, waardoor de initiële spanning wordt meegenomen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="264"/>
+        <source>Use Jacobian based PTDF</source>
+        <translation>Gebruik Jacobiaan-gebaseerde PTDF</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="274"/>
+        <source>PTDF threshold</source>
+        <translation>PTDF-drempel</translation>
+    </message>
+    <message>
+        <location filename="../Settings/linear_settings_ui.ui" line="281"/>
+        <source>LODF threshold</source>
+        <translation>LODF-drempel</translation>
     </message>
 </context>
 <context>
@@ -9211,16 +11079,15 @@ EMT templates aangemaakt: {emt}</translation>
         <translation>Kaartinstellingen</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="7"/>
         <source>Palette</source>
-        <translation>Palet</translation>
+        <translation type="vanished">Palet</translation>
     </message>
     <message>
         <source>Map tile provider</source>
         <translation type="vanished">Leverancier van kaarttegels</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="9"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="7"/>
         <source>Redraw</source>
         <translation>Opnieuw tekenen</translation>
     </message>
@@ -9229,23 +11096,23 @@ EMT templates aangemaakt: {emt}</translation>
         <translation type="vanished">Voorinstelling</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="10"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="8"/>
         <source>Node size</source>
         <translation>Knooppuntgrootte</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="12"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="10"/>
         <source>Branch size</source>
         <translation>Takgrootte</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="15"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="13"/>
         <source>Width based on flow</source>
         <translation>Breedte gebaseerd op stroom</translation>
     </message>
     <message>
         <source>Automatically scale grid elements</source>
-        <translation>Rooster-elementen automatisch schalen</translation>
+        <translation type="vanished">Rooster-elementen automatisch schalen</translation>
     </message>
     <message>
         <source>Borders</source>
@@ -9478,6 +11345,232 @@ Annuleren en het venster sluiten?</translation>
     </message>
 </context>
 <context>
+    <name>NodalCapacitySettingsWidget</name>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="6"/>
+        <source>Nodal capacity hosting options</source>
+        <translation>Hostingopties voor nodale capaciteit</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="25"/>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="43"/>
+        <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
+        <translation>Als de detectie positief is, beoordeelt het algoritme de maximale opwekkingscapaciteit in de geselecteerde knooppunten. Als deze negatief is, wordt de maximale laadcapaciteit in de geselecteerde knooppunten beoordeeld.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="31"/>
+        <source>Sense</source>
+        <translation>Gevoel</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="64"/>
+        <source>Method</source>
+        <translation>Methode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="76"/>
+        <source>Optimization method to use</source>
+        <translation>Optimalisatiemethode om te gebruiken</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="244"/>
+        <source>Select the solver in the OPF tab and the areas in the areas tab</source>
+        <translation>Selecteer de oplosser op het tabblad OPF en de gebieden op het tabblad Gebieden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/nodal_capacity_settings_ui.ui" line="247"/>
+        <source>Nodal hosting capacity</source>
+        <translation>Nodale hostingcapaciteit</translation>
+    </message>
+</context>
+<context>
+    <name>NodeGroupingSettingsWidget</name>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="29"/>
+        <source>Minimum size of the group</source>
+        <translation>Minimale groepsgrootte</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="35"/>
+        <source> elements</source>
+        <translation>elementen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="51"/>
+        <source>Máximum standard deviation to determine the groups</source>
+        <translation>Maximale standaardafwijking om de groepen te bepalen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="54"/>
+        <source> σ</source>
+        <translation> σ</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="70"/>
+        <source>Nodal distances</source>
+        <translation>Knoopafstanden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="126"/>
+        <source>Node grouping</source>
+        <translation>Knooppuntgroepering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/node_grouping_settings_ui.ui" line="237"/>
+        <source>Min. group size</source>
+        <translation>Min. groepsgrootte</translation>
+    </message>
+</context>
+<context>
+    <name>NtcLinearSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="97"/>
+        <source>Linear NTC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="179"/>
+        <source>Transfer sensitivity threshold</source>
+        <translation>Overdrachtsgevoeligheidsdrempel</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="191"/>
+        <source>n-1 sensibility consideration</source>
+        <translation>n-1 gevoeligheidsoverweging</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="219"/>
+        <source>Threshold used to discard insensitive branches</source>
+        <translation>Drempel die wordt gebruikt om ongevoelige takken te verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="243"/>
+        <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
+        <translation>Gebruik bestaande energiestroomwaarden voor de onvoorziene initialisatie in de netto overdrachtscapaciteit en onvoorziene simulaties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_linear_settings_ui.ui" line="246"/>
+        <source>Use power flow values for initialization</source>
+        <translation>Gebruik vermogensstroomwaarden voor initialisatie</translation>
+    </message>
+</context>
+<context>
+    <name>NtcOptimizationSettingsWidget</name>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="130"/>
+        <source>NTC Optimization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="242"/>
+        <source>Loading threshold to report</source>
+        <translation>Laaddrempel om te rapporteren</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="254"/>
+        <source>Transfer method</source>
+        <translation>Overdrachtsmethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="266"/>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="269"/>
+        <source>Transmission reliability margin (TRM)</source>
+        <translation>Transmissiebetrouwbaarheidsmarge (TRM)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="281"/>
+        <source>Include HVDC/VSC converter flows in the exchange sensitivity (α) calculation (union with AC-only α). Unchecked uses converters as fixed setpoints (validated default).</source>
+        <translation>Neem HVDC/VSC omvormerstromen op in de uitwisselingsgevoeligheid (α) berekening (unie met AC-alleen α). Niet aangevinkt gebruikt omvormers als vaste setpoints (geverifieerd standaard).</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="284"/>
+        <source>Include HVDC/VSC in exchange sensitivity (α)</source>
+        <translation>Neem HVDC/VSC op in uitwisselingsgevoeligheid (α)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="299"/>
+        <source>Minimum exchange contribution (Alpha)</source>
+        <translation>Minimale ruilbijdrage (Alpha)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="302"/>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="378"/>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="414"/>
+        <source>%</source>
+        <translation>%</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="320"/>
+        <source> MW</source>
+        <translation>MW</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="348"/>
+        <source>Branch monitoring selection criteria</source>
+        <translation>Selectiecriteria voor branchemonitoring</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="360"/>
+        <source>If activated, the generation limits are not considered</source>
+        <translation>Indien geactiveerd, wordt er geen rekening gehouden met de opwekkingslimieten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="363"/>
+        <source>Skip generation limits</source>
+        <translation>Sla generatielimieten over</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="396"/>
+        <source>If checked, the NTC optimization will use the system declared contingencies</source>
+        <translation>Indien aangevinkt, zal de NTC-optimalisatie gebruik maken van de door het systeem gedeclareerde onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="399"/>
+        <source>Consider contingencies</source>
+        <translation>Overweeg onvoorziene gebeurtenissen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="432"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Een vestiging wordt uitsluitend gemonitord op basis van zijn bijdrage aan de uitwisselingsgevoeligheid tussen gebieden. Daarom wordt een vertakking geselecteerd als de alfawaarde groter is dan het ingestelde alfa-%&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="435"/>
+        <source>Branch exchange sensitivity (α)</source>
+        <translation>Gevoeligheid van filiaalwissels (α)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="450"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dit criterium is afkomstig van het ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;Het bepaalt dat een filiaal alleen relevant is om in een NTC-berekening in aanmerking te worden genomen als de stroom als gevolg van de uitwisseling meer dan een percentage (70%) bedraagt.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Een vestiging wordt alleen gemonitord als:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= totale wisselkoers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="453"/>
+        <source>Branch rating contribution (ACER)</source>
+        <translation>Bijdrage brancherating (ACER)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="465"/>
+        <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
+        <translation>Striktere NTC-formulering: Geen enkele vorm van speling en specifieke monitoringcriteria</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="468"/>
+        <source>Strict formulation</source>
+        <translation>Strenge formulering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="483"/>
+        <source>Allow corrective post-contingency re-dispatch of VSC/HVDC converters in N-1. Unchecked enforces preventive N-1 security (validated default).</source>
+        <translation>Sta correctieve post-onvoorziene gebeurtenis herverdeling van VSC/HVDC omvormers in N-1 toe. Niet aangevinkt dwingt preventieve N-1 beveiliging af (geverifieerd standaard).</translation>
+    </message>
+    <message>
+        <location filename="../Settings/ntc_optimization_settings_ui.ui" line="486"/>
+        <source>Corrective contingencies (post-contingency HVDC/VSC redispatch)</source>
+        <translation>Correctieve onvoorziene gebeurtenissen (post-onvoorziene gebeurtenis HVDC/VSC herverdeling)</translation>
+    </message>
+</context>
+<context>
     <name>ObjectColumnFilterDialog</name>
     <message>
         <source>Apply</source>
@@ -9618,6 +11711,320 @@ Annuleren en het venster sluiten?</translation>
     <message>
         <source>Voltage</source>
         <translation>Spanning</translation>
+    </message>
+</context>
+<context>
+    <name>OpfGeneralSettingsWidget</name>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="97"/>
+        <source>OPF General</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="181"/>
+        <source>Verbosity level</source>
+        <translation>Niveau van breedsprakigheid</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="194"/>
+        <source>Skip generation limits</source>
+        <translation>Sla generatielimieten over</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="207"/>
+        <source>Verbose</source>
+        <translation>Uitgebreid</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="227"/>
+        <source>Choose the optimal power flow method</source>
+        <translation>Kies de optimale krachtstroommethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="240"/>
+        <source>Method</source>
+        <translation>Methode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="253"/>
+        <source>Add a results report in the logs</source>
+        <translation>Voeg een resultatenrapport toe aan de logboeken</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_general_settings_ui.ui" line="256"/>
+        <source>Add report</source>
+        <translation>Rapport toevoegen</translation>
+    </message>
+</context>
+<context>
+    <name>OpfLinearSettingsWidget</name>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="117"/>
+        <source>OPF Linear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="231"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de zonale groepering.&lt;br/&gt;Wanneer Alles (Koperplaat) is geselecteerd, worden de aftakkingsbeperkingen genegeerd&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="244"/>
+        <source>Time grouping</source>
+        <translation>Tijdgroepering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="291"/>
+        <source>Consider per-area generation spinning reserve</source>
+        <translation>Overweeg de spinreserve per gebied</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="294"/>
+        <source>Spinning reserve</source>
+        <translation>Draaireserve</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="307"/>
+        <source>Consider generation minimum up/down time</source>
+        <translation>Houd rekening met de minimale up/down-tijd van de generatie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="310"/>
+        <source>Consider min up/down time</source>
+        <translation>Houd rekening met de minimale up/down-tijd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="323"/>
+        <source>Consider the contingencies when dispatching</source>
+        <translation>Houd bij de verzending rekening met de onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="326"/>
+        <source>Compute contingencies</source>
+        <translation>Bereken onvoorziene gebeurtenissen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="339"/>
+        <source>LODF matrix tolerance choosing contingencies</source>
+        <translation>LODF-matrixtolerantie bij het kiezen van onvoorziene gebeurtenissen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="361"/>
+        <source>Consider generation ramps</source>
+        <translation>Denk aan generatierampen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="364"/>
+        <source>Consider ramps</source>
+        <translation>Denk aan opritten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="377"/>
+        <source>Contingency tolerance</source>
+        <translation>Tolerantie voor onvoorziene omstandigheden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="393"/>
+        <source>MIP framework</source>
+        <translation>MIP-framework</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="406"/>
+        <source>When checked, co-optimize AncillaryService reserve products in Linear OPF</source>
+        <translation>Bij selectie, co-optimaliseren van AncillaryService reserveproducten in Lineair OPF</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="409"/>
+        <source>Consider ancillary services</source>
+        <translation>Overweeg bijstandsdiensten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="422"/>
+        <source>Zone grouping</source>
+        <translation>Zonegroepering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="435"/>
+        <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
+        <translation>Los onhaalbare problemen op en pak het ontspannen probleem aan. Geldt voor OPF en NTC</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="438"/>
+        <source>Fix infeasibilities and retry</source>
+        <translation>Los onhaalbare problemen op en probeer het opnieuw</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="451"/>
+        <source>Choose the external mixed integer framework</source>
+        <translation>Kies het externe mixed integer-framework</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="464"/>
+        <source>Dispatch mode</source>
+        <translation>Verzendmodus</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="477"/>
+        <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
+        <translation>In plaats van de generatie te gebruiken, laadt u de kosten voor verzending, gebruikt u de GLSK (Generation, Load Shift Keys)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="480"/>
+        <source>Use GSLK as costs</source>
+        <translation>Gebruik GSLK als kosten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="493"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de tijdsgroepering om de oplossingstijd eventueel te verkorten.&lt;/p&gt;&lt;p&gt;Hierdoor wordt de tijdreeks opgesplitst per week, maand, etc. en worden de deelproblemen opeenvolgend opgelost.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="506"/>
+        <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
+        <translation>Indien aangevinkt, worden de vertakkingsverliezen geschat met een factor r * tarief / (V^2)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="509"/>
+        <source>Approximate losses</source>
+        <translation>Geschatte verliezen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="522"/>
+        <source>Choose the external mixed integer programming solver</source>
+        <translation>Kies de externe programmeeroplosser voor gemengde gehele getallen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="535"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Selecteer hoe de generatieverzending zich moet gedragen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="548"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Het programma slaat de MIP-formulering op en wordt weergegeven op het teksttabblad van de resultaten&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="551"/>
+        <source>Report MIP formulation</source>
+        <translation>Verslag MIP-formulering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="564"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit is aangevinkt, gebruiken de opwekkingskosten de kwadratische kostencoëfficiënten, wat een complexere formulering activeert om de kwadratische thermische opwekkingscurve te benaderen. Anders wordt een lineair model gebruikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="567"/>
+        <source>Use quadratic costs</source>
+        <translation>Kwadratische kosten gebruiken</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="580"/>
+        <source>When checked, enforce branch phase angle difference limits (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</source>
+        <translation>Bij selectie, afdwingen van grenzen voor het verschil in fashoek van de tak (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="583"/>
+        <source>Consider branch angle limits</source>
+        <translation>Overweeg takhoeklimieten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="596"/>
+        <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
+        <translation>Neem vaste transformator tap-magnitudes op in lineaire OPF stroomstromen. Dit optimaliseert de tap-posities niet.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_linear_settings_ui.ui" line="599"/>
+        <source>Consider tap magnitude</source>
+        <translation>Overweeg tap-magnitude</translation>
+    </message>
+</context>
+<context>
+    <name>OpfNonlinearSettingsWidget</name>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="97"/>
+        <source>OPF Nonlinear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="194"/>
+        <source>Interior point solver maximum number of iterations</source>
+        <translation>Maximaal aantal iteraties van de interne puntoplosser</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="197"/>
+        <source>Iterations</source>
+        <translation>Iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="210"/>
+        <source>Initialize the interior point OPF with the power flow solution</source>
+        <translation>Initialiseer het binnenpunt OPF met de powerflow-oplossing</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="213"/>
+        <source>Initialize with power flow</source>
+        <translation>Initialiseer met krachtstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="236"/>
+        <source>Number of iterations of the method</source>
+        <translation>Aantal iteraties van de methode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="265"/>
+        <source>Interior point solver tolerance</source>
+        <translation>Tolerantie van de interne puntoplosser</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="268"/>
+        <source>Tolerance</source>
+        <translation>Tolerantie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="281"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="284"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="306"/>
+        <source>Interior point solver method</source>
+        <translation>Interne puntoplossermethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="309"/>
+        <source>IPS method</source>
+        <translation>IPS-methode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="322"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die elke stapsgewijze oplossing vermenigvuldigt.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="344"/>
+        <source>Interior point trust radius</source>
+        <translation>Vertrouwensradius van het binnenste punt</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="347"/>
+        <source>Trust radius</source>
+        <translation>Vertrouwen straal</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="360"/>
+        <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
+        <translation>Algemene schakelaar voor controle van reactieve vermogenslimieten in de niet-lineaire optimale vermogensstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="363"/>
+        <source>Control Q limits</source>
+        <translation>Controle Q-limieten</translation>
     </message>
 </context>
 <context>
@@ -9849,151 +12256,363 @@ Annuleren en het venster sluiten?</translation>
     </message>
 </context>
 <context>
+    <name>PowerFlowSettingsWidget</name>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="76"/>
+        <source>Power flow</source>
+        <translation>Stroom van kracht</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="145"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximaal aantal te gebruiken iteraties.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Typische waarden:&lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Snel ontkoppeld: 10&lt;/p&gt;&lt;p&gt;Anderen: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="148"/>
+        <source> iterations</source>
+        <translation>iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="170"/>
+        <source>Find the tolerance that best represents the load values for power flow</source>
+        <translation>Zoek de tolerantie die het beste de belastingswaarden voor de stroomstroom weergeeft</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="200"/>
+        <source>Max. iterations</source>
+        <translation>Max. iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="216"/>
+        <source>General switch for generators remote voltage control</source>
+        <translation>Algemene schakelaar voor generatoren, spanningsregeling op afstand</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="219"/>
+        <source>Control remote voltage</source>
+        <translation>Regel de spanning op afstand</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="226"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als de geselecteerde methode niet convergeert, probeer dan een lijst met methoden die kunnen helpen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="229"/>
+        <source>Retry with other methods</source>
+        <translation>Probeer het opnieuw met andere methoden</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="239"/>
+        <source>General switch for branches tap module control</source>
+        <translation>Algemene schakelaar voor bediening van de filiaalkraanmodule</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="242"/>
+        <source>Control tap module</source>
+        <translation>Regelkraanmodule</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="249"/>
+        <source>Apply impedance tolerances</source>
+        <translation>Pas impedantietoleranties toe</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="256"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief, wordt het slappe vermogen verdeeld over de generatoren op basis van hun geïnstalleerde vermogen &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="259"/>
+        <source>Distributed slack</source>
+        <translation>Verdeelde speling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="266"/>
+        <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
+        <translation>Indien aangevinkt, wordt de energiestroomoplossing eerst geïnitialiseerd met een lineaire (zogenaamde DC) stroomstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="269"/>
+        <source>Initialize angles</source>
+        <translation>Initialiseer hoeken</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="276"/>
+        <source>If active, the islands of a single node are ignored.</source>
+        <translation>Indien actief worden de eilanden van een enkel knooppunt genegeerd.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="279"/>
+        <source>Ignore single node islands</source>
+        <translation>Negeer eilanden met één knooppunt</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="289"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief worden de eigenschappen Vm0 en Va0 van de busobjecten gebruikt om de vermogensstroomsimulatie te initialiseren.&lt;/p&gt;&lt;p&gt;Als je dit nodig hebt, is dit een teken van slechte conditionering van het net door iets anders, zoals onjuiste impedanties of te veel belasting, met name reactief vermogen dat niet kan worden getransporteerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="292"/>
+        <source>Use voltage guess</source>
+        <translation>Gebruik spanningsschatting</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="299"/>
+        <source>Add a results report in the logs</source>
+        <translation>Voeg een resultatenrapport toe aan de logboeken</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="302"/>
+        <source>Add report</source>
+        <translation>Rapport toevoegen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="309"/>
+        <source>General switch for reactive power limits control</source>
+        <translation>Algemene schakelaar voor controle van blindvermogenlimieten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="312"/>
+        <source>Control Q limits</source>
+        <translation>Controle Q-limieten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="319"/>
+        <source>General switch for branches tap phase control</source>
+        <translation>Algemene schakelaar voor aftakking faseaansturing</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="322"/>
+        <source>Control tap phase</source>
+        <translation>Controlekraanfase</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="329"/>
+        <source>If checked, the controls are adjusted to their closest tap</source>
+        <translation>Indien aangevinkt, worden de bedieningselementen aangepast aan de dichtstbijzijnde tik</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="332"/>
+        <source>Orthogonalize controls</source>
+        <translation>Orthogonaliseer de bedieningselementen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="339"/>
+        <source>Correct the branches resistance using the temperature</source>
+        <translation>Corrigeer de takkenweerstand met behulp van de temperatuur</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="342"/>
+        <source>Apply temperature correction</source>
+        <translation>Pas temperatuurcorrectie toe</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="364"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die elke stapsgewijze oplossing vermenigvuldigt.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="367"/>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="416"/>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="469"/>
+        <source> p.u.</source>
+        <translation>p.u.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="389"/>
+        <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
+        <translation>Niveau van console-informatie. 0: Geen, 1: wat informatie, 2: alle informatie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="399"/>
+        <source>Solver</source>
+        <translation>Oplosser</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="406"/>
+        <source>Trust radius</source>
+        <translation>Vertrouwen straal</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="413"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="419"/>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="472"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="445"/>
+        <source>Verbosity</source>
+        <translation>Breedsprakigheid</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="452"/>
+        <source>Tolerance</source>
+        <translation>Tolerantie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="459"/>
+        <source>Controls apply after</source>
+        <translation>Controles zijn van toepassing daarna</translation>
+    </message>
+    <message>
+        <location filename="../Settings/power_flow_settings_ui.ui" line="466"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid heeft geen &quot;buitenste lus&quot;&lt;br/&gt;In plaats daarvan worden bij iteratieve numerieke methoden (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) de controles toegepast nadat een bepaalde foutdrempel is bereikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+</context>
+<context>
     <name>PowerImportDialog</name>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="26"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="26"/>
         <source>Import OSM power infrastructure</source>
         <translation>Importeer OSM-vermogensinfrastructuur</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="50"/>
         <source>Import power infrastructure into the current circuit. The initial area is the visible map.</source>
-        <translation>Importeer vermogensinfrastructuur in het huidige circuit. Het initiële gebied is de zichtbare kaart.</translation>
+        <translation type="vanished">Importeer vermogensinfrastructuur in het huidige circuit. Het initiële gebied is de zichtbare kaart.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="69"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="60"/>
         <source>Selected map area</source>
         <translation>Geselecteerd kaartgebied</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="82"/>
         <source>Edit area</source>
-        <translation>Bewerkingsgebied</translation>
+        <translation type="vanished">Bewerkingsgebied</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="85"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="50"/>
+        <source>Import OSM power infrastructure into the current circuit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="70"/>
         <source>Select the import area on the map.</source>
         <translation>Selecteer het importgebied op de kaart.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="98"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="73"/>
+        <source>Select area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="84"/>
         <source>Vector tile zoom:</source>
         <translation>Vector tegel zoom:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="114"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="94"/>
         <source>Higher zoom levels include more detail and may require more tiles.</source>
         <translation>Hogere zoomniveaus bevatten meer details en kunnen meer tegels vereisen.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="130"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="104"/>
         <source>Skip intermediate waypoints:</source>
         <translation>Verwaarloos tussenliggende keerpunten:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="146"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="114"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="162"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="124"/>
         <source>Connection aggressiveness:</source>
         <translation>Verbindingsagressiviteit:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="178"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="134"/>
         <source>Matching OSM lines: connect fragments sharing an ID. Conservative: also connect to a unique compatible substation. Nearest: connect to the nearest compatible station or line endpoint. Exact mapped connections are always kept.</source>
         <translation>OSM lijnen matchen: verbind fragmenten die een ID delen. Conservatief: verbind ook met een unieke compatibele transformatorstation. Dichtstbij: verbind met het dichtstbijzijnde compatibele station of lijnuiteinde. Exact gemapte verbindingen worden altijd behouden.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="185"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="141"/>
         <source>Matching OSM lines only</source>
         <translation>Alleen OSM lijnen matchen</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="190"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="146"/>
         <source>Conservative</source>
         <translation>Conservatief</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="195"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="151"/>
         <source>Nearest compatible endpoints</source>
         <translation>Dichtstbijzijnde compatibele eindpunten</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="209"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="159"/>
         <source>Maximum endpoint connection distance:</source>
         <translation>Maximale verbindingsafstand eindpunt:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="225"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="169"/>
         <source>Maximum distance for the selected connection policy. Set to zero to disable proximity matching.</source>
         <translation>Maximale afstand voor het geselecteerde verbindingsbeleid. Stel in op nul om nabijheidsmatching uit te schakelen.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="228"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="172"/>
         <source> m</source>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="263"/>
+        <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="198"/>
+        <source>Accept</source>
+        <translation>Accepteren</translation>
+    </message>
+    <message>
         <source>Maximum connection distance:</source>
-        <translation>Maximale verbindingsafstand:</translation>
+        <translation type="vanished">Maximale verbindingsafstand:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="279"/>
         <source> km</source>
-        <translation>km</translation>
+        <translation type="vanished">km</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="304"/>
         <source>Line or cable template:</source>
-        <translation>Lijn- of kabeltemplate:</translation>
+        <translation type="vanished">Lijn- of kabeltemplate:</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="320"/>
         <source>Only candidates compatible with the selected catalogue template can use it.</source>
-        <translation>Alleen kandidaten die compatibel zijn met de geselecteerde catalogustemplate kunnen deze gebruiken.</translation>
+        <translation type="vanished">Alleen kandidaten die compatibel zijn met de geselecteerde catalogustemplate kunnen deze gebruiken.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="333"/>
         <source>Include inactive equipment when identifying islands</source>
-        <translation>Inactieve apparatuur opnemen bij het identificeren van eilanden</translation>
+        <translation type="vanished">Inactieve apparatuur opnemen bij het identificeren van eilanden</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="339"/>
         <source>Useful for OSM imports, whose equipment is initially inactive.</source>
-        <translation>Handig voor OSM-imports, waarvan de apparatuur aanvankelijk inactief is.</translation>
+        <translation type="vanished">Handig voor OSM-imports, waarvan de apparatuur aanvankelijk inactief is.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="352"/>
         <source>Treat HVDC and converter links as connections</source>
-        <translation>HVDC- en omvormerverbindingen behandelen als verbindingen</translation>
+        <translation type="vanished">HVDC- en omvormerverbindingen behandelen als verbindingen</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="358"/>
         <source>Clear this to keep separate AC synchronous islands distinct across HVDC and VSC links.</source>
-        <translation>Wis dit om aparte AC-synchrone eilanden onderscheiden te houden over HVDC- en VSC-verbindingen.</translation>
+        <translation type="vanished">Wis dit om aparte AC-synchrone eilanden onderscheiden te houden over HVDC- en VSC-verbindingen.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="371"/>
         <source>Connect islands and repair data after import</source>
-        <translation>Eilanden verbinden en data repareren na import</translation>
+        <translation type="vanished">Eilanden verbinden en data repareren na import</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="374"/>
         <source>Repairs apply to the current circuit; inferred equipment is inactive until reviewed.</source>
-        <translation>Reparaties gelden voor het huidige circuit; afgeleide apparatuur is inactief totdat beoordeeld.</translation>
+        <translation type="vanished">Reparaties gelden voor het huidige circuit; afgeleide apparatuur is inactief totdat beoordeeld.</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="387"/>
         <source>Connect and repair current circuit</source>
-        <translation>Huidig circuit verbinden en repareren</translation>
+        <translation type="vanished">Huidig circuit verbinden en repareren</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapWidget/PowerInfrastructure/power_import_dialog.ui" line="400"/>
         <source>New lines and transformers remain inactive until reviewed.</source>
-        <translation>Nieuwe lijnen en transformatoren blijven inactief totdat beoordeeld.</translation>
+        <translation type="vanished">Nieuwe lijnen en transformatoren blijven inactief totdat beoordeeld.</translation>
     </message>
     <message>
         <source>Also connect to a unique nearby compatible substation.</source>
@@ -10009,19 +12628,19 @@ Annuleren en het venster sluiten?</translation>
     </message>
     <message>
         <source>No template (unparameterised line)</source>
-        <translation>Geen template (ongeparameteriseerde lijn)</translation>
+        <translation type="vanished">Geen template (ongeparameteriseerde lijn)</translation>
     </message>
     <message>
         <source>Overhead line</source>
-        <translation>Bovenleiding</translation>
+        <translation type="vanished">Bovenleiding</translation>
     </message>
     <message>
         <source>Sequence line</source>
-        <translation>Sequentie lijn</translation>
+        <translation type="vanished">Sequentie lijn</translation>
     </message>
     <message>
         <source>Underground cable</source>
-        <translation>Ondergrondse kabel</translation>
+        <translation type="vanished">Ondergrondse kabel</translation>
     </message>
 </context>
 <context>
@@ -10926,10 +13545,578 @@ Overweeg een geldige databron te laden.</translation>
     </message>
 </context>
 <context>
+    <name>ReliabilitySettingsWidget</name>
+    <message>
+        <location filename="../Settings/reliability_settings_ui.ui" line="9"/>
+        <source>Reliability evaluation method</source>
+        <translation>Betrouwbaarheidsevaluatiemethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/reliability_settings_ui.ui" line="58"/>
+        <source>Reliability</source>
+        <translation>Betrouwbaarheid</translation>
+    </message>
+    <message>
+        <location filename="../Settings/reliability_settings_ui.ui" line="68"/>
+        <source>Samples</source>
+        <translation>Monsters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/reliability_settings_ui.ui" line="150"/>
+        <source>Maximum number of Monte Carlo samples</source>
+        <translation>Maximaal aantal Monte Carlo-monsters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/reliability_settings_ui.ui" line="166"/>
+        <source>Method</source>
+        <translation>Methode</translation>
+    </message>
+</context>
+<context>
     <name>ResultsMain</name>
     <message>
         <source>Delete driver</source>
-        <translation>Bestuurder verwijderen</translation>
+        <translation type="vanished">Bestuurder verwijderen</translation>
+    </message>
+    <message>
+        <source>Rename group</source>
+        <translation type="vanished">Groep hernoemen</translation>
+    </message>
+    <message>
+        <source>Rename variable</source>
+        <translation type="vanished">Variabele hernoemen</translation>
+    </message>
+    <message>
+        <source>Rename dynamic plot</source>
+        <translation type="vanished">Hernoem dynamische plot</translation>
+    </message>
+    <message>
+        <source>Plot name</source>
+        <translation type="vanished">Naam van het perceel</translation>
+    </message>
+    <message>
+        <source>The plot group name is empty or already exists.</source>
+        <translation type="vanished">De plotgroepnaam is leeg of bestaat al.</translation>
+    </message>
+    <message>
+        <source>Select a plot group first.</source>
+        <translation type="vanished">Selecteer eerst een plotgroep.</translation>
+    </message>
+    <message>
+        <source>There are no RMS dynamics results loaded.</source>
+        <translation type="vanished">Er zijn geen RMS-dynamiekresultaten geladen.</translation>
+    </message>
+    <message>
+        <source>Rename dynamic variable</source>
+        <translation type="vanished">Hernoem dynamische variabele</translation>
+    </message>
+    <message>
+        <source>Variable name</source>
+        <translation type="vanished">Variabele naam</translation>
+    </message>
+    <message>
+        <source>The variable name is empty or could not be changed.</source>
+        <translation type="vanished">De variabelenaam is leeg of kan niet worden gewijzigd.</translation>
+    </message>
+    <message>
+        <source>New dynamic plot</source>
+        <translation type="vanished">Nieuw dynamisch plot</translation>
+    </message>
+    <message>
+        <source>Plot mode</source>
+        <translation type="vanished">Plot-modus</translation>
+    </message>
+    <message>
+        <source>Time Series (Y vs Time)</source>
+        <translation type="vanished">Tijdreeksen (Y versus tijd)</translation>
+    </message>
+    <message>
+        <source>X-Y Plot (Y vs X)</source>
+        <translation type="vanished">X-Y-diagram (Y versus X)</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be deleted.</source>
+        <translation type="vanished">De geselecteerde dynamische plotinvoer kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>Select a plot group or variable first.</source>
+        <translation type="vanished">Selecteer eerst een plotgroep of variabele.</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be plotted.</source>
+        <translation type="vanished">De geselecteerde dynamische plotinvoer kon niet worden geplot.</translation>
+    </message>
+    <message>
+        <source>There are {columns} columns, the plot might take a lot to render.
+Are you ok with potentially waiting a lot?</source>
+        <translation type="vanished">Er zijn {columns}-kolommen, het kan veel tijd kosten om de plot weer te geven.
+Vindt u het goed dat u mogelijk veel moet wachten?</translation>
+    </message>
+    <message>
+        <source>Plot</source>
+        <translation type="vanished">Verhaallijn</translation>
+    </message>
+    <message>
+        <source>Export results</source>
+        <translation type="vanished">Resultaten exporteren</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv);;Excel files (*.xlsx)</source>
+        <translation type="vanished">CSV (*.csv);;Excel-bestanden (*.xlsx)</translation>
+    </message>
+    <message>
+        <source> is not valid :(</source>
+        <translation type="vanished">is niet geldig :(</translation>
+    </message>
+    <message>
+        <source>There is no profile displayed, please display one</source>
+        <translation type="vanished">Er wordt geen profiel weergegeven. Geef er alstublieft één weer</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation type="vanished">Kopieer profiel naar klembord</translation>
+    </message>
+    <message>
+        <source>Copied!</source>
+        <translation type="vanished">Gekopieerd!</translation>
+    </message>
+    <message>
+        <source>Filter parse</source>
+        <translation type="vanished">Filter parseren</translation>
+    </message>
+    <message>
+        <source>Do you want to delete the results driver {study_name}?</source>
+        <translation type="vanished">Wilt u het resultatenstuurprogramma {study_name} verwijderen?</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation type="vanished">Bericht</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
+        <translation type="vanished">Weet u zeker dat u de waarden voor opwekking, batterijen en laadmomentopname wilt overschrijven met de OPF-resultaten?</translation>
+    </message>
+    <message>
+        <source>Overwrite profiles with OPF results</source>
+        <translation type="vanished">Profielen overschrijven met OPF-resultaten</translation>
+    </message>
+    <message>
+        <source>P snapshot set from the OPF results</source>
+        <translation type="vanished">P-momentopname ingesteld op basis van de OPF-resultaten</translation>
+    </message>
+    <message>
+        <source>The OPF time series has no results :(</source>
+        <translation type="vanished">De tijdreeks OPF heeft geen resultaten :(</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
+        <translation type="vanished">Weet u zeker dat u de opwekkings-, accu- en belastingsprofielen wilt overschrijven met de OPF tijdreeksresultaten?</translation>
+    </message>
+    <message>
+        <source>P profiles set from the OPF results</source>
+        <translation type="vanished">P-profielen ingesteld op basis van de OPF-resultaten</translation>
+    </message>
+    <message>
+        <source>Export logs</source>
+        <translation type="vanished">Logboeken exporteren</translation>
+    </message>
+    <message>
+        <source>Plot results</source>
+        <translation type="vanished">Resultaten plotten</translation>
+    </message>
+    <message>
+        <source>Select a variable first.</source>
+        <translation type="vanished">Selecteer eerst een variabele.</translation>
+    </message>
+    <message>
+        <source>There are no results available to plot.</source>
+        <translation type="vanished">Er zijn geen resultaten beschikbaar om te plotten.</translation>
+    </message>
+    <message>
+        <source>{file_name} is not valid :(</source>
+        <translation type="vanished">{file_name} is niet geldig :(</translation>
+    </message>
+    <message>
+        <source>Results plot</source>
+        <translation type="vanished">Resultatenplot</translation>
+    </message>
+    <message>
+        <source>Components</source>
+        <translation type="vanished">Componenten</translation>
+    </message>
+    <message>
+        <source>Dynamic parameter unavailable</source>
+        <translation type="vanished">Dynamisch parameter niet beschikbaar</translation>
+    </message>
+    <message>
+        <source>Imaginary</source>
+        <translation type="vanished">Imaginair</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation type="vanished">Modi</translation>
+    </message>
+    <message>
+        <source>Plotting error</source>
+        <translation type="vanished">Plotfout</translation>
+    </message>
+    <message>
+        <source>Real</source>
+        <translation type="vanished">Reel</translation>
+    </message>
+    <message>
+        <source>Select at least one valid mode column and state row.</source>
+        <translation type="vanished">Selecteer op zijn minst één geldige moduskolom en statusrij.</translation>
+    </message>
+    <message>
+        <source>Select at least one valid result row and column.</source>
+        <translation type="vanished">Selecteer op zijn minst één geldige resultaatrij en -kolom.</translation>
+    </message>
+    <message>
+        <source>Select the Real column and one configured Imaginary column.</source>
+        <translation type="vanished">Selecteer de Reële kolom en één geconfigureerde Imaginaire kolom.</translation>
+    </message>
+    <message>
+        <source>Select valid mode rows to plot.</source>
+        <translation type="vanished">Selecteer geldige modusrijen om te plotten.</translation>
+    </message>
+    <message>
+        <source>Select valid rows and a complete magnitude-angle table.</source>
+        <translation type="vanished">Selecteer geldige rijen en een complete grootte-hoek tabel.</translation>
+    </message>
+    <message>
+        <source>The selected modes have no finite complex coordinates.</source>
+        <translation type="vanished">De geselecteerde modi hebben geen eindige complexe coördinaten.</translation>
+    </message>
+    <message>
+        <source>The selected parameter has no numerical value in these dynamic results.</source>
+        <translation type="vanished">De geselecteerde parameter heeft geen numerieke waarde in deze dynamische resultaten.</translation>
+    </message>
+    <message>
+        <source>The selected polar values cannot be plotted.</source>
+        <translation type="vanished">De geselecteerde polaire waarden kunnen niet worden geplot.</translation>
+    </message>
+    <message>
+        <source>The selected results no longer contain a complex coordinate pair.</source>
+        <translation type="vanished">De geselecteerde resultaten bevatten niet langer een complex coördinaatpaar.</translation>
+    </message>
+    <message>
+        <source>The selected values cannot be plotted.</source>
+        <translation type="vanished">De geselecteerde waarden kunnen niet worden geplot.</translation>
+    </message>
+    <message>
+        <source>This results table has no supported native plot mode.</source>
+        <translation type="vanished">Deze resultaten tabel heeft geen ondersteunde native plotmodus.</translation>
+    </message>
+    <message>
+        <source>Unit circle</source>
+        <translation type="vanished">Eenheidscirkel</translation>
+    </message>
+    <message>
+        <source>5% damping ratio</source>
+        <translation type="vanished">Dampingverhouding 5%</translation>
+    </message>
+    <message>
+        <source>Select at least one valid X and Y column.</source>
+        <translation type="vanished">Selecteer ten minste één geldige X- en Y-kolom.</translation>
+    </message>
+    <message>
+        <source>Unstable modes</source>
+        <translation type="vanished">Instabiele modi</translation>
+    </message>
+    <message>
+        <source>Could not save the protection plot.</source>
+        <translation type="vanished">Kon de beschermingsplot niet opslaan.</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png);;SVG image (*.svg)</source>
+        <translation type="vanished">PNG-afbeelding (*.png);;SVG-afbeelding (*.svg)</translation>
+    </message>
+    <message>
+        <source>Save protection plot</source>
+        <translation type="vanished">Beschermingsplot opslaan</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsModel</name>
+    <message>
+        <source>Plotting error</source>
+        <translation type="vanished">Plotfout</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsTabWidget</name>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="68"/>
+        <source>Results</source>
+        <translation>Resultaten</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="124"/>
+        <source>Saved results in this file</source>
+        <translation>Resultaten opgeslagen in dit bestand</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="180"/>
+        <source>Tables</source>
+        <translation>Tafels</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="276"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;De kolommen mogen niet kolom1 of kolom2 zijn, de waarden moeten &gt; 5 zijn en de index moet als ab of mn zijn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;col != [kolom1, kolom2] en val &gt; 5 of idx zoals [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter de tabelwaarden die tussen 0,5 en 20 liggen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;val &gt; 0,5 en val &lt; 20,0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="279"/>
+        <source>Results smart query</source>
+        <translation>Resultaten van de slimme query</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="298"/>
+        <location filename="../Results/results_tab_ui.ui" line="727"/>
+        <source>Smart search</source>
+        <translation>Slim zoeken</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="328"/>
+        <source>...</source>
+        <translation>...</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="335"/>
+        <source>Transpose the results</source>
+        <translation>Transponeer de resultaten</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="349"/>
+        <source>Results as cummulative density functions</source>
+        <translation>Resultaten als cumulatieve dichtheidsfuncties</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="366"/>
+        <source>Results as absolute values</source>
+        <translation>Resultaten als absolute waarden</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="383"/>
+        <source>Stacked plot</source>
+        <translation>Gestapeld perceel</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="400"/>
+        <source>Copy to data frame to clipboard</source>
+        <translation>Kopiëren naar dataframe naar klembord</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="417"/>
+        <source>Copy data in numpy format to clipboard</source>
+        <translation>Kopieer gegevens in numpy-indeling naar het klembord</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="434"/>
+        <source>Export data</source>
+        <translation>Gegevens exporteren</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="451"/>
+        <source>Plot the data in a separated window</source>
+        <translation>Zet de gegevens in een apart venster</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="492"/>
+        <source>Protections</source>
+        <translation>Beveiligingen</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="502"/>
+        <source>Select a case or report to inspect its results</source>
+        <translation>Selecteer een geval of rapport om de resultaten te inspecteren</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="534"/>
+        <source>Save plot as PNG or SVG</source>
+        <translation>Plot opslaan als PNG of SVG</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="545"/>
+        <source>Zoom in</source>
+        <translation>Zoom in</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="556"/>
+        <source>Zoom out</source>
+        <translation>Uitzoomen</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="567"/>
+        <source>Reset zoom and show the full plot</source>
+        <translation>Zoom resetten en de volledige plot weergeven</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="634"/>
+        <source>Details of the selected protection result</source>
+        <translation>Details van het geselecteerde beschermingsresultaat</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="654"/>
+        <source>Dynamics</source>
+        <translation>Dynamiek</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="708"/>
+        <source>Type the search term</source>
+        <translation>Typ de zoekterm</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="757"/>
+        <source>Add new plot</source>
+        <translation>Nieuw plot toevoegen</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="774"/>
+        <source>Remove selected plot</source>
+        <translation>Geselecteerde plot verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="791"/>
+        <source>Display selected plot</source>
+        <translation>Geselecteerde plot weergeven</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="839"/>
+        <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
+        <translation>Sleep de Var naar de gewenste plot. Dubbelklik om direct te plotten.</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="921"/>
+        <source>Logs</source>
+        <translation>Logboeken</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="964"/>
+        <source>Save the logs to a file</source>
+        <translation>Sla de logboeken op in een bestand</translation>
+    </message>
+    <message>
+        <location filename="../Results/results_tab_ui.ui" line="996"/>
+        <source>Report</source>
+        <translation>Rapport</translation>
+    </message>
+    <message>
+        <source>5% damping ratio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CSV (*.csv);;Excel files (*.xlsx)</source>
+        <translation>CSV (*.csv);;Excel-bestanden (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Copied!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the protection plot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete driver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do you want to delete the results driver {study_name}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dynamic parameter unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export logs</source>
+        <translation>Logboeken exporteren</translation>
+    </message>
+    <message>
+        <source>Export results</source>
+        <translation>Resultaten exporteren</translation>
+    </message>
+    <message>
+        <source>Filter parse</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imaginary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Modi</translation>
+    </message>
+    <message>
+        <source>New dynamic plot</source>
+        <translation>Nieuw dynamisch plot</translation>
+    </message>
+    <message>
+        <source>Overwrite profiles with OPF results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>P profiles set from the OPF results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>P snapshot set from the OPF results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG image (*.png);;SVG image (*.svg)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plot</source>
+        <translation>Verhaallijn</translation>
+    </message>
+    <message>
+        <source>Plot mode</source>
+        <translation>Plot-modus</translation>
+    </message>
+    <message>
+        <source>Plot name</source>
+        <translation>Naam van het perceel</translation>
+    </message>
+    <message>
+        <source>Plot results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plotting error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Real</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename dynamic plot</source>
+        <translation>Hernoem dynamische plot</translation>
+    </message>
+    <message>
+        <source>Rename dynamic variable</source>
+        <translation>Hernoem dynamische variabele</translation>
     </message>
     <message>
         <source>Rename group</source>
@@ -10940,261 +14127,133 @@ Overweeg een geldige databron te laden.</translation>
         <translation>Variabele hernoemen</translation>
     </message>
     <message>
-        <source>Rename dynamic plot</source>
-        <translation>Hernoem dynamische plot</translation>
+        <source>Results plot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Plot name</source>
-        <translation>Naam van het perceel</translation>
-    </message>
-    <message>
-        <source>The plot group name is empty or already exists.</source>
-        <translation>De plotgroepnaam is leeg of bestaat al.</translation>
+        <source>Save protection plot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a plot group first.</source>
         <translation>Selecteer eerst een plotgroep.</translation>
     </message>
     <message>
-        <source>There are no RMS dynamics results loaded.</source>
-        <translation>Er zijn geen RMS-dynamiekresultaten geladen.</translation>
-    </message>
-    <message>
-        <source>Rename dynamic variable</source>
-        <translation>Hernoem dynamische variabele</translation>
-    </message>
-    <message>
-        <source>Variable name</source>
-        <translation>Variabele naam</translation>
-    </message>
-    <message>
-        <source>The variable name is empty or could not be changed.</source>
-        <translation>De variabelenaam is leeg of kan niet worden gewijzigd.</translation>
-    </message>
-    <message>
-        <source>New dynamic plot</source>
-        <translation>Nieuw dynamisch plot</translation>
-    </message>
-    <message>
-        <source>Plot mode</source>
-        <translation>Plot-modus</translation>
-    </message>
-    <message>
-        <source>Time Series (Y vs Time)</source>
-        <translation>Tijdreeksen (Y versus tijd)</translation>
-    </message>
-    <message>
-        <source>X-Y Plot (Y vs X)</source>
-        <translation>X-Y-diagram (Y versus X)</translation>
-    </message>
-    <message>
-        <source>The selected dynamic plot entry could not be deleted.</source>
-        <translation>De geselecteerde dynamische plotinvoer kon niet worden verwijderd.</translation>
-    </message>
-    <message>
         <source>Select a plot group or variable first.</source>
         <translation>Selecteer eerst een plotgroep of variabele.</translation>
-    </message>
-    <message>
-        <source>The selected dynamic plot entry could not be plotted.</source>
-        <translation>De geselecteerde dynamische plotinvoer kon niet worden geplot.</translation>
-    </message>
-    <message>
-        <source>There are {columns} columns, the plot might take a lot to render.
-Are you ok with potentially waiting a lot?</source>
-        <translation>Er zijn {columns}-kolommen, het kan veel tijd kosten om de plot weer te geven.
-Vindt u het goed dat u mogelijk veel moet wachten?</translation>
-    </message>
-    <message>
-        <source>Plot</source>
-        <translation>Verhaallijn</translation>
-    </message>
-    <message>
-        <source>Export results</source>
-        <translation>Resultaten exporteren</translation>
-    </message>
-    <message>
-        <source>CSV (*.csv);;Excel files (*.xlsx)</source>
-        <translation>CSV (*.csv);;Excel-bestanden (*.xlsx)</translation>
-    </message>
-    <message>
-        <source> is not valid :(</source>
-        <translation type="vanished">is niet geldig :(</translation>
-    </message>
-    <message>
-        <source>There is no profile displayed, please display one</source>
-        <translation>Er wordt geen profiel weergegeven. Geef er alstublieft één weer</translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation>Kopieer profiel naar klembord</translation>
-    </message>
-    <message>
-        <source>Copied!</source>
-        <translation>Gekopieerd!</translation>
-    </message>
-    <message>
-        <source>Filter parse</source>
-        <translation>Filter parseren</translation>
-    </message>
-    <message>
-        <source>Do you want to delete the results driver {study_name}?</source>
-        <translation>Wilt u het resultatenstuurprogramma {study_name} verwijderen?</translation>
-    </message>
-    <message>
-        <source>Message</source>
-        <translation>Bericht</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
-        <translation>Weet u zeker dat u de waarden voor opwekking, batterijen en laadmomentopname wilt overschrijven met de OPF-resultaten?</translation>
-    </message>
-    <message>
-        <source>Overwrite profiles with OPF results</source>
-        <translation>Profielen overschrijven met OPF-resultaten</translation>
-    </message>
-    <message>
-        <source>P snapshot set from the OPF results</source>
-        <translation>P-momentopname ingesteld op basis van de OPF-resultaten</translation>
-    </message>
-    <message>
-        <source>The OPF time series has no results :(</source>
-        <translation>De tijdreeks OPF heeft geen resultaten :(</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
-        <translation>Weet u zeker dat u de opwekkings-, accu- en belastingsprofielen wilt overschrijven met de OPF tijdreeksresultaten?</translation>
-    </message>
-    <message>
-        <source>P profiles set from the OPF results</source>
-        <translation>P-profielen ingesteld op basis van de OPF-resultaten</translation>
-    </message>
-    <message>
-        <source>Export logs</source>
-        <translation>Logboeken exporteren</translation>
-    </message>
-    <message>
-        <source>Plot results</source>
-        <translation>Resultaten plotten</translation>
     </message>
     <message>
         <source>Select a variable first.</source>
         <translation>Selecteer eerst een variabele.</translation>
     </message>
     <message>
+        <source>Select at least one valid X and Y column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select at least one valid mode column and state row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select at least one valid result row and column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select the Real column and one configured Imaginary column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select valid mode rows to plot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select valid rows and a complete magnitude-angle table.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The OPF time series has no results :(</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The plot group name is empty or already exists.</source>
+        <translation>De plotgroepnaam is leeg of bestaat al.</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be deleted.</source>
+        <translation>De geselecteerde dynamische plotinvoer kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be plotted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected modes have no finite complex coordinates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected parameter has no numerical value in these dynamic results.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected polar values cannot be plotted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected results no longer contain a complex coordinate pair.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected values cannot be plotted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The variable name is empty or could not be changed.</source>
+        <translation>De variabelenaam is leeg of kan niet worden gewijzigd.</translation>
+    </message>
+    <message>
+        <source>There are no RMS dynamics results loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>There are no results available to plot.</source>
-        <translation>Er zijn geen resultaten beschikbaar om te plotten.</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are {columns} columns, the plot might take a lot to render.
+Are you ok with potentially waiting a lot?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no profile displayed, please display one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This results table has no supported native plot mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Time Series (Y vs Time)</source>
+        <translation>Tijdreeksen (Y versus tijd)</translation>
+    </message>
+    <message>
+        <source>Unit circle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unstable modes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Variable name</source>
+        <translation>Variabele naam</translation>
+    </message>
+    <message>
+        <source>X-Y Plot (Y vs X)</source>
+        <translation>X-Y-diagram (Y versus X)</translation>
     </message>
     <message>
         <source>{file_name} is not valid :(</source>
         <translation>{file_name} is niet geldig :(</translation>
-    </message>
-    <message>
-        <source>Results plot</source>
-        <translation>Resultatenplot</translation>
-    </message>
-    <message>
-        <source>Components</source>
-        <translation type="vanished">Componenten</translation>
-    </message>
-    <message>
-        <source>Dynamic parameter unavailable</source>
-        <translation>Dynamisch parameter niet beschikbaar</translation>
-    </message>
-    <message>
-        <source>Imaginary</source>
-        <translation>Imaginair</translation>
-    </message>
-    <message>
-        <source>Modes</source>
-        <translation>Modi</translation>
-    </message>
-    <message>
-        <source>Plotting error</source>
-        <translation>Plotfout</translation>
-    </message>
-    <message>
-        <source>Real</source>
-        <translation>Reel</translation>
-    </message>
-    <message>
-        <source>Select at least one valid mode column and state row.</source>
-        <translation>Selecteer op zijn minst één geldige moduskolom en statusrij.</translation>
-    </message>
-    <message>
-        <source>Select at least one valid result row and column.</source>
-        <translation>Selecteer op zijn minst één geldige resultaatrij en -kolom.</translation>
-    </message>
-    <message>
-        <source>Select the Real column and one configured Imaginary column.</source>
-        <translation>Selecteer de Reële kolom en één geconfigureerde Imaginaire kolom.</translation>
-    </message>
-    <message>
-        <source>Select valid mode rows to plot.</source>
-        <translation>Selecteer geldige modusrijen om te plotten.</translation>
-    </message>
-    <message>
-        <source>Select valid rows and a complete magnitude-angle table.</source>
-        <translation>Selecteer geldige rijen en een complete grootte-hoek tabel.</translation>
-    </message>
-    <message>
-        <source>The selected modes have no finite complex coordinates.</source>
-        <translation>De geselecteerde modi hebben geen eindige complexe coördinaten.</translation>
-    </message>
-    <message>
-        <source>The selected parameter has no numerical value in these dynamic results.</source>
-        <translation>De geselecteerde parameter heeft geen numerieke waarde in deze dynamische resultaten.</translation>
-    </message>
-    <message>
-        <source>The selected polar values cannot be plotted.</source>
-        <translation>De geselecteerde polaire waarden kunnen niet worden geplot.</translation>
-    </message>
-    <message>
-        <source>The selected results no longer contain a complex coordinate pair.</source>
-        <translation>De geselecteerde resultaten bevatten niet langer een complex coördinaatpaar.</translation>
-    </message>
-    <message>
-        <source>The selected values cannot be plotted.</source>
-        <translation>De geselecteerde waarden kunnen niet worden geplot.</translation>
-    </message>
-    <message>
-        <source>This results table has no supported native plot mode.</source>
-        <translation>Deze resultaten tabel heeft geen ondersteunde native plotmodus.</translation>
-    </message>
-    <message>
-        <source>Unit circle</source>
-        <translation>Eenheidscirkel</translation>
-    </message>
-    <message>
-        <source>5% damping ratio</source>
-        <translation>Dampingverhouding 5%</translation>
-    </message>
-    <message>
-        <source>Select at least one valid X and Y column.</source>
-        <translation>Selecteer ten minste één geldige X- en Y-kolom.</translation>
-    </message>
-    <message>
-        <source>Unstable modes</source>
-        <translation>Instabiele modi</translation>
-    </message>
-    <message>
-        <source>Could not save the protection plot.</source>
-        <translation>Kon de beschermingsplot niet opslaan.</translation>
-    </message>
-    <message>
-        <source>PNG image (*.png);;SVG image (*.svg)</source>
-        <translation>PNG-afbeelding (*.png);;SVG-afbeelding (*.svg)</translation>
-    </message>
-    <message>
-        <source>Save protection plot</source>
-        <translation>Beschermingsplot opslaan</translation>
-    </message>
-</context>
-<context>
-    <name>ResultsModel</name>
-    <message>
-        <source>Plotting error</source>
-        <translation type="vanished">Plotfout</translation>
     </message>
 </context>
 <context>
@@ -11249,6 +14308,134 @@ Vindt u het goed dat u mogelijk veel moet wachten?</translation>
     <message>
         <source>RMS variables</source>
         <translation>RMS variabelen</translation>
+    </message>
+</context>
+<context>
+    <name>RmsSettingsWidget</name>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="122"/>
+        <source>RMS</source>
+        <translation>RMS</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="179"/>
+        <source>implicit euler</source>
+        <translation>impliciete euler</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="184"/>
+        <source>trapezoid</source>
+        <translation>trapezium</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="189"/>
+        <source>bdf2</source>
+        <translation>bdf2</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="194"/>
+        <source>euler</source>
+        <translation>euler</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="199"/>
+        <source>adaptive bdf1-5</source>
+        <translation>adaptief bdf1-5</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="207"/>
+        <source>Initialization</source>
+        <translation>Initialisatie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="214"/>
+        <source>Integration</source>
+        <translation>Integratie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="222"/>
+        <source>standard</source>
+        <translation>standaard</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="227"/>
+        <source>vectorized</source>
+        <translation>gevectoriseerd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="235"/>
+        <location filename="../Settings/rms_settings_ui.ui" line="279"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="238"/>
+        <location filename="../Settings/rms_settings_ui.ui" line="282"/>
+        <source> s</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="260"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="263"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="307"/>
+        <source>Simulation time</source>
+        <translation>Simulatie tijd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="314"/>
+        <source>Tolerance</source>
+        <translation>Tolerantie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="321"/>
+        <source>Time step</source>
+        <translation>Tijd stap</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_settings_ui.ui" line="328"/>
+        <source>Problem</source>
+        <translation>Probleem</translation>
+    </message>
+</context>
+<context>
+    <name>RmsSmallSignalSettingsWidget</name>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="97"/>
+        <source>RMS Small-Signal</source>
+        <translation>RMS Klein signaal</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="166"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="169"/>
+        <source>s</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="191"/>
+        <source>Modes</source>
+        <translation>Modi</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="198"/>
+        <source>Assessment time</source>
+        <translation>Beoordelingstijd</translation>
+    </message>
+    <message>
+        <location filename="../Settings/rms_small_signal_settings_ui.ui" line="205"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal modi.&lt;br/&gt;Indien nul, worden alle modi opgenomen en wordt de berekening uitgevoerd met behulp van dichte matrices.&lt;br/&gt;Als een aantal modi groter dan nul wordt gegeven, is de berekening schaars.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
 </context>
 <context>
@@ -11448,115 +14635,115 @@ Vindt u het goed dat u mogelijk veel moet wachten?</translation>
     <name>ScenariosMain</name>
     <message>
         <source>Add child scenario</source>
-        <translation>Onderliggend scenario toevoegen</translation>
+        <translation type="vanished">Onderliggend scenario toevoegen</translation>
     </message>
     <message>
         <source>Commit scenario</source>
-        <translation>Commit-scenario</translation>
+        <translation type="vanished">Commit-scenario</translation>
     </message>
     <message>
         <source>Merge children into scenario</source>
-        <translation>Voeg kinderen samen in een scenario</translation>
+        <translation type="vanished">Voeg kinderen samen in een scenario</translation>
     </message>
     <message>
         <source>Remove scenario</source>
-        <translation>Scenario verwijderen</translation>
+        <translation type="vanished">Scenario verwijderen</translation>
     </message>
     <message>
         <source>Rename scenario</source>
-        <translation>Scenario hernoemen</translation>
+        <translation type="vanished">Scenario hernoemen</translation>
     </message>
     <message>
         <source>Set as current scenario</source>
-        <translation>Instellen als huidig ​​scenario</translation>
+        <translation type="vanished">Instellen als huidig ​​scenario</translation>
     </message>
     <message>
         <source>Add Child Scenario</source>
-        <translation>Kindscenario toevoegen</translation>
+        <translation type="vanished">Kindscenario toevoegen</translation>
     </message>
     <message>
         <source>Commit Scenario</source>
-        <translation>Scenario committeren</translation>
+        <translation type="vanished">Scenario committeren</translation>
     </message>
     <message>
         <source>Enter scenario name:</source>
-        <translation>Voer scenario naam in:</translation>
+        <translation type="vanished">Voer scenario naam in:</translation>
     </message>
     <message>
         <source>Failed to merge child scenarios</source>
-        <translation>Mislukt om kindscenario&apos;s te mergen</translation>
+        <translation type="vanished">Mislukt om kindscenario&apos;s te mergen</translation>
     </message>
     <message>
         <source>Failed to remove scenario</source>
-        <translation>Mislukt om scenario te verwijderen</translation>
+        <translation type="vanished">Mislukt om scenario te verwijderen</translation>
     </message>
     <message>
         <source>Invalid parent scenario selected</source>
-        <translation>Ongeldig ouder scenario geselecteerd</translation>
+        <translation type="vanished">Ongeldig ouder scenario geselecteerd</translation>
     </message>
     <message>
         <source>Invalid scenario selected</source>
-        <translation>Ongeldig scenario geselecteerd</translation>
+        <translation type="vanished">Ongeldig scenario geselecteerd</translation>
     </message>
     <message>
         <source>Merge Children</source>
-        <translation>Kinderen mergen</translation>
+        <translation type="vanished">Kinderen mergen</translation>
     </message>
     <message>
         <source>Merge {child_count} child scenario(s) into &apos;{scenario_name}&apos;?
 
 This will remove the direct child scenarios after their changes are applied.</source>
-        <translation>Wilt u {child_count} kindscenario(s) samenvoegen in &apos;{scenario_name}&apos;?
+        <translation type="vanished">Wilt u {child_count} kindscenario(s) samenvoegen in &apos;{scenario_name}&apos;?
 
 Dit verwijdert de directe kindscenario&apos;s nadat hun wijzigingen zijn toegepast.</translation>
     </message>
     <message>
         <source>Only the current scenario can be committed. Activate it first.</source>
-        <translation>Alleen het huidige scenario kan worden gecommitteerd. Activeer het eerst.</translation>
+        <translation type="vanished">Alleen het huidige scenario kan worden gecommitteerd. Activeer het eerst.</translation>
     </message>
     <message>
         <source>Please select a parent scenario first</source>
-        <translation>Selecteer eerst een ouder scenario</translation>
+        <translation type="vanished">Selecteer eerst een ouder scenario</translation>
     </message>
     <message>
         <source>Please select a scenario to commit</source>
-        <translation>Selecteer alstublieft een scenario om te committeren</translation>
+        <translation type="vanished">Selecteer alstublieft een scenario om te committeren</translation>
     </message>
     <message>
         <source>Please select a scenario to merge into</source>
-        <translation>Selecteer alstublieft een scenario om in te mergen</translation>
+        <translation type="vanished">Selecteer alstublieft een scenario om in te mergen</translation>
     </message>
     <message>
         <source>Please select a scenario to remove</source>
-        <translation>Selecteer alstublieft een scenario om te verwijderen</translation>
+        <translation type="vanished">Selecteer alstublieft een scenario om te verwijderen</translation>
     </message>
     <message>
         <source>Please select a scenario to rename</source>
-        <translation>Selecteer alstublieft een scenario om te hernoemen</translation>
+        <translation type="vanished">Selecteer alstublieft een scenario om te hernoemen</translation>
     </message>
     <message>
         <source>Please select a scenario to set as current</source>
-        <translation>Selecteer alstublieft een scenario om als huidig in te stellen</translation>
+        <translation type="vanished">Selecteer alstublieft een scenario om als huidig in te stellen</translation>
     </message>
     <message>
         <source>Remove Scenario</source>
-        <translation>Scenario verwijderen</translation>
+        <translation type="vanished">Scenario verwijderen</translation>
     </message>
     <message>
         <source>Rename Scenario</source>
-        <translation>Scenario hernoemen</translation>
+        <translation type="vanished">Scenario hernoemen</translation>
     </message>
     <message>
         <source>Scenario name cannot be empty</source>
-        <translation>Scenario naam kan niet leeg zijn</translation>
+        <translation type="vanished">Scenario naam kan niet leeg zijn</translation>
     </message>
     <message>
         <source>Set Current Scenario</source>
-        <translation>Huidig scenario instellen</translation>
+        <translation type="vanished">Huidig scenario instellen</translation>
     </message>
     <message>
         <source>Wait until the running operations finish before changing scenario.</source>
-        <translation>Wacht tot de lopende operaties zijn voltooid voordat je het scenario wijzigt.</translation>
+        <translation type="vanished">Wacht tot de lopende operaties zijn voltooid voordat je het scenario wijzigt.</translation>
     </message>
 </context>
 <context>
@@ -12085,16 +15272,21 @@ Heeft u het aantal apparaten gewijzigd? Zo ja, voer de simulatie opnieuw uit.</t
     </message>
     <message>
         <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="433"/>
+        <source>Color palette</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
         <source>Available results</source>
         <translation>Beschikbare resultaten</translation>
     </message>
     <message>
-        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="447"/>
         <source>Color the grid with the selected study</source>
         <translation>Kleur het raster met het geselecteerde onderzoek</translation>
     </message>
     <message>
-        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="461"/>
+        <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="468"/>
         <source>Snapshot</source>
         <translation>Momentopname</translation>
     </message>
@@ -12491,42 +15683,42 @@ Monte Carlo power flow results:</source>
         <translation>Scripten</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="91"/>
+        <location filename="../Scripting/scripting_window.ui" line="90"/>
         <source>New script, will delete the existing code.</source>
         <translation>Nieuw script, verwijdert de bestaande code.</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="108"/>
+        <location filename="../Scripting/scripting_window.ui" line="107"/>
         <source>Save the current source code</source>
         <translation>Sla de huidige broncode op</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="132"/>
+        <location filename="../Scripting/scripting_window.ui" line="131"/>
         <source>Name of the source code file</source>
         <translation>Naam van het broncodebestand</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="146"/>
+        <location filename="../Scripting/scripting_window.ui" line="145"/>
         <source>Run the source code in the console</source>
         <translation>Voer de broncode uit in de console</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="215"/>
+        <location filename="../Scripting/scripting_window.ui" line="214"/>
         <source>Python console</source>
         <translation>Python-console</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="275"/>
+        <location filename="../Scripting/scripting_window.ui" line="274"/>
         <source>Reset console</source>
         <translation>Console opnieuw instellen</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="305"/>
+        <location filename="../Scripting/scripting_window.ui" line="304"/>
         <source>Clear the console</source>
         <translation>Maak de console leeg</translation>
     </message>
     <message>
-        <location filename="../Scripting/scripting_window.ui" line="336"/>
+        <location filename="../Scripting/scripting_window.ui" line="335"/>
         <source>Source code</source>
         <translation>Broncode</translation>
     </message>
@@ -12565,6 +15757,204 @@ Monte Carlo power flow results:</source>
     <message>
         <source>{path} does not exist :/</source>
         <translation>{path} bestaat niet :/</translation>
+    </message>
+</context>
+<context>
+    <name>SddpSettingsWidget</name>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="97"/>
+        <source>SDDP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="181"/>
+        <source>Convergence tol.</source>
+        <translation>Convergentietol.</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="194"/>
+        <source>Relative convergence tolerance on lower bound stabilization</source>
+        <translation>Relatieve convergentietolerantie bij stabilisatie van de ondergrens</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="197"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="219"/>
+        <source>Stage length (0=Auto)</source>
+        <translation>Fase lengte (0=Auto)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="245"/>
+        <source>Maximum number of forward-backward SDDP iterations</source>
+        <translation>Maximaal aantal voorwaarts-achterwaarts SDDP iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="267"/>
+        <source>Time grouping</source>
+        <translation>Tijdgroepering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="280"/>
+        <source>Select how the generation dispatch should behave inside each SDDP stage</source>
+        <translation>Selecteer hoe de energie-inzet binnen elke SDDP fase moet gedragen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="293"/>
+        <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
+        <translation>Vast aantal tijdstappen per fase (0 gebruikt Tijdgroepering hierboven)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="296"/>
+        <source> steps</source>
+        <translation>stappen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="318"/>
+        <source>Max iterations</source>
+        <translation>Max. iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="331"/>
+        <source>Discount factor (γ)</source>
+        <translation>Disconteringsfactor (γ)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="344"/>
+        <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
+        <translation>Aantal Monte Carlo scenario paden gesampled per voorwaartse passage</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="366"/>
+        <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
+        <translation>Kalenderfasegroepering (Dagelijks, Wekelijks, Maandelijks, Uurlijks, of GeenGroepering)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="379"/>
+        <source>Zone grouping</source>
+        <translation>Zonegroepering</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="392"/>
+        <source>Dispatch mode</source>
+        <translation>Verzendmodus</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="405"/>
+        <source>Forward samples</source>
+        <translation>Voorwaartse monsters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="418"/>
+        <source>Network nodal/zonal representation for stage subproblems</source>
+        <translation>Netwerk knooppunt-/zone-representatie voor fase subproblemen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="431"/>
+        <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
+        <translation>Leerde SDDP Benders sneden injecteren in de terminale stap van OPF Tijdsreeksruns</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="434"/>
+        <source>Use SDDP cuts in OPF TS</source>
+        <translation>SDDP sneden gebruiken in OPF TS</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="447"/>
+        <source>Per-stage discount factor γ in (0, 1]</source>
+        <translation>Disconteringsfactor γ per fase in (0, 1]</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="475"/>
+        <source>Random seed</source>
+        <translation>Willekeurige zaadwaarde</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="488"/>
+        <source>Random number generator seed for reproducible Monte Carlo sampling</source>
+        <translation>Zaadwaarde willekeur getalgenerator voor reproduceerbare Monte Carlo sampling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="564"/>
+        <source>Risk aversion (λ)</source>
+        <translation>Risicoaversie (λ)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="577"/>
+        <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
+        <translation>Gewicht λ in [0, 1] dat Risico-Neutrale verwachting (0) en CVaR_α (1) combineert</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="605"/>
+        <source>CVaR quantile (α)</source>
+        <translation>CVaR kwantiel (α)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="618"/>
+        <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
+        <translation>Staartwaarschijnlijkheid kwantiel α in (0, 1] voor Conditional Value-at-Risk</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="646"/>
+        <source>Terminal water value</source>
+        <translation>Terminale waterwaarde</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="659"/>
+        <source>Marginal terminal water value slope appended after the final stage</source>
+        <translation>Marginale terminale waterwaarde helling toegevoegd na de laatste fase</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="662"/>
+        <source> LP/m3</source>
+        <translation>LP/m3</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="690"/>
+        <source>Terminal battery value</source>
+        <translation>Terminal batterijwaarde</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="703"/>
+        <source>Marginal terminal battery energy value slope appended after the final stage</source>
+        <translation>Marginale terminale batterijenergie-waardehelling toegevoegd na de laatste fase</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="706"/>
+        <source> curr/MWh</source>
+        <translation>curr/MWh</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="734"/>
+        <source>Max cuts/stage (0=All)</source>
+        <translation>Maximaal aantal sneden/fase (0=Alles)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="747"/>
+        <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
+        <translation>Maximaal aantal Benders-sneden behouden per fase na snoeien (0 behoudt alle niet-gedomineerde sneden)</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="769"/>
+        <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
+        <translation>Sluit de Stage-0 opslagsubgradiënten rond naar de laatste fase om uitputting van opslag aan het einde van de horizon te voorkomen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="772"/>
+        <source>Cyclic horizon</source>
+        <translation>Cyclische horizon</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="785"/>
+        <source>Periodically prune dominated Benders cuts across visited trial states</source>
+        <translation>Periodiek gedomineerde Benders-sneden snoeien over bezochte proefstaten</translation>
+    </message>
+    <message>
+        <location filename="../Settings/sddp_settings_ui.ui" line="788"/>
+        <source>Prune dominated cuts</source>
+        <translation>Gedomineerde sneden snoeien</translation>
     </message>
 </context>
 <context>
@@ -12834,6 +16224,207 @@ Monte Carlo power flow results:</source>
     <message>
         <source>Could not connect to the server: {error}</source>
         <translation>Kon niet verbinden met de server: {error}</translation>
+    </message>
+</context>
+<context>
+    <name>ServerWindow</name>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="14"/>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="25"/>
+        <source>Server jobs currently on cue</source>
+        <translation>Servertaken staan ​​momenteel klaar</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="53"/>
+        <source>Url</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="60"/>
+        <source>Type here the VeraGrid server URL (ask your IT team)</source>
+        <translation>Typ hier de VeraGrid-server-URL (vraag uw IT-team)</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="67"/>
+        <source>Port</source>
+        <translation>Haven</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="74"/>
+        <source>Type here the VeraGrid server Port (ask your IT team)</source>
+        <translation>Typ hier de VeraGrid-serverpoort (vraag uw IT-team)</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="87"/>
+        <source>Password</source>
+        <translation>Wachtwoord</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="94"/>
+        <source>Type here the VeraGrid server password (ask your IT team)</source>
+        <translation>Typ hier het VeraGrid-serverwachtwoord (vraag uw IT-team)</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="104"/>
+        <source>Secure</source>
+        <translation>Zeker</translation>
+    </message>
+    <message>
+        <location filename="../Server/server_window_ui.ui" line="124"/>
+        <source>...</source>
+        <translation>...</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsWindow</name>
+    <message>
+        <location filename="../Settings/settings_window_ui.ui" line="14"/>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Taal</translation>
+    </message>
+    <message>
+        <source>The "from" aggregation has no buses!</source>
+        <translation>De "van" aggregatie heeft geen bussen!</translation>
+    </message>
+    <message>
+        <source>The area "from" has no buses!</source>
+        <translation>Het gebied "van" heeft geen bussen!</translation>
+    </message>
+    <message>
+        <source>The area "to" has no buses!</source>
+        <translation>Het gebied "naar" heeft geen bussen!</translation>
+    </message>
+    <message>
+        <source>There are no compatible areas</source>
+        <translation>Er zijn geen compatibele gebieden</translation>
+    </message>
+    <message>
+        <source>There are no inter-area Branches!</source>
+        <translation>Er zijn geen inter-gebied takken!</translation>
+    </message>
+    <message>
+        <source>Area / Zone Transfer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch Rating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cascading</source>
+        <translation>Cascaderend</translation>
+    </message>
+    <message>
+        <source>Clustering</source>
+        <translation>Clustering</translation>
+    </message>
+    <message>
+        <source>Contingencies</source>
+        <translation>Onvoorziene gebeurtenissen</translation>
+    </message>
+    <message>
+        <source>Continuation PF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dynamics</source>
+        <translation>Dynamiek</translation>
+    </message>
+    <message>
+        <source>EMT Dynamics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>EMT Small-Signal</source>
+        <translation>EMT Klein signaal</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grid Reduction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Harmonics</source>
+        <translation>Harmonischen</translation>
+    </message>
+    <message>
+        <source>Investments</source>
+        <translation>Investeringen</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Linear / PTDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Net Transfer Capacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nodal Hosting Capacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Node Grouping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nonlinear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optimal Power Flow</source>
+        <translation>Optimale krachtstroom</translation>
+    </message>
+    <message>
+        <source>Optimization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Power Flow</source>
+        <translation>Krachtstroom</translation>
+    </message>
+    <message>
+        <source>RMS Dynamics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RMS Small-Signal</source>
+        <translation>RMS Klein signaal</translation>
+    </message>
+    <message>
+        <source>Reliability</source>
+        <translation>Betrouwbaarheid</translation>
+    </message>
+    <message>
+        <source>SDDP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>State Estimation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stochastic PF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Topology</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -13938,6 +17529,13 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
     </message>
 </context>
 <context>
+    <name>SsscDeviceEditor</name>
+    <message>
+        <source>SSSC editor</source>
+        <translation>SSSC bewerker</translation>
+    </message>
+</context>
+<context>
     <name>SsscEditorWidget</name>
     <message>
         <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="8"/>
@@ -13973,6 +17571,13 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
         <location filename="../DeviceEditors/SsscEditor/sssc_editor_gui.ui" line="29"/>
         <source>Apply</source>
         <translation>Toepassen</translation>
+    </message>
+</context>
+<context>
+    <name>StatcomDeviceEditor</name>
+    <message>
+        <source>STATCOM editor</source>
+        <translation>STATCOM bewerker</translation>
     </message>
 </context>
 <context>
@@ -14026,6 +17631,107 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
         <location filename="../DeviceEditors/StatcomEditor/statcom_editor_gui.ui" line="33"/>
         <source>Apply</source>
         <translation>Toepassen</translation>
+    </message>
+</context>
+<context>
+    <name>StateEstimationSettingsWidget</name>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="21"/>
+        <source>Max. Iterations</source>
+        <translation>Max. Iteraties</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="31"/>
+        <source>Observability analysis</source>
+        <translation>Waarneembaarheidsanalyse</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="101"/>
+        <source>Fixed slack</source>
+        <translation>Vaste speling</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="108"/>
+        <source>Solver</source>
+        <translation>Oplosser</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="203"/>
+        <source>State estimation</source>
+        <translation>Schatting van de staat</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="216"/>
+        <source>Tolerance</source>
+        <translation>Tolerantie</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="236"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="239"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="255"/>
+        <source>Prefer correct</source>
+        <translation>Liever correct</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="262"/>
+        <source>Add pseudo measurements</source>
+        <translation>Voeg pseudometingen toe</translation>
+    </message>
+    <message>
+        <location filename="../Settings/state_estimation_settings_ui.ui" line="269"/>
+        <source>Measurements profiling</source>
+        <translation>Metingen profilering</translation>
+    </message>
+</context>
+<context>
+    <name>StochasticSettingsWidget</name>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="34"/>
+        <source>Maximum number of samples</source>
+        <translation>Maximaal aantal monsters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="149"/>
+        <source>Stochastic power flow</source>
+        <translation>Stochastische krachtstroom</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="159"/>
+        <source>Voltage variance</source>
+        <translation>Spanningsafwijking</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="166"/>
+        <source>Samples</source>
+        <translation>Monsters</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="173"/>
+        <source>Stochastic power flow method</source>
+        <translation>Stochastische krachtstroommethode</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="180"/>
+        <source>Monte Carlo variance until stop</source>
+        <translation>Monte Carlo-variantie tot stop</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="183"/>
+        <source>1e-</source>
+        <translation>1e-</translation>
+    </message>
+    <message>
+        <location filename="../Settings/stochastic_settings_ui.ui" line="199"/>
+        <source>Method</source>
+        <translation>Methode</translation>
     </message>
 </context>
 <context>
@@ -14092,6 +17798,13 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
     <message>
         <source>Nominal voltage for voltage level {0} at {1} (also updates its buses):</source>
         <translation>Nominal voltage for voltage level {0} at {1} (also updates its buses):</translation>
+    </message>
+</context>
+<context>
+    <name>SvcDeviceEditor</name>
+    <message>
+        <source>SVC editor</source>
+        <translation>SVC bewerker</translation>
     </message>
 </context>
 <context>
@@ -14318,7 +18031,7 @@ Pas het aantal clusters aan in de ML-instellingen.</translation>
     </message>
     <message>
         <source>The graphical importer requires one packaged root block per .vgblock file.</source>
-        <translation>De grafische importer vereist één verpakte root-blok per .vgblock bestand.</translation>
+        <translation type="vanished">De grafische importer vereist één verpakte root-blok per .vgblock bestand.</translation>
     </message>
     <message>
         <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
@@ -14378,6 +18091,13 @@ Doorgaan met de conversie?</translation>
     <message>
         <source>Sync conflicts</source>
         <translation>Sync-conflicten</translation>
+    </message>
+</context>
+<context>
+    <name>SynchronousCompensatorDeviceEditor</name>
+    <message>
+        <source>Synchronous compensator editor</source>
+        <translation>Synchroon compensator bewerker</translation>
     </message>
 </context>
 <context>
@@ -14547,6 +18267,13 @@ Weet u zeker?</translation>
     </message>
 </context>
 <context>
+    <name>TcscDeviceEditor</name>
+    <message>
+        <source>TCSC editor</source>
+        <translation>TCSC bewerker</translation>
+    </message>
+</context>
+<context>
     <name>TcscEditorWidget</name>
     <message>
         <location filename="../DeviceEditors/TcscEditor/tcsc_editor_gui.ui" line="8"/>
@@ -14659,77 +18386,77 @@ Weet u zeker?</translation>
         <source>Are you sure that you want to crop the profiles to the clustered results?
 This cannot be undone.
 Also, the clustering will be removed after this.</source>
-        <translation>Weet u zeker dat u de profielen wilt knippen naar de geclusterde resultaten?
+        <translation type="vanished">Weet u zeker dat u de profielen wilt knippen naar de geclusterde resultaten?
 Dit kan niet ongedaan gemaakt worden.
 Bovendien wordt de clustering daarna verwijderd.</translation>
     </message>
     <message>
         <source>Copy profile to clipboard</source>
-        <translation>Kopieer profiel naar klembord</translation>
+        <translation type="vanished">Kopieer profiel naar klembord</translation>
     </message>
     <message>
         <source>Delete profiles</source>
-        <translation>Profielen verwijderen</translation>
+        <translation type="vanished">Profielen verwijderen</translation>
     </message>
     <message>
         <source>Do you want to correct the loads active profile based on the active power profile?</source>
-        <translation>Wilt u het actieve profiel van de belastingen corrigeren op basis van het actief vermogensprofiel?</translation>
+        <translation type="vanished">Wilt u het actieve profiel van de belastingen corrigeren op basis van het actief vermogensprofiel?</translation>
     </message>
     <message>
         <source>Match</source>
-        <translation>Overeenkomst</translation>
+        <translation type="vanished">Overeenkomst</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation>Bericht</translation>
+        <translation type="vanished">Bericht</translation>
     </message>
     <message>
         <source>Paste profile to clipboard</source>
-        <translation>Profiel naar klembord plakken</translation>
+        <translation type="vanished">Profiel naar klembord plakken</translation>
     </message>
     <message>
         <source>Select a time series step to copy to the snapshot</source>
-        <translation>Selecteer een tijdreeksstap om naar de snapshot te kopiëren</translation>
+        <translation type="vanished">Selecteer een tijdreeksstap om naar de snapshot te kopiëren</translation>
     </message>
     <message>
         <source>Set snapshot</source>
-        <translation>Snapshot instellen</translation>
+        <translation type="vanished">Snapshot instellen</translation>
     </message>
     <message>
         <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
-        <translation>Het importeren van profielen uit veel gridmodellen kan alleen als het net geen profielen heeft :/</translation>
+        <translation type="vanished">Het importeren van profielen uit veel gridmodellen kan alleen als het net geen profielen heeft :/</translation>
     </message>
     <message>
         <source>The number of clusters in the stored results is different from the specified :(
 Run another clustering analysis.</source>
-        <translation>Het aantal clusters in de opgeslagen resultaten wijkt af van het gespecificeerde :( 
+        <translation type="vanished">Het aantal clusters in de opgeslagen resultaten wijkt af van het gespecificeerde :( 
 Voer een andere clusteringanalyse uit.</translation>
     </message>
     <message>
         <source>There are no objects to which to assign a profile. 
 You need to load or create a grid!</source>
-        <translation>Er zijn geen objecten om een profiel aan toe te wijzen. 
+        <translation type="vanished">Er zijn geen objecten om een profiel aan toe te wijzen. 
 U moet een net laden of aanmaken!</translation>
     </message>
     <message>
         <source>There are no profiles</source>
-        <translation>Er zijn geen profielen</translation>
+        <translation type="vanished">Er zijn geen profielen</translation>
     </message>
     <message>
         <source>There is no profile displayed, please display one</source>
-        <translation>Er wordt geen profiel weergegeven. Geef er alstublieft één weer</translation>
+        <translation type="vanished">Er wordt geen profiel weergegeven. Geef er alstublieft één weer</translation>
     </message>
     <message>
         <source>Profiles plot</source>
-        <translation>Profielplot</translation>
+        <translation type="vanished">Profielplot</translation>
     </message>
     <message>
         <source>Selected profile values are not numeric</source>
-        <translation>Geselecteerde profielwaarden zijn niet numeriek</translation>
+        <translation type="vanished">Geselecteerde profielwaarden zijn niet numeriek</translation>
     </message>
     <message>
         <source>Selected profiles cannot be charted</source>
-        <translation>Geselecteerde profielen kunnen niet worden geplot</translation>
+        <translation type="vanished">Geselecteerde profielen kunnen niet worden geplot</translation>
     </message>
 </context>
 <context>
@@ -14863,6 +18590,29 @@ U moet een net laden of aanmaken!</translation>
     <message>
         <source>Wire positions</source>
         <translation>Draadposities</translation>
+    </message>
+</context>
+<context>
+    <name>TransferSettingsWidget</name>
+    <message>
+        <location filename="../Settings/transfer_settings_ui.ui" line="6"/>
+        <source>Area transfer settings</source>
+        <translation>Instellingen voor gebiedsoverdracht</translation>
+    </message>
+    <message>
+        <location filename="../Settings/transfer_settings_ui.ui" line="113"/>
+        <source>Transfer configuration</source>
+        <translation>Configuratie overdragen</translation>
+    </message>
+    <message>
+        <location filename="../Settings/transfer_settings_ui.ui" line="158"/>
+        <source>From</source>
+        <translation>Van</translation>
+    </message>
+    <message>
+        <location filename="../Settings/transfer_settings_ui.ui" line="193"/>
+        <source>To</source>
+        <translation>Naar</translation>
     </message>
 </context>
 <context>
@@ -15380,6 +19130,13 @@ U moet een net laden of aanmaken!</translation>
     </message>
 </context>
 <context>
+    <name>UpfcDeviceEditor</name>
+    <message>
+        <source>UPFC editor</source>
+        <translation>UPFC bewerker</translation>
+    </message>
+</context>
+<context>
     <name>UpfcEditorWidget</name>
     <message>
         <location filename="../DeviceEditors/UpfcEditor/upfc_editor_gui.ui" line="8"/>
@@ -15605,6 +19362,1077 @@ U moet een net laden of aanmaken!</translation>
     <message>
         <source>Some operations are still stopping. Try again after they finish.</source>
         <translation>Sommige operaties stoppen nog. Probeer het opnieuw nadat ze zijn voltooid.</translation>
+    </message>
+    <message>
+        <source>A file is already being opened. Wait until it finishes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A protection coordination study is already running.</source>
+        <translation>Er draait al een beschermingscoördinatiestudie.</translation>
+    </message>
+    <message>
+        <source>A protection sequence is already running.</source>
+        <translation>Er draait al een beschermingsreeks.</translation>
+    </message>
+    <message>
+        <source>A results export is already running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add at least one active protection coordination pair in the database.</source>
+        <translation>Voeg ten minste één actief beschermingscoördinatiepaar toe in de database.</translation>
+    </message>
+    <message>
+        <source>Add at least one active protection sequence case in the database.</source>
+        <translation>Voeg ten minste één actief beschermingsreeksgeval toe in de database.</translation>
+    </message>
+    <message>
+        <source>Add at least one short-circuit event in the database.</source>
+        <translation>Voeg ten minste één kortsluitinggebeurtenis toe in de database.</translation>
+    </message>
+    <message>
+        <source>Add to current diagram</source>
+        <translation>Voeg toe aan huidig ​​diagram</translation>
+    </message>
+    <message>
+        <source>Adequacy studies need time data...</source>
+        <translation>Adequaatheidsstudies hebben tijdgegevens nodig...</translation>
+    </message>
+    <message>
+        <source>All cases</source>
+        <translation>Alle gevallen</translation>
+    </message>
+    <message>
+        <source>An EMT simulation cannot run without an EMT Events Group. Go to Events -&gt; Add EMT event and add a group, even if it contains no events.</source>
+        <translation>Een EMT-simulatie kan niet draaien zonder een EMT Events Group. Ga naar Events -&gt; Voeg EMT-gebeurtenis toe en voeg een groep toe, zelfs als deze geen gebeurtenissen bevat.</translation>
+    </message>
+    <message>
+        <source>An RMS simulation cannot run without an RMS Events Group. Go to Events -&gt; Add RMS event and add a group, even if it contains no events.</source>
+        <translation>Een RMS-simulatie kan niet draaien zonder een RMS Events Group. Ga naar Events -&gt; Voeg RMS-gebeurtenis toe en voeg een groep toe, zelfs als deze geen gebeurtenissen bevat.</translation>
+    </message>
+    <message>
+        <source>Another ATC time series is being executed now...</source>
+        <translation>Een andere ATC tijdreeks wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another EMT simulation is running already...</source>
+        <translation>Er draait al een andere EMT-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another LODF is being executed now...</source>
+        <translation>Een andere LODF wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another Monte Carlo simulation is running...</source>
+        <translation>Er draait al een andere Monte Carlo-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another OPF is being run...</source>
+        <translation>Er wordt al een andere OPF uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another OPF time series is running already...</source>
+        <translation>Er draait al een andere OPF tijdreeks...</translation>
+    </message>
+    <message>
+        <source>Another Optimal NCT time series is being run...</source>
+        <translation>Er wordt al een andere Optimal NCT tijdreeks uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another PTDF is being executed now...</source>
+        <translation>Een andere PTDF wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another PTDF time series is being executed now...</source>
+        <translation>Er wordt momenteel een andere PTDF tijdreeks uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another SDDP simulation is running already...</source>
+        <translation>Er draait al een andere SDDP-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another Small-Signal stability analysis EMT simulation is running already...</source>
+        <translation>Er draait al een andere Small-Signal stabiliteitsanalyse EMT-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another Small-Signal stability analysis simulation is running already...</source>
+        <translation>Er draait al een andere Small-Signal stabiliteitsanalyse-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another catalogue optimization is already running...</source>
+        <translation>Er draait al een andere catalogusoptimalisatie...</translation>
+    </message>
+    <message>
+        <source>Another clustering is being executed now...</source>
+        <translation>Een andere clustering wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another contingency analysis is being executed now...</source>
+        <translation>Een andere contingentieanalyse wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another harmonics study is running.</source>
+        <translation>Er draait al een harmonische studie.</translation>
+    </message>
+    <message>
+        <source>Another inputs analysis is being run...</source>
+        <translation>Er wordt al een andere inputanalyse uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another nodal capacity study is being run...</source>
+        <translation>Er wordt al een andere knooppuntcapaciteitsstudie uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another reliability study is running already...</source>
+        <translation>Er draait al een andere betrouwbaarheidsstudie...</translation>
+    </message>
+    <message>
+        <source>Another rms simulation is running already...</source>
+        <translation>Er draait al een andere rms-simulatie...</translation>
+    </message>
+    <message>
+        <source>Another short circuit is being executed now...</source>
+        <translation>Er wordt momenteel een andere kortsluiting uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another simulation of the same type is running...</source>
+        <translation>Er draait al een andere simulatie van hetzelfde type...</translation>
+    </message>
+    <message>
+        <source>Another three-phase time series power flow is being executed now...</source>
+        <translation>Een andere driefasige tijdreeks stroomstroom wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another time series power flow is being executed now...</source>
+        <translation>Een andere tijdreeks stroomstroom wordt nu uitgevoerd...</translation>
+    </message>
+    <message>
+        <source>Another voltage collapse simulation is running...</source>
+        <translation>Er draait al een andere spanningsinstortingssimulatie...</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to cancel the simulation?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the current grid and replace it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and create a new one?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and open a new one?
+ If the process is cancelled the grid will remain.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot colour because the PTDF results have zero time steps :/</source>
+        <translation>Kan niet kleuren omdat de PTDF-resultaten nul tijdstappen hebben :/</translation>
+    </message>
+    <message>
+        <source>Catalogue Excel file (*.xlsx)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Catalogue added!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Catalogue file (*.xlsx)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Catalogue loaded!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Catalogue optimization</source>
+        <translation>Catalogus optimalisatie</translation>
+    </message>
+    <message>
+        <source>Catalogue optimization requires an active schematic diagram with a selection.</source>
+        <translation>Catalogusoptimalisatie vereist een actief schema met een selectie.</translation>
+    </message>
+    <message>
+        <source>Catalogue saved!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check the selected start and finnish time series indices.</source>
+        <translation>Controleer de geselecteerde start- en eindtijdreeksindices.</translation>
+    </message>
+    <message>
+        <source>Clustering</source>
+        <translation>Clustering</translation>
+    </message>
+    <message>
+        <source>Compiling the grid...</source>
+        <translation>Het rooster compileren...</translation>
+    </message>
+    <message>
+        <source>Contingencies import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continuation Power Flow</source>
+        <translation>Voortzetting Power Flow</translation>
+    </message>
+    <message>
+        <source>Could not convert referenced lines: {names}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current: {circuit_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Gegevens</translation>
+    </message>
+    <message>
+        <source>Do you want to open the Rosetta CGMES browser?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does not seem to be a plugin :/</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Driver load from disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dynamic Editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Emt simulation</source>
+        <translation>EMT simulatie</translation>
+    </message>
+    <message>
+        <source>Error while loading the file(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Excel file (*.xlsx)</source>
+        <translation>Excel-bestand (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export VeraGrid scenario</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export object profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to CIM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to JSON</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to Microsoft Excel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to Power Grid Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to Sqlite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export to VeraGrid HDF5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File opening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fluid nodes are ignored for nonlinear OPF</source>
+        <translation>Vloeistofknooppunten worden genegeerd voor niet-lineaire OPF</translation>
+    </message>
+    <message>
+        <source>Fluid nodes are ignored for this simulation</source>
+        <translation>Vloeistofknooppunten worden genegeerd voor deze simulatie</translation>
+    </message>
+    <message>
+        <source>For this simulation, you need to select some buses from the interface</source>
+        <translation>Voor deze simulatie moet u enkele bussen selecteren vanuit de interface</translation>
+    </message>
+    <message>
+        <source>Formats (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Formats ({files_types})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fuse devices</source>
+        <translation>Zekering apparaten</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Rooster</translation>
+    </message>
+    <message>
+        <source>Grid generated randomly using the RPGM algorithm.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grid merge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph</source>
+        <translation>Harmonischen 3f</translation>
+    </message>
+    <message>
+        <source>Harmonics 3ph failed</source>
+        <translation>Harmonischen 3ph mislukt</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Investments evaluation failed. Check the logs for details.</source>
+        <translation>Investeringsbeoordeling mislukt. Controleer de logs voor details.</translation>
+    </message>
+    <message>
+        <source>Investments evaluation finished without results.</source>
+        <translation>Investeringsbeoordeling is voltooid zonder resultaten.</translation>
+    </message>
+    <message>
+        <source>JSON file (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Linear OPF and power flow investment studies need time data...</source>
+        <translation>Lineaire OPF- en stroomoverlaststudies hebben tijdgegevens nodig...</translation>
+    </message>
+    <message>
+        <source>Linear OPF investment studies need time data...</source>
+        <translation>Lineaire OPF investeringsstudies hebben tijdgegevens nodig...</translation>
+    </message>
+    <message>
+        <source>Load catalogue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load results from disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loaded '{study_name}' results from disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>Model v. {model_version}</source>
+        <translation>Model v. {model_version}</translation>
+    </message>
+    <message>
+        <source>No file driver declared :/</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No from areas!</source>
+        <translation>Geen van gebieden!</translation>
+    </message>
+    <message>
+        <source>No grid to load :(</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No harmonic results are available.</source>
+        <translation>Er zijn geen harmonische resultaten beschikbaar.</translation>
+    </message>
+    <message>
+        <source>No problems were detected, therefore no storage is suggested</source>
+        <translation>Er zijn geen problemen gedetecteerd, daarom wordt geen opslag voorgesteld</translation>
+    </message>
+    <message>
+        <source>No results for the three-phase time series simulation.</source>
+        <translation>Geen resultaten voor de driefasige tijdreeks simulatie.</translation>
+    </message>
+    <message>
+        <source>No results for the time series simulation.</source>
+        <translation>Geen resultaten voor de tijdreeks simulatie.</translation>
+    </message>
+    <message>
+        <source>No schematic diagram was selected...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No to areas!</source>
+        <translation>Geen naar gebieden!</translation>
+    </message>
+    <message>
+        <source>Nodal capacity failed to start</source>
+        <translation>Knooppuntcapaciteit kon niet starten</translation>
+    </message>
+    <message>
+        <source>Nodal capacity logs</source>
+        <translation>Knooppuntcapaciteit logs</translation>
+    </message>
+    <message>
+        <source>Nodal capacity time series failed to start</source>
+        <translation>Knooppuntcapaciteit tijdreeks kon niet starten</translation>
+    </message>
+    <message>
+        <source>Nodal capacity time series logs</source>
+        <translation>Knooppuntcapaciteit tijdreeks logs</translation>
+    </message>
+    <message>
+        <source>Nodal hosting capacity</source>
+        <translation>Nodale hostingcapaciteit</translation>
+    </message>
+    <message>
+        <source>Nothing to simulate...</source>
+        <translation>Niets om te simuleren...</translation>
+    </message>
+    <message>
+        <source>OPF results to power flow</source>
+        <translation>OPF resultaten naar stroomstroom</translation>
+    </message>
+    <message>
+        <source>OPF time series failed to start</source>
+        <translation>OPF tijdreeks kon niet starten</translation>
+    </message>
+    <message>
+        <source>OPF time series logs</source>
+        <translation>OPF tijdreeks logs</translation>
+    </message>
+    <message>
+        <source>Objective not supported yet :/</source>
+        <translation>Doel niet ondersteund :/</translation>
+    </message>
+    <message>
+        <source>Open CGMES file logger</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open catalogue logger</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open file</source>
+        <translation>Bestand openen</translation>
+    </message>
+    <message>
+        <source>Open file logger</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optimal power flow converged :)</source>
+        <translation>Optimale stroomstroom is geconvergeerd :)</translation>
+    </message>
+    <message>
+        <source>Optimal power flow failed to start</source>
+        <translation>Optimale stroomoverdracht kon niet starten</translation>
+    </message>
+    <message>
+        <source>Optimal power flow logs</source>
+        <translation>Optimale stroomoverdracht logs</translation>
+    </message>
+    <message>
+        <source>Optimal power flow not converged :/
+Check that all Branches have rating and 
+that the generator bounds are ok.
+You may also use the diagnostic tool (F8)</source>
+        <translation>Optimale stroomstroom is niet geconvergeerd :/
+Controleer of alle takken een rating hebben en 
+of de generatorgrenzen in orde zijn.
+U kunt ook het diagnostische hulpmiddel gebruiken (F8)</translation>
+    </message>
+    <message>
+        <source>Plugin install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Power flow</source>
+        <translation>Stroom van kracht</translation>
+    </message>
+    <message>
+        <source>Power flow 3ph converged :)</source>
+        <translation>Driefasige stroomstroom is geconvergeerd :)</translation>
+    </message>
+    <message>
+        <source>Power flow 3ph failed</source>
+        <translation>Stroomstroom 3f mislukt</translation>
+    </message>
+    <message>
+        <source>Power flow 3ph not converged :/</source>
+        <translation>Driefasige stroomstroom is niet geconvergeerd :/</translation>
+    </message>
+    <message>
+        <source>Power flow converged :)</source>
+        <translation>Stroomstroom is geconvergeerd :)</translation>
+    </message>
+    <message>
+        <source>Power flow not converged :/</source>
+        <translation>Stroomstroom is niet geconvergeerd :/</translation>
+    </message>
+    <message>
+        <source>Protection coordination</source>
+        <translation>Beschermingscoördinatie</translation>
+    </message>
+    <message>
+        <source>Protection coordination failed. Check the simulation log.</source>
+        <translation>Beschermingscoördinatie mislukt. Controleer het simulatielogboek.</translation>
+    </message>
+    <message>
+        <source>Protection operation sequence</source>
+        <translation>Beschermingsbedrijfsreeks</translation>
+    </message>
+    <message>
+        <source>Protection sequence cases</source>
+        <translation>Beschermingsreeksgevallen</translation>
+    </message>
+    <message>
+        <source>Protection sequence failed. Check the simulation log.</source>
+        <translation>Beschermingsreeks mislukt. Controleer het simulatielogboek.</translation>
+    </message>
+    <message>
+        <source>Protection sequence failed: </source>
+        <translation>Beschermingsreeks mislukt:</translation>
+    </message>
+    <message>
+        <source>RMS pre simulation check</source>
+        <translation>RMS pre-simulatie check</translation>
+    </message>
+    <message>
+        <source>Random grid {bus_count} buses</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reliability studies need time data...</source>
+        <translation>Betrouwbaarheidsstudies hebben tijdgegevens nodig...</translation>
+    </message>
+    <message>
+        <source>Remote results received!</source>
+        <translation>Externe resultaten ontvangen!</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultaten</translation>
+    </message>
+    <message>
+        <source>Results of </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Results parsing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Results to set into the power flow:</source>
+        <translation>Resultaten om in de stroomstroom in te stellen:</translation>
+    </message>
+    <message>
+        <source>Rms simulation</source>
+        <translation>RMS simulatie</translation>
+    </message>
+    <message>
+        <source>Run a linear analysis to enable filter contingencies by sensitivity</source>
+        <translation>Voer een lineaire analyse uit om filtercontingenties op basis van gevoeligheid in te schakelen</translation>
+    </message>
+    <message>
+        <source>Run a power flow simulation first.
+The results are needed to initialize this simulation.</source>
+        <translation>Voer eerst een power flow simulatie uit.
+De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
+    </message>
+    <message>
+        <source>Running OPF time series with only one time step in range</source>
+        <translation>Draaiende OPF tijdreeks met slechts één tijdstap in het bereik</translation>
+    </message>
+    <message>
+        <source>Running SDDP with only one time step in range</source>
+        <translation>SDDP draait met slechts één tijdstap in het bereik</translation>
+    </message>
+    <message>
+        <source>SDDP completed :)</source>
+        <translation>SDDP voltooid :)</translation>
+    </message>
+    <message>
+        <source>SDDP converged :)</source>
+        <translation>SDDP geconvergeerd :)</translation>
+    </message>
+    <message>
+        <source>SDDP failed to start</source>
+        <translation>SDDP kon niet starten</translation>
+    </message>
+    <message>
+        <source>SDDP logs</source>
+        <translation>SDDP logs</translation>
+    </message>
+    <message>
+        <source>Save catalogue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save file</source>
+        <translation>Bestand opslaan</translation>
+    </message>
+    <message>
+        <source>Save file logger</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scripting</source>
+        <translation>Scripten</translation>
+    </message>
+    <message>
+        <source>Select a driver inside a session</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select at least one AC line or two-winding transformer in the schematic before running the catalogue optimization.</source>
+        <translation>Selecteer ten minste één AC-lijn of tweewindingen transformator in het schema voordat u de catalogusoptimalisatie uitvoert.</translation>
+    </message>
+    <message>
+        <source>Select at least one harmonic order.</source>
+        <translation>Selecteer ten minste één harmonische orde.</translation>
+    </message>
+    <message>
+        <source>Server file deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server file saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server model deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server save cancelled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <source>Short circuit failed:
+</source>
+        <translation>Kortsluiting mislukt:</translation>
+    </message>
+    <message>
+        <source>Show Rosetta</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Simulation converged for all active simulation groups :)</source>
+        <translation>Simulatie is geconvergeerd voor alle actieve simulatiegroepen :)</translation>
+    </message>
+    <message>
+        <source>Simulation well initialized for all active simulation groups :)</source>
+        <translation>Simulatie is goed geïnitialiseerd voor alle actieve simulatiegroepen :)</translation>
+    </message>
+    <message>
+        <source>Small-Signal Stability analysis EMT</source>
+        <translation>Small-Signal Stabiliteitsanalyse EMT</translation>
+    </message>
+    <message>
+        <source>Small-Signal Stability analysis RMS</source>
+        <translation>Small-Signal Stabiliteitsanalyse RMS</translation>
+    </message>
+    <message>
+        <source>Small-Signal stability analysis EMT has finished correctly!</source>
+        <translation>Small-Signal stabiliteitsanalyse EMT is correct voltooid!</translation>
+    </message>
+    <message>
+        <source>Small-signal stability EMT pre simulation check</source>
+        <translation>Small-signal stabiliteitsanalyse EMT pre-simulatie check</translation>
+    </message>
+    <message>
+        <source>Small-signal stability RMS pre simulation check</source>
+        <translation>Small-signal stabiliteitsanalyse RMS pre-simulatie check</translation>
+    </message>
+    <message>
+        <source>Small-signal stability analysis RMS has finished correctly!</source>
+        <translation>Small-signal stabiliteitsanalyse RMS is correct voltooid!</translation>
+    </message>
+    <message>
+        <source>Some coordination cases could not be evaluated. Check the case report and simulation log.</source>
+        <translation>Sommige coördinatiegevallen konden niet worden geëvalueerd. Controleer het gevalverslag en het simulatielogboek.</translation>
+    </message>
+    <message>
+        <source>Some protection sequence cases failed. Check the case report and simulation log.</source>
+        <translation>Sommige beschermingssequentiesgevallen faalden. Controleer het gevalverslag en het simulatielogboek.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no ATC results.</source>
+        <translation>Er is iets misgegaan, er zijn geen ATC-resultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no ATC time series results.</source>
+        <translation>Er is iets misgegaan, er zijn geen ATC tijdreeksresultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no PTDF Time series results.</source>
+        <translation>Er is iets misgegaan, er zijn geen PTDF tijdreeksresultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no PTDF results.</source>
+        <translation>Er is iets misgegaan, er zijn geen PTDF-resultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no contingency analysis results.</source>
+        <translation>Iets is misgegaan, er zijn geen resultaten van de contingentieanalyse.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no contingency time series results.</source>
+        <translation>Iets is misgegaan, er zijn geen resultaten van de contingentie tijdreeksen.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, There are no voltage stability results.</source>
+        <translation>Iets is misgegaan, er zijn geen resultaten van de spanningsstabiliteit.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no OPF results.</source>
+        <translation>Er is iets misgegaan, er zijn geen OPF resultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no OPF time series results.</source>
+        <translation>Er is iets misgegaan, er zijn geen OPF tijdreeksresultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no SDDP results.</source>
+        <translation>Er is iets misgegaan, er zijn geen SDDP resultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no clustering results.</source>
+        <translation>Er is iets misgegaan, er zijn geen clusteringresultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no nodal capacity results.</source>
+        <translation>Er is iets misgegaan, er zijn geen knooppuntcapaciteitsresultaten.</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no nodal capacity time series results.</source>
+        <translation>Er is iets misgegaan, er zijn geen knooppuntcapaciteit tijdreeksresultaten.</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>State estimation</source>
+        <translation>Schatting van de staat</translation>
+    </message>
+    <message>
+        <source>State estimation converged :)</source>
+        <translation>Toestandsschatting geconvergeerd :)</translation>
+    </message>
+    <message>
+        <source>State estimation not converged :/</source>
+        <translation>Toestandsschatting niet geconvergeerd :/</translation>
+    </message>
+    <message>
+        <source>Stochastic power flow needs at least one time-series sample.</source>
+        <translation>Stochastische stroomafvoer vereist minstens één tijdreeksmonster.</translation>
+    </message>
+    <message>
+        <source>Storage location</source>
+        <translation>Opslaglocatie</translation>
+    </message>
+    <message>
+        <source>The area "from" has no buses!</source>
+        <translation>Het gebied "van" heeft geen bussen!</translation>
+    </message>
+    <message>
+        <source>The area "to" has no buses!</source>
+        <translation>Het gebied "naar" heeft geen bussen!</translation>
+    </message>
+    <message>
+        <source>The current save is still finishing. Please retry when it is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file does not exist :( 
+ {file_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file type {file_extension} is not accepted :(</source>
+        <translation>Het bestandstype {file_extension} wordt niet geaccepteerd :(</translation>
+    </message>
+    <message>
+        <source>The file was loaded but the current project was kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The grid doesn't have time series :/</source>
+        <translation>Het net heeft geen tijdreeksen :/</translation>
+    </message>
+    <message>
+        <source>The grid is quite big, no diagram is automatically created</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The number of clusters in the stored results is different from the specified :(
+Run another clustering analysis.</source>
+        <translation>Het aantal clusters in de opgeslagen resultaten wijkt af van het gespecificeerde :( 
+Voer een andere clusteringanalyse uit.</translation>
+    </message>
+    <message>
+        <source>The power flow did not converge.
+Resolve the operating point before running this RMS simulation.</source>
+        <translation>De stroomstroom is niet geconvergeerd.
+Los het operationele punt op voordat u deze RMS-simulatie uitvoert.</translation>
+    </message>
+    <message>
+        <source>The short-circuit worker finished without results.</source>
+        <translation>De kortsluitingsworker is voltooid zonder resultaten.</translation>
+    </message>
+    <message>
+        <source>The simulation time is 0. Change it to a proper time in settings.</source>
+        <translation>De simulatietijd is 0. Wijzig dit naar een juiste tijd in de instellingen.</translation>
+    </message>
+    <message>
+        <source>The spectrum on a slack generator was ignored.</source>
+        <translation>Het spectrum op een slak generator is genegeerd.</translation>
+    </message>
+    <message>
+        <source>The voltage stability did not converge.
+Is this case already at the collapse limit?</source>
+        <translation>De spanningsstabiliteit is niet geconvergeerd.
+Is dit geval al bij de instortlimiet?</translation>
+    </message>
+    <message>
+        <source>There are no OPF or NTC results, therefore this operation will not use optimization information.</source>
+        <translation>Er zijn geen OPF- of NTC-resultaten, daarom zal deze operatie geen optimalisatie-informatie gebruiken.</translation>
+    </message>
+    <message>
+        <source>There are no PTDF results :/</source>
+        <translation>Er zijn geen PTDF-resultaten :/</translation>
+    </message>
+    <message>
+        <source>There are no Small-Signal Stability analysis EMT results.</source>
+        <translation>Er zijn geen Small-Signal Stabiliteitsanalyse EMT resultaten.</translation>
+    </message>
+    <message>
+        <source>There are no Small-Signal Stability analysis RMS results.</source>
+        <translation>Er zijn geen Small-Signal Stabiliteitsanalyse RMS resultaten.</translation>
+    </message>
+    <message>
+        <source>There are no active RMS event groups to report.</source>
+        <translation>Er zijn geen actieve RMS-gebeurtenisgroepen om te rapporteren.</translation>
+    </message>
+    <message>
+        <source>There are no contingency groups declared...</source>
+        <translation>Er zijn geen contingentiegroepen gedeclareerd...</translation>
+    </message>
+    <message>
+        <source>There are no emt simulation results.</source>
+        <translation>Er zijn geen EMT-simulatie resultaten.</translation>
+    </message>
+    <message>
+        <source>There are no inter-area Branches!</source>
+        <translation>Er zijn geen inter-gebied takken!</translation>
+    </message>
+    <message>
+        <source>There are no investment groups, you need to create some so that VeraGrid can evaluate them ;)</source>
+        <translation>Er zijn geen investeringsgroepen, u moet er enkele aanmaken zodat VeraGrid ze kan evalueren ;)</translation>
+    </message>
+    <message>
+        <source>There are no power flow results.
+Is there any slack bus or generator?</source>
+        <translation>Er zijn geen stroomstroomresultaten.
+Is er een slack bus of generator?</translation>
+    </message>
+    <message>
+        <source>There are no profiles!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no results available :/</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There are no rms simulation results.</source>
+        <translation>Er zijn geen RMS-simulatie resultaten.</translation>
+    </message>
+    <message>
+        <source>There are no state estimation results.
+Is there any slack bus or generator?</source>
+        <translation>Er zijn geen toestandsschattingresultaten.
+Is er een slack bus of generator?</translation>
+    </message>
+    <message>
+        <source>There are no time series!</source>
+        <translation>Er zijn geen tijdreeksen!</translation>
+    </message>
+    <message>
+        <source>There are no time series.</source>
+        <translation>Er zijn geen tijdreeksen.</translation>
+    </message>
+    <message>
+        <source>There are no time series...</source>
+        <translation>Er zijn geen tijdreeksen...</translation>
+    </message>
+    <message>
+        <source>There is a file being processed now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is a file being processed..</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no manifest :(</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no time series simulation.
+ It is needed for this functionality.</source>
+        <translation>Er is geen tijdreeks simulatie.
+ Dit is nodig voor deze functionaliteit.</translation>
+    </message>
+    <message>
+        <source>There were no power flow values available. Linear flows will be used.</source>
+        <translation>Er waren geen stroomstroomwaarden beschikbaar. Lineaire stromen zullen worden gebruikt.</translation>
+    </message>
+    <message>
+        <source>This action will fuse all the devices per node and per category. Are you sure?</source>
+        <translation>Deze actie zal alle apparaten per knooppunt en per categorie samenvoegen. Weet u zeker?</translation>
+    </message>
+    <message>
+        <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>VeraGrid zip (*.veragrid)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Voltage stability failed to start</source>
+        <translation>Spanningstabiliteit kon niet starten</translation>
+    </message>
+    <message>
+        <source>Voltage stability logs</source>
+        <translation>Spanningstabiliteit logs</translation>
+    </message>
+    <message>
+        <source>Wait until file operations finish before replacing the project.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wait until the AI operation finishes before replacing the project.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wait until the running simulations finish before clearing results.</source>
+        <translation>Wacht tot de lopende simulaties zijn voltooid voordat je de resultaten wist.</translation>
+    </message>
+    <message>
+        <source>You cannot find {0} clusters for {1} time steps.
+Modify the number of clusters in the ML settings.</source>
+        <translation>U kunt {0} clusters niet vinden voor {1} tijdstappen.
+Pas het aantal clusters aan in de ML-instellingen.</translation>
+    </message>
+    <message>
+        <source>You have selected a group of buses with no power injection.
+this will result in an infinite continuation, since the loading variation of buses with zero injection will be infinite.</source>
+        <translation>U heeft een groep bussen geselecteerd zonder vermogensinjectie.
+Dit zal resulteren in een oneindige voortzetting, aangezien de belastingvariatie van bussen met nul injectie oneindig zal zijn.</translation>
+    </message>
+    <message>
+        <source>You need to define short circuits in the Database.
+Add them by right click on a bus and selecting on the context menu.</source>
+        <translation>U moet kortsluitingen in de Database definiëren.
+Voeg ze toe door met de rechtermuisknop op een bus te klikken en te selecteren in het contextmenu.</translation>
+    </message>
+    <message>
+        <source>Zip file (*.zip)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>idtag. {idtag}</source>
+        <translation>IDtag. {idtag}</translation>
+    </message>
+    <message>
+        <source>profiles of </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{missing_results}
+The results are needed to initialize this simulation.</source>
+        <translation>{missing_results}
+De resultaten zijn nodig om deze simulatie te initialiseren.</translation>
+    </message>
+    <message>
+        <source>{name} {version} installed!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{name} {version} requires VeraGrid {veragrid_version}</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18266,16 +23094,16 @@ U moet een net laden of aanmaken!</translation>
         <translation>LCC overlaphoek</translation>
     </message>
     <message>
-        <source>LCC power "from" negative pole</source>
-        <translation>LCC vermogen "van" negatieve pool</translation>
+        <source>LCC power &quot;from&quot; negative pole</source>
+        <translation>LCC vermogen &quot;van&quot; negatieve pool</translation>
     </message>
     <message>
-        <source>LCC power "from" positive pole</source>
-        <translation>LCC vermogen "van" positieve pool</translation>
+        <source>LCC power &quot;from&quot; positive pole</source>
+        <translation>LCC vermogen &quot;van&quot; positieve pool</translation>
     </message>
     <message>
-        <source>LCC power "to"</source>
-        <translation>LCC vermogen "naar"</translation>
+        <source>LCC power &quot;to&quot;</source>
+        <translation>LCC vermogen &quot;naar&quot;</translation>
     </message>
     <message>
         <source>LCC transformer tap</source>
@@ -18348,6 +23176,102 @@ U moet een net laden of aanmaken!</translation>
     <message>
         <source>TCSC</source>
         <translation>TCSC</translation>
+    </message>
+    <message>
+        <source>Branch current angle "from" (0)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch current angle "from" (1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch current angle "from" (2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch current module "from" (0)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch current module "from" (1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Branch current module "from" (2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imf: Current module "from"</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imf: Current module "from" A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imf: Current module "from" B</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imf: Current module "from" C</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Imt: Current module "to"</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current angle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current angle A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current angle B</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current angle C</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current module</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current module A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current module B</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short circuit current module C</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>θIf: Current angle "from"</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>θIf: Current angle "from" A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>θIf: Current angle "from" B</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>θIf: Current angle "from" C</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>θIt: Current angle "to"</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18603,25 +23527,21 @@ U moet een net laden of aanmaken!</translation>
         <translation>VeraGrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11277"/>
+        <location filename="../Main/MainWindow.ui" line="340"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="230"/>
         <source>Diagrams</source>
-        <translation>Diagrammen</translation>
+        <translation type="vanished">Diagrammen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="223"/>
         <source>Diagrams settings and control</source>
-        <translation>Diagrammen instellingen en bediening</translation>
+        <translation type="vanished">Diagrammen instellingen en bediening</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="278"/>
         <source>Search diagram by name</source>
-        <translation>Diagram zoeken op naam</translation>
+        <translation type="vanished">Diagram zoeken op naam</translation>
     </message>
     <message>
         <source>List of available diagrams</source>
@@ -18750,10 +23670,8 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Gebruik de kleur van de objecten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2607"/>
-        <location filename="../Main/MainWindow.ui" line="5610"/>
         <source>General settings</source>
-        <translation>Algemene instellingen</translation>
+        <translation type="vanished">Algemene instellingen</translation>
     </message>
     <message>
         <source>Palette</source>
@@ -18804,292 +23722,231 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Kleur het raster met het geselecteerde onderzoek</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="810"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijd schuifregelaar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Verplaats deze tijdschuifregelaar om het juiste tijdslot te selecteren om te bekijken.&lt;/p&gt;&lt;p&gt;De eerste positie stelt de momentopnamewaarden in, de rest houdt zich bezig met de tijdreekswaarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijd schuifregelaar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Verplaats deze tijdschuifregelaar om het juiste tijdslot te selecteren om te bekijken.&lt;/p&gt;&lt;p&gt;De eerste positie stelt de momentopnamewaarden in, de rest houdt zich bezig met de tijdreekswaarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="826"/>
         <source>Snapshot</source>
-        <translation>Momentopname</translation>
+        <translation type="vanished">Momentopname</translation>
     </message>
     <message>
         <source>Scenarios</source>
         <translation type="vanished">Scenario&apos;s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="357"/>
         <source>Scenarios selection and control</source>
-        <translation>Scenarioselectie en controle</translation>
+        <translation type="vanished">Scenarioselectie en controle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="423"/>
-        <location filename="../Main/MainWindow.ui" line="946"/>
-        <location filename="../Main/MainWindow.ui" line="1775"/>
-        <location filename="../Main/MainWindow.ui" line="10718"/>
-        <location filename="../Main/MainWindow.ui" line="10732"/>
-        <location filename="../Main/MainWindow.ui" line="10739"/>
-        <location filename="../Main/MainWindow.ui" line="10802"/>
-        <location filename="../Main/MainWindow.ui" line="11004"/>
         <source>...</source>
-        <translation>...</translation>
+        <translation type="vanished">...</translation>
     </message>
     <message>
         <source>Variations</source>
         <translation type="vanished">Variaties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="442"/>
         <source>Results variations control</source>
-        <translation>Controle van resultaatvariaties</translation>
+        <translation type="vanished">Controle van resultaatvariaties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="490"/>
         <source>Database</source>
-        <translation>Database</translation>
+        <translation type="vanished">Database</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="557"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ alles om het apparaat te zoeken. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ alles om het apparaat te zoeken. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="560"/>
         <source>Search device type</source>
-        <translation>Apparaattype zoeken</translation>
+        <translation type="vanished">Apparaattype zoeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="625"/>
         <source>Objects</source>
-        <translation>Objecten</translation>
+        <translation type="vanished">Objecten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="676"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ iets om te zoeken op de naameigenschap.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Voor geavanceerdere zoekopdrachten kunt u een filterexpressie samenstellen:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;Als er niets is opgegeven, wordt idxobj gebruikt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter alle objectnamen die vergelijkbaar zijn met &apos;alba&apos; en hun Vnom-eigenschap &gt; 200&lt;/p&gt;&lt;p&gt;-&gt; IDx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name zoals alba en idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Op gelijkwaardige wijze:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; naam als alba en Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] om te zoeken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Typ iets om te zoeken op de naameigenschap.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Voor geavanceerdere zoekopdrachten kunt u een filterexpressie samenstellen:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;Als er niets is opgegeven, wordt idxobj gebruikt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter alle objectnamen die vergelijkbaar zijn met &apos;alba&apos; en hun Vnom-eigenschap &gt; 200&lt;/p&gt;&lt;p&gt;-&gt; IDx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name zoals alba en idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Op gelijkwaardige wijze:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; naam als alba en Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] om te zoeken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="679"/>
         <source>Device smart search</source>
-        <translation>Slim zoeken naar apparaten</translation>
+        <translation type="vanished">Slim zoeken naar apparaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="686"/>
         <source>Smart filter</source>
-        <translation>Slim filteren</translation>
+        <translation type="vanished">Slim filteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de histogramanalyse uit van de geselecteerde gegevensstructuur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de histogramanalyse uit van de geselecteerde gegevensstructuur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="769"/>
         <source>Select the time series point to search</source>
-        <translation>Selecteer het tijdreekspunt waarnaar u wilt zoeken</translation>
+        <translation type="vanished">Selecteer het tijdreekspunt waarnaar u wilt zoeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="776"/>
         <source>Search and navigate to the selected time series point</source>
-        <translation>Zoek en navigeer naar het geselecteerde tijdreekspunt</translation>
+        <translation type="vanished">Zoek en navigeer naar het geselecteerde tijdreekspunt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Momentopname&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Wijs de waarden van de geselecteerde tijdstap toe aan de momentopname&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Momentopname&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Wijs de waarden van de geselecteerde tijdstap toe aan de momentopname&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="849"/>
         <source>Add new object</source>
-        <translation>Nieuw object toevoegen</translation>
+        <translation type="vanished">Nieuw object toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="866"/>
         <source>Delete selection</source>
-        <translation>Selectie verwijderen</translation>
+        <translation type="vanished">Selectie verwijderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="891"/>
         <source>Associations</source>
-        <translation>Verenigingen</translation>
+        <translation type="vanished">Verenigingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1001"/>
         <source>Time series</source>
-        <translation>Tijdreeksen</translation>
+        <translation type="vanished">Tijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1059"/>
         <source>Magnitude with profile</source>
-        <translation>Omvang met profiel</translation>
+        <translation type="vanished">Omvang met profiel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1066"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Maak profielen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen van het object gemaakt&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Maak profielen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen van het object gemaakt&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1083"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen verwijderen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen verwijderd en blijft de momentopname achter.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen verwijderen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hiermee worden alle profielen verwijderd en blijft de momentopname achter.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen importeren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Importeren vanuit gegevens in CSV- of Excel-bestanden&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profielen importeren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Importeren vanuit gegevens in CSV- of Excel-bestanden&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1117"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Importeer profielen uit rastermodellen.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit betekent dat u veel individuele rasters in een van de ondersteunde VeraGrid-formaten laadt en de operationele gegevens daaruit haalt en deze op alle profielen toepast.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Importeer profielen uit rastermodellen.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit betekent dat u veel individuele rasters in een van de ondersteunde VeraGrid-formaten laadt en de operationele gegevens daaruit haalt en deze op alle profielen toepast.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1134"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeks wordt bijgesneden tot het geselecteerde tijdsinterval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeks wordt bijgesneden tot het geselecteerde tijdsinterval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1151"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeksen worden bijgesneden naar de tijdindexen van de clusters.&lt;/p&gt;&lt;p&gt;Daarvoor heb je clustersimulatie in het geheugen nodig&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tijdreeksen worden bijgesneden naar de tijdindexen van de clusters.&lt;/p&gt;&lt;p&gt;Daarvoor heb je clustersimulatie in het geheugen nodig&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1181"/>
         <source>Plot the selected object&apos;s profile</source>
-        <translation>Teken het profiel van het geselecteerde object</translation>
+        <translation type="vanished">Teken het profiel van het geselecteerde object</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1255"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gegevens plakken&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Plak het klembord in het weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gegevens plakken&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Plak het klembord in het weergegeven profiel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1272"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profiel kopiëren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer het huidige profiel naar het profiel dat is geselecteerd door de vervolgkeuzelijst&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profiel kopiëren&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kopieer het huidige profiel naar het profiel dat is geselecteerd door de vervolgkeuzelijst&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1295"/>
         <source>Profile where to copy the current profile</source>
-        <translation>Profiel waar het huidige profiel moet worden gekopieerd</translation>
+        <translation type="vanished">Profiel waar het huidige profiel moet worden gekopieerd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1315"/>
         <source>Add value to the profile</source>
-        <translation>Voeg waarde toe aan het profiel</translation>
+        <translation type="vanished">Voeg waarde toe aan het profiel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1332"/>
         <source>Subtract value from the profile</source>
-        <translation>Trek de waarde af van het profiel</translation>
+        <translation type="vanished">Trek de waarde af van het profiel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1349"/>
         <source>Multiply the profile by a value</source>
-        <translation>Vermenigvuldig het profiel met een waarde</translation>
+        <translation type="vanished">Vermenigvuldig het profiel met een waarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1366"/>
         <source>Divide the profile by a value</source>
-        <translation>Deel het profiel door een waarde</translation>
+        <translation type="vanished">Deel het profiel door een waarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1383"/>
         <source>Set the value to all or to the selection</source>
-        <translation>Stel de waarde in op alles of op de selectie</translation>
+        <translation type="vanished">Stel de waarde in op alles of op de selectie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3297"/>
         <source>Use orders from device spectra</source>
-        <translation>Gebruik orders uit apparaatspectra</translation>
+        <translation type="vanished">Gebruik orders uit apparaatspectra</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3325"/>
         <source>Harmonic orders to simulate</source>
-        <translation>Harmonische orders om te simuleren</translation>
+        <translation type="vanished">Harmonische orders om te simuleren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3363"/>
         <source>Add</source>
-        <translation>Toevoegen</translation>
+        <translation type="vanished">Toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3377"/>
         <source>Remove selected</source>
-        <translation>Verwijder geselecteerd</translation>
+        <translation type="vanished">Verwijder geselecteerd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3539"/>
         <source>Harmonics</source>
-        <translation>Harmonischen</translation>
+        <translation type="vanished">Harmonischen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5343"/>
         <source>When checked, enforce branch phase angle difference limits (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</source>
-        <translation>Bij selectie, afdwingen van grenzen voor het verschil in fashoek van de tak (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</translation>
+        <translation type="vanished">Bij selectie, afdwingen van grenzen voor het verschil in fashoek van de tak (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5346"/>
         <source>Consider branch angle limits</source>
-        <translation>Overweeg takhoeklimieten</translation>
+        <translation type="vanished">Overweeg takhoeklimieten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5359"/>
         <source>When checked, co-optimize AncillaryService reserve products in Linear OPF</source>
-        <translation>Bij selectie, co-optimaliseren van AncillaryService reserveproducten in Lineair OPF</translation>
+        <translation type="vanished">Bij selectie, co-optimaliseren van AncillaryService reserveproducten in Lineair OPF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5362"/>
         <source>Consider ancillary services</source>
-        <translation>Overweeg bijstandsdiensten</translation>
+        <translation type="vanished">Overweeg bijstandsdiensten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5375"/>
         <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
-        <translation>Neem vaste transformator tap-magnitudes op in lineaire OPF stroomstromen. Dit optimaliseert de tap-posities niet.</translation>
+        <translation type="vanished">Neem vaste transformator tap-magnitudes op in lineaire OPF stroomstromen. Dit optimaliseert de tap-posities niet.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5378"/>
         <source>Consider tap magnitude</source>
-        <translation>Overweeg tap-magnitude</translation>
+        <translation type="vanished">Overweeg tap-magnitude</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6719"/>
         <source>Consider contingencies</source>
-        <translation>Overweeg onvoorziene gebeurtenissen</translation>
+        <translation type="vanished">Overweeg onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6734"/>
         <source>Allow corrective post-contingency re-dispatch of VSC/HVDC converters in N-1. Unchecked enforces preventive N-1 security (validated default).</source>
-        <translation>Sta correctieve post-onvoorziene gebeurtenis herverdeling van VSC/HVDC omvormers in N-1 toe. Niet aangevinkt dwingt preventieve N-1 beveiliging af (geverifieerd standaard).</translation>
+        <translation type="vanished">Sta correctieve post-onvoorziene gebeurtenis herverdeling van VSC/HVDC omvormers in N-1 toe. Niet aangevinkt dwingt preventieve N-1 beveiliging af (geverifieerd standaard).</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6737"/>
         <source>Corrective contingencies (post-contingency HVDC/VSC redispatch)</source>
-        <translation>Correctieve onvoorziene gebeurtenissen (post-onvoorziene gebeurtenis HVDC/VSC herverdeling)</translation>
+        <translation type="vanished">Correctieve onvoorziene gebeurtenissen (post-onvoorziene gebeurtenis HVDC/VSC herverdeling)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6770"/>
         <source>Include HVDC/VSC converter flows in the exchange sensitivity (α) calculation (union with AC-only α). Unchecked uses converters as fixed setpoints (validated default).</source>
-        <translation>Neem HVDC/VSC omvormerstromen op in de uitwisselingsgevoeligheid (α) berekening (unie met AC-alleen α). Niet aangevinkt gebruikt omvormers als vaste setpoints (geverifieerd standaard).</translation>
+        <translation type="vanished">Neem HVDC/VSC omvormerstromen op in de uitwisselingsgevoeligheid (α) berekening (unie met AC-alleen α). Niet aangevinkt gebruikt omvormers als vaste setpoints (geverifieerd standaard).</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6773"/>
         <source>Include HVDC/VSC in exchange sensitivity (α)</source>
-        <translation>Neem HVDC/VSC op in uitwisselingsgevoeligheid (α)</translation>
+        <translation type="vanished">Neem HVDC/VSC op in uitwisselingsgevoeligheid (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11410"/>
         <source>Open scripting window</source>
-        <translation>Scriptvenster openen</translation>
+        <translation type="vanished">Scriptvenster openen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11680"/>
+        <location filename="../Main/MainWindow.ui" line="729"/>
         <source>Compiled arrays</source>
         <translation>Gecompileerde arrays</translation>
     </message>
@@ -19114,159 +23971,136 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Kopieer array naar klembord</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1421"/>
         <source>Comments</source>
-        <translation>Opmerkingen</translation>
+        <translation type="vanished">Opmerkingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1427"/>
         <source>Write here some comments about the grid</source>
-        <translation>Schrijf hier enkele opmerkingen over het raster</translation>
+        <translation type="vanished">Schrijf hier enkele opmerkingen over het raster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1430"/>
         <source>Type here your comments about the model</source>
-        <translation>Typ hier uw opmerkingen over het model</translation>
+        <translation type="vanished">Typ hier uw opmerkingen over het model</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1450"/>
-        <location filename="../Main/MainWindow.ui" line="1515"/>
-        <location filename="../Main/MainWindow.ui" line="12739"/>
+        <location filename="../Main/MainWindow.ui" line="1803"/>
         <source>Results</source>
         <translation>Resultaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1571"/>
         <source>Saved results in this file</source>
-        <translation>Resultaten opgeslagen in dit bestand</translation>
+        <translation type="vanished">Resultaten opgeslagen in dit bestand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1627"/>
         <source>Tables</source>
-        <translation>Tafels</translation>
+        <translation type="vanished">Tafels</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1723"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;De kolommen mogen niet kolom1 of kolom2 zijn, de waarden moeten &gt; 5 zijn en de index moet als ab of mn zijn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;col != [kolom1, kolom2] en val &gt; 5 of idx zoals [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter de tabelwaarden die tussen 0,5 en 20 liggen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;val &gt; 0,5 en val &lt; 20,0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Onderwerpen:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj en idxobj maken toegang mogelijk tot de objecten die in de index of de kolommen kunnen worden weergegeven. Hiermee hebt u toegang tot hun interne eigenschappen voor filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exploitanten:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, zoals, niet zoals, begint, eindigt&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voorbeelden:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;De kolommen mogen niet kolom1 of kolom2 zijn, de waarden moeten &gt; 5 zijn en de index moet als ab of mn zijn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;col != [kolom1, kolom2] en val &gt; 5 of idx zoals [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter de tabelwaarden die tussen 0,5 en 20 liggen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;val &gt; 0,5 en val &lt; 20,0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1726"/>
         <source>Results smart query</source>
-        <translation>Resultaten van de slimme query</translation>
+        <translation type="vanished">Resultaten van de slimme query</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1745"/>
-        <location filename="../Main/MainWindow.ui" line="2174"/>
         <source>Smart search</source>
-        <translation>Slim zoeken</translation>
+        <translation type="vanished">Slim zoeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1782"/>
         <source>Transpose the results</source>
-        <translation>Transponeer de resultaten</translation>
+        <translation type="vanished">Transponeer de resultaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Results as cummulative density functions</source>
-        <translation>Resultaten als cumulatieve dichtheidsfuncties</translation>
+        <translation type="vanished">Resultaten als cumulatieve dichtheidsfuncties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1813"/>
         <source>Results as absolute values</source>
-        <translation>Resultaten als absolute waarden</translation>
+        <translation type="vanished">Resultaten als absolute waarden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1830"/>
         <source>Stacked plot</source>
-        <translation>Gestapeld perceel</translation>
+        <translation type="vanished">Gestapeld perceel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1847"/>
         <source>Copy to data frame to clipboard</source>
-        <translation>Kopiëren naar dataframe naar klembord</translation>
+        <translation type="vanished">Kopiëren naar dataframe naar klembord</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1864"/>
         <source>Copy data in numpy format to clipboard</source>
-        <translation>Kopieer gegevens in numpy-indeling naar het klembord</translation>
+        <translation type="vanished">Kopieer gegevens in numpy-indeling naar het klembord</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1881"/>
-        <location filename="../Main/MainWindow.ui" line="11168"/>
+        <location filename="../Main/MainWindow.ui" line="231"/>
         <source>Export data</source>
         <translation>Gegevens exporteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1898"/>
         <source>Plot the data in a separated window</source>
-        <translation>Zet de gegevens in een apart venster</translation>
+        <translation type="vanished">Zet de gegevens in een apart venster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2101"/>
         <source>Dynamics</source>
-        <translation>Dynamiek</translation>
+        <translation type="vanished">Dynamiek</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2155"/>
         <source>Type the search term</source>
-        <translation>Typ de zoekterm</translation>
+        <translation type="vanished">Typ de zoekterm</translation>
     </message>
     <message>
         <source>Open the RMS pre-simulation dynamic plot editor</source>
         <translation type="vanished">Open de RMS pre-simulatie dynamische ploteditor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2793"/>
         <source>Name of the grid</source>
-        <translation>Naam van het netwerk</translation>
+        <translation type="vanished">Naam van het netwerk</translation>
     </message>
     <message>
         <source>Unlock the Interface</source>
         <translation type="vanished">Interface ontgrendelen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12577"/>
+        <location filename="../Main/MainWindow.ui" line="1641"/>
         <source>Add RMS event</source>
         <translation>RMS-gebeurtenis toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12580"/>
+        <location filename="../Main/MainWindow.ui" line="1644"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de Dynamic events editor met voorkeur voor RMS-gebeurtenissen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12790"/>
+        <location filename="../Main/MainWindow.ui" line="1854"/>
         <source>Candidate investment generator</source>
         <translation>Kandidaat investeringsgenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12793"/>
+        <location filename="../Main/MainWindow.ui" line="1857"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kandidaat investeringsgenerator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Genereer kandidaat versterkingen (nieuwe lijnen en upgrades) voor N-1 overtredingen via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12853"/>
+        <location filename="../Main/MainWindow.ui" line="1917"/>
         <source>AI Chat</source>
         <translation>AI Chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12886"/>
+        <location filename="../Main/MainWindow.ui" line="1950"/>
         <source>Add EMT event</source>
         <translation>EMT-gebeurtenis toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12889"/>
+        <location filename="../Main/MainWindow.ui" line="1953"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de Dynamic events editor met voorkeur voor EMT-gebeurtenissen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12928"/>
         <source>Dynamic models editor</source>
-        <translation>Editor voor dynamische modellen</translation>
+        <translation type="vanished">Editor voor dynamische modellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12949"/>
+        <location filename="../Main/MainWindow.ui" line="2001"/>
         <source>Community chat</source>
         <translation>Community chat</translation>
     </message>
@@ -19283,44 +24117,36 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">EMT-plots</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2204"/>
         <source>Add new plot</source>
-        <translation>Nieuw plot toevoegen</translation>
+        <translation type="vanished">Nieuw plot toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2221"/>
         <source>Remove selected plot</source>
-        <translation>Geselecteerde plot verwijderen</translation>
+        <translation type="vanished">Geselecteerde plot verwijderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2238"/>
         <source>Display selected plot</source>
-        <translation>Geselecteerde plot weergeven</translation>
+        <translation type="vanished">Geselecteerde plot weergeven</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2286"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
-        <translation>Sleep de Var naar de gewenste plot. Dubbelklik om direct te plotten.</translation>
+        <translation type="vanished">Sleep de Var naar de gewenste plot. Dubbelklik om direct te plotten.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2368"/>
         <source>Logs</source>
-        <translation>Logboeken</translation>
+        <translation type="vanished">Logboeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2411"/>
         <source>Save the logs to a file</source>
-        <translation>Sla de logboeken op in een bestand</translation>
+        <translation type="vanished">Sla de logboeken op in een bestand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2443"/>
         <source>Report</source>
-        <translation>Rapport</translation>
+        <translation type="vanished">Rapport</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11407"/>
         <source>Scripting</source>
-        <translation>Scripten</translation>
+        <translation type="vanished">Scripten</translation>
     </message>
     <message>
         <source>New script, will delete the existing code.</source>
@@ -19351,825 +24177,631 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Broncode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2468"/>
         <source>Settings</source>
-        <translation>Instellingen</translation>
+        <translation type="vanished">Instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2807"/>
         <source>Frequency</source>
-        <translation>Frequentie</translation>
+        <translation type="vanished">Frequentie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2697"/>
         <source>Snapshot time</source>
-        <translation>Momentopname</translation>
+        <translation type="vanished">Momentopname</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2754"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Systeemfrequentie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit heeft alleen effect in het programma bij het berekenen van de impedantie per eenheid van lijnen op basis van ohm-waarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Systeemfrequentie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit heeft alleen effect in het programma bij het berekenen van de impedantie per eenheid van lijnen op basis van ohm-waarden.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2757"/>
         <source> Hz</source>
-        <translation>Hz</translation>
+        <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2725"/>
         <source>Base power</source>
-        <translation>Basiskracht</translation>
+        <translation type="vanished">Basiskracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2790"/>
         <source>Name of the grid model</source>
-        <translation>Naam van het rastermodel</translation>
+        <translation type="vanished">Naam van het rastermodel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2711"/>
         <source>Grid name</source>
-        <translation>Rasternaam</translation>
+        <translation type="vanished">Rasternaam</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2732"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Basiskracht&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ondanks alle bibliografie zou het veranderen van dit getal naar iets anders dan 100 MVA de betekenis kunnen veranderen van wat verstandige spanning per eenheid is.&lt;/p&gt;&lt;p&gt;Raak het dus niet aan. Om stroom te hebben in kW, gebruikt u de optie bij de belastingen, generatoren, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Basiskracht&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ondanks alle bibliografie zou het veranderen van dit getal naar iets anders dan 100 MVA de betekenis kunnen veranderen van wat verstandige spanning per eenheid is.&lt;/p&gt;&lt;p&gt;Raak het dus niet aan. Om stroom te hebben in kW, gebruikt u de optie bij de belastingen, generatoren, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2735"/>
         <source> MVA</source>
-        <translation>MVA</translation>
+        <translation type="vanished">MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2841"/>
         <source>Engine to be used when available</source>
-        <translation>Motor te gebruiken indien beschikbaar</translation>
+        <translation type="vanished">Motor te gebruiken indien beschikbaar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2776"/>
         <source>Engine</source>
-        <translation>Motor</translation>
+        <translation type="vanished">Motor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2800"/>
         <source>Language</source>
-        <translation>Taal</translation>
+        <translation type="vanished">Taal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2783"/>
         <source>Dark mode</source>
-        <translation>Donkere modus</translation>
+        <translation type="vanished">Donkere modus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instellingen voor statusschatting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Instellingen voor statusschatting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2907"/>
-        <location filename="../Main/MainWindow.ui" line="2917"/>
         <source>Power flow settings</source>
-        <translation>Instellingen voor krachtstroom</translation>
+        <translation type="vanished">Instellingen voor krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2914"/>
         <source>Pf</source>
-        <translation>Pf</translation>
+        <translation type="vanished">Pf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2990"/>
         <source>Power flow</source>
-        <translation>Stroom van kracht</translation>
+        <translation type="vanished">Stroom van kracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3130"/>
         <source>PTDF / LODF</source>
-        <translation>PTDF/LODF</translation>
+        <translation type="vanished">PTDF/LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3209"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretisch zouden de PTDF- en LODF-waarden binnen het bereik (-1, 1) moeten liggen&lt;br/&gt;Dit geldt echter in het algemeen niet voor welk netwerk dan ook vanwege het bestaan ​​van antennes.&lt;br/&gt;Met deze optie worden de waarden afgekapt tot het bereik (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretisch zouden de PTDF- en LODF-waarden binnen het bereik (-1, 1) moeten liggen&lt;br/&gt;Dit geldt echter in het algemeen niet voor welk netwerk dan ook vanwege het bestaan ​​van antennes.&lt;br/&gt;Met deze optie worden de waarden afgekapt tot het bereik (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3212"/>
         <source>Correct nonsense values</source>
-        <translation>Corrigeer onzinwaarden</translation>
+        <translation type="vanished">Corrigeer onzinwaarden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3265"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Met deze optie wordt de PTDF zodanig berekend dat de slack-effecten worden verdeeld&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Met deze optie wordt de PTDF zodanig berekend dat de slack-effecten worden verdeeld&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3268"/>
-        <location filename="../Main/MainWindow.ui" line="3689"/>
-        <location filename="../Main/MainWindow.ui" line="4261"/>
         <source>Distributed slack</source>
-        <translation>Verdeelde speling</translation>
+        <translation type="vanished">Verdeelde speling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3222"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
-        <translation>Drempel waaronder gevoeligheden worden genegeerd wanneer de PTDF wordt omgezet naar sparse</translation>
+        <translation type="vanished">Drempel waaronder gevoeligheden worden genegeerd wanneer de PTDF wordt omgezet naar sparse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3556"/>
         <source>LODF threshold</source>
-        <translation>LODF-drempel</translation>
+        <translation type="vanished">LODF-drempel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3278"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
-        <translation>Drempel waaronder gevoeligheden worden genegeerd wanneer de LODF wordt geconverteerd naar sparse</translation>
+        <translation type="vanished">Drempel waaronder gevoeligheden worden genegeerd wanneer de LODF wordt geconverteerd naar sparse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3549"/>
         <source>PTDF threshold</source>
-        <translation>PTDF-drempel</translation>
+        <translation type="vanished">PTDF-drempel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3575"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximaal aantal te gebruiken iteraties.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Typische waarden:&lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Snel ontkoppeld: 10&lt;/p&gt;&lt;p&gt;Anderen: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximaal aantal te gebruiken iteraties.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Typische waarden:&lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Snel ontkoppeld: 10&lt;/p&gt;&lt;p&gt;Anderen: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3578"/>
         <source> iterations</source>
-        <translation>iteraties</translation>
+        <translation type="vanished">iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3600"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
-        <translation>Zoek de tolerantie die het beste de belastingswaarden voor de stroomstroom weergeeft</translation>
+        <translation type="vanished">Zoek de tolerantie die het beste de belastingswaarden voor de stroomstroom weergeeft</translation>
     </message>
     <message>
         <source>Find</source>
         <translation type="vanished">Vinden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3630"/>
         <source>Max. iterations</source>
-        <translation>Max. iteraties</translation>
+        <translation type="vanished">Max. iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3646"/>
         <source>General switch for generators remote voltage control</source>
-        <translation>Algemene schakelaar voor generatoren, spanningsregeling op afstand</translation>
+        <translation type="vanished">Algemene schakelaar voor generatoren, spanningsregeling op afstand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3649"/>
         <source>Control remote voltage</source>
-        <translation>Regel de spanning op afstand</translation>
+        <translation type="vanished">Regel de spanning op afstand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3656"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als de geselecteerde methode niet convergeert, probeer dan een lijst met methoden die kunnen helpen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als de geselecteerde methode niet convergeert, probeer dan een lijst met methoden die kunnen helpen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3659"/>
         <source>Retry with other methods</source>
-        <translation>Probeer het opnieuw met andere methoden</translation>
+        <translation type="vanished">Probeer het opnieuw met andere methoden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3669"/>
         <source>General switch for branches tap module control</source>
-        <translation>Algemene schakelaar voor bediening van de filiaalkraanmodule</translation>
+        <translation type="vanished">Algemene schakelaar voor bediening van de filiaalkraanmodule</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3672"/>
         <source>Control tap module</source>
-        <translation>Regelkraanmodule</translation>
+        <translation type="vanished">Regelkraanmodule</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3679"/>
         <source>Apply impedance tolerances</source>
-        <translation>Pas impedantietoleranties toe</translation>
+        <translation type="vanished">Pas impedantietoleranties toe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3686"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief, wordt het slappe vermogen verdeeld over de generatoren op basis van hun geïnstalleerde vermogen &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief, wordt het slappe vermogen verdeeld over de generatoren op basis van hun geïnstalleerde vermogen &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3696"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
-        <translation>Indien aangevinkt, wordt de energiestroomoplossing eerst geïnitialiseerd met een lineaire (zogenaamde DC) stroomstroom</translation>
+        <translation type="vanished">Indien aangevinkt, wordt de energiestroomoplossing eerst geïnitialiseerd met een lineaire (zogenaamde DC) stroomstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3699"/>
         <source>Initialize angles</source>
-        <translation>Initialiseer hoeken</translation>
+        <translation type="vanished">Initialiseer hoeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3706"/>
         <source>If active, the islands of a single node are ignored.</source>
-        <translation>Indien actief worden de eilanden van een enkel knooppunt genegeerd.</translation>
+        <translation type="vanished">Indien actief worden de eilanden van een enkel knooppunt genegeerd.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3709"/>
         <source>Ignore single node islands</source>
-        <translation>Negeer eilanden met één knooppunt</translation>
+        <translation type="vanished">Negeer eilanden met één knooppunt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief worden de eigenschappen Vm0 en Va0 van de busobjecten gebruikt om de vermogensstroomsimulatie te initialiseren.&lt;/p&gt;&lt;p&gt;Als je dit nodig hebt, is dit een teken van slechte conditionering van het net door iets anders, zoals onjuiste impedanties of te veel belasting, met name reactief vermogen dat niet kan worden getransporteerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien actief worden de eigenschappen Vm0 en Va0 van de busobjecten gebruikt om de vermogensstroomsimulatie te initialiseren.&lt;/p&gt;&lt;p&gt;Als je dit nodig hebt, is dit een teken van slechte conditionering van het net door iets anders, zoals onjuiste impedanties of te veel belasting, met name reactief vermogen dat niet kan worden getransporteerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3722"/>
         <source>Use voltage guess</source>
-        <translation>Gebruik spanningsschatting</translation>
+        <translation type="vanished">Gebruik spanningsschatting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3729"/>
-        <location filename="../Main/MainWindow.ui" line="5694"/>
         <source>Add a results report in the logs</source>
-        <translation>Voeg een resultatenrapport toe aan de logboeken</translation>
+        <translation type="vanished">Voeg een resultatenrapport toe aan de logboeken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3732"/>
-        <location filename="../Main/MainWindow.ui" line="5697"/>
         <source>Add report</source>
-        <translation>Rapport toevoegen</translation>
+        <translation type="vanished">Rapport toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3739"/>
         <source>General switch for reactive power limits control</source>
-        <translation>Algemene schakelaar voor controle van blindvermogenlimieten</translation>
+        <translation type="vanished">Algemene schakelaar voor controle van blindvermogenlimieten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3742"/>
-        <location filename="../Main/MainWindow.ui" line="5594"/>
         <source>Control Q limits</source>
-        <translation>Controle Q-limieten</translation>
+        <translation type="vanished">Controle Q-limieten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3749"/>
         <source>General switch for branches tap phase control</source>
-        <translation>Algemene schakelaar voor aftakking faseaansturing</translation>
+        <translation type="vanished">Algemene schakelaar voor aftakking faseaansturing</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3752"/>
         <source>Control tap phase</source>
-        <translation>Controlekraanfase</translation>
+        <translation type="vanished">Controlekraanfase</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3759"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
-        <translation>Indien aangevinkt, worden de bedieningselementen aangepast aan de dichtstbijzijnde tik</translation>
+        <translation type="vanished">Indien aangevinkt, worden de bedieningselementen aangepast aan de dichtstbijzijnde tik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3762"/>
         <source>Orthogonalize controls</source>
-        <translation>Orthogonaliseer de bedieningselementen</translation>
+        <translation type="vanished">Orthogonaliseer de bedieningselementen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3769"/>
         <source>Correct the branches resistance using the temperature</source>
-        <translation>Corrigeer de takkenweerstand met behulp van de temperatuur</translation>
+        <translation type="vanished">Corrigeer de takkenweerstand met behulp van de temperatuur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3772"/>
         <source>Apply temperature correction</source>
-        <translation>Pas temperatuurcorrectie toe</translation>
+        <translation type="vanished">Pas temperatuurcorrectie toe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3782"/>
-        <location filename="../Main/MainWindow.ui" line="5553"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die elke stapsgewijze oplossing vermenigvuldigt.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die elke stapsgewijze oplossing vermenigvuldigt.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3785"/>
-        <location filename="../Main/MainWindow.ui" line="3834"/>
-        <location filename="../Main/MainWindow.ui" line="3887"/>
         <source> p.u.</source>
-        <translation>p.u.</translation>
+        <translation type="vanished">p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3807"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
-        <translation>Niveau van console-informatie. 0: Geen, 1: wat informatie, 2: alle informatie</translation>
+        <translation type="vanished">Niveau van console-informatie. 0: Geen, 1: wat informatie, 2: alle informatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3817"/>
-        <location filename="../Main/MainWindow.ui" line="4787"/>
-        <location filename="../Main/MainWindow.ui" line="8701"/>
         <source>Solver</source>
-        <translation>Oplosser</translation>
+        <translation type="vanished">Oplosser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3824"/>
-        <location filename="../Main/MainWindow.ui" line="5578"/>
         <source>Trust radius</source>
-        <translation>Vertrouwen straal</translation>
+        <translation type="vanished">Vertrouwen straal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3831"/>
-        <location filename="../Main/MainWindow.ui" line="4915"/>
-        <location filename="../Main/MainWindow.ui" line="5512"/>
-        <location filename="../Main/MainWindow.ui" line="8180"/>
-        <location filename="../Main/MainWindow.ui" line="8604"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Fouttolerantie van de methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3837"/>
-        <location filename="../Main/MainWindow.ui" line="3890"/>
-        <location filename="../Main/MainWindow.ui" line="4918"/>
-        <location filename="../Main/MainWindow.ui" line="5515"/>
-        <location filename="../Main/MainWindow.ui" line="6316"/>
-        <location filename="../Main/MainWindow.ui" line="8183"/>
-        <location filename="../Main/MainWindow.ui" line="8607"/>
-        <location filename="../Main/MainWindow.ui" line="10139"/>
-        <location filename="../Main/MainWindow.ui" line="10401"/>
         <source>1e-</source>
-        <translation>1e-</translation>
+        <translation type="vanished">1e-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3863"/>
         <source>Verbosity</source>
-        <translation>Breedsprakigheid</translation>
+        <translation type="vanished">Breedsprakigheid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3870"/>
-        <location filename="../Main/MainWindow.ui" line="4895"/>
-        <location filename="../Main/MainWindow.ui" line="5499"/>
-        <location filename="../Main/MainWindow.ui" line="8260"/>
-        <location filename="../Main/MainWindow.ui" line="8643"/>
         <source>Tolerance</source>
-        <translation>Tolerantie</translation>
+        <translation type="vanished">Tolerantie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3877"/>
         <source>Controls apply after</source>
-        <translation>Controles zijn van toepassing daarna</translation>
+        <translation type="vanished">Controles zijn van toepassing daarna</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3884"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid heeft geen &quot;buitenste lus&quot;&lt;br/&gt;In plaats daarvan worden bij iteratieve numerieke methoden (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) de controles toegepast nadat een bepaalde foutdrempel is bereikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid heeft geen &quot;buitenste lus&quot;&lt;br/&gt;In plaats daarvan worden bij iteratieve numerieke methoden (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) de controles toegepast nadat een bepaalde foutdrempel is bereikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3950"/>
         <source>Filter contingencies by</source>
-        <translation>Onvoorziene gebeurtenissen filteren op</translation>
+        <translation type="vanished">Onvoorziene gebeurtenissen filteren op</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4208"/>
         <source>Contingency power flow</source>
-        <translation>Onvoorziene gebeurtenis stroomstroom</translation>
+        <translation type="vanished">Onvoorziene gebeurtenis stroomstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4215"/>
         <source>Base power flow</source>
-        <translation>Basis stroomstroom</translation>
+        <translation type="vanished">Basis stroomstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4338"/>
         <source>Continuation power flow settings</source>
-        <translation>Vervolg stroominstellingen</translation>
+        <translation type="vanished">Vervolg stroominstellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4345"/>
         <source>Cpf</source>
-        <translation>Cpf</translation>
+        <translation type="vanished">Cpf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4348"/>
         <source>Continuation power flow related settings</source>
-        <translation>Vervolg instellingen gerelateerd aan de stroomstroom</translation>
+        <translation type="vanished">Vervolg instellingen gerelateerd aan de stroomstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4379"/>
         <source>Stop at</source>
-        <translation>Stop bij</translation>
+        <translation type="vanished">Stop bij</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4386"/>
         <source>Refer to the NTC areas (Linear tab)</source>
-        <translation>Raadpleeg de NTC-gebieden (tabblad Lineair)</translation>
+        <translation type="vanished">Raadpleeg de NTC-gebieden (tabblad Lineair)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4466"/>
         <source>Now</source>
-        <translation>Nu</translation>
+        <translation type="vanished">Nu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4473"/>
         <source>Use departure and target points from time series</source>
-        <translation>Gebruik vertrek- en doelpunten uit tijdreeksen</translation>
+        <translation type="vanished">Gebruik vertrek- en doelpunten uit tijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4483"/>
         <source>Available transfer capacity</source>
-        <translation>Beschikbare overdrachtscapaciteit</translation>
+        <translation type="vanished">Beschikbare overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4497"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda-factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda-factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4504"/>
-        <location filename="../Main/MainWindow.ui" line="4700"/>
         <source>Max. Iterations</source>
-        <translation>Max. Iteraties</translation>
+        <translation type="vanished">Max. Iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4511"/>
         <source>Target</source>
-        <translation>Doel</translation>
+        <translation type="vanished">Doel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4613"/>
-        <location filename="../Main/MainWindow.ui" line="11518"/>
+        <location filename="../Main/MainWindow.ui" line="567"/>
         <source>Continuation power flow</source>
         <translation>Voortzetting van de stroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Simulation mode</source>
-        <translation>Simulatiemodus</translation>
+        <translation type="vanished">Simulatiemodus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4638"/>
         <source>Increase system loading</source>
-        <translation>Verhoog de systeembelasting</translation>
+        <translation type="vanished">Verhoog de systeembelasting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4682"/>
         <source>SE</source>
-        <translation>SE</translation>
+        <translation type="vanished">SE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4710"/>
         <source>Observability analysis</source>
-        <translation>Waarneembaarheidsanalyse</translation>
+        <translation type="vanished">Waarneembaarheidsanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4780"/>
         <source>Fixed slack</source>
-        <translation>Vaste speling</translation>
+        <translation type="vanished">Vaste speling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4882"/>
-        <location filename="../Main/MainWindow.ui" line="12595"/>
+        <location filename="../Main/MainWindow.ui" line="1659"/>
         <source>State estimation</source>
         <translation>Schatting van de staat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4934"/>
         <source>Prefer correct</source>
-        <translation>Liever correct</translation>
+        <translation type="vanished">Liever correct</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4941"/>
         <source>Add pseudo measurements</source>
-        <translation>Voeg pseudometingen toe</translation>
+        <translation type="vanished">Voeg pseudometingen toe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4948"/>
         <source>Measurements profiling</source>
-        <translation>Metingen profilering</translation>
+        <translation type="vanished">Metingen profilering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4972"/>
-        <location filename="../Main/MainWindow.ui" line="4982"/>
         <source>Optimal power flow settings</source>
-        <translation>Optimale krachtstroominstellingen</translation>
+        <translation type="vanished">Optimale krachtstroominstellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4979"/>
         <source>Opf</source>
-        <translation>Opf</translation>
+        <translation type="vanished">Opf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4994"/>
         <source>Linear settings</source>
-        <translation>Lineaire instellingen</translation>
+        <translation type="vanished">Lineaire instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5130"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de tijdsgroepering om de oplossingstijd eventueel te verkorten.&lt;/p&gt;&lt;p&gt;Hierdoor wordt de tijdreeks opgesplitst per week, maand, etc. en worden de deelproblemen opeenvolgend opgelost.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de tijdsgroepering om de oplossingstijd eventueel te verkorten.&lt;/p&gt;&lt;p&gt;Hierdoor wordt de tijdreeks opgesplitst per week, maand, etc. en worden de deelproblemen opeenvolgend opgelost.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5164"/>
         <source>Consider per-area generation spinning reserve</source>
-        <translation>Overweeg de spinreserve per gebied</translation>
+        <translation type="vanished">Overweeg de spinreserve per gebied</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5167"/>
         <source>Spinning reserve</source>
-        <translation>Draaireserve</translation>
+        <translation type="vanished">Draaireserve</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5279"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
-        <translation>In plaats van de generatie te gebruiken, laadt u de kosten voor verzending, gebruikt u de GLSK (Generation, Load Shift Keys)</translation>
+        <translation type="vanished">In plaats van de generatie te gebruiken, laadt u de kosten voor verzending, gebruikt u de GLSK (Generation, Load Shift Keys)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5282"/>
         <source>Use GSLK as costs</source>
-        <translation>Gebruik GSLK als kosten</translation>
+        <translation type="vanished">Gebruik GSLK als kosten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5045"/>
         <source>MIP framework</source>
-        <translation>MIP-framework</translation>
+        <translation type="vanished">MIP-framework</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5263"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit is aangevinkt, gebruiken de opwekkingskosten de kwadratische kostencoëfficiënten, wat een complexere formulering activeert om de kwadratische thermische opwekkingscurve te benaderen. Anders wordt een lineair model gebruikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit is aangevinkt, gebruiken de opwekkingskosten de kwadratische kostencoëfficiënten, wat een complexere formulering activeert om de kwadratische thermische opwekkingscurve te benaderen. Anders wordt een lineair model gebruikt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5266"/>
         <source>Use quadratic costs</source>
-        <translation>Kwadratische kosten gebruiken</translation>
+        <translation type="vanished">Kwadratische kosten gebruiken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5091"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de zonale groepering.&lt;br/&gt;Wanneer Alles (Koperplaat) is geselecteerd, worden de aftakkingsbeperkingen genegeerd&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kies de zonale groepering.&lt;br/&gt;Wanneer Alles (Koperplaat) is geselecteerd, worden de aftakkingsbeperkingen genegeerd&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5104"/>
         <source>Choose the external mixed integer framework</source>
-        <translation>Kies het externe mixed integer-framework</translation>
+        <translation type="vanished">Kies het externe mixed integer-framework</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5071"/>
-        <location filename="../Main/MainWindow.ui" line="6386"/>
         <source>Time grouping</source>
-        <translation>Tijdgroepering</translation>
+        <translation type="vanished">Tijdgroepering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5180"/>
         <source>Consider generation minimum up/down time</source>
-        <translation>Houd rekening met de minimale up/down-tijd van de generatie</translation>
+        <translation type="vanished">Houd rekening met de minimale up/down-tijd van de generatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5183"/>
         <source>Consider min up/down time</source>
-        <translation>Houd rekening met de minimale up/down-tijd</translation>
+        <translation type="vanished">Houd rekening met de minimale up/down-tijd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5295"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
-        <translation>Indien aangevinkt, worden de vertakkingsverliezen geschat met een factor r * tarief / (V^2)</translation>
+        <translation type="vanished">Indien aangevinkt, worden de vertakkingsverliezen geschat met een factor r * tarief / (V^2)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5298"/>
         <source>Approximate losses</source>
-        <translation>Geschatte verliezen</translation>
+        <translation type="vanished">Geschatte verliezen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5019"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Selecteer hoe de generatieverzending zich moet gedragen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Selecteer hoe de generatieverzending zich moet gedragen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5250"/>
         <source>Contingency tolerance</source>
-        <translation>Tolerantie voor onvoorziene omstandigheden</translation>
+        <translation type="vanished">Tolerantie voor onvoorziene omstandigheden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5212"/>
         <source>LODF matrix tolerance choosing contingencies</source>
-        <translation>LODF-matrixtolerantie bij het kiezen van onvoorziene gebeurtenissen</translation>
+        <translation type="vanished">LODF-matrixtolerantie bij het kiezen van onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5196"/>
         <source>Consider the contingencies when dispatching</source>
-        <translation>Houd bij de verzending rekening met de onvoorziene omstandigheden</translation>
+        <translation type="vanished">Houd bij de verzending rekening met de onvoorziene omstandigheden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5199"/>
         <source>Compute contingencies</source>
-        <translation>Bereken onvoorziene gebeurtenissen</translation>
+        <translation type="vanished">Bereken onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5327"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Het programma slaat de MIP-formulering op en wordt weergegeven op het teksttabblad van de resultaten&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Het programma slaat de MIP-formulering op en wordt weergegeven op het teksttabblad van de resultaten&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5330"/>
         <source>Report MIP formulation</source>
-        <translation>Verslag MIP-formulering</translation>
+        <translation type="vanished">Verslag MIP-formulering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5311"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
-        <translation>Los onhaalbare problemen op en pak het ontspannen probleem aan. Geldt voor OPF en NTC</translation>
+        <translation type="vanished">Los onhaalbare problemen op en pak het ontspannen probleem aan. Geldt voor OPF en NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5314"/>
         <source>Fix infeasibilities and retry</source>
-        <translation>Los onhaalbare problemen op en probeer het opnieuw</translation>
+        <translation type="vanished">Los onhaalbare problemen op en probeer het opnieuw</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5234"/>
         <source>Consider generation ramps</source>
-        <translation>Denk aan generatierampen</translation>
+        <translation type="vanished">Denk aan generatierampen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5237"/>
         <source>Consider ramps</source>
-        <translation>Denk aan opritten</translation>
+        <translation type="vanished">Denk aan opritten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5032"/>
-        <location filename="../Main/MainWindow.ui" line="6511"/>
         <source>Dispatch mode</source>
-        <translation>Verzendmodus</translation>
+        <translation type="vanished">Verzendmodus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5058"/>
         <source>Choose the external mixed integer programming solver</source>
-        <translation>Kies de externe programmeeroplosser voor gemengde gehele getallen</translation>
+        <translation type="vanished">Kies de externe programmeeroplosser voor gemengde gehele getallen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5006"/>
-        <location filename="../Main/MainWindow.ui" line="6498"/>
         <source>Zone grouping</source>
-        <translation>Zonegroepering</translation>
+        <translation type="vanished">Zonegroepering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="302"/>
         <source>Tree of available diagrams and categories</source>
-        <translation>Overzicht van beschikbare diagrammen en categorieën</translation>
+        <translation type="vanished">Overzicht van beschikbare diagrammen en categorieën</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1046"/>
         <source>Scenario selection</source>
-        <translation>Scenario selectie</translation>
+        <translation type="vanished">Scenario selectie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3409"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit wordt aangevinkt, wordt de PTDF berekend met behulp van de Jacobiaanmatrix in plaats van de Susceptantie-matrices, waardoor de initiële spanning wordt meegenomen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Als dit wordt aangevinkt, wordt de PTDF berekend met behulp van de Jacobiaanmatrix in plaats van de Susceptantie-matrices, waardoor de initiële spanning wordt meegenomen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3412"/>
         <source>Use Jacobian based PTDF</source>
-        <translation>Gebruik Jacobiaan-gebaseerde PTDF</translation>
+        <translation type="vanished">Gebruik Jacobiaan-gebaseerde PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5400"/>
         <source>Nonlinear settings</source>
-        <translation>Niet-lineaire instellingen</translation>
+        <translation type="vanished">Niet-lineaire instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5425"/>
         <source>Interior point solver maximum number of iterations</source>
-        <translation>Maximaal aantal iteraties van de interne puntoplosser</translation>
+        <translation type="vanished">Maximaal aantal iteraties van de interne puntoplosser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5428"/>
         <source>Iterations</source>
-        <translation>Iteraties</translation>
+        <translation type="vanished">Iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5441"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
-        <translation>Initialiseer het binnenpunt OPF met de powerflow-oplossing</translation>
+        <translation type="vanished">Initialiseer het binnenpunt OPF met de powerflow-oplossing</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5444"/>
         <source>Initialize with power flow</source>
-        <translation>Initialiseer met krachtstroom</translation>
+        <translation type="vanished">Initialiseer met krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5467"/>
         <source>Number of iterations of the method</source>
-        <translation>Aantal iteraties van de methode</translation>
+        <translation type="vanished">Aantal iteraties van de methode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5496"/>
         <source>Interior point solver tolerance</source>
-        <translation>Tolerantie van de interne puntoplosser</translation>
+        <translation type="vanished">Tolerantie van de interne puntoplosser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5537"/>
         <source>Interior point solver method</source>
-        <translation>Interne puntoplossermethode</translation>
+        <translation type="vanished">Interne puntoplossermethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5540"/>
         <source>IPS method</source>
-        <translation>IPS-methode</translation>
+        <translation type="vanished">IPS-methode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5575"/>
         <source>Interior point trust radius</source>
-        <translation>Vertrouwensradius van het binnenste punt</translation>
+        <translation type="vanished">Vertrouwensradius van het binnenste punt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5591"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
-        <translation>Algemene schakelaar voor controle van reactieve vermogenslimieten in de niet-lineaire optimale vermogensstroom</translation>
+        <translation type="vanished">Algemene schakelaar voor controle van reactieve vermogenslimieten in de niet-lineaire optimale vermogensstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5622"/>
         <source>Verbosity level</source>
-        <translation>Niveau van breedsprakigheid</translation>
+        <translation type="vanished">Niveau van breedsprakigheid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5635"/>
-        <location filename="../Main/MainWindow.ui" line="6677"/>
         <source>Skip generation limits</source>
-        <translation>Sla generatielimieten over</translation>
+        <translation type="vanished">Sla generatielimieten over</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5648"/>
         <source>Verbose</source>
-        <translation>Uitgebreid</translation>
+        <translation type="vanished">Uitgebreid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5668"/>
         <source>Choose the optimal power flow method</source>
-        <translation>Kies de optimale krachtstroommethode</translation>
+        <translation type="vanished">Kies de optimale krachtstroommethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5681"/>
-        <location filename="../Main/MainWindow.ui" line="7376"/>
-        <location filename="../Main/MainWindow.ui" line="9192"/>
-        <location filename="../Main/MainWindow.ui" line="10097"/>
-        <location filename="../Main/MainWindow.ui" line="10162"/>
         <source>Method</source>
-        <translation>Methode</translation>
+        <translation type="vanished">Methode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5850"/>
         <source>Optimal Power Flow</source>
-        <translation>Optimale krachtstroom</translation>
+        <translation type="vanished">Optimale krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5861"/>
-        <location filename="../Main/MainWindow.ui" line="5871"/>
         <source>Stochastic Dual Dynamic Programming settings</source>
-        <translation>Instellingen Stochastische Duale Dynamische Programmering</translation>
+        <translation type="vanished">Instellingen Stochastische Duale Dynamische Programmering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5868"/>
         <source>Sddp</source>
-        <translation>Sddp</translation>
+        <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6272"/>
-        <location filename="../Main/MainWindow.ui" line="12976"/>
+        <location filename="../Main/MainWindow.ui" line="2028"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>Stochastische Duale Dynamische Programmering (SDDP)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6288"/>
         <source>Stage and solver settings</source>
-        <translation>Instellingen fase en oplosser</translation>
+        <translation type="vanished">Instellingen fase en oplosser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6485"/>
         <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
-        <translation>Kalenderfasegroepering (Dagelijks, Wekelijks, Maandelijks, Uurlijks, of GeenGroepering)</translation>
+        <translation type="vanished">Kalenderfasegroepering (Dagelijks, Wekelijks, Maandelijks, Uurlijks, of GeenGroepering)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6338"/>
         <source>Stage length (0=Auto)</source>
-        <translation>Fase lengte (0=Auto)</translation>
+        <translation type="vanished">Fase lengte (0=Auto)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6412"/>
         <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
-        <translation>Vast aantal tijdstappen per fase (0 gebruikt Tijdgroepering hierboven)</translation>
+        <translation type="vanished">Vast aantal tijdstappen per fase (0 gebruikt Tijdgroepering hierboven)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6415"/>
         <source> steps</source>
-        <translation>stappen</translation>
+        <translation type="vanished">stappen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6537"/>
         <source>Network nodal/zonal representation for stage subproblems</source>
-        <translation>Netwerk knooppunt-/zone-representatie voor fase subproblemen</translation>
+        <translation type="vanished">Netwerk knooppunt-/zone-representatie voor fase subproblemen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6399"/>
         <source>Select how the generation dispatch should behave inside each SDDP stage</source>
-        <translation>Selecteer hoe de energie-inzet binnen elke SDDP fase moet gedragen</translation>
+        <translation type="vanished">Selecteer hoe de energie-inzet binnen elke SDDP fase moet gedragen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6550"/>
         <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
-        <translation>Leerde SDDP Benders sneden injecteren in de terminale stap van OPF Tijdsreeksruns</translation>
+        <translation type="vanished">Leerde SDDP Benders sneden injecteren in de terminale stap van OPF Tijdsreeksruns</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6553"/>
         <source>Use SDDP cuts in OPF TS</source>
-        <translation>SDDP sneden gebruiken in OPF TS</translation>
+        <translation type="vanished">SDDP sneden gebruiken in OPF TS</translation>
     </message>
     <message>
         <source>OPF cut stage</source>
@@ -20216,418 +24848,330 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Algoritme en convergentie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6437"/>
         <source>Max iterations</source>
-        <translation>Max. iteraties</translation>
+        <translation type="vanished">Max. iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6364"/>
         <source>Maximum number of forward-backward SDDP iterations</source>
-        <translation>Maximaal aantal voorwaarts-achterwaarts SDDP iteraties</translation>
+        <translation type="vanished">Maximaal aantal voorwaarts-achterwaarts SDDP iteraties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6524"/>
         <source>Forward samples</source>
-        <translation>Voorwaartse monsters</translation>
+        <translation type="vanished">Voorwaartse monsters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6463"/>
         <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
-        <translation>Aantal Monte Carlo scenario paden gesampled per voorwaartse passage</translation>
+        <translation type="vanished">Aantal Monte Carlo scenario paden gesampled per voorwaartse passage</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6300"/>
         <source>Convergence tol.</source>
-        <translation>Convergentietol.</translation>
+        <translation type="vanished">Convergentietol.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6313"/>
         <source>Relative convergence tolerance on lower bound stabilization</source>
-        <translation>Relatieve convergentietolerantie bij stabilisatie van de ondergrens</translation>
+        <translation type="vanished">Relatieve convergentietolerantie bij stabilisatie van de ondergrens</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6450"/>
         <source>Discount factor (γ)</source>
-        <translation>Disconteringsfactor (γ)</translation>
+        <translation type="vanished">Disconteringsfactor (γ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6566"/>
         <source>Per-stage discount factor γ in (0, 1]</source>
-        <translation>Disconteringsfactor γ per fase in (0, 1]</translation>
+        <translation type="vanished">Disconteringsfactor γ per fase in (0, 1]</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6594"/>
         <source>Random seed</source>
-        <translation>Willekeurige zaadwaarde</translation>
+        <translation type="vanished">Willekeurige zaadwaarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6607"/>
         <source>Random number generator seed for reproducible Monte Carlo sampling</source>
-        <translation>Zaadwaarde willekeur getalgenerator voor reproduceerbare Monte Carlo sampling</translation>
+        <translation type="vanished">Zaadwaarde willekeur getalgenerator voor reproduceerbare Monte Carlo sampling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5883"/>
         <source>Risk, boundary and cut pruning</source>
-        <translation>Risico-, grens- en snede-pruning</translation>
+        <translation type="vanished">Risico-, grens- en snede-pruning</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="364"/>
         <source>Multiverse</source>
-        <translation>Multiversum</translation>
+        <translation type="vanished">Multiversum</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="449"/>
         <source>Results variations</source>
-        <translation>Resultaatvariaties</translation>
+        <translation type="vanished">Resultaatvariaties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1939"/>
         <source>Protections</source>
-        <translation>Beveiligingen</translation>
+        <translation type="vanished">Beveiligingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1949"/>
         <source>Select a case or report to inspect its results</source>
-        <translation>Selecteer een geval of rapport om de resultaten te inspecteren</translation>
+        <translation type="vanished">Selecteer een geval of rapport om de resultaten te inspecteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1981"/>
         <source>Save plot as PNG or SVG</source>
-        <translation>Plot opslaan als PNG of SVG</translation>
+        <translation type="vanished">Plot opslaan als PNG of SVG</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2014"/>
         <source>Reset zoom and show the full plot</source>
-        <translation>Zoom resetten en de volledige plot weergeven</translation>
+        <translation type="vanished">Zoom resetten en de volledige plot weergeven</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2081"/>
         <source>Details of the selected protection result</source>
-        <translation>Details van het geselecteerde beschermingsresultaat</translation>
+        <translation type="vanished">Details van het geselecteerde beschermingsresultaat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5895"/>
         <source>Risk aversion (λ)</source>
-        <translation>Risicoaversie (λ)</translation>
+        <translation type="vanished">Risicoaversie (λ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5908"/>
         <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
-        <translation>Gewicht λ in [0, 1] dat Risico-Neutrale verwachting (0) en CVaR_α (1) combineert</translation>
+        <translation type="vanished">Gewicht λ in [0, 1] dat Risico-Neutrale verwachting (0) en CVaR_α (1) combineert</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5936"/>
         <source>CVaR quantile (α)</source>
-        <translation>CVaR kwantiel (α)</translation>
+        <translation type="vanished">CVaR kwantiel (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5949"/>
         <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
-        <translation>Staartwaarschijnlijkheid kwantiel α in (0, 1] voor Conditional Value-at-Risk</translation>
+        <translation type="vanished">Staartwaarschijnlijkheid kwantiel α in (0, 1] voor Conditional Value-at-Risk</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5977"/>
         <source>Terminal water value</source>
-        <translation>Terminale waterwaarde</translation>
+        <translation type="vanished">Terminale waterwaarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5990"/>
         <source>Marginal terminal water value slope appended after the final stage</source>
-        <translation>Marginale terminale waterwaarde helling toegevoegd na de laatste fase</translation>
+        <translation type="vanished">Marginale terminale waterwaarde helling toegevoegd na de laatste fase</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5993"/>
         <source> LP/m3</source>
-        <translation>LP/m3</translation>
+        <translation type="vanished">LP/m3</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6021"/>
         <source>Terminal battery value</source>
-        <translation>Terminal batterijwaarde</translation>
+        <translation type="vanished">Terminal batterijwaarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6034"/>
         <source>Marginal terminal battery energy value slope appended after the final stage</source>
-        <translation>Marginale terminale batterijenergie-waardehelling toegevoegd na de laatste fase</translation>
+        <translation type="vanished">Marginale terminale batterijenergie-waardehelling toegevoegd na de laatste fase</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6037"/>
         <source> curr/MWh</source>
-        <translation>curr/MWh</translation>
+        <translation type="vanished">curr/MWh</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6065"/>
         <source>Max cuts/stage (0=All)</source>
-        <translation>Maximaal aantal sneden/fase (0=Alles)</translation>
+        <translation type="vanished">Maximaal aantal sneden/fase (0=Alles)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6078"/>
         <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
-        <translation>Maximaal aantal Benders-sneden behouden per fase na snoeien (0 behoudt alle niet-gedomineerde sneden)</translation>
+        <translation type="vanished">Maximaal aantal Benders-sneden behouden per fase na snoeien (0 behoudt alle niet-gedomineerde sneden)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6100"/>
         <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
-        <translation>Sluit de Stage-0 opslagsubgradiënten rond naar de laatste fase om uitputting van opslag aan het einde van de horizon te voorkomen</translation>
+        <translation type="vanished">Sluit de Stage-0 opslagsubgradiënten rond naar de laatste fase om uitputting van opslag aan het einde van de horizon te voorkomen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6103"/>
         <source>Cyclic horizon</source>
-        <translation>Cyclische horizon</translation>
+        <translation type="vanished">Cyclische horizon</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6116"/>
         <source>Periodically prune dominated Benders cuts across visited trial states</source>
-        <translation>Periodiek gedomineerde Benders-sneden snoeien over bezochte proefstaten</translation>
+        <translation type="vanished">Periodiek gedomineerde Benders-sneden snoeien over bezochte proefstaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6119"/>
         <source>Prune dominated cuts</source>
-        <translation>Gedomineerde sneden snoeien</translation>
+        <translation type="vanished">Gedomineerde sneden snoeien</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6627"/>
         <source>Net transfer capacity settings</source>
-        <translation>Instellingen netto-overdrachtscapaciteit</translation>
+        <translation type="vanished">Instellingen netto-overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6634"/>
         <source>Ntc</source>
-        <translation>Ntc</translation>
+        <translation type="vanished">Ntc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6637"/>
         <source>Network transfer capacity related settings</source>
-        <translation>Instellingen voor netwerkoverdrachtscapaciteit</translation>
+        <translation type="vanished">Instellingen voor netwerkoverdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6648"/>
         <source>Optimization</source>
-        <translation>Optimalisatie</translation>
+        <translation type="vanished">Optimalisatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6659"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dit criterium is afkomstig van het ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;Het bepaalt dat een filiaal alleen relevant is om in een NTC-berekening in aanmerking te worden genomen als de stroom als gevolg van de uitwisseling meer dan een percentage (70%) bedraagt.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Een vestiging wordt alleen gemonitord als:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= totale wisselkoers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dit criterium is afkomstig van het ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;Het bepaalt dat een filiaal alleen relevant is om in een NTC-berekening in aanmerking te worden genomen als de stroom als gevolg van de uitwisseling meer dan een percentage (70%) bedraagt.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Een vestiging wordt alleen gemonitord als:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= totale wisselkoers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6662"/>
         <source>Branch rating contribution (ACER)</source>
-        <translation>Bijdrage brancherating (ACER)</translation>
+        <translation type="vanished">Bijdrage brancherating (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6674"/>
         <source>If activated, the generation limits are not considered</source>
-        <translation>Indien geactiveerd, wordt er geen rekening gehouden met de opwekkingslimieten</translation>
+        <translation type="vanished">Indien geactiveerd, wordt er geen rekening gehouden met de opwekkingslimieten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4149"/>
-        <location filename="../Main/MainWindow.ui" line="6692"/>
         <source> MW</source>
-        <translation>MW</translation>
+        <translation type="vanished">MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6716"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
-        <translation>Indien aangevinkt, zal de NTC-optimalisatie gebruik maken van de door het systeem gedeclareerde onvoorziene omstandigheden</translation>
+        <translation type="vanished">Indien aangevinkt, zal de NTC-optimalisatie gebruik maken van de door het systeem gedeclareerde onvoorziene omstandigheden</translation>
     </message>
     <message>
         <source>Consider constingencies</source>
         <translation type="vanished">Houd rekening met onvoorziene omstandigheden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Een vestiging wordt uitsluitend gemonitord op basis van zijn bijdrage aan de uitwisselingsgevoeligheid tussen gebieden. Daarom wordt een vertakking geselecteerd als de alfawaarde groter is dan het ingestelde alfa-%&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Een vestiging wordt uitsluitend gemonitord op basis van zijn bijdrage aan de uitwisselingsgevoeligheid tussen gebieden. Daarom wordt een vertakking geselecteerd als de alfawaarde groter is dan het ingestelde alfa-%&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6755"/>
         <source>Branch exchange sensitivity (α)</source>
-        <translation>Gevoeligheid van filiaalwissels (α)</translation>
+        <translation type="vanished">Gevoeligheid van filiaalwissels (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6788"/>
-        <location filename="../Main/MainWindow.ui" line="6938"/>
-        <location filename="../Main/MainWindow.ui" line="7040"/>
         <source>%</source>
-        <translation>%</translation>
+        <translation type="vanished">%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6871"/>
         <source>Determine the branches that enter the optimization</source>
-        <translation>Bepaal de takken die de optimalisatie ingaan</translation>
+        <translation type="vanished">Bepaal de takken die de optimalisatie ingaan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6874"/>
         <source>Branch monitoring selection criteria</source>
-        <translation>Selectiecriteria voor branchemonitoring</translation>
+        <translation type="vanished">Selectiecriteria voor branchemonitoring</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4124"/>
-        <location filename="../Main/MainWindow.ui" line="6923"/>
-        <location filename="../Main/MainWindow.ui" line="12730"/>
-        <location filename="../Main/MainWindow.ui" line="12757"/>
+        <location filename="../Main/MainWindow.ui" line="1794"/>
+        <location filename="../Main/MainWindow.ui" line="1821"/>
         <source>Contingencies</source>
         <translation>Onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6935"/>
         <source>Minimum exchange contribution (Alpha)</source>
-        <translation>Minimale ruilbijdrage (Alpha)</translation>
+        <translation type="vanished">Minimale ruilbijdrage (Alpha)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6956"/>
-        <location filename="../Main/MainWindow.ui" line="6959"/>
         <source>Transmission reliability margin (TRM)</source>
-        <translation>Transmissiebetrouwbaarheidsmarge (TRM)</translation>
+        <translation type="vanished">Transmissiebetrouwbaarheidsmarge (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6971"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
-        <translation>Striktere NTC-formulering: Geen enkele vorm van speling en specifieke monitoringcriteria</translation>
+        <translation type="vanished">Striktere NTC-formulering: Geen enkele vorm van speling en specifieke monitoringcriteria</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6974"/>
         <source>Strict formulation</source>
-        <translation>Strenge formulering</translation>
+        <translation type="vanished">Strenge formulering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6992"/>
-        <location filename="../Main/MainWindow.ui" line="7326"/>
         <source>General</source>
-        <translation>Algemeen</translation>
+        <translation type="vanished">Algemeen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7016"/>
         <source>Loading threshold to report</source>
-        <translation>Laaddrempel om te rapporteren</translation>
+        <translation type="vanished">Laaddrempel om te rapporteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7028"/>
         <source>Transfer method</source>
-        <translation>Overdrachtsmethode</translation>
+        <translation type="vanished">Overdrachtsmethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7158"/>
         <source>Linear</source>
-        <translation>Lineair</translation>
+        <translation type="vanished">Lineair</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7175"/>
         <source>Transfer sensitivity threshold</source>
-        <translation>Overdrachtsgevoeligheidsdrempel</translation>
+        <translation type="vanished">Overdrachtsgevoeligheidsdrempel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7187"/>
         <source>n-1 sensibility consideration</source>
-        <translation>n-1 gevoeligheidsoverweging</translation>
+        <translation type="vanished">n-1 gevoeligheidsoverweging</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7215"/>
         <source>Threshold used to discard insensitive branches</source>
-        <translation>Drempel die wordt gebruikt om ongevoelige takken te verwijderen</translation>
+        <translation type="vanished">Drempel die wordt gebruikt om ongevoelige takken te verwijderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7239"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
-        <translation>Gebruik bestaande energiestroomwaarden voor de onvoorziene initialisatie in de netto overdrachtscapaciteit en onvoorziene simulaties</translation>
+        <translation type="vanished">Gebruik bestaande energiestroomwaarden voor de onvoorziene initialisatie in de netto overdrachtscapaciteit en onvoorziene simulaties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7242"/>
         <source>Use power flow values for initialization</source>
-        <translation>Gebruik vermogensstroomwaarden voor initialisatie</translation>
+        <translation type="vanished">Gebruik vermogensstroomwaarden voor initialisatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7294"/>
-        <location filename="../Main/MainWindow.ui" line="7538"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
-        <translation>Selecteer de oplosser op het tabblad OPF en de gebieden op het tabblad Gebieden</translation>
+        <translation type="vanished">Selecteer de oplosser op het tabblad OPF en de gebieden op het tabblad Gebieden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7297"/>
         <source>Net transfer capacity</source>
-        <translation>Netto overdrachtscapaciteit</translation>
+        <translation type="vanished">Netto overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7305"/>
         <source>Nodal capacity hosting options</source>
-        <translation>Hostingopties voor nodale capaciteit</translation>
+        <translation type="vanished">Hostingopties voor nodale capaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7312"/>
         <source>Nhc</source>
-        <translation>Nhc</translation>
+        <translation type="vanished">Nhc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7315"/>
         <source>Nodal hosting capacity related settings</source>
-        <translation>Nodal hostingcapaciteit gerelateerde instellingen</translation>
+        <translation type="vanished">Nodal hostingcapaciteit gerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7337"/>
-        <location filename="../Main/MainWindow.ui" line="7355"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
-        <translation>Als de detectie positief is, beoordeelt het algoritme de maximale opwekkingscapaciteit in de geselecteerde knooppunten. Als deze negatief is, wordt de maximale laadcapaciteit in de geselecteerde knooppunten beoordeeld.</translation>
+        <translation type="vanished">Als de detectie positief is, beoordeelt het algoritme de maximale opwekkingscapaciteit in de geselecteerde knooppunten. Als deze negatief is, wordt de maximale laadcapaciteit in de geselecteerde knooppunten beoordeeld.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7343"/>
         <source>Sense</source>
-        <translation>Gevoel</translation>
+        <translation type="vanished">Gevoel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7388"/>
         <source>Optimization method to use</source>
-        <translation>Optimalisatiemethode om te gebruiken</translation>
+        <translation type="vanished">Optimalisatiemethode om te gebruiken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7541"/>
         <source>Nodal hosting capacity</source>
-        <translation>Nodale hostingcapaciteit</translation>
+        <translation type="vanished">Nodale hostingcapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7562"/>
         <source>Area transfer settings</source>
-        <translation>Instellingen voor gebiedsoverdracht</translation>
+        <translation type="vanished">Instellingen voor gebiedsoverdracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7569"/>
         <source>Txfr</source>
-        <translation>Txfr</translation>
+        <translation type="vanished">Txfr</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7572"/>
         <source>Area, Zone, etc related settings</source>
-        <translation>Gebied-, zone-, enz.-gerelateerde instellingen</translation>
+        <translation type="vanished">Gebied-, zone-, enz.-gerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7679"/>
         <source>Transfer configuration</source>
-        <translation>Configuratie overdragen</translation>
+        <translation type="vanished">Configuratie overdragen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7724"/>
         <source>From</source>
-        <translation>Van</translation>
+        <translation type="vanished">Van</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7747"/>
         <source>To</source>
-        <translation>Naar</translation>
+        <translation type="vanished">Naar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3910"/>
         <source>Contingencies settings</source>
-        <translation>Instellingen voor onvoorziene omstandigheden</translation>
+        <translation type="vanished">Instellingen voor onvoorziene omstandigheden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3917"/>
         <source>Con</source>
-        <translation>Con</translation>
+        <translation type="vanished">Con</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3920"/>
         <source>Contingencies related settings</source>
-        <translation>Instellingen gerelateerd aan onvoorziene gebeurtenissen</translation>
+        <translation type="vanished">Instellingen gerelateerd aan onvoorziene gebeurtenissen</translation>
     </message>
     <message>
         <source>Contingency filter</source>
@@ -20638,653 +25182,528 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Filter op</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3963"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter onvoorziene gebeurtenissen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Met deze optie kunt u alleen rekening houden met de onvoorziene gebeurtenissen die in bepaalde groepen vallen, zoals Gebied, Zone of Land. De filtering wordt uitgevoerd op basis van de informatie die is opgeslagen in de bussen.&lt;/p&gt;&lt;p&gt;Dit wordt sterk afgeraden. Wij raden u ten zeerste aan om de onvoorziene gebeurtenissen niet te filteren en Alle onvoorziene gebeurtenissen te selecteren. Gebruik deze functie op eigen risico.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter onvoorziene gebeurtenissen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Met deze optie kunt u alleen rekening houden met de onvoorziene gebeurtenissen die in bepaalde groepen vallen, zoals Gebied, Zone of Land. De filtering wordt uitgevoerd op basis van de informatie die is opgeslagen in de bussen.&lt;/p&gt;&lt;p&gt;Dit wordt sterk afgeraden. Wij raden u ten zeerste aan om de onvoorziene gebeurtenissen niet te filteren en Alle onvoorziene gebeurtenissen te selecteren. Gebruik deze functie op eigen risico.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dode band boven de SRAP-rating.&lt;/p&gt;&lt;p&gt;Indien groter dan nul, wordt de SRAP onderzocht op waarden boven de filiaalbeschermingsclassificatie tot aan de opgegeven waarde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dode band boven de SRAP-rating.&lt;/p&gt;&lt;p&gt;Indien groter dan nul, wordt de SRAP onderzocht op waarden boven de filiaalbeschermingsclassificatie tot aan de opgegeven waarde.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4238"/>
         <source>SRAP dead band</source>
-        <translation>SRAP dode band</translation>
+        <translation type="vanished">SRAP dode band</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4181"/>
         <source>SRAP limit</source>
-        <translation>SRAP-limiet</translation>
+        <translation type="vanished">SRAP-limiet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4311"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, is de objectieve SRAP-oplossing het nominale tarief van het filiaal. Anders is de objectieve beoordeling de contingentiebeoordeling.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, is de objectieve SRAP-oplossing het nominale tarief van het filiaal. Anders is de objectieve beoordeling de contingentiebeoordeling.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4314"/>
         <source>Revert to nominal rating</source>
-        <translation>Keer terug naar de nominale beoordeling</translation>
+        <translation type="vanished">Keer terug naar de nominale beoordeling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4301"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP activeren (Systeem van automatische potentiaalvermindering)&lt;/p&gt;&lt;p&gt;Het is een mechanisme dat helpt voorkomen dat er rekening wordt gehouden met een onvoorziene gebeurtenis als deze uiteindelijk zou worden opgelost door een generatiewisseling in de buurt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP activeren (Systeem van automatische potentiaalvermindering)&lt;/p&gt;&lt;p&gt;Het is een mechanisme dat helpt voorkomen dat er rekening wordt gehouden met een onvoorziene gebeurtenis als deze uiteindelijk zou worden opgelost door een generatiewisseling in de buurt.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4304"/>
         <source>Use SRAP</source>
-        <translation>Gebruik SRAP</translation>
+        <translation type="vanished">Gebruik SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4321"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, wordt een enorm, mogelijk hardnekkig rapport gegenereerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Indien aangevinkt, wordt een enorm, mogelijk hardnekkig rapport gegenereerd.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4324"/>
         <source>Detailed report</source>
-        <translation>Gedetailleerd rapport</translation>
+        <translation type="vanished">Gedetailleerd rapport</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4146"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
-        <translation>Maximaal overbelastingsvermogen dat oplosbaar is met behulp van de SRAP-techniek.</translation>
+        <translation type="vanished">Maximaal overbelastingsvermogen dat oplosbaar is met behulp van de SRAP-techniek.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4165"/>
-        <location filename="../Main/MainWindow.ui" line="4245"/>
-        <location filename="../Main/MainWindow.ui" line="9254"/>
         <source> %</source>
-        <translation> %</translation>
+        <translation type="vanished"> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4284"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hoeveelheid onvoorziene belasting ten opzichte van de basissituatiebelasting die aanleiding geeft tot de melding van de onvoorziene gebeurtenis. Dit is met name handig als we willen voorkomen dat er onvoorziene gebeurtenissen worden gerapporteerd die niet significant zijn ten opzichte van de basissituatie.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hoeveelheid onvoorziene belasting ten opzichte van de basissituatiebelasting die aanleiding geeft tot de melding van de onvoorziene gebeurtenis. Dit is met name handig als we willen voorkomen dat er onvoorziene gebeurtenissen worden gerapporteerd die niet significant zijn ten opzichte van de basissituatie.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4287"/>
         <source>Contingency dead band</source>
-        <translation>Onvoorziene dode band</translation>
+        <translation type="vanished">Onvoorziene dode band</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4225"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
-        <translation>Maximaal aantal generatieknooppunten om deel te nemen aan de SRAP</translation>
+        <translation type="vanished">Maximaal aantal generatieknooppunten om deel te nemen aan de SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4228"/>
         <source>SRAP top N</source>
-        <translation>SRAP-top N</translation>
+        <translation type="vanished">SRAP-top N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4188"/>
         <source>Contingency engine</source>
-        <translation>Noodmotor</translation>
+        <translation type="vanished">Noodmotor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7772"/>
         <source>Dyn</source>
-        <translation>Dyn</translation>
+        <translation type="vanished">Dyn</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7775"/>
         <source>Rms simulation settings</source>
-        <translation>Rms-simulatie-instellingen</translation>
+        <translation type="vanished">Rms-simulatie-instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7903"/>
         <source>RMS</source>
-        <translation>RMS</translation>
+        <translation type="vanished">RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8001"/>
-        <location filename="../Main/MainWindow.ui" line="8673"/>
         <source>bdf2</source>
-        <translation>bdf2</translation>
+        <translation type="vanished">bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8006"/>
         <source>euler</source>
-        <translation>euler</translation>
+        <translation type="vanished">euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8011"/>
         <source>adaptive bdf1-5</source>
-        <translation>adaptief bdf1-5</translation>
+        <translation type="vanished">adaptief bdf1-5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8026"/>
-        <location filename="../Main/MainWindow.ui" line="8072"/>
-        <location filename="../Main/MainWindow.ui" line="8199"/>
-        <location filename="../Main/MainWindow.ui" line="8547"/>
-        <location filename="../Main/MainWindow.ui" line="8572"/>
-        <location filename="../Main/MainWindow.ui" line="8925"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initiële tijd voor de simulatie.&lt;/p&gt;&lt;p&gt;In de praktijk wordt dit gebruikt om lastige oplossingen te vertragen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8075"/>
-        <location filename="../Main/MainWindow.ui" line="8202"/>
-        <location filename="../Main/MainWindow.ui" line="8550"/>
-        <location filename="../Main/MainWindow.ui" line="8575"/>
-        <location filename="../Main/MainWindow.ui" line="8912"/>
-        <location filename="../Main/MainWindow.ui" line="8928"/>
         <source> s</source>
-        <translation>S</translation>
+        <translation type="vanished">S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8173"/>
-        <location filename="../Main/MainWindow.ui" line="8772"/>
         <source>Assessment time</source>
-        <translation>Beoordelingstijd</translation>
+        <translation type="vanished">Beoordelingstijd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11683"/>
+        <location filename="../Main/MainWindow.ui" line="732"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>Gecompileerde circuit-arrays inspecteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11788"/>
+        <location filename="../Main/MainWindow.ui" line="837"/>
         <source>Add circuit</source>
         <translation>Circuit toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
+        <location filename="../Main/MainWindow.ui" line="867"/>
         <source>Symbolic blocks...</source>
         <translation>Symbolische blokken...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11821"/>
+        <location filename="../Main/MainWindow.ui" line="870"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>Symbolische bloksjabloon importeren uit een .vgblock of .veragrid bestand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11926"/>
+        <location filename="../Main/MainWindow.ui" line="975"/>
         <source>Grid generator</source>
         <translation>Netgenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12400"/>
+        <location filename="../Main/MainWindow.ui" line="1449"/>
         <source>Scale wizard</source>
         <translation>Schaalwizard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12961"/>
+        <location filename="../Main/MainWindow.ui" line="1575"/>
+        <source>Connect geographic islands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="1578"/>
+        <source>Repair snapshot data and connect nearby geographic islands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="2013"/>
         <source>Operator View</source>
         <translation>Operatorweergave</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12964"/>
+        <location filename="../Main/MainWindow.ui" line="2016"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Venster om informatie te zien op een manier die bekend is voor netwerkoperators</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12979"/>
+        <location filename="../Main/MainWindow.ui" line="2031"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastische Duale Dynamische Programmering (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer multi-stage SDDP uit om waterwaarden, batterij-elektriciteitswaarden en optimale hydrothermale opslagdispatch te berekenen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8019"/>
-        <location filename="../Main/MainWindow.ui" line="8950"/>
         <source>Initialization</source>
-        <translation>Initialisatie</translation>
+        <translation type="vanished">Initialisatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8280"/>
-        <location filename="../Main/MainWindow.ui" line="8779"/>
         <source>Time step</source>
-        <translation>Tijd stap</translation>
+        <translation type="vanished">Tijd stap</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8051"/>
-        <location filename="../Main/MainWindow.ui" line="8708"/>
         <source>Integration</source>
-        <translation>Integratie</translation>
+        <translation type="vanished">Integratie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8029"/>
         <source>s</source>
-        <translation>S</translation>
+        <translation type="vanished">S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8234"/>
-        <location filename="../Main/MainWindow.ui" line="8715"/>
         <source>Simulation time</source>
-        <translation>Simulatie tijd</translation>
+        <translation type="vanished">Simulatie tijd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8336"/>
         <source>RMS Small-Signal</source>
-        <translation>RMS Klein signaal</translation>
+        <translation type="vanished">RMS Klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7996"/>
-        <location filename="../Main/MainWindow.ui" line="8659"/>
-        <location filename="../Main/MainWindow.ui" line="8663"/>
         <source>trapezoid</source>
-        <translation>trapezium</translation>
+        <translation type="vanished">trapezium</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7991"/>
-        <location filename="../Main/MainWindow.ui" line="8668"/>
         <source>implicit euler</source>
-        <translation>impliciete euler</translation>
+        <translation type="vanished">impliciete euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8227"/>
-        <location filename="../Main/MainWindow.ui" line="8684"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal modi.&lt;br/&gt;Indien nul, worden alle modi opgenomen en wordt de berekening uitgevoerd met behulp van dichte matrices.&lt;br/&gt;Als een aantal modi groter dan nul wordt gegeven, is de berekening schaars.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal modi.&lt;br/&gt;Indien nul, worden alle modi opgenomen en wordt de berekening uitgevoerd met behulp van dichte matrices.&lt;br/&gt;Als een aantal modi groter dan nul wordt gegeven, is de berekening schaars.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8097"/>
-        <location filename="../Main/MainWindow.ui" line="8805"/>
         <source>Modes</source>
-        <translation>Modi</translation>
+        <translation type="vanished">Modi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8059"/>
-        <location filename="../Main/MainWindow.ui" line="8896"/>
         <source>standard</source>
-        <translation>standaard</translation>
+        <translation type="vanished">standaard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8064"/>
-        <location filename="../Main/MainWindow.ui" line="8901"/>
         <source>vectorized</source>
-        <translation>gevectoriseerd</translation>
+        <translation type="vanished">gevectoriseerd</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8287"/>
-        <location filename="../Main/MainWindow.ui" line="8636"/>
         <source>Problem</source>
-        <translation>Probleem</translation>
+        <translation type="vanished">Probleem</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8474"/>
         <source>EMT</source>
-        <translation>EMT</translation>
+        <translation type="vanished">EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8527"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subruimte bouwtype. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subruimte bouwtype. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8530"/>
-        <location filename="../Main/MainWindow.ui" line="8534"/>
         <source>Arnoldi</source>
-        <translation>Arnoldi</translation>
+        <translation type="vanished">Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8539"/>
         <source>Hybrid Arnoldi</source>
-        <translation>Hybride Arnoldi</translation>
+        <translation type="vanished">Hybride Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8597"/>
         <source>Build type</source>
-        <translation>Bouwtype</translation>
+        <translation type="vanished">Bouwtype</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8694"/>
         <source>Target period</source>
-        <translation>Doelperiode</translation>
+        <translation type="vanished">Doelperiode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8854"/>
         <source>EMT Small-Signal</source>
-        <translation>EMT Klein signaal</translation>
+        <translation type="vanished">EMT Klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8909"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Periode van de periodieke baan. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Periode van de periodieke baan. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Hz</source>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8993"/>
         <source>Machine-learning related settings</source>
-        <translation>Machine-learning gerelateerde instellingen</translation>
+        <translation type="vanished">Machine-learning gerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9000"/>
         <source>ML</source>
-        <translation>ml</translation>
+        <translation type="vanished">ml</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9003"/>
         <source>Machine learning related settings</source>
-        <translation>Machine learning-gerelateerde instellingen</translation>
+        <translation type="vanished">Machine learning-gerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9021"/>
         <source>Objective function</source>
-        <translation>Objectieve functie</translation>
+        <translation type="vanished">Objectieve functie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9185"/>
         <source>Minimum form capacity</source>
-        <translation>Minimale vormcapaciteit</translation>
+        <translation type="vanished">Minimale vormcapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9241"/>
         <source>Node grouping</source>
-        <translation>Knooppuntgroepering</translation>
+        <translation type="vanished">Knooppuntgroepering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9251"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
-        <translation>In adequaatheid en eenvoudige verzending is aangegeven dat het minimale aandeel van de totale vaste capaciteit van het systeem wenselijk is, minder wordt bestraft</translation>
+        <translation type="vanished">In adequaatheid en eenvoudige verzending is aangegeven dat het minimale aandeel van de totale vaste capaciteit van het systeem wenselijk is, minder wordt bestraft</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9270"/>
         <source>Number of maximum evaluations for the optimization methods</source>
-        <translation>Aantal maximale evaluaties voor de optimalisatiemethoden</translation>
+        <translation type="vanished">Aantal maximale evaluaties voor de optimalisatiemethoden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9273"/>
         <source> x number of investments</source>
-        <translation>x aantal investeringen</translation>
+        <translation type="vanished">x aantal investeringen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9352"/>
-        <location filename="../Main/MainWindow.ui" line="12250"/>
+        <location filename="../Main/MainWindow.ui" line="1299"/>
         <source>Clustering</source>
         <translation>Clustering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9365"/>
         <source>Nodal distances</source>
-        <translation>Knoopafstanden</translation>
+        <translation type="vanished">Knoopafstanden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9372"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal clusters, dit heeft invloed op alle simulaties die met clustering te maken hebben&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Aantal clusters, dit heeft invloed op alle simulaties die met clustering te maken hebben&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9375"/>
         <source> Clusters</source>
-        <translation>Clusters</translation>
+        <translation type="vanished">Clusters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9391"/>
         <source>Maximum evaluations</source>
-        <translation>Maximale evaluaties</translation>
+        <translation type="vanished">Maximale evaluaties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9425"/>
         <source>Máximum standard deviation to determine the groups</source>
-        <translation>Maximale standaardafwijking om de groepen te bepalen</translation>
+        <translation type="vanished">Maximale standaardafwijking om de groepen te bepalen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9428"/>
         <source> σ</source>
-        <translation> σ</translation>
+        <translation type="vanished"> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9444"/>
         <source>Min. group size</source>
-        <translation>Min. groepsgrootte</translation>
+        <translation type="vanished">Min. groepsgrootte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9451"/>
         <source>Select the investment evaluation method</source>
-        <translation>Selecteer de investeringsevaluatiemethode</translation>
+        <translation type="vanished">Selecteer de investeringsevaluatiemethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9458"/>
         <source>Minimum size of the group</source>
-        <translation>Minimale groepsgrootte</translation>
+        <translation type="vanished">Minimale groepsgrootte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9464"/>
         <source> elements</source>
-        <translation>elementen</translation>
+        <translation type="vanished">elementen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9522"/>
         <source>Investment evaluation</source>
-        <translation>Evaluatie van investeringen</translation>
+        <translation type="vanished">Evaluatie van investeringen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9532"/>
         <source>Number of clusters</source>
-        <translation>Aantal clusters</translation>
+        <translation type="vanished">Aantal clusters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9638"/>
         <source>Number of islands produced until the analysis stops</source>
-        <translation>Aantal geproduceerde eilanden totdat de analyse stopt</translation>
+        <translation type="vanished">Aantal geproduceerde eilanden totdat de analyse stopt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9679"/>
         <source>Reliability evaluation method</source>
-        <translation>Betrouwbaarheidsevaluatiemethode</translation>
+        <translation type="vanished">Betrouwbaarheidsevaluatiemethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9686"/>
         <source>Maximum number of samples</source>
-        <translation>Maximaal aantal monsters</translation>
+        <translation type="vanished">Maximaal aantal monsters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9744"/>
         <source>Reliability</source>
-        <translation>Betrouwbaarheid</translation>
+        <translation type="vanished">Betrouwbaarheid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9754"/>
-        <location filename="../Main/MainWindow.ui" line="10090"/>
         <source>Samples</source>
-        <translation>Monsters</translation>
+        <translation type="vanished">Monsters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9803"/>
         <source>Cascading</source>
-        <translation>Cascaderend</translation>
+        <translation type="vanished">Cascaderend</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10000"/>
-        <location filename="../Main/MainWindow.ui" line="11503"/>
+        <location filename="../Main/MainWindow.ui" line="552"/>
         <source>Stochastic power flow</source>
         <translation>Stochastische krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10010"/>
         <source>Maximum number of Monte Carlo samples</source>
-        <translation>Maximaal aantal Monte Carlo-monsters</translation>
+        <translation type="vanished">Maximaal aantal Monte Carlo-monsters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10026"/>
         <source>Aditional islands until stop</source>
-        <translation>Extra eilanden tot stop</translation>
+        <translation type="vanished">Extra eilanden tot stop</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10033"/>
         <source>Voltage variance</source>
-        <translation>Spanningsafwijking</translation>
+        <translation type="vanished">Spanningsafwijking</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10104"/>
         <source>Stochastic power flow method</source>
-        <translation>Stochastische krachtstroommethode</translation>
+        <translation type="vanished">Stochastische krachtstroommethode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10136"/>
         <source>Monte Carlo variance until stop</source>
-        <translation>Monte Carlo-variantie tot stop</translation>
+        <translation type="vanished">Monte Carlo-variantie tot stop</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10186"/>
         <source>Topology settings</source>
-        <translation>Topologie-instellingen</translation>
+        <translation type="vanished">Topologie-instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10193"/>
         <source>Tplgy</source>
-        <translation>Tplgy</translation>
+        <translation type="vanished">Tplgy</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10196"/>
         <source>Topology related settings</source>
-        <translation>Topologiegerelateerde instellingen</translation>
+        <translation type="vanished">Topologiegerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10315"/>
-        <location filename="../Main/MainWindow.ui" line="12514"/>
+        <location filename="../Main/MainWindow.ui" line="1563"/>
         <source>Grid reduction</source>
         <translation>Netreductie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10378"/>
         <source>Select branch types to reduce</source>
-        <translation>Selecteer vertakkingstypen om te verminderen</translation>
+        <translation type="vanished">Selecteer vertakkingstypen om te verminderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10388"/>
         <source>Filter by r+x under threshold</source>
-        <translation>Filter op r+x onder drempelwaarde</translation>
+        <translation type="vanished">Filter op r+x onder drempelwaarde</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10398"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent van de te gebruiken drempel.&lt;/p&gt;&lt;p&gt;drempel = 1x10^-factor&lt;/p&gt;&lt;p&gt;d.w.z.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;drempel = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent van de te gebruiken drempel.&lt;/p&gt;&lt;p&gt;drempel = 1x10^-factor&lt;/p&gt;&lt;p&gt;d.w.z.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;drempel = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10527"/>
         <source>Branch rating</source>
-        <translation>Branchebeoordeling</translation>
+        <translation type="vanished">Branchebeoordeling</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10599"/>
         <source>Branch rating factor</source>
-        <translation>Branchebeoordelingsfactor</translation>
+        <translation type="vanished">Branchebeoordelingsfactor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10606"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die moet worden toegepast op het berekende vermogen van de branche om als beoordeling te gebruiken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor die moet worden toegepast op het berekende vermogen van de branche om als beoordeling te gebruiken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10625"/>
         <source>override values</source>
-        <translation>waarden overschrijven</translation>
+        <translation type="vanished">waarden overschrijven</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10652"/>
         <source>File settings</source>
-        <translation>Bestandsinstellingen</translation>
+        <translation type="vanished">Bestandsinstellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10659"/>
-        <location filename="../Main/MainWindow.ui" line="11143"/>
+        <location filename="../Main/MainWindow.ui" line="206"/>
         <source>File</source>
         <translation>Bestand</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10662"/>
         <source>File related settings</source>
-        <translation>Bestandsgerelateerde instellingen</translation>
+        <translation type="vanished">Bestandsgerelateerde instellingen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10683"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
-        <translation>Indien aangevinkt, worden de resultaten in een gecomprimeerd formaat opgeslagen in het VeraGrid-bestand.</translation>
+        <translation type="vanished">Indien aangevinkt, worden de resultaten in een gecomprimeerd formaat opgeslagen in het VeraGrid-bestand.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10686"/>
         <source>Save results in .veragrid files</source>
-        <translation>Bewaar resultaten in .veragrid-bestanden</translation>
+        <translation type="vanished">Bewaar resultaten in .veragrid-bestanden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10725"/>
         <source>File path</source>
-        <translation>Bestandspad</translation>
+        <translation type="vanished">Bestandspad</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10851"/>
         <source>File Information</source>
-        <translation>Bestandsinformatie</translation>
+        <translation type="vanished">Bestandsinformatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10899"/>
+        <location filename="../Main/MainWindow.ui" line="2047"/>
         <source>Server</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10905"/>
         <source>Server jobs currently on cue</source>
-        <translation>Servertaken staan ​​momenteel klaar</translation>
+        <translation type="vanished">Servertaken staan ​​momenteel klaar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10933"/>
         <source>Url</source>
-        <translation>URL</translation>
+        <translation type="vanished">URL</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10940"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
-        <translation>Typ hier de VeraGrid-server-URL (vraag uw IT-team)</translation>
+        <translation type="vanished">Typ hier de VeraGrid-server-URL (vraag uw IT-team)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10947"/>
         <source>Port</source>
-        <translation>Haven</translation>
+        <translation type="vanished">Haven</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10954"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
-        <translation>Typ hier de VeraGrid-serverpoort (vraag uw IT-team)</translation>
+        <translation type="vanished">Typ hier de VeraGrid-serverpoort (vraag uw IT-team)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10967"/>
         <source>Password</source>
-        <translation>Wachtwoord</translation>
+        <translation type="vanished">Wachtwoord</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10974"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
-        <translation>Typ hier het VeraGrid-serverwachtwoord (vraag uw IT-team)</translation>
+        <translation type="vanished">Typ hier het VeraGrid-serverwachtwoord (vraag uw IT-team)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10984"/>
         <source>Secure</source>
-        <translation>Zeker</translation>
+        <translation type="vanished">Zeker</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11071"/>
+        <location filename="../Main/MainWindow.ui" line="134"/>
         <source>Cancel process</source>
         <translation>Proces annuleren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11147"/>
+        <location filename="../Main/MainWindow.ui" line="210"/>
         <source>Export grid</source>
         <translation>Raster exporteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11181"/>
+        <location filename="../Main/MainWindow.ui" line="244"/>
         <source>Import data</source>
         <translation>Gegevens importeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11208"/>
+        <location filename="../Main/MainWindow.ui" line="271"/>
         <source>Help</source>
         <translation>Hulp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11217"/>
+        <location filename="../Main/MainWindow.ui" line="280"/>
         <source>Actions</source>
         <translation>Acties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11229"/>
+        <location filename="../Main/MainWindow.ui" line="292"/>
         <source>Simulations</source>
         <translation>Simulaties</translation>
     </message>
@@ -21297,42 +25716,42 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Takken tekenstijl</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11300"/>
+        <location filename="../Main/MainWindow.ui" line="363"/>
         <source>plugins</source>
         <translation>plug-ins</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11305"/>
+        <location filename="../Main/MainWindow.ui" line="368"/>
         <source>Events</source>
         <translation>Evenementen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11317"/>
+        <location filename="../Main/MainWindow.ui" line="380"/>
         <source>Utils</source>
         <translation>Tools</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11344"/>
+        <location filename="../Main/MainWindow.ui" line="407"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11419"/>
+        <location filename="../Main/MainWindow.ui" line="468"/>
         <source>Open file</source>
         <translation>Bestand openen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11425"/>
+        <location filename="../Main/MainWindow.ui" line="474"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11434"/>
+        <location filename="../Main/MainWindow.ui" line="483"/>
         <source>Save</source>
         <translation>Redden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11440"/>
+        <location filename="../Main/MainWindow.ui" line="489"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -21341,42 +25760,42 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Maak een foto</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11449"/>
+        <location filename="../Main/MainWindow.ui" line="498"/>
         <source>New project</source>
         <translation>Nieuw project</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11455"/>
+        <location filename="../Main/MainWindow.ui" line="504"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11464"/>
+        <location filename="../Main/MainWindow.ui" line="513"/>
         <source>Power Flow</source>
         <translation>Krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11467"/>
+        <location filename="../Main/MainWindow.ui" line="516"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een stroomstroomanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11473"/>
+        <location filename="../Main/MainWindow.ui" line="522"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11485"/>
+        <location filename="../Main/MainWindow.ui" line="534"/>
         <source>Power flow time series</source>
         <translation>Tijdreeksen van stroomstromen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11488"/>
+        <location filename="../Main/MainWindow.ui" line="537"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stroom van kracht&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer het energiestroomonderzoek uit met tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11494"/>
+        <location filename="../Main/MainWindow.ui" line="543"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -21413,17 +25832,17 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11506"/>
+        <location filename="../Main/MainWindow.ui" line="555"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastische krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een stochastische machtsstroom uit over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11521"/>
+        <location filename="../Main/MainWindow.ui" line="570"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voortzetting van de stroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een continue stroomstroom uit over de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11533"/>
+        <location filename="../Main/MainWindow.ui" line="582"/>
         <source>About</source>
         <translation>Over</translation>
     </message>
@@ -21440,12 +25859,12 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11545"/>
+        <location filename="../Main/MainWindow.ui" line="594"/>
         <source>Short Circuit</source>
         <translation>Kortsluiting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11548"/>
+        <location filename="../Main/MainWindow.ui" line="597"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kortsluiting&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een kortsluitingsonderzoek uit op de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -21458,102 +25877,102 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Automatische lay-out van het raster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11563"/>
+        <location filename="../Main/MainWindow.ui" line="612"/>
         <source>Blackout cascade</source>
         <translation>Verduisterende cascade</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11566"/>
+        <location filename="../Main/MainWindow.ui" line="615"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Voer een simulatie of stapsgewijze black-outcascade uit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11578"/>
+        <location filename="../Main/MainWindow.ui" line="627"/>
         <source>Optimal power flow</source>
         <translation>Optimale krachtstroom</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11581"/>
+        <location filename="../Main/MainWindow.ui" line="630"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hierdoor ontstaat een optimale krachtstroom&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="636"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11596"/>
+        <location filename="../Main/MainWindow.ui" line="645"/>
         <source>Optimal power flow time series</source>
         <translation>Optimale stroomstroomtijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11599"/>
+        <location filename="../Main/MainWindow.ui" line="648"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale krachtstroom&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dit zorgt voor een optimale stroomstroom voor de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11605"/>
+        <location filename="../Main/MainWindow.ui" line="654"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11614"/>
+        <location filename="../Main/MainWindow.ui" line="663"/>
         <source>Detect transformers</source>
         <translation>Transformatoren detecteren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11617"/>
+        <location filename="../Main/MainWindow.ui" line="666"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Transformatoren detecteren.&lt;/p&gt;&lt;p&gt;Gebruik de nominale spanning van de knooppunten om te bepalen welke takken een transformator moeten zijn.&lt;/p&gt;&lt;p&gt;Als een tak twee knooppunten met verschillende spanningsniveaus verbindt, moet de tak een transformator zijn.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11629"/>
+        <location filename="../Main/MainWindow.ui" line="678"/>
         <source>Auto rate branches</source>
         <translation>Auto-tarief filialen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11632"/>
+        <location filename="../Main/MainWindow.ui" line="681"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatische beoordeling van de vestigingen.&lt;/p&gt;&lt;p&gt;Gebruik het berekende vermogen van de vertakkingen om een ​​tarief vast te stellen, als het vertakkingstarief onbekend is. Er is een factor beschikbaar in de instellingen.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11647"/>
+        <location filename="../Main/MainWindow.ui" line="696"/>
         <source>Storage location suggestion</source>
         <translation>Suggestie voor opslaglocatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11650"/>
+        <location filename="../Main/MainWindow.ui" line="699"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Stel plaatsen voor waar opslagapparaten nuttig zijn</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11662"/>
+        <location filename="../Main/MainWindow.ui" line="711"/>
         <source>Launch data analysis tool</source>
         <translation>Lancering van een data-analysetool</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11665"/>
+        <location filename="../Main/MainWindow.ui" line="714"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Gegevensanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Start de data-analysetool die veelvoorkomende problemen met gridmodellering opspoort en probeert op te lossen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11671"/>
+        <location filename="../Main/MainWindow.ui" line="720"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11692"/>
+        <location filename="../Main/MainWindow.ui" line="741"/>
         <source>Online documentation</source>
         <translation>Online documentatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11698"/>
+        <location filename="../Main/MainWindow.ui" line="747"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11707"/>
+        <location filename="../Main/MainWindow.ui" line="756"/>
         <source>Save as</source>
         <translation>Opslaan als</translation>
     </message>
@@ -21570,17 +25989,17 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11719"/>
+        <location filename="../Main/MainWindow.ui" line="768"/>
         <source>Linear analysis</source>
         <translation>Lineaire analyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11722"/>
+        <location filename="../Main/MainWindow.ui" line="771"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Lineaire analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer lineaire analyse uit met distributiefactoren (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11728"/>
+        <location filename="../Main/MainWindow.ui" line="777"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -21589,12 +26008,12 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Console opnieuw instellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11740"/>
+        <location filename="../Main/MainWindow.ui" line="789"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>OPF-resultaten instellen op stroomstroom (niet-destructief)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11743"/>
+        <location filename="../Main/MainWindow.ui" line="792"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer OPF-gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zet de OPF-resultaten in de stroomstroom- of tijdreekssimulaties (niet-destructief)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -21607,27 +26026,27 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Stel de geselecteerde buslocatie dichter bij hun buren in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11755"/>
+        <location filename="../Main/MainWindow.ui" line="804"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Kopieer OPF-generatie naar database (destructief)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11758"/>
+        <location filename="../Main/MainWindow.ui" line="807"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kopieer OPF-gegevens&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructieve kopie van de OPF-generatieresultaten naar de invoerprofielen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11770"/>
+        <location filename="../Main/MainWindow.ui" line="819"/>
         <source>Linear analysis time series power flow</source>
         <translation>Lineaire analyse van tijdreeksen van energiestromen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11773"/>
+        <location filename="../Main/MainWindow.ui" line="822"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Lineaire analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Op PTDF gebaseerde tijdreeksstroom&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11779"/>
+        <location filename="../Main/MainWindow.ui" line="828"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -21636,57 +26055,57 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Importcircuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11791"/>
+        <location filename="../Main/MainWindow.ui" line="840"/>
         <source>Add circuit to the current circuit</source>
         <translation>Voeg een circuit toe aan het huidige circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11797"/>
+        <location filename="../Main/MainWindow.ui" line="846"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11806"/>
+        <location filename="../Main/MainWindow.ui" line="855"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11809"/>
+        <location filename="../Main/MainWindow.ui" line="858"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Importeer een fabrikant FMU als een herbruikbaar dynamisch model</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11830"/>
+        <location filename="../Main/MainWindow.ui" line="879"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Native bibliotheek (IEEE/CIGRE of IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
+        <location filename="../Main/MainWindow.ui" line="882"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Importeer een door de fabrikant geleverde native modelbibliotheek</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11845"/>
+        <location filename="../Main/MainWindow.ui" line="894"/>
         <source>Sync</source>
         <translation>Synchroniseren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11848"/>
+        <location filename="../Main/MainWindow.ui" line="897"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Synchroniseer met het bestand voor gezamenlijke bewerking van het raster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11857"/>
+        <location filename="../Main/MainWindow.ui" line="906"/>
         <source>Draw schematic</source>
         <translation>Schema tekenen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11866"/>
+        <location filename="../Main/MainWindow.ui" line="915"/>
         <source>Sigma analysis</source>
         <translation>Sigma-analyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11869"/>
+        <location filename="../Main/MainWindow.ui" line="918"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma-analyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een HELM-Sigma-analyse uit op de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -21695,17 +26114,17 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Wis &apos;dingen die momenteel actief zijn&apos;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="945"/>
         <source>Add default catalogue</source>
         <translation>Standaardcatalogus toevoegen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11911"/>
+        <location filename="../Main/MainWindow.ui" line="960"/>
         <source>Find node groups</source>
         <translation>Zoek knooppuntgroepen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11914"/>
+        <location filename="../Main/MainWindow.ui" line="963"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Vindt de elektrisch gerelateerde knooppunten met behulp van hun elektrische afstand en de DBSCAN-clustermethode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -21714,52 +26133,52 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Rastergenerator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11932"/>
+        <location filename="../Main/MainWindow.ui" line="981"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11941"/>
+        <location filename="../Main/MainWindow.ui" line="990"/>
         <source>Node load</source>
         <translation>Knooppuntbelasting</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11950"/>
+        <location filename="../Main/MainWindow.ui" line="999"/>
         <source>Generator generation</source>
         <translation>Generatie generator</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="1008"/>
         <source>Contingency analysis time series</source>
         <translation>Tijdreeksen voor contingentieanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11962"/>
+        <location filename="../Main/MainWindow.ui" line="1011"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingentieanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een contingentieanalyse uit met de geselecteerde methode over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11968"/>
+        <location filename="../Main/MainWindow.ui" line="1017"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11977"/>
+        <location filename="../Main/MainWindow.ui" line="1026"/>
         <source>Branch rates</source>
         <translation>Tarieven van filialen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="1035"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Stel het gebied van de geselecteerde bussen in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11998"/>
+        <location filename="../Main/MainWindow.ui" line="1047"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Stel de geselecteerde buszone in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12010"/>
+        <location filename="../Main/MainWindow.ui" line="1059"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Stel het land van de geselecteerde bussen in</translation>
     </message>
@@ -21768,58 +26187,58 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Buscoördinaten importeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11881"/>
-        <location filename="../Main/MainWindow.ui" line="11884"/>
+        <location filename="../Main/MainWindow.ui" line="930"/>
+        <location filename="../Main/MainWindow.ui" line="933"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Stop &quot;alles wat nu draait&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12022"/>
+        <location filename="../Main/MainWindow.ui" line="1071"/>
         <source>Coordinates</source>
         <translation>Coördinaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12034"/>
+        <location filename="../Main/MainWindow.ui" line="1083"/>
         <source>Available Transfer Capacity</source>
         <translation>Beschikbare overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12037"/>
+        <location filename="../Main/MainWindow.ui" line="1086"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een beoordeling van de lineaire netto-overdrachtscapaciteit uit voor de momentopnamegegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12049"/>
+        <location filename="../Main/MainWindow.ui" line="1098"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Beschikbare tijdreeksen voor overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="1101"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een beoordeling van de lineaire netto-overdrachtscapaciteit uit voor de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12064"/>
+        <location filename="../Main/MainWindow.ui" line="1113"/>
         <source>Contingency analysis</source>
         <translation>Contingentieanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12067"/>
+        <location filename="../Main/MainWindow.ui" line="1116"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingentieanalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een contingentieanalyse uit met de geselecteerde methode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12073"/>
+        <location filename="../Main/MainWindow.ui" line="1122"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12082"/>
+        <location filename="../Main/MainWindow.ui" line="1131"/>
         <source>Optimal net transfer capacity</source>
         <translation>Optimale netto overdrachtscapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12085"/>
+        <location filename="../Main/MainWindow.ui" line="1134"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimale netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een optimale optimalisatie van de netto overdrachtscapaciteit uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -21828,147 +26247,145 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Schema (x,y) instellen op basis van (lat,lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12097"/>
+        <location filename="../Main/MainWindow.ui" line="1146"/>
         <source>Inputs analysis</source>
         <translation>Invoeranalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12100"/>
+        <location filename="../Main/MainWindow.ui" line="1149"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Invoeranalyse&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een analyse uit van de invoer voor zowel de momentopname- als de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12106"/>
+        <location filename="../Main/MainWindow.ui" line="1155"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12115"/>
+        <location filename="../Main/MainWindow.ui" line="1164"/>
         <source>Fuse devices</source>
         <translation>Zekering apparaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12118"/>
+        <location filename="../Main/MainWindow.ui" line="1167"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Voeg apparaten samen tot één apparaat van elke categorie per knooppunt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12130"/>
-        <location filename="../Main/MainWindow.ui" line="12133"/>
+        <location filename="../Main/MainWindow.ui" line="1179"/>
+        <location filename="../Main/MainWindow.ui" line="1182"/>
         <source>Delete inconsistencies</source>
         <translation>Verwijder inconsistenties</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12145"/>
+        <location filename="../Main/MainWindow.ui" line="1194"/>
         <source>Optimal NTC time series</source>
         <translation>Optimale NTC-tijdreeksen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12148"/>
+        <location filename="../Main/MainWindow.ui" line="1197"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Netto overdrachtscapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een optimalisatie van de netto overdrachtscapaciteit uit over de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12160"/>
+        <location filename="../Main/MainWindow.ui" line="1209"/>
         <source>re-index time</source>
         <translation>tijd opnieuw indexeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12172"/>
+        <location filename="../Main/MainWindow.ui" line="1221"/>
         <source>Fix generators active based on the power</source>
         <translation>Repareer generatoren die actief zijn op basis van het vermogen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12184"/>
-        <location filename="../Main/MainWindow.ui" line="12187"/>
+        <location filename="../Main/MainWindow.ui" line="1233"/>
+        <location filename="../Main/MainWindow.ui" line="1236"/>
         <source>Fix loads active based on the power</source>
         <translation>Actieve belastingen repareren op basis van het vermogen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12199"/>
+        <location filename="../Main/MainWindow.ui" line="1248"/>
         <source>Initialize contingencies</source>
         <translation>Initialiseer onvoorziene gebeurtenissen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="1251"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Wizard voor onvoorziene gebeurtenissen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Start de wizard voor onvoorziene gebeurtenissen om de onvoorziene objecten automatisch in te stellen&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12214"/>
+        <location filename="../Main/MainWindow.ui" line="1263"/>
         <source>Add selected as new contingency</source>
         <translation>Voeg geselecteerde toe als nieuwe onvoorziene gebeurtenis</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12217"/>
+        <location filename="../Main/MainWindow.ui" line="1266"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voeg onvoorzienheid toe&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe contingentie op basis van de schematische selectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12223"/>
+        <location filename="../Main/MainWindow.ui" line="1272"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12232"/>
+        <location filename="../Main/MainWindow.ui" line="1281"/>
         <source>Add selected as new investment</source>
         <translation>Geselecteerde toevoegen als nieuwe investering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12235"/>
+        <location filename="../Main/MainWindow.ui" line="1284"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investeringen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe investering aan met de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12241"/>
+        <location filename="../Main/MainWindow.ui" line="1290"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1992"/>
         <source>Zoom in</source>
-        <translation>Zoom in</translation>
+        <translation type="vanished">Zoom in</translation>
     </message>
     <message>
         <source>Ctrl++</source>
         <translation type="vanished">Ctrl++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2003"/>
         <source>Zoom out</source>
-        <translation>Uitzoomen</translation>
+        <translation type="vanished">Uitzoomen</translation>
     </message>
     <message>
         <source>Ctrl+-</source>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12253"/>
+        <location filename="../Main/MainWindow.ui" line="1302"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een clusterstudie uit van de tijdreeksgegevens&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12271"/>
+        <location filename="../Main/MainWindow.ui" line="1320"/>
         <source>Use clustering</source>
         <translation>Gebruik clustering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12274"/>
+        <location filename="../Main/MainWindow.ui" line="1323"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Indien actief, worden de beschikbare clusterresultaten gebruikt in alle simulaties die tijdreeksgegevens op niet-destructieve wijze verwerken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12286"/>
+        <location filename="../Main/MainWindow.ui" line="1335"/>
         <source>Investments evaluation</source>
         <translation>Evaluatie van investeringen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12289"/>
+        <location filename="../Main/MainWindow.ui" line="1338"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investeringen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de investeringsevaluatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12295"/>
+        <location filename="../Main/MainWindow.ui" line="1344"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -21985,57 +26402,57 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Nieuwe kaart</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12304"/>
+        <location filename="../Main/MainWindow.ui" line="1353"/>
         <source>Remove selected diagram</source>
         <translation>Geselecteerd diagram verwijderen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12313"/>
+        <location filename="../Main/MainWindow.ui" line="1362"/>
         <source>Report a bug or feature</source>
         <translation>Rapporteer een bug of functie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12325"/>
+        <location filename="../Main/MainWindow.ui" line="1374"/>
         <source>Search</source>
         <translation>Zoekopdracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12337"/>
+        <location filename="../Main/MainWindow.ui" line="1386"/>
         <source>Process topology</source>
         <translation>Procestopologie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12349"/>
+        <location filename="../Main/MainWindow.ui" line="1398"/>
         <source>Edit simulation time limits</source>
         <translation>Simulatietijdslimieten bewerken</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12352"/>
+        <location filename="../Main/MainWindow.ui" line="1401"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijdreeksen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Simulatietijdslimieten bewerken&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12367"/>
+        <location filename="../Main/MainWindow.ui" line="1416"/>
         <source>activate time series</source>
         <translation>tijdreeksen activeren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12370"/>
+        <location filename="../Main/MainWindow.ui" line="1419"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Tijdreeksmodus&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Indien geactiveerd, voeren de simulaties hun tijdreeksversie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12376"/>
+        <location filename="../Main/MainWindow.ui" line="1425"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12385"/>
+        <location filename="../Main/MainWindow.ui" line="1434"/>
         <source>Clean database</source>
         <translation>Schone database</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12391"/>
+        <location filename="../Main/MainWindow.ui" line="1440"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -22044,7 +26461,7 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Schaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12403"/>
+        <location filename="../Main/MainWindow.ui" line="1452"/>
         <source>Scale the system load and or generation</source>
         <translation>Schaal de systeembelasting en/of -generatie</translation>
     </message>
@@ -22057,22 +26474,22 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Schakel alle resultaattags in</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12415"/>
+        <location filename="../Main/MainWindow.ui" line="1464"/>
         <source>Detect substations</source>
         <translation>Detecteer onderstations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12427"/>
+        <location filename="../Main/MainWindow.ui" line="1476"/>
         <source>Optimal hosting capacity</source>
         <translation>Optimale hostingcapaciteit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12430"/>
+        <location filename="../Main/MainWindow.ui" line="1479"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodale hostingcapaciteit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de berekening van de nodale hostingcapaciteit uit met behulp van de geselecteerde optimalisatiemethode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12445"/>
+        <location filename="../Main/MainWindow.ui" line="1494"/>
         <source>Enable server mode</source>
         <translation>Schakel de servermodus in</translation>
     </message>
@@ -22085,7 +26502,7 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Neem een ​​video op van het schema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12457"/>
+        <location filename="../Main/MainWindow.ui" line="1506"/>
         <source>Save  differential</source>
         <translation>Differentieel opslaan</translation>
     </message>
@@ -22094,22 +26511,22 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Consolideer coördinaten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12469"/>
+        <location filename="../Main/MainWindow.ui" line="1518"/>
         <source>Add selected as new remedial action</source>
         <translation>Voeg geselecteerde toe als nieuwe herstelactie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12472"/>
+        <location filename="../Main/MainWindow.ui" line="1521"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Voeg herstelactie toe&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe herstelactie op basis van de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12478"/>
+        <location filename="../Main/MainWindow.ui" line="1527"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12487"/>
+        <location filename="../Main/MainWindow.ui" line="1536"/>
         <source>Detect facilities</source>
         <translation>Voorzieningen detecteren</translation>
     </message>
@@ -22122,12 +26539,12 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Diagramcoördinaten opnieuw instellen op databasewaarden</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12496"/>
+        <location filename="../Main/MainWindow.ui" line="1545"/>
         <source>Reliability analysis</source>
         <translation>Betrouwbaarheidsanalyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12499"/>
+        <location filename="../Main/MainWindow.ui" line="1548"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Betrouwbaarheidsonderzoek&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer de betrouwbaarheidsberekening uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -22144,27 +26561,27 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Selecteer bussen op...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12526"/>
+        <location filename="../Main/MainWindow.ui" line="1590"/>
         <source>Substation wizard</source>
         <translation>Onderstation-wizard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12529"/>
+        <location filename="../Main/MainWindow.ui" line="1593"/>
         <source>Add substation with a wizard form</source>
         <translation>Onderstation toevoegen met een wizardformulier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12532"/>
+        <location filename="../Main/MainWindow.ui" line="1596"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12544"/>
+        <location filename="../Main/MainWindow.ui" line="1608"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Dynamische RMS-simulatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12547"/>
+        <location filename="../Main/MainWindow.ui" line="1611"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS-simulatie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een dynamische RMS-simulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -22177,13 +26594,13 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS dynamische plots voorbereiden&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de dynamische ploteditor RMS voordat u de simulatie uitvoert&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12559"/>
-        <location filename="../Main/MainWindow.ui" line="12562"/>
+        <location filename="../Main/MainWindow.ui" line="1623"/>
+        <location filename="../Main/MainWindow.ui" line="1626"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>RMS-simulatie met klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12565"/>
+        <location filename="../Main/MainWindow.ui" line="1629"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulatie van kleine signalen (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een RMS Small Signal-stabiliteitsanalysesimulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -22200,110 +26617,115 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Duidelijke hoogtepunten</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12598"/>
+        <location filename="../Main/MainWindow.ui" line="1662"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Schatting van de staat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een statusschattingsanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12610"/>
+        <location filename="../Main/MainWindow.ui" line="1674"/>
         <source>Add short circuit events</source>
         <translation>Voeg kortsluitingsgebeurtenissen toe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12622"/>
+        <location filename="../Main/MainWindow.ui" line="1686"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e Ruw / Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12631"/>
+        <location filename="../Main/MainWindow.ui" line="1695"/>
         <source>Power Factory DGS</source>
         <translation>Energiefabriek DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12640"/>
+        <location filename="../Main/MainWindow.ui" line="1704"/>
         <source>Matpower</source>
         <translation>Matkracht</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12649"/>
+        <location filename="../Main/MainWindow.ui" line="1713"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12658"/>
+        <location filename="../Main/MainWindow.ui" line="1722"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12667"/>
+        <location filename="../Main/MainWindow.ui" line="1731"/>
         <source>Power Grid Models</source>
         <translation>Elektriciteitsnetmodellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12676"/>
+        <location filename="../Main/MainWindow.ui" line="1740"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12685"/>
+        <location filename="../Main/MainWindow.ui" line="1749"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12694"/>
+        <location filename="../Main/MainWindow.ui" line="1758"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12703"/>
+        <location filename="../Main/MainWindow.ui" line="1767"/>
         <source>Microsoft Excel</source>
         <translation>MicrosoftExcel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12712"/>
+        <location filename="../Main/MainWindow.ui" line="1776"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12721"/>
+        <location filename="../Main/MainWindow.ui" line="1785"/>
         <source>Profiles</source>
         <translation>Profielen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12748"/>
-        <location filename="../Main/MainWindow.ui" line="12766"/>
+        <location filename="../Main/MainWindow.ui" line="1812"/>
+        <location filename="../Main/MainWindow.ui" line="1830"/>
         <source>Catalogue</source>
         <translation>Catalogus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12775"/>
+        <location filename="../Main/MainWindow.ui" line="1839"/>
         <source>Clean Room</source>
         <translation>Schone kamer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12778"/>
+        <location filename="../Main/MainWindow.ui" line="1842"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Cleam room-hulpprogramma om een ​​statistische weergave van de statische tijdreeksen te produceren door middel van machinaal leren</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12802"/>
+        <location filename="../Main/MainWindow.ui" line="1866"/>
         <source>Procedural grid expansion</source>
         <translation>Procedurele netwerkuitbreiding</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12811"/>
+        <location filename="../Main/MainWindow.ui" line="1875"/>
         <source>Catalogue element optimization</source>
         <translation>Optimalisatie van cataloguselementen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12820"/>
+        <location filename="../Main/MainWindow.ui" line="1884"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Dynamische EMT-simulatie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12823"/>
+        <location filename="../Main/MainWindow.ui" line="1887"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-simulatie&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een dynamische EMT-simulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="2050"/>
+        <source>Show or hide server window</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Prepare EMT dynamic plots</source>
@@ -22314,13 +26736,13 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT dynamische plots voorbereiden&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open de dynamische ploteditor EMT voordat u de simulatie uitvoert&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12835"/>
-        <location filename="../Main/MainWindow.ui" line="12838"/>
+        <location filename="../Main/MainWindow.ui" line="1899"/>
+        <location filename="../Main/MainWindow.ui" line="1902"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>EMT-simulatie met klein signaal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12841"/>
+        <location filename="../Main/MainWindow.ui" line="1905"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulatie van kleine signalen (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een EMT Small Signal-stabiliteitsanalysesimulatie uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -22337,17 +26759,17 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12856"/>
+        <location filename="../Main/MainWindow.ui" line="1920"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Toon de VeraGrid AI-chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12868"/>
+        <location filename="../Main/MainWindow.ui" line="1932"/>
         <source>Power Flow 3-phase</source>
         <translation>Vermogensstroom 3-fasig</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12871"/>
+        <location filename="../Main/MainWindow.ui" line="1935"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Vermogensstroom 3-fasig&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Voer een ongebalanceerde driefasige energiestroomanalyse uit&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -22360,17 +26782,17 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT-gebeurtenis toevoegen&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Maak een nieuwe EMT-gebeurtenis voor de schemaselectie&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12898"/>
+        <location filename="../Main/MainWindow.ui" line="1962"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Model instellen (x,y) op basis van (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12907"/>
+        <location filename="../Main/MainWindow.ui" line="1971"/>
         <source>Restore investments</source>
         <translation>Investeringen herstellen</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12919"/>
+        <location filename="../Main/MainWindow.ui" line="1983"/>
         <source>Veragrid Scenario</source>
         <translation>Veragrid-scenario</translation>
     </message>
@@ -22383,7 +26805,7 @@ U moet een net laden of aanmaken!</translation>
         <translation type="vanished">Reparatieschema</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12940"/>
+        <location filename="../Main/MainWindow.ui" line="1992"/>
         <source>Clear cache</source>
         <translation>Cache wissen</translation>
     </message>
@@ -22408,153 +26830,10 @@ U moet een net laden of aanmaken!</translation>
     </message>
 </context>
 <context>
-    <name>DiagramColouring</name>
+    <name>WindowManager</name>
     <message>
-        <source> only has values for the snapshot</source>
-        <translation>heeft alleen waarden voor de snapshot</translation>
-    </message>
-    <message>
-        <source>Final switch state: A {0}, B {1}, C {2}</source>
-        <translation>Eindschakelaarstatus: A {0}, B {1}, C {2}</translation>
-    </message>
-    <message>
-        <source>No NTC time series values to show :/</source>
-        <translation>Geen NTC tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No OPF time series values to show :/</source>
-        <translation>Geen OPF tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No contingencies to show :/</source>
-        <translation>Geen contingenies om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No contingency time series values to show :/</source>
-        <translation>Geen contingenie tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No continuation power flow values to show :/</source>
-        <translation>Geen voortzetting stroomafvoerwaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No linear analysis time series values to show :/</source>
-        <translation>Geen lineaire analyse tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No nodal capacity time series values to show :/</source>
-        <translation>Geen knooppuntcapaciteit tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No stochastic power flow values to show :/</source>
-        <translation>Geen stochastische stroomafvoerwaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>No time series values to show :/</source>
-        <translation>Geen tijdreekswaarden om te tonen :/</translation>
-    </message>
-    <message>
-        <source>closed</source>
-        <translation>gesloten</translation>
-    </message>
-    <message>
-        <source>does not have values for the snapshot</source>
-        <translation>heeft geen waarden voor de momentopname</translation>
-    </message>
-    <message>
-        <source>only has values for the snapshot</source>
-        <translation>heeft alleen waarden voor de momentopname</translation>
-    </message>
-    <message>
-        <source>open</source>
-        <translation>open</translation>
-    </message>
-</context>
-<context>
-    <name>DynamicEditorTab</name>
-    <message>
-        <source>Generate internal block diagram?</source>
-        <translation>Intern blokdiagram genereren?</translation>
-    </message>
-    <message>
-        <source>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
-
-Do you want to continue?</source>
-        <translation>No internal block structure exists for this block. VeraGrid must decompose its DAE equations into an automatically generated network of operation blocks before opening it. The model behavior will remain unchanged, but the original equation organization and formatting will be lost. This action cannot be undone within the current editing session.
-
-Do you want to continue?</translation>
-    </message>
-</context>
-<context>
-    <name>HarmonicSpectrumEditor</name>
-    <message>
-        <source>Harmonic order</source>
-        <translation>Harmonische orde</translation>
-    </message>
-    <message>
-        <source>Harmonic spectrum: </source>
-        <translation>Harmonisch spectrum:</translation>
-    </message>
-    <message>
-        <source>Invalid spectrum</source>
-        <translation>Ongeldig spectrum</translation>
-    </message>
-    <message>
-        <source>Magnitude (pu)</source>
-        <translation>Magnitude (pu)</translation>
-    </message>
-    <message>
-        <source>Spectrum</source>
-        <translation>Spectrum</translation>
-    </message>
-</context>
-<context>
-    <name>IpfcDeviceEditor</name>
-    <message>
-        <source>IPFC editor</source>
-        <translation>IPFC bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>SsscDeviceEditor</name>
-    <message>
-        <source>SSSC editor</source>
-        <translation>SSSC bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>StatcomDeviceEditor</name>
-    <message>
-        <source>STATCOM editor</source>
-        <translation>STATCOM bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>SvcDeviceEditor</name>
-    <message>
-        <source>SVC editor</source>
-        <translation>SVC bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>SynchronousCompensatorDeviceEditor</name>
-    <message>
-        <source>Synchronous compensator editor</source>
-        <translation>Synchroon compensator bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>TcscDeviceEditor</name>
-    <message>
-        <source>TCSC editor</source>
-        <translation>TCSC bewerker</translation>
-    </message>
-</context>
-<context>
-    <name>UpfcDeviceEditor</name>
-    <message>
-        <source>UPFC editor</source>
-        <translation>UPFC bewerker</translation>
+        <source>Detach tab</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

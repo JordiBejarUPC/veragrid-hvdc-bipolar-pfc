@@ -4,7 +4,18 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import os
-from typing import Dict, Union, Any
+from typing import Dict, Mapping, Sequence, TypeAlias, Union, Any
+
+JsonValue: TypeAlias = Union[
+    str,
+    int,
+    float,
+    bool,
+    None,
+    Sequence["JsonValue"],
+    Mapping[str, "JsonValue"],
+    Mapping[int, "JsonValue"],
+]
 from uuid import uuid4, getnode
 from VeraGridEngine.Utils.optional_dependencies import optional_dependency_failure
 import numpy as np
@@ -245,7 +256,7 @@ def gather_model_as_jsons_for_communication(circuit: MultiCircuit,
     return data
 
 
-def send_json_data(json_data: Dict[str, Union[str, Dict[str, Dict[str, str]]]],
+def send_json_data(json_data: Mapping[str, JsonValue],
                    endpoint_url: str,
                    certificate: str,
                    timeout: float = 30.0) -> Any:

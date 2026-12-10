@@ -8,7 +8,7 @@ import io
 import unicodedata
 import numpy as np
 import pandas as pd
-from typing import List, Union, Any, Dict
+from typing import List, Union, Dict
 from datetime import datetime
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtWidgets import (QApplication, QDialog, QTableView, QVBoxLayout, QPushButton, QHBoxLayout,
@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QTableView, QVBoxLayout, Q
 from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex
 from VeraGridEngine.basic_structures import Logger, IntVec
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Devices.Events.dynamic_plot_entry import DynamicPlot
+from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGrid.Gui.gui_functions import ComboModel, get_list_model, get_checked_indices, get_chck_list_model
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
@@ -76,7 +78,7 @@ class NewProfilesStructureDialogue(CenteredDialog):
         # icon = QtGui.QIcon()
         # icon.addPixmap(QtGui.QPixmap("Icons/Plus-32.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         # self.setWindowIcon(icon)
-        self.layout = QtWidgets.QVBoxLayout(self)
+        self.main_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(self)
 
         # calendar
         self.calendar = QtWidgets.QDateTimeEdit()
@@ -107,21 +109,21 @@ class NewProfilesStructureDialogue(CenteredDialog):
         # labels
 
         # add all to the GUI
-        self.layout.addWidget(QtWidgets.QLabel(self.tr("Start date")))
-        self.layout.addWidget(self.calendar)
+        self.main_layout.addWidget(QtWidgets.QLabel(self.tr("Start date")))
+        self.main_layout.addWidget(self.calendar)
 
-        self.layout.addWidget(QtWidgets.QLabel(self.tr("Number of time steps")))
-        self.layout.addWidget(self.steps_spinner)
+        self.main_layout.addWidget(QtWidgets.QLabel(self.tr("Number of time steps")))
+        self.main_layout.addWidget(self.steps_spinner)
 
-        self.layout.addWidget(QtWidgets.QLabel(self.tr("Time step length")))
-        self.layout.addWidget(self.step_length)
+        self.main_layout.addWidget(QtWidgets.QLabel(self.tr("Time step length")))
+        self.main_layout.addWidget(self.step_length)
 
-        self.layout.addWidget(QtWidgets.QLabel(self.tr("Time units")))
-        self.layout.addWidget(self.units)
+        self.main_layout.addWidget(QtWidgets.QLabel(self.tr("Time units")))
+        self.main_layout.addWidget(self.units)
 
-        self.layout.addWidget(self.accept_btn)
+        self.main_layout.addWidget(self.accept_btn)
 
-        self.setLayout(self.layout)
+        self.setLayout(self.main_layout)
 
         self.setWindowTitle(self.tr('New profiles structure'))
 
@@ -234,30 +236,31 @@ def fill_tree_from_logs(logger: Logger) -> QtGui.QStandardItemModel:
 
             # print('\t', message)
             try:
-                for time, cls, prop, elm, value, expected_value in data_list:
-                    # print('\t', '\t', time, elm, value, expected_value)
+                for entry in data_list:
+                    if len(entry) == 6:
+                        time_child: QtGui.QStandardItem = QtGui.QStandardItem(entry[0])
+                        time_child.setEditable(editable)
 
-                    time_child: QtGui.QStandardItem = QtGui.QStandardItem(time)
-                    time_child.setEditable(editable)
+                        elm_cls: QtGui.QStandardItem = QtGui.QStandardItem(entry[1])
+                        elm_cls.setEditable(editable)
 
-                    elm_cls: QtGui.QStandardItem = QtGui.QStandardItem(cls)
-                    elm_cls.setEditable(editable)
+                        elm_prop: QtGui.QStandardItem = QtGui.QStandardItem(entry[2])
+                        elm_prop.setEditable(editable)
 
-                    elm_prop: QtGui.QStandardItem = QtGui.QStandardItem(prop)
-                    elm_prop.setEditable(editable)
+                        elm_child: QtGui.QStandardItem = QtGui.QStandardItem(entry[3])
+                        elm_child.setEditable(editable)
 
-                    elm_child: QtGui.QStandardItem = QtGui.QStandardItem(elm)
-                    elm_child.setEditable(editable)
+                        value_child: QtGui.QStandardItem = QtGui.QStandardItem(entry[4])
+                        value_child.setEditable(editable)
 
-                    value_child: QtGui.QStandardItem = QtGui.QStandardItem(value)
-                    value_child.setEditable(editable)
+                        expected_val_child: QtGui.QStandardItem = QtGui.QStandardItem(entry[5])
+                        expected_val_child.setEditable(editable)
 
-                    expected_val_child: QtGui.QStandardItem = QtGui.QStandardItem(expected_value)
-                    expected_val_child.setEditable(editable)
-
-                    row_items: List[QtGui.QStandardItem] = list((time_child, elm_cls, elm_prop, elm_child,
-                                                                 value_child, expected_val_child))
-                    message_child.appendRow(row_items)
+                        row_items: List[QtGui.QStandardItem] = list((time_child, elm_cls, elm_prop, elm_child,
+                                                                     value_child, expected_val_child))
+                        message_child.appendRow(row_items)
+                    else:
+                        pass
             except OverflowError as e:
                 print(e)
 
@@ -293,7 +296,7 @@ class LogSeverityItemDelegate(QtWidgets.QStyledItemDelegate):
         super(LogSeverityItemDelegate, self).initStyleOption(option, index)
 
         # Top-level severity cells carry a model background; theme hover fills must not cover it.
-        background: Any = index.data(QtCore.Qt.ItemDataRole.BackgroundRole)
+        background: QtGui.QBrush | None = index.data(QtCore.Qt.ItemDataRole.BackgroundRole)
         if isinstance(background, QtGui.QBrush) and background.style() != QtCore.Qt.BrushStyle.NoBrush:
             option.state = option.state & ~QtWidgets.QStyle.StateFlag.State_MouseOver
         else:
@@ -319,7 +322,7 @@ class LogSeverityTreeView(QtWidgets.QTreeView):
         :return: None.
         """
         # Severity rows store a background brush on column zero; child rows keep the normal theme paint.
-        background: Any = index.data(QtCore.Qt.ItemDataRole.BackgroundRole)
+        background: QtGui.QBrush | None = index.data(QtCore.Qt.ItemDataRole.BackgroundRole)
         if isinstance(background, QtGui.QBrush) and background.style() != QtCore.Qt.BrushStyle.NoBrush:
             painter.fillRect(option.rect, background)
         else:
@@ -576,7 +579,7 @@ class DeviceSelectorDialogue(CenteredDialog):
         """
         return self.panel.has_selection
 
-    def get_selected_device(self) -> ALL_DEV_TYPES | None:
+    def get_selected_device(self) -> ALL_DEV_TYPES | DynamicPlot | EmtEventsGroup | None:
         """
         Get the selected device.
 
@@ -797,7 +800,7 @@ class ElementsDialogue(CenteredDialog):
         super(ElementsDialogue, self).__init__()
         self.setObjectName("self")
         self.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.NoContextMenu)
-        self.layout = QtWidgets.QVBoxLayout(self)
+        self.main_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(self)
 
         # build elements list
         self.objects_table = QtWidgets.QTableView()
@@ -828,16 +831,16 @@ class ElementsDialogue(CenteredDialog):
         self.copy_btn.clicked.connect(self.copy_click)
 
         # add all to the GUI
-        self.layout.addWidget(self.objects_table)
+        self.main_layout.addWidget(self.objects_table)
         self.frame2 = QtWidgets.QFrame()
-        self.layout.addWidget(self.frame2)
+        self.main_layout.addWidget(self.frame2)
         self.layout2 = QtWidgets.QHBoxLayout(self.frame2)
 
         self.layout2.addWidget(self.accept_btn)
         # self.layout2.addWidget(QtWidgets.QSpacerItem())
         self.layout2.addWidget(self.copy_btn)
 
-        self.setLayout(self.layout)
+        self.setLayout(self.main_layout)
 
         self.setWindowTitle(name)
 
@@ -994,16 +997,21 @@ def clear_qt_layout(layout: QtWidgets.QLayout) -> None:
     """
     while layout.count():
         item = layout.takeAt(0)
-        widget = item.widget()
-        child_layout = item.layout()
+        if item is not None:
+            widget = item.widget()
+            child_layout = item.layout()
 
-        if child_layout is not None:
-            clear_qt_layout(child_layout)
-            child_layout.deleteLater()
-        elif widget is not None:
-            # Fully detach the widget now so stale layout items do not outlive it.
-            widget.setParent(None)
-            widget.deleteLater()
+            if child_layout is not None:
+                clear_qt_layout(child_layout)
+                child_layout.deleteLater()
+            elif widget is not None:
+                # Fully detach the widget now so stale layout items do not outlive it.
+                widget.setParent(None)
+                widget.deleteLater()
+            else:
+                pass
+        else:
+            pass
 
 
 class CheckListDialogue(CenteredDialog):
@@ -1037,7 +1045,7 @@ class CheckListDialogue(CenteredDialog):
         self.main_layout = QtWidgets.QVBoxLayout(self)
 
         self.is_accepted: bool = False
-        self.selected_indices: List[int] = list()
+        self.selected_indices: IntVec = np.zeros(0, dtype=int)
         self.status_dict: Dict[str, bool] = dict()
 
         self.label1 = QtWidgets.QLabel()
@@ -1104,7 +1112,7 @@ class CheckListDialogue(CenteredDialog):
         """
         self.is_accepted = True
 
-        self.selected_indices: IntVec = get_checked_indices(self.mdl)
+        self.selected_indices = get_checked_indices(self.mdl)
 
         for row in range(self.mdl.rowCount()):
             item = self.mdl.item(row)
@@ -1144,7 +1152,7 @@ class DeleteDialogue(CenteredDialog):
         self.main_layout = QtWidgets.QVBoxLayout(self)
 
         self.is_accepted: bool = False
-        self.selected_indices: List[int] = list()
+        self.selected_indices: IntVec = np.zeros(0, dtype=int)
 
         self.label1 = QtWidgets.QLabel()
         self.label1.setText("Selected objects")
@@ -1204,7 +1212,7 @@ class DeleteDialogue(CenteredDialog):
         """
         self.is_accepted = True
 
-        self.selected_indices: IntVec = get_checked_indices(self.mdl)
+        self.selected_indices = get_checked_indices(self.mdl)
         self.accept()
 
 
@@ -1239,14 +1247,22 @@ class InputNumberDialogue(CenteredDialog):
         self.label1.setText(text)
 
         # min voltage
-        self.input_box = QtWidgets.QSpinBox() if is_int else QtWidgets.QDoubleSpinBox()
-        self.input_box.setMinimum(min_value)
-        self.input_box.setMaximum(max_value)
-        self.input_box.setSuffix(suffix)
-        self.input_box.setValue(default_value)
-
-        if not is_int:
-            self.input_box.setDecimals(decimals)
+        self.input_box: QtWidgets.QSpinBox | QtWidgets.QDoubleSpinBox
+        if is_int:
+            spin_box: QtWidgets.QSpinBox = QtWidgets.QSpinBox()
+            spin_box.setMinimum(int(min_value))
+            spin_box.setMaximum(int(max_value))
+            spin_box.setSuffix(suffix)
+            spin_box.setValue(int(default_value))
+            self.input_box = spin_box
+        else:
+            double_spin_box: QtWidgets.QDoubleSpinBox = QtWidgets.QDoubleSpinBox()
+            double_spin_box.setMinimum(float(min_value))
+            double_spin_box.setMaximum(float(max_value))
+            double_spin_box.setSuffix(suffix)
+            double_spin_box.setValue(float(default_value))
+            double_spin_box.setDecimals(decimals)
+            self.input_box = double_spin_box
 
         # accept button
         self.accept_btn = QtWidgets.QPushButton()
@@ -1504,7 +1520,7 @@ class ArrayTableModel(QAbstractTableModel):
         return len(self._data)  # We have two columns, one for each array
 
     def headerData(self, section: int, orientation: QtCore.Qt.Orientation,
-                   role: int = Qt.ItemDataRole.DisplayRole) -> Any:
+                   role: int = Qt.ItemDataRole.DisplayRole) -> str | int | None:
         """
 
         :param section:

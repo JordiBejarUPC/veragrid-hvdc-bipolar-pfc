@@ -6,7 +6,8 @@ from typing import Dict, List, Callable, Any, Tuple, Set, Optional
 import time
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_from_coo, csc_stack_2x2
 
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -367,16 +368,16 @@ class RmsProblemDae(RmsProblemTemplate):
         self._event_params_fn: SymbolicParamsVector | None = None
         self._rhs_algeb_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
         self._rhs_state_fn: Callable[[Vec, Vec, Vec, Vec], Vec] | None = None
-        self._j11_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j12_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j13_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j21_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j22_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._j23_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._fx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._gy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
+        self._j11_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j12_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j13_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j21_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j22_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._j23_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._fx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._fy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._gx_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._gy_ct_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
         self._raw_partial_fns = None
 
         self._variable_parameters_values: Optional[Vec] = None
@@ -417,18 +418,6 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        # We put algebraic_vars that are actually states first
-        self._algebraic_vars = (
-            [var for var in self._algebraic_vars if var.diff_var is not None]
-            + [var for var in self._algebraic_vars if var.diff_var is None]
-        )
-        diff_vars_from_states = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name='aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
-        self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
 
         # create time global time variable and add it to the compilation dict
@@ -2281,7 +2270,7 @@ class RmsProblemDae(RmsProblemTemplate):
         else:
             pass
 
-    def get_static_state_matrix(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_static_state_matrix(self, x: Vec, dx: Vec) -> Csc:
         """
         Build the sparse static Jacobian used by small-signal analysis.
 
@@ -2296,21 +2285,21 @@ class RmsProblemDae(RmsProblemTemplate):
 
         if number_of_states == 0:
             # A purely algebraic problem only contributes its algebraic block.
-            algebraic_jacobian: sp.csc_matrix = self.get_j22(x, dx, 1.0e15).tocsc()
+            algebraic_jacobian: Csc = as_csc(self.get_j22(x, dx, 1.0e15))
             return algebraic_jacobian
         else:
             # Preserve sparsity while assembling the differential-algebraic
             # block matrix.  Power-system Jacobians are sparse by construction.
-            state_jacobian: sp.csc_matrix = self.get_j11(x, dx, 1.0e10).tocsc()
-            state_to_algebraic_jacobian: sp.csc_matrix = self.get_j12(x, dx, 1.0e10).tocsc()
-            algebraic_to_state_jacobian: sp.csc_matrix = self.get_j21(x, dx, 1.0e10).tocsc()
-            algebraic_jacobian: sp.csc_matrix = self.get_j22(x, dx, 1.0e15).tocsc()
-            static_jacobian: sp.csc_matrix = sp.bmat(
-                [[state_jacobian, state_to_algebraic_jacobian],
-                 [algebraic_to_state_jacobian, algebraic_jacobian]],
-                format="csc",
+            state_jacobian: Csc = as_csc(self.get_j11(x, dx, 1.0e10))
+            state_to_algebraic_jacobian: Csc = as_csc(self.get_j12(x, dx, 1.0e10))
+            algebraic_to_state_jacobian: Csc = as_csc(self.get_j21(x, dx, 1.0e10))
+            algebraic_jacobian: Csc = as_csc(self.get_j22(x, dx, 1.0e15))
+            return csc_stack_2x2(
+                state_jacobian,
+                state_to_algebraic_jacobian,
+                algebraic_to_state_jacobian,
+                algebraic_jacobian,
             )
-            return static_jacobian
 
     def get_small_signal_reference_indices(self) -> tuple[int, int] | None:
         """
@@ -3039,7 +3028,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             self._constant_params,
                             h)
 
-    def get_fx_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_fx_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time differential-state Jacobian.
 
@@ -3051,7 +3040,7 @@ class RmsProblemDae(RmsProblemTemplate):
             raise ValueError("_fx_ct_fn is None")
         return self._fx_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_fy_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_fy_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time differential-algebraic Jacobian.
 
@@ -3063,7 +3052,7 @@ class RmsProblemDae(RmsProblemTemplate):
             raise ValueError("_fy_ct_fn is None")
         return self._fy_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_gx_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_gx_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time algebraic-state Jacobian.
 
@@ -3075,7 +3064,7 @@ class RmsProblemDae(RmsProblemTemplate):
             raise ValueError("_gx_ct_fn is None")
         return self._gx_ct_fn(x, dx, self._variable_parameters_values, self._constant_params, 0.0)
 
-    def get_gy_ct(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_gy_ct(self, x: Vec, dx: Vec) -> Csc:
         """
         Evaluate the continuous-time algebraic Jacobian.
 
@@ -3099,7 +3088,7 @@ class RmsProblemDae(RmsProblemTemplate):
     def get_diff_vars(self):
         return self._diff_vars
 
-    def get_E_matrix(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+    def get_E_matrix(self, x: Vec, dx: Vec) -> Csc:
         """Build the DAE derivative matrix in sparse global-variable order.
 
         :param x: Initialized state and algebraic values.
@@ -3125,12 +3114,12 @@ class RmsProblemDae(RmsProblemTemplate):
         vp: Vec | None = self._variable_parameters_values
         cp: Vec | None = self._constant_params
         n_vars: int = self._n_vars
-        E_partial: sp.csc_matrix = E_call(x, dx, vp, cp, h=0).tocsc()
+        E_partial: Csc = as_csc(E_call(x, dx, vp, cp, h=0))
 
         # Project each derivative column onto its base variable. Sparse matrix
         # multiplication sums duplicate destinations without a dense n² array.
-        derivative_indices: np.ndarray = np.empty(len(xdot), dtype=np.int64)
-        variable_indices: np.ndarray = np.empty(len(xdot), dtype=np.int64)
+        derivative_indices: np.ndarray = np.empty(len(xdot), dtype=np.int32)
+        variable_indices: np.ndarray = np.empty(len(xdot), dtype=np.int32)
         mapped_count: int = 0
         derivative_index: int
         derivative_var: Var
@@ -3147,17 +3136,24 @@ class RmsProblemDae(RmsProblemTemplate):
                     variable_indices[mapped_count] = variable_index
                     mapped_count += 1
 
-        projection: sp.csc_matrix = sp.csc_matrix(
-            (np.ones(mapped_count, dtype=float),
-             (derivative_indices[:mapped_count], variable_indices[:mapped_count])),
-            shape=(len(xdot), n_vars),
+        projection: Csc = csc_from_coo(
+            len(xdot),
+            n_vars,
+            derivative_indices[:mapped_count],
+            variable_indices[:mapped_count],
+            np.ones(mapped_count, dtype=np.float64),
+            dtype=np.float64,
         )
-        state_indices: np.ndarray = np.arange(n_states, dtype=np.int64)
-        state_identity: sp.csc_matrix = sp.csc_matrix(
-            (np.ones(n_states, dtype=float), (state_indices, state_indices)),
-            shape=(n_vars, n_vars),
+        state_indices: np.ndarray = np.arange(n_states, dtype=np.int32)
+        state_identity: Csc = csc_from_coo(
+            n_vars,
+            n_vars,
+            state_indices,
+            state_indices,
+            np.ones(n_states, dtype=np.float64),
+            dtype=np.float64,
         )
-        E_value: sp.csc_matrix = (E_partial @ projection - state_identity).tocsc()
+        E_value: Csc = E_partial @ projection - state_identity
         return E_value
     def _seed_rms_input_initialization_from_single_bus_model(self, mdl: Block, bus_model: Block) -> None:
         """

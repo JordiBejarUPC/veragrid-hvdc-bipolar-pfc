@@ -41,6 +41,7 @@ def convert_dc_line(elm: DcLine, bus_dict: Dict[str, "pg.Bus"], n_time: int,
         r=float(elm.R),
         monitor_loading=elm.monitor_loading,
     )
+    lne.dc_conductor = int(elm.dc_conductor)
 
     fill_profile(gslv_profile=lne.active,
                  gc_profile=elm.active_prof,

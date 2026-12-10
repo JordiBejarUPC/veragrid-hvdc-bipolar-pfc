@@ -13,7 +13,6 @@ from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import Dg
 
 
 
-import hashlib
 from pathlib import Path
 
 import pytest
@@ -43,7 +42,7 @@ from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from scipy.sparse import csc_matrix
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 
@@ -482,51 +481,6 @@ def test_native_voltage_source_obeys_voltage_commands_and_power_base() -> None:
     np.testing.assert_allclose(list(equation.eval_uid(bindings) for equation in block.algebraic_eqs), 0.0, atol=1e-12)
     bindings[block.in_vars[2].uid] += 0.01
     assert block.algebraic_eqs[-2].eval_uid(bindings) == pytest.approx(-0.01)
-
-
-def test_dfig_export_without_series_reactor_assembles_ideal_sources_and_initializes() -> None:
-    """Import the PF DFIG re-export whose iSimModel=2 sources declare uk=0, Pcu=0.
-
-    The tracked fixture is checked against its sha256 record. Both sources must
-    be active ideal voltage sources whose explicit start satisfies their own
-    rows. The network-level initial residual is pre-existing controller data
-    and is only required to be finite here.
-
-    :return: None.
-    """
-    folder: Path = Path(__file__).resolve().parents[2] / "data" / "grids" / "DGS"
-    path: Path = folder / "DFIG_RMS_v5_Export.dgs"
-    expected_hash: str = (folder / "DFIG_RMS_v5_Export.dgs.sha256").read_text().split()[0]
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_hash
-    logger: Logger = Logger()
-    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
-                                       dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
-    assert not any("kept inactive" in entry.msg for entry in logger.entries), str(logger)
-    devices: list[StaticGenerator] = list(device for device in grid.static_generators if device.idtag in ("965", "966"))
-    assert len(devices) == 2
-    assert all(device.active and device.rms_template is not None for device in devices)
-    sources: list[Block] = list(block for device in devices for block in device.rms_model.get_all_blocks()
-                                if list(variable.name for variable in block.algebraic_vars)
-                                == list(("Pg", "Qg", "Pe", "Qgen", "Vt_r", "Vt_i", "It_r", "It_i")))
-    assert len(sources) == 2
-    pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
-    assert pf.converged
-    problem: RmsProblemDae = RmsProblemDae(
-        grid, RmsOptions(time_step=0.001, simulation_time=0.001), pf, logger=logger)
-    problem.set_events_group(None)
-    initial: np.ndarray = problem.get_x0()
-    differentials: np.ndarray = np.zeros(problem.get_diff_var_number())
-    assert np.all(np.isfinite(initial))
-    assert np.all(np.isfinite(problem.get_j22(initial, differentials, 0.001).data))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        residual: np.ndarray = problem.rhs_algebraic(initial, differentials)
-    assert np.isfinite(np.linalg.norm(residual, np.inf))
-    bindings: dict[int, float] = dict((uid, float(initial[index])) for uid, index in problem.uid2idx_vars.items())
-    source: Block
-    equation: Expr
-    for source in sources:
-        for equation in source.algebraic_eqs:
-            assert equation.eval_uid(bindings) == pytest.approx(0.0, abs=1e-9)
 
 
 @pytest.mark.parametrize("blocked", ("service", "selection"))

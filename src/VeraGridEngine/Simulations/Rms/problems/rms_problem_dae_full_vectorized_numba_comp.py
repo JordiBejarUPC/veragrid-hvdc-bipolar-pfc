@@ -7,7 +7,8 @@ from operator import itemgetter
 import time
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_vstack_numba, csc_zeros
 from VeraGridEngine.Simulations.Rms.numerical.rms_category_ad_numba_comp import (
     CategoryAdSpec, CategoryRowTarget, FullVecCategoryAdJacobian,
 )
@@ -40,11 +41,11 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     RmsBusClosure,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
-    CompiledFullVectorizedRmsProblem,
     rectangular_current_from_power,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import (
     RmsMappedPowerEntry,
+    RmsVectorizedMappedPowerBalanceLayout,
     assemble_rms_mapped_power_references,
     resolve_rms_mapped_power_references,
 )
@@ -55,7 +56,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
+from VeraGridEngine.Utils.Symbolic.jit_compiler import BindingNameScanCache, RMSCompiler, ProceduralExpressionCompiler, RMSCompilerVec
 from VeraGridEngine.Simulations.Rms.numerical.rms_derivatives import RmsDerivativeEvaluator
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     RmsBusVoltageBoundary,
@@ -94,194 +95,26 @@ from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
 
 
-class RmsVectorizedMappedPowerBalanceLayout:
-    """Build one vectorized layout from canonical mapped power references.
+def assign_static_parameters(elm: Any, parameter_reference: ParamPowerFlowReferenceType) -> Const:
+    """Resolve one static device parameter reference to a symbolic constant.
 
-    The layout exists for one compilation and is never attached to or
-    persisted with the dynamic model. Static devices supply every bus index;
-    the model mapping supplies only the canonical P/Q quantity semantics.
+    :param elm: Static grid element owning the parameter.
+    :param parameter_reference: Power-flow parameter role requested by the RMS model.
+    :return: Symbolic constant holding the resolved numeric parameter value.
     """
-
-    __slots__ = (
-        "_reference_pairs",
-        "_active_expressions",
-        "_reactive_expressions",
-        "_active_row_indices",
-        "_reactive_row_indices",
-        "_active_bus_indices",
-        "_reactive_bus_indices",
-    )
-
-    def __init__(
-            self,
-            entries: List[RmsMappedPowerEntry],
-            active_expressions: List[Expr | Var],
-            reactive_expressions: List[Expr | Var],
-    ) -> None:
-        """Capture the mapped references selected by a representative model.
-
-        :param entries: Normalized mapped-power terminals.
-        :param active_expressions: Signed active expressions in declaration order.
-        :param reactive_expressions: Signed reactive expressions where available.
-        :return: None.
-        """
-        if (
-            len(active_expressions)
-            == sum(entry.active_reference is not None for entry in entries)
-            and len(reactive_expressions)
-            == sum(entry.reactive_reference is not None for entry in entries)
-        ):
-            pass
-        else:
-            raise ValueError("RMS balance expressions do not match their mapped references")
-        self._reference_pairs: List[Tuple[
-            VarPowerFlowReferenceType | None,
-            VarPowerFlowReferenceType | None,
-        ]] = list(
-            (entry.active_reference, entry.reactive_reference) for entry in entries
-        )
-        self._active_expressions: List[Expr | Var] = list(active_expressions)
-        self._reactive_expressions: List[Expr | Var] = list(reactive_expressions)
-        self._active_row_indices: List[int] = list()
-        self._reactive_row_indices: List[int] = list()
-        self._active_bus_indices: List[List[int]] = list(
-            list() for _ in active_expressions
-        )
-        self._reactive_bus_indices: List[List[int]] = list(
-            list() for _ in reactive_expressions
-        )
-
-    def validate_and_add_device(
-            self,
-            entries: List[RmsMappedPowerEntry],
-            bus_indices: List[int],
-    ) -> None:
-        """Validate one equivalent instance and retain its physical buses.
-
-        :param entries: Normalized mapped terminals of the instance.
-        :param bus_indices: Physical bus for every declaration.
-        :return: None.
-        """
-        reference_pairs = list(
-            (entry.active_reference, entry.reactive_reference) for entry in entries
-        )
-        if (
-            reference_pairs == self._reference_pairs
-            and len(bus_indices) == len(self._reference_pairs)
-        ):
-            pass
-        else:
-            raise ValueError(
-                "Structurally equivalent RMS models expose different power references"
-            )
-
-        entry_index: int = 0
-        active_index: int = 0
-        reactive_index: int = 0
-        while entry_index < len(bus_indices):
-            active_reference, reactive_reference = self._reference_pairs[entry_index]
-            if active_reference is not None:
-                self._active_bus_indices[active_index].append(bus_indices[entry_index])
-                active_index += 1
-            else:
-                pass
-            if reactive_reference is not None:
-                self._reactive_bus_indices[reactive_index].append(
-                    bus_indices[entry_index]
-                )
-                reactive_index += 1
-            else:
-                pass
-            entry_index += 1
-
-    def finalize(self, compiled_equations: List[Expr]) -> None:
-        """Append captured expressions and freeze their exact compiled rows.
-
-        :param compiled_equations: Representative class equation list.
-        :return: None.
-        """
-        if len(self._active_row_indices) == 0 and len(self._reactive_row_indices) == 0:
-            row_start: int = len(compiled_equations)
-            self._active_row_indices = list(
-                range(row_start, row_start + len(self._active_expressions))
-            )
-            reactive_start: int = row_start + len(self._active_expressions)
-            self._reactive_row_indices = list(
-                range(reactive_start, reactive_start + len(self._reactive_expressions))
-            )
-            compiled_equations.extend(self._active_expressions)
-            compiled_equations.extend(self._reactive_expressions)
-        else:
-            raise ValueError("RMS mapped-power layout was finalized more than once")
-
-    def accumulate(
-            self,
-            rhs_algebraic: np.ndarray,
-            active_power_balance: ObjVec,
-            active_power_balance_used: BoolVec,
-            reactive_power_balance: ObjVec,
-            reactive_power_balance_used: BoolVec,
-    ) -> None:
-        """Accumulate the mapped references declared by the model class.
-
-        :param rhs_algebraic: Evaluated class equations by row and instance.
-        :param active_power_balance: Active nodal accumulator.
-        :param active_power_balance_used: Active accumulator occupancy mask.
-        :param reactive_power_balance: Reactive nodal accumulator.
-        :param reactive_power_balance_used: Reactive accumulator occupancy mask.
-        :return: None.
-        """
-        active_index: int = 0
-        while active_index < len(self._active_row_indices):
-            active_values: np.ndarray = rhs_algebraic[
-                self._active_row_indices[active_index]
-            ]
-            active_buses: List[int] = self._active_bus_indices[active_index]
-            if len(active_values) == len(active_buses):
-                pass
-            else:
-                raise ValueError("RMS mapped active-power layout has inconsistent instance count")
-            active_instance_index: int = 0
-            while active_instance_index < len(active_buses):
-                add_balance_term(
-                    active_power_balance,
-                    active_power_balance_used,
-                    active_buses[active_instance_index],
-                    active_values[active_instance_index],
-                )
-                active_instance_index += 1
-            active_index += 1
-
-        reactive_index: int = 0
-        while reactive_index < len(self._reactive_row_indices):
-            reactive_values: np.ndarray = rhs_algebraic[
-                self._reactive_row_indices[reactive_index]
-            ]
-            reactive_buses: List[int] = self._reactive_bus_indices[reactive_index]
-            if len(reactive_values) == len(reactive_buses):
-                pass
-            else:
-                raise ValueError("RMS mapped reactive-power layout has inconsistent instance count")
-            reactive_instance_index: int = 0
-            while reactive_instance_index < len(reactive_buses):
-                add_balance_term(
-                    reactive_power_balance,
-                    reactive_power_balance_used,
-                    reactive_buses[reactive_instance_index],
-                    reactive_values[reactive_instance_index],
-                )
-                reactive_instance_index += 1
-            reactive_index += 1
-
-
-
-def assign_static_parameters(elm:Any, parameter_reference: ParamPowerFlowReferenceType) -> Const:
     if elm.device_type == DeviceType.LineDevice:
         return assign_line_static_parameters(elm, parameter_reference)
     else:
         raise ValueError(f"Not possible to assign static values to {elm.device_type}")
 
+
 def assign_line_static_parameters(elm: Any, parameter_reference: ParamPowerFlowReferenceType) -> Const:
+    """Map an AC transmission-line parameter role to its per-unit electrical value.
+
+    :param elm: Line element supplying ``R``, ``X``, and ``B``.
+    :param parameter_reference: Target electrical quantity (series ``g``/``b``/``r``/``l`` or shunt ``bsh``).
+    :return: Symbolic constant representing the line parameter.
+    """
     if parameter_reference == ParamPowerFlowReferenceType.g:
         return Const(float(elm.R / (elm.R ** 2 + elm.X ** 2)))
     if parameter_reference == ParamPowerFlowReferenceType.b:
@@ -296,19 +129,99 @@ def assign_line_static_parameters(elm: Any, parameter_reference: ParamPowerFlowR
         raise ValueError("parameter reference expression missing")
 
 
-def _tic():
+def _tic() -> float:
+    """Capture a high-resolution monotonic timestamp for compilation profiling.
+
+    :return: Current timestamp in seconds.
+    """
     return time.perf_counter()
 
 
-def _toc(t0):
+def _toc(t0: float) -> float:
+    """Compute elapsed seconds since a ``_tic()`` timestamp.
+
+    :param t0: Baseline timestamp returned by ``_tic()``.
+    :return: Elapsed wall-clock seconds.
+    """
     return time.perf_counter() - t0
 
 
 def get_all_uids_from_block_composition_dict(block_composition_dict: Dict[int, List[int]]) -> List[int]:
+    """Flatten all child block UIDs owned by a composite model dictionary.
+
+    :param block_composition_dict: Mapping from parent block/category UID to child block UIDs.
+    :return: Flat list of all contained UIDs.
+    """
     return [uid for uids in block_composition_dict.values() for uid in uids]
 
 
-class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate):
+class _GlobalJacobianBlock:
+    """Fixed sparse template and per-category scatter indices for one global Jacobian block."""
+
+    __slots__ = ("template", "scatter_map")
+
+    def __init__(self, template: Csc, scatter_map: Dict[int, np.ndarray]) -> None:
+        """Store a prebuilt CSC sparsity template and category-to-data scatter arrays.
+
+        :param template: Pre-sorted global CSC template for the Jacobian block.
+        :param scatter_map: Mapping from model type UID to CSC data-position indices.
+        :return: None.
+        """
+        self.template: Csc = template
+        self.scatter_map: Dict[int, np.ndarray] = scatter_map
+
+
+class _GlobalJacobianTemplates:
+    """Structured container holding the prebuilt CSC templates for all Jacobian blocks."""
+
+    __slots__ = (
+        "j11", "j12", "j21", "j22",
+        "j11_raw", "j12_raw", "j13_raw", "j21_raw", "j22_raw", "j23_raw",
+    )
+
+    def __init__(self) -> None:
+        """Initialize empty slots for the 4 DAE Jacobian blocks and 6 raw derivative partials.
+
+        :return: None.
+        """
+        self.j11: _GlobalJacobianBlock | None = None
+        self.j12: _GlobalJacobianBlock | None = None
+        self.j21: _GlobalJacobianBlock | None = None
+        self.j22: _GlobalJacobianBlock | None = None
+        self.j11_raw: _GlobalJacobianBlock | None = None
+        self.j12_raw: _GlobalJacobianBlock | None = None
+        self.j13_raw: _GlobalJacobianBlock | None = None
+        self.j21_raw: _GlobalJacobianBlock | None = None
+        self.j22_raw: _GlobalJacobianBlock | None = None
+        self.j23_raw: _GlobalJacobianBlock | None = None
+
+
+class _RmsProfTimings:
+    """Fixed-slot runtime profiler accumulators for vectorized RMS evaluations."""
+
+    __slots__ = (
+        "total_gather_time",
+        "rhs_state_filler_total",
+        "rhs_state_scatter_total",
+        "rhs_algeb_filler_total",
+        "rhs_algeb_scatter_total",
+        "jac_filler_total",
+    )
+
+    def __init__(self) -> None:
+        """Zero all runtime evaluation and scatter accumulators.
+
+        :return: None.
+        """
+        self.total_gather_time: float = 0.0
+        self.rhs_state_filler_total: float = 0.0
+        self.rhs_state_scatter_total: float = 0.0
+        self.rhs_algeb_filler_total: float = 0.0
+        self.rhs_algeb_scatter_total: float = 0.0
+        self.jac_filler_total: float = 0.0
+
+
+class RmsProblemDaeFullVec(RmsProblemTemplate):
     """
     DAE (Differential-Algebraic Equation) class to store and manage.
 
@@ -422,6 +335,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         "_uid2idx_event_params_vec",
         "_vars_glob_name2uid",
         "_compiler_names_dict",
+        "_binding_scan_cache",
         "_compiler_names_dict_vect",
         "_alias_names_dict",
         "_alias_names_dict_vect",
@@ -440,6 +354,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         "_jac_global_data",
         "_raw_partial_fns_by_type",
         "_raw_balance_fns",
+        "_symbolic_jacobians_compiled",
         "_prof_timings",
         "block_composition_dict",
         "equivalence_dict",
@@ -500,6 +415,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
+                         use_block_string_cache=options.use_block_string_cache,
+                         block_string_cache_path=options.block_string_cache_path,
                          logger=logger,
                          t_idx=t_idx,
                          scn_idx=scn_idx)
@@ -552,14 +469,13 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         self._jac_state_col_off: Dict[int, np.ndarray] = dict()
         self._jac_algeb_col_off: Dict[int, np.ndarray] = dict()
 
-        # Global Jacobian templates and scatter maps for Vec assembly
-        # Each entry: (csc_template, scatter_map)
-        # scatter_map[model_type] -> array (nnz_type, n_inst) of global data indices
-        self._jac_global_data: Dict[str, Tuple[sp.csc_matrix, Dict[int, np.ndarray]]] = dict()
+        # Structured global Jacobian templates and scatter maps for Vec assembly
+        self._jac_global_data: _GlobalJacobianTemplates = _GlobalJacobianTemplates()
         self._raw_partial_fns_by_type = {}
         self._j13_fn_by_types = {}
         self._j23_fn_by_types = {}
         self._raw_balance_fns = None
+        self._symbolic_jacobians_compiled: bool = False
 
         # mapping from model uid â†’ global start index of its state equations
         self._model_state_eq_start_idx: Dict[int, int] = dict()
@@ -614,10 +530,10 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         self._j22_global_rows: Dict[int, np.ndarray] = dict()
         self._j22_global_cols: Dict[int, np.ndarray] = dict()
 
-        self._jbalance_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._jbalance_state_fn: Callable[[Vec, Vec, Vec, Vec, float], sp.csc_matrix] | None = None
-        self._jbalance_state_template: sp.csc_matrix | None = None
-        self._jbalance_template: sp.csc_matrix | None = None
+        self._jbalance_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._jbalance_state_fn: Callable[[Vec, Vec, Vec, Vec, float], Csc] | None = None
+        self._jbalance_state_template: Csc | None = None
+        self._jbalance_template: Csc | None = None
         # The JIT compilers return allocation wrappers with these public call signatures.
         self._derivative_fn: RmsDerivativeEvaluator | None = None
         self._event_params_fn: Callable[[Vec, float], Vec] | None = None
@@ -631,7 +547,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         self._fmu_me_adapters: List[object] = list()
         self._fmu_me_initialized: bool = False
         self._fmu_me_evaluation_budget: FmuMeEvaluationBudget | None = None
-        self._prof_timings: Dict[str, float] = dict()
+        self._prof_timings: _RmsProfTimings = _RmsProfTimings()
 
         # --------------------------------------------------------------------------------------------------------------
         # Initialize the RMS problem
@@ -659,6 +575,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # dictionaries for compilation names
         self._compiler_names_dict: Dict[int, str] = dict()
         self._alias_names_dict: Dict[int, str] = dict()
+        # Incremental cache of identifier names read by compiler bindings, shared across this build
+        self._binding_scan_cache: BindingNameScanCache = BindingNameScanCache()
 
         # dictionaries for variable position in the variables arrays vectorized
         self._uid2idx_vars_vec: Dict[int, Dict[int, int]] = dict()
@@ -687,18 +605,6 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         self._mapped_power_registered_model_uids: Set[int] = set()
 
 
-        # We put algebraic_vars that are actually states first
-        self._algebraic_vars = (
-            [var for var in self._algebraic_vars if var.diff_var is not None]
-            + [var for var in self._algebraic_vars if var.diff_var is None]
-        )
-        diff_vars_from_states = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name='aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
-        self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
 
         # create time global time variable and add it to the compilation dict
@@ -851,8 +757,14 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                             v_params=self._variable_parameters,
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
+                            block_string_cache=self.get_block_string_cache(),
+                            binding_scan_cache=self._binding_scan_cache,
                         )
-                        compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                        compile_single_equation = build_rms_single_equation_compiler(
+                            rms_compiler=rms_compiler_init,
+                            source_id=(elm.rms_model.content_hash
+                                       if self.get_block_string_cache() is not None else None),
+                        )
 
                         # New init_explicit_common path
                         explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1081,9 +993,14 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
+                        binding_scan_cache=self._binding_scan_cache,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
-                        rms_compiler_init)  # function to compile one equation
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )  # function to compile one equation
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1247,8 +1164,14 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                         v_params=self._variable_parameters,
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
+                        block_string_cache=self.get_block_string_cache(),
+                        binding_scan_cache=self._binding_scan_cache,
                     )
-                    compile_single_equation = build_rms_single_equation_compiler(rms_compiler_init)
+                    compile_single_equation = build_rms_single_equation_compiler(
+                        rms_compiler=rms_compiler_init,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
+                    )
 
                     # New init_explicit_common path
                     explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
@@ -1623,6 +1546,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
         self._category_ad_jacobian = None
+        self._symbolic_jacobians_compiled = False
 
         active_runtime_eqs: List[Expr | Const]
         scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
@@ -1664,7 +1588,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
+            binding_scan_cache=self._binding_scan_cache,
         )
         timings["Compiler Setup"] = _toc(t0)
 
@@ -1682,7 +1608,6 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         timings["Event parameters"] = _toc(t0)
 
         t0 = _tic()
-        # here we iterate throurgh equivalence_dict and fill the self._rhs_by_types
         raw_names = ("j11_raw", "j12_raw", "j13_raw",
                      "j21_raw", "j22_raw", "j23_raw")
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
@@ -1697,98 +1622,22 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                     diff_vars=self._diff_vars_equiv_class_dict[model_type],
                     v_params=self._variable_parameters_equiv_class_dict[model_type],
                     c_params=self._constant_parameters_equiv_class_dict[model_type],
-                    compiler_names_dict=self._compiler_names_dict_vect[model_type]
+                    compiler_names_dict=self._compiler_names_dict_vect[model_type],
+                    block_string_cache=self.get_block_string_cache(),
                 )
 
                 rhs_algeb_fn = rms_compiler.compile_rhs(self._algebraic_eqs_equiv_class_dict[model_type], "rhs_algeb_" + str(model_type))
-                device_algebraic_rows: List[int] = (
-                    self._device_algebraic_rows_by_model_type.get(
-                        model_type,
-                        list(),
-                    )
-                )
-                device_algebraic_equations: List[Expr] = list(
-                    self._algebraic_eqs_equiv_class_dict[model_type][row_index]
-                    for row_index in device_algebraic_rows
-                )
                 if len(self._state_eqs_equiv_class_dict[model_type]) != 0:
                     t0 = _tic()
                     rhs_state_fn = rms_compiler.compile_rhs(self._state_eqs_equiv_class_dict[model_type], "rhs_state_" + str(model_type))
                     timings["RHS state"] = _toc(t0)
-
-                    t0 = _tic()
-                    j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j11_" + str(model_type), independent_partials=True)
-                    timings["J11 (dF/dx)"] = _toc(t0)
-
-                    t0 = _tic()
-                    j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j12_" + str(model_type), independent_partials=True)
-                    timings["J12 (dF/dy)"] = _toc(t0)
-
-                    t0 = _tic()
-                    j21_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._state_vars_equiv_class_dict[model_type], "j21_" + str(model_type), independent_partials=True)
-                    timings["J21 (dG/dx)"] = _toc(t0)
-
-                    t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
-                    timings["J22 (dG/dy)"] = _toc(t0)
-
                 else:
-                    t0 = _tic()
-                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
-                    timings["J22 only (no states)"] = _toc(t0)
-
                     rhs_state_fn = None
-                    j11_fn = None
-                    j12_fn = None
-                    # Algebraic-only categories may still read foreign states.
-                    if self._state_vars_equiv_class_dict[model_type]:
-                        j21_fn = rms_compiler.compile_sparse_jacobian(
-                            device_algebraic_equations,
-                            self._state_vars_equiv_class_dict[model_type],
-                            "j21_" + str(model_type), independent_partials=True)
-                    else:
-                        j21_fn = None
 
                 self._rhs_state_fn_by_types[model_type] = rhs_state_fn
                 self._rhs_algeb_fn_by_types[model_type] = rhs_algeb_fn
 
-                self._j11_fn_by_types[model_type] = j11_fn
-                self._j12_fn_by_types[model_type] = j12_fn
-                self._j21_fn_by_types[model_type] = j21_fn
-                self._j22_fn_by_types[model_type] = j22_fn
-
-                if self._diff_vars:
-                    state_eqs = self._state_eqs_equiv_class_dict[model_type]
-                    state_vars = self._state_vars_equiv_class_dict[model_type]
-                    algebraic_vars = self._algebraic_vars_equiv_class_dict[model_type]
-                    diff_vars = self._diff_vars_equiv_class_dict[model_type]
-                    for name, fn in (("j11_raw", j11_fn), ("j12_raw", j12_fn),
-                                     ("j21_raw", j21_fn), ("j22_raw", j22_fn)):
-                        self._raw_partial_fns_by_type[name][model_type] = fn
-                    raw_specs = ()
-                    if diff_vars:
-                        raw_specs += (("j13_raw", state_eqs, diff_vars),
-                                      ("j23_raw", device_algebraic_equations, diff_vars))
-                    for name, equations, variables in raw_specs:
-                        self._raw_partial_fns_by_type[name][model_type] = (
-                            rms_compiler.compile_sparse_jacobian(
-                                equations, variables, name + "_" + str(model_type),
-                                independent_partials=True))
-
-        self._jbalance_state_fn = rms_compiler_all_models.compile_sparse_jacobian(
-            self._balance_equations, self._state_vars, "j_balance_state", independent_partials=True
-        )
-        if len(self._balance_equations) > 0:
-            self._jbalance_fn = rms_compiler_all_models.compile_sparse_jacobian(
-                self._balance_equations, self._algebraic_vars, "j_balance", independent_partials=True
-            )
         self._raw_balance_fns = None
-        if self._diff_vars and self._balance_equations:
-            self._raw_balance_fns = (
-                self._jbalance_state_fn, self._jbalance_fn,
-                rms_compiler_all_models.compile_sparse_jacobian(
-                    self._balance_equations, self._diff_vars, "j_balance_diff_raw",
-                    independent_partials=True))
         if self.options.verbose > 0:
             print(f"Model compiled with {self._n_vars} variables")
             print("\nCompilation timing summary:")
@@ -1812,10 +1661,6 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
 
         if self.options.verbose > 0:
             print(f"\nTotal compile time: {sum(timings.values()):.4f} s")
-
-        # Build global Jacobian templates for Vec assembly
-        self._build_global_jacobian_templates()
-        self._precompute_balance_jacobian_templates()
 
         # we mark the problem as ready for simulation
         if self.options.initialization_method in (
@@ -1998,6 +1843,14 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             return self._category_ad_jacobian
 
     def evaluate_backward_euler_residual(self, x: Vec, dx: Vec, xn: Vec, h: float) -> Vec:
+        """Evaluate the discretized Backward Euler DAE residual and cache the gather candidate.
+
+        :param x: Candidate global variable vector.
+        :param dx: Candidate derivative vector.
+        :param xn: Previous accepted step vector.
+        :param h: Integration time step.
+        :return: Discretized implicit residual vector.
+        """
         residual = self.evaluate_implicit_residual_numba(x, dx, xn, h)
         self._back_euler_gather_x = x
         self._back_euler_gather_dx = dx
@@ -2013,29 +1866,149 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         return self.evaluate_jacobian_blocks_numba(x, dx, h)
 
     def supports_derivative_jacobian_partials(self) -> bool:
+        """Indicate that this problem exposes separate dF/dx, dF/dy, and dF/d(dx) partials.
+
+        :return: ``True`` because raw derivative partials are supported.
+        """
         return True
+
+    def _ensure_symbolic_jacobians(self) -> None:
+        """Lazily compile symbolic category/balance Jacobians and templates when requested.
+
+        Normal time-domain integration in ``RmsProblemDaeFullVec`` computes the entire
+        Newton matrix via colored category AD (``CategoryAdEvaluator``), so compiling
+        dozens of symbolic sparse Jacobian blocks up front is wasted work. We defer
+        symbolic differentiation and template building until a caller explicitly requests
+        individual Jacobian blocks or derivative partials (e.g. small-signal analysis).
+        """
+        if self._symbolic_jacobians_compiled:
+            return
+        else:
+            pass
+        rms_compiler_all_models = RMSCompiler(
+            variables=self._state_algeb_vars,
+            diff_vars=self._diff_vars,
+            v_params=self._variable_parameters,
+            c_params=self._constant_parameters,
+            compiler_names_dict=self._compiler_names_dict,
+            block_string_cache=self.get_block_string_cache(),
+            binding_scan_cache=self._binding_scan_cache,
+        )
+        raw_names = ("j11_raw", "j12_raw", "j13_raw",
+                     "j21_raw", "j22_raw", "j23_raw")
+        self._raw_partial_fns_by_type = {name: {} for name in raw_names}
+        self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
+        self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
+        for model_type in self.equivalence_dict.keys():
+            if (self._algebraic_eqs_equiv_class_dict.get(model_type)
+                    or self._state_eqs_equiv_class_dict.get(model_type)):
+                rms_compiler = RMSCompilerVec(
+                    variables=self._state_vars_equiv_class_dict[model_type] + self._algebraic_vars_equiv_class_dict[model_type],
+                    diff_vars=self._diff_vars_equiv_class_dict[model_type],
+                    v_params=self._variable_parameters_equiv_class_dict[model_type],
+                    c_params=self._constant_parameters_equiv_class_dict[model_type],
+                    compiler_names_dict=self._compiler_names_dict_vect[model_type],
+                    block_string_cache=self.get_block_string_cache(),
+                )
+                device_algebraic_rows: List[int] = self._device_algebraic_rows_by_model_type.get(model_type, list())
+                device_algebraic_equations: List[Expr] = list(
+                    self._algebraic_eqs_equiv_class_dict[model_type][row_index]
+                    for row_index in device_algebraic_rows
+                )
+                if len(self._state_eqs_equiv_class_dict[model_type]) != 0:
+                    j11_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._state_vars_equiv_class_dict[model_type], "j11_" + str(model_type), independent_partials=True)
+                    j12_fn = rms_compiler.compile_sparse_jacobian(self._state_eqs_equiv_class_dict[model_type], self._algebraic_vars_equiv_class_dict[model_type], "j12_" + str(model_type), independent_partials=True)
+                    j21_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._state_vars_equiv_class_dict[model_type], "j21_" + str(model_type), independent_partials=True)
+                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
+                else:
+                    j22_fn = rms_compiler.compile_sparse_jacobian(device_algebraic_equations, self._algebraic_vars_equiv_class_dict[model_type], "j22_" + str(model_type), independent_partials=True)
+                    j11_fn = None
+                    j12_fn = None
+                    if self._state_vars_equiv_class_dict[model_type]:
+                        j21_fn = rms_compiler.compile_sparse_jacobian(
+                            device_algebraic_equations,
+                            self._state_vars_equiv_class_dict[model_type],
+                            "j21_" + str(model_type), independent_partials=True)
+                    else:
+                        j21_fn = None
+                self._j11_fn_by_types[model_type] = j11_fn
+                self._j12_fn_by_types[model_type] = j12_fn
+                self._j21_fn_by_types[model_type] = j21_fn
+                self._j22_fn_by_types[model_type] = j22_fn
+                if self._diff_vars:
+                    state_eqs = self._state_eqs_equiv_class_dict[model_type]
+                    diff_vars = self._diff_vars_equiv_class_dict[model_type]
+                    for name, fn in (("j11_raw", j11_fn), ("j12_raw", j12_fn),
+                                     ("j21_raw", j21_fn), ("j22_raw", j22_fn)):
+                        self._raw_partial_fns_by_type[name][model_type] = fn
+                    raw_specs = ()
+                    if diff_vars:
+                        raw_specs += (("j13_raw", state_eqs, diff_vars),
+                                      ("j23_raw", device_algebraic_equations, diff_vars))
+                    for name, equations, variables in raw_specs:
+                        self._raw_partial_fns_by_type[name][model_type] = (
+                            rms_compiler.compile_sparse_jacobian(
+                                equations, variables, name + "_" + str(model_type),
+                                independent_partials=True))
+        self._jbalance_state_fn = rms_compiler_all_models.compile_sparse_jacobian(
+            self._balance_equations, self._state_vars, "j_balance_state", independent_partials=True
+        )
+        if len(self._balance_equations) > 0:
+            self._jbalance_fn = rms_compiler_all_models.compile_sparse_jacobian(
+                self._balance_equations, self._algebraic_vars, "j_balance", independent_partials=True
+            )
+        self._raw_balance_fns = None
+        if self._diff_vars and self._balance_equations:
+            self._raw_balance_fns = (
+                self._jbalance_state_fn, self._jbalance_fn,
+                rms_compiler_all_models.compile_sparse_jacobian(
+                    self._balance_equations, self._diff_vars, "j_balance_diff_raw",
+                    independent_partials=True))
+        self._build_global_jacobian_templates()
+        self._precompute_balance_jacobian_templates()
+        self._symbolic_jacobians_compiled = True
+        self.flush_block_string_cache()
 
     def evaluate_jacobian_partials(self, x: Vec, dx: Vec,
                                    derivative_base_indices: np.ndarray | None = None):
+        """
+
+        :param x:
+        :param dx:
+        :param derivative_base_indices:
+        :return:
+        """
         if not self.get_diff_var_number():
             return super().evaluate_jacobian_partials(x, dx, derivative_base_indices)
+        self._ensure_symbolic_jacobians()
         self.update_input_matrices_by_model(x, dx)
-        blocks = [self._fill_jacobian_block(name, name, 0.0).copy()
-                  for name in ("j11_raw", "j12_raw", "j13_raw",
-                               "j21_raw", "j22_raw", "j23_raw")]
+        blocks = [
+            self._fill_jacobian_block(self._jac_global_data.j11_raw, self._raw_partial_fns_by_type["j11_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j12_raw, self._raw_partial_fns_by_type["j12_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j13_raw, self._raw_partial_fns_by_type["j13_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j21_raw, self._raw_partial_fns_by_type["j21_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j22_raw, self._raw_partial_fns_by_type["j22_raw"], 0.0).copy(),
+            self._fill_jacobian_block(self._jac_global_data.j23_raw, self._raw_partial_fns_by_type["j23_raw"], 0.0).copy(),
+        ]
         if self._raw_balance_fns is not None:
             n_model_rows = self._n_algebraic - len(self._balance_equations)
             for block_index, balance_fn in ((3, self._raw_balance_fns[0]),
                                             (4, self._raw_balance_fns[1]),
                                             (5, self._raw_balance_fns[2])):
-                balance = balance_fn(x, dx, self._variable_parameters_values,
-                                     self._constant_params, 0.0)
-                top = sp.csc_matrix((n_model_rows, blocks[block_index].shape[1]))
-                blocks[block_index] = (blocks[block_index]
-                                       + sp.vstack((top, balance), format="csc")).tocsc()
+                balance = as_csc(balance_fn(x, dx, self._variable_parameters_values,
+                                            self._constant_params, 0.0))
+                top = csc_zeros(n_model_rows, blocks[block_index].shape[1])
+                blocks[block_index] = blocks[block_index] + csc_vstack_numba([top, balance])
         return tuple(blocks)
 
-    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_jacobian(self, x: Vec, dx: Vec, h: float) -> Csc:
+        """
+
+        :param x:
+        :param dx:
+        :param h:
+        :return:
+        """
         reuse_gather = x is self._back_euler_gather_x and dx is self._back_euler_gather_dx
         self._back_euler_gather_x = None
         self._back_euler_gather_dx = None
@@ -2056,7 +2029,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             x, dx, xn, self._variable_parameters_values, h, reuse_gather)
 
     def evaluate_newton_matrix_numba(self, x: Vec, dx: Vec, h: float,
-                                    reuse_gather: bool = False) -> sp.csc_matrix:
+                                    reuse_gather: bool = False) -> Csc:
         """Fill the persistent Newton CSC from vectorized category derivatives.
 
         :param x: Candidate variables.
@@ -2072,7 +2045,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         return self.get_category_ad_backend().evaluate_newton(self._input_matrices_by_model, h)
 
     def evaluate_jacobian_blocks_numba(self, x: Vec, dx: Vec, h: float,
-                                     reuse_gather: bool = False) -> Tuple[sp.csc_matrix, ...]:
+                                     reuse_gather: bool = False) -> Tuple[Csc, ...]:
         """Calculate all four blocks with one native call per category.
 
         :param x: Current candidate state and algebraic vector.
@@ -2087,9 +2060,27 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             self.update_input_matrices_by_model(x, dx)
         return self.get_category_ad_backend().evaluate(self._input_matrices_by_model, h)
 
-    def _build_global_jacobian_templates(self):
-        n_states = self.get_states_number()
-        n_algebraic = self._n_algebraic
+    def _build_one_global_jacobian_template(
+            self,
+            fn_dict: Dict[int, Any],
+            wrt_vars_dict: Dict[int, List[Var]],
+            row_off_dict: Dict[int, int],
+            algeb_rows: bool,
+            algeb_cols: bool,
+            diff_cols: bool,
+    ) -> _GlobalJacobianBlock:
+        """Build one pre-sorted global CSC template and category scatter map.
+
+        :param fn_dict: Compiled per-category Jacobian evaluators for this block.
+        :param wrt_vars_dict: Per-category differentiation variables matching the block columns.
+        :param row_off_dict: Global starting row offset per model instance UID.
+        :param algeb_rows: ``True`` if rows belong to algebraic equations, else differential state equations.
+        :param algeb_cols: ``True`` if columns index into algebraic variables rather than state variables.
+        :param diff_cols: ``True`` if columns index into differential derivative variables.
+        :return: Populated ``_GlobalJacobianBlock`` struct.
+        """
+        n_states: int = self.get_states_number()
+        n_algebraic: int = self._n_algebraic
 
         # Each Jacobian block references variables that are NOT necessarily
         # contiguous in the global variable vector (bus branch algebraic
@@ -2097,116 +2088,135 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # vars, then block algebraic vars).  We therefore build a column
         # index mapping per (local_col, instance) from _x_gather_idx instead
         # of using a single offset per instance.
-        block_specs = [
-            ("j11", self._j11_fn_by_types, self._model_state_eq_start_idx, False, False, False),
-            ("j12", self._j12_fn_by_types, self._model_state_eq_start_idx, False, True, False),
-            ("j21", self._j21_fn_by_types, self._model_algebraic_eq_start_idx, True, False, False),
-            ("j22", self._j22_fn_by_types, self._model_algebraic_eq_start_idx, True, True, False),
-        ]
+        entries: List[Tuple[int, int, int, int, int]] = []
+        nnz_per_type: Dict[int, Tuple[int, int]] = {}
+
+        for model_type, fn in fn_dict.items():
+            if fn is None:
+                continue
+            indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
+            nnz_type = len(indices)
+            if nnz_type == 0:
+                continue
+
+            model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
+            n_inst = len(model_uids)
+            nnz_per_type[model_type] = (nnz_type, n_inst)
+
+            local_rows = np.asarray(indices, dtype=np.intp)
+            col_counts = np.diff(indptr)
+            local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
+
+            # Build column index map: (lc, inst) -> global column index
+            wrt_vars_list = wrt_vars_dict.get(model_type, [])
+            uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
+            x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
+            if x_gather is None:
+                continue
+            col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
+            for lc, var in enumerate(wrt_vars_list):
+                local_pos = uid2pos.get(var.uid, 0)
+                col_idx[lc, :] = x_gather[local_pos, :n_inst]
+                if algeb_cols:
+                    col_idx[lc, :] -= n_states
+
+            for j, uid in enumerate(model_uids):
+                row_off = row_off_dict.get(uid, 0)
+                for i in range(nnz_type):
+                    gr = local_rows[i] + row_off
+                    gc = col_idx[local_cols[i], j]
+                    entries.append((gc, gr, model_type, j, i))
+
+        # Sort by (col, row) to establish CSC data order
+        entries.sort(key=itemgetter(0, 1))
+
+        # Build CSC matrix directly from sorted entries.
+        # We must NOT use sp.coo_matrix here because it merges duplicate
+        # (row, col) entries, which would shrink the data array and break
+        # the scatter-map indexing.  Entries are already sorted by (col, row).
+        n_rows_global = n_algebraic if algeb_rows else n_states
+        n_cols_global = (self.get_diff_var_number() if diff_cols else
+                         (n_algebraic if algeb_cols else n_states))
+
+        if entries:
+            nnz_total = len(entries)
+            j_data = np.zeros(nnz_total, dtype=np.float64)
+            csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
+            csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
+            for e in entries:
+                csc_indptr[e[0] + 1] += 1
+            np.cumsum(csc_indptr, out=csc_indptr)
+            csc = Csc(
+                n_rows_global, n_cols_global, csc_indptr, csc_indices, j_data
+            )
+        else:
+            csc = csc_zeros(n_rows_global, n_cols_global)
+
+        # Build scatter map: for each model type, 2D array (nnz_type, n_inst)
+        # of indices into the CSC data array (same order as sorted entries).
+        scatter_map: Dict[int, np.ndarray] = {}
+        for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
+            if mt not in scatter_map:
+                nnz_t, n_i = nnz_per_type[mt]
+                scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
+            scatter_map[mt][i, j] = data_idx
+
+        return _GlobalJacobianBlock(csc, scatter_map)
+
+    def _build_global_jacobian_templates(self) -> None:
+        """Pre-compute global CSC sparsity patterns and scatter maps for all Jacobian blocks.
+
+        :return: None.
+        """
+        self._jac_global_data.j11 = self._build_one_global_jacobian_template(
+            self._j11_fn_by_types, self._state_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, False, False,
+        )
+        self._jac_global_data.j12 = self._build_one_global_jacobian_template(
+            self._j12_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_state_eq_start_idx,
+            False, True, False,
+        )
+        self._jac_global_data.j21 = self._build_one_global_jacobian_template(
+            self._j21_fn_by_types, self._state_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, False, False,
+        )
+        self._jac_global_data.j22 = self._build_one_global_jacobian_template(
+            self._j22_fn_by_types, self._algebraic_vars_equiv_class_dict, self._model_algebraic_eq_start_idx,
+            True, True, False,
+        )
         if self._diff_vars:
-            block_specs.extend((name, self._raw_partial_fns_by_type[name],
-                                self._model_algebraic_eq_start_idx if name.startswith("j2")
-                                else self._model_state_eq_start_idx,
-                                name.startswith("j2"), name in ("j12_raw", "j22_raw"),
-                                name in ("j13_raw", "j23_raw"))
-                               for name in self._raw_partial_fns_by_type)
-
-        # Map block to the wrk_vars dict used during compilation
-        wrt_vars_map = {
-            "j11": self._state_vars_equiv_class_dict,
-            "j12": self._algebraic_vars_equiv_class_dict,
-            "j21": self._state_vars_equiv_class_dict,
-            "j22": self._algebraic_vars_equiv_class_dict,
-        }
-        if self._diff_vars:
-            wrt_vars_map.update({
-                "j11_raw": self._state_vars_equiv_class_dict,
-                "j12_raw": self._algebraic_vars_equiv_class_dict,
-                "j13_raw": self._diff_vars_equiv_class_dict,
-                "j21_raw": self._state_vars_equiv_class_dict,
-                "j22_raw": self._algebraic_vars_equiv_class_dict,
-                "j23_raw": self._diff_vars_equiv_class_dict,
-            })
-
-        for block_name, fn_dict, row_off_dict, algeb_rows, algeb_cols, diff_cols in block_specs:
-
-            entries = []
-            nnz_per_type = {}
-
-            for model_type, fn in fn_dict.items():
-                if fn is None:
-                    continue
-                indices, indptr, n_rows_type, n_cols_type = fn.get_sparsity()
-                nnz_type = len(indices)
-                if nnz_type == 0:
-                    continue
-
-                model_uids = [model_type] + self.equivalence_dict.get(model_type, [])
-                n_inst = len(model_uids)
-                nnz_per_type[model_type] = (nnz_type, n_inst)
-
-                local_rows = np.asarray(indices, dtype=np.intp)
-                col_counts = np.diff(indptr)
-                local_cols = np.repeat(np.arange(n_cols_type, dtype=np.intp), col_counts)
-
-                # Build column index map: (lc, inst) -> global column index
-                wrt_vars_list = wrt_vars_map[block_name].get(model_type, [])
-                uid2pos = (self._uid2idx_diff_vec if diff_cols else self._uid2idx_vars_vec).get(model_type, {})
-                x_gather = (self._dx_gather_idx if diff_cols else self._x_gather_idx).get(model_type)
-                if x_gather is None:
-                    continue
-                col_idx = np.zeros((n_cols_type, n_inst), dtype=np.intp)
-                for lc, var in enumerate(wrt_vars_list):
-                    local_pos = uid2pos.get(var.uid, 0)
-                    col_idx[lc, :] = x_gather[local_pos, :n_inst]
-                    if algeb_cols:
-                        col_idx[lc, :] -= n_states
-
-                for j, uid in enumerate(model_uids):
-                    row_off = row_off_dict.get(uid, 0)
-                    for i in range(nnz_type):
-                        gr = local_rows[i] + row_off
-                        gc = col_idx[local_cols[i], j]
-                        entries.append((gc, gr, model_type, j, i))
-
-            # Sort by (col, row) to establish CSC data order
-            entries.sort(key=itemgetter(0, 1))
-
-            # Build CSC matrix directly from sorted entries.
-            # We must NOT use sp.coo_matrix here because it merges duplicate
-            # (row, col) entries, which would shrink the data array and break
-            # the scatter-map indexing.  Entries are already sorted by (col, row).
-            n_rows_global = n_algebraic if algeb_rows else n_states
-            n_cols_global = (self.get_diff_var_number() if diff_cols else
-                             (n_algebraic if algeb_cols else n_states))
-
-            if entries:
-                nnz_total = len(entries)
-                j_data = np.zeros(nnz_total, dtype=np.float64)
-                csc_indices = np.array([e[1] for e in entries], dtype=np.int32)
-                csc_indptr = np.zeros(n_cols_global + 1, dtype=np.int32)
-                for e in entries:
-                    csc_indptr[e[0] + 1] += 1
-                np.cumsum(csc_indptr, out=csc_indptr)
-                csc = sp.csc_matrix(
-                    (j_data, csc_indices, csc_indptr),
-                    shape=(n_rows_global, n_cols_global)
-                )
-            else:
-                csc = sp.csc_matrix((n_rows_global, n_cols_global), dtype=np.float64)
-
-            # Build scatter map: for each model type, 2D array (nnz_type, n_inst)
-            # of indices into the CSC data array (same order as sorted entries).
-            scatter_map = {}
-            for data_idx, (gc, gr, mt, j, i) in enumerate(entries):
-                if mt not in scatter_map:
-                    nnz_t, n_i = nnz_per_type[mt]
-                    scatter_map[mt] = np.empty((nnz_t, n_i), dtype=np.intp)
-                scatter_map[mt][i, j] = data_idx
-
-            self._jac_global_data[block_name] = (csc, scatter_map)
+            self._jac_global_data.j11_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j11_raw"], self._state_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, False,
+            )
+            self._jac_global_data.j12_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j12_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, True, False,
+            )
+            self._jac_global_data.j13_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j13_raw"], self._diff_vars_equiv_class_dict,
+                self._model_state_eq_start_idx, False, False, True,
+            )
+            self._jac_global_data.j21_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j21_raw"], self._state_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, False,
+            )
+            self._jac_global_data.j22_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j22_raw"], self._algebraic_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, True, False,
+            )
+            self._jac_global_data.j23_raw = self._build_one_global_jacobian_template(
+                self._raw_partial_fns_by_type["j23_raw"], self._diff_vars_equiv_class_dict,
+                self._model_algebraic_eq_start_idx, True, False, True,
+            )
+        else:
+            pass
 
     def _precompute_balance_jacobian_templates(self) -> None:
+        """Precompute padded CSC templates for mapping network balance Jacobians into J21/J22.
+
+        :return: None.
+        """
         n_states = self.get_states_number()
         n_algebraic = self._n_algebraic
         n_balance = len(self._balance_equations)
@@ -2223,9 +2233,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 cols = np.repeat(np.arange(n_cols_bal, dtype=np.int32), col_counts)
                 rows = np.asarray(indices, dtype=np.int32) + n_device_eqs
                 data = np.zeros(len(rows), dtype=np.float64)
-                self._jbalance_state_template = sp.csc_matrix(
-                    (data, rows, np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32)))),
-                    shape=(n_algebraic, n_states),
+                self._jbalance_state_template = Csc(
+                    n_algebraic, n_states,
+                    np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32))).astype(np.int32),
+                    rows,
+                    data,
                 )
 
         if self._jbalance_fn is not None:
@@ -2235,9 +2247,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 cols = np.repeat(np.arange(n_cols_bal, dtype=np.int32), col_counts)
                 rows = np.asarray(indices, dtype=np.int32) + n_device_eqs
                 data = np.zeros(len(rows), dtype=np.float64)
-                self._jbalance_template = sp.csc_matrix(
-                    (data, rows, np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32)))),
-                    shape=(n_algebraic, n_algebraic),
+                self._jbalance_template = Csc(
+                    n_algebraic, n_algebraic,
+                    np.concatenate(([0], np.cumsum(col_counts, dtype=np.int32))).astype(np.int32),
+                    rows,
+                    data,
                 )
 
     def _rebuild_procedural_expression_compiler(self) -> None:
@@ -2312,7 +2326,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             self,
             runtime_session: ManufacturerNativeRuntimeSessionProtocol | None,
     ) -> None:
-        """Attach or detach the driver-owned manufacturer runtime session."""
+        """
+        Attach or detach the driver-owned manufacturer runtime session.
+        """
         self._manufacturer_native_runtime_session = runtime_session
         # Finalize compiler snapshots before binding kernels to runtime indexes.
         self._rebuild_procedural_expression_compiler()
@@ -2337,6 +2353,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
 
     def _expression_references_system_vars(self, expression: Expr | Const) -> bool:
+        """Check whether a runtime parameter expression depends on any dynamic system variable.
+
+        :param expression: Candidate runtime parameter expression.
+        :return: ``True`` if at least one system state or algebraic variable is referenced.
+        """
         if isinstance(expression, Const):
             return False
 
@@ -2353,9 +2374,21 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
 
     @property
     def boundary_update(self):
+        """Return the active boundary updater interface (the problem instance itself).
+
+        :return: This ``RmsProblemDaeFullVec`` instance.
+        """
         return self
 
     def _evaluate_runtime_expression_with_state(self, expression: Expr | Const, params: Vec, x: Vec, t: float) -> float:
+        """Evaluate a mode/runtime expression at time ``t`` using current state and parameter vectors.
+
+        :param expression: Symbolic runtime expression or constant.
+        :param params: Current runtime parameter vector.
+        :param x: Current state and algebraic variable vector.
+        :param t: Evaluation time.
+        :return: Scalar numeric value of the expression.
+        """
         if isinstance(expression, Const):
             if expression.value is None:
                 return 0.0
@@ -2421,6 +2454,13 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         return result
 
     def _update_dynamic_mode_defaults(self, t: float, x: Vec, params: Vec) -> None:
+        """Latch state-dependent default values for unscheduled runtime mode parameters once at startup.
+
+        :param t: Initial simulation time.
+        :param x: Current state/algebraic vector.
+        :param params: Mutable runtime parameter array to update in place.
+        :return: None.
+        """
         for uid, expression in self._mode_runtime_expression_by_uid.items():
             if uid in self._scheduled_mode_events and len(self._scheduled_mode_events[uid]) > 0:
                 pass
@@ -2442,6 +2482,12 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                         self._mode_runtime_initialized_uids.add(uid)
 
     def _initialize_latched_mode_defaults(self, t: float, x: Vec) -> None:
+        """Initialize latched runtime mode defaults using the active variable-parameter array.
+
+        :param t: Initial simulation time.
+        :param x: Initial state/algebraic vector.
+        :return: None.
+        """
         if self._variable_parameters_values is None:
             return
 
@@ -2452,6 +2498,11 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         )
 
     def reset_boundary_update_state(self, t0: float = 0.0) -> None:
+        """Reset all runtime parameters, mode event cursors, and boundary state to time ``t0``.
+
+        :param t0: Starting simulation time.
+        :return: None.
+        """
         if self.get_variable_parameter_number() > 0 and self._event_params_fn is not None:
             self._variable_parameters_values = self._event_params_fn(np.ones(self.get_variable_parameter_number()),
                                                                      float(t0))
@@ -3239,6 +3290,13 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         return self._vars_glob_name2uid
 
     def _register_global_var_name(self, name_key: str, uid: int, block: Block | None = None) -> None:
+        """Register a unique global lookup name for a symbolic variable, disambiguating collisions.
+
+        :param name_key: Preferred human-readable variable name key.
+        :param uid: Symbolic variable UID.
+        :param block: Optional owning block used to disambiguate duplicate names.
+        :return: None.
+        """
         prev_uid = self._vars_glob_name2uid.get(name_key)
         if prev_uid is None or prev_uid == uid:
             self._vars_glob_name2uid[name_key] = uid
@@ -3268,14 +3326,26 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
 
     @property
     def uid2idx_event_params(self):
+        """Return the mapping from runtime event-parameter UIDs to array indices.
+
+        :return: Dictionary mapping event parameter UID to index.
+        """
         return self._uid2idx_event_params
 
     @property
     def uid2idx_params(self):
+        """Return the mapping from constant parameter UIDs to array indices.
+
+        :return: Dictionary mapping constant parameter UID to index.
+        """
         return self._uid2idx_params
 
     @property
     def glob_time(self):
+        """Return the global symbolic simulation-time variable.
+
+        :return: Global time ``Var``.
+        """
         return self._glob_time
 
     @property
@@ -3291,17 +3361,26 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             return self._variable_parameters_values
 
     def get_parameters_values(self) -> List[Const]:
+        """Return the ordered list of constant parameter symbolic values.
+
+        :return: List of ``Const`` values matching ``_constant_parameters``.
+        """
         return self._parameters_values
 
     @property
     def get_algebraic_vars(self):
-        """
-        :return:
+        """Return the ordered list of global algebraic variables.
+
+        :return: List of algebraic ``Var`` objects.
         """
         return self._algebraic_vars
 
     @property
     def algebraic_vars(self):
+        """Return the ordered list of global algebraic variables.
+
+        :return: List of algebraic ``Var`` objects.
+        """
         return self._algebraic_vars
 
     @property
@@ -3359,22 +3438,38 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         return self._state_eqs
 
     def get_all_vars_number(self) -> int:
+        """Return the total number of state and algebraic DAE variables.
+
+        :return: Total variable count.
+        """
         return self._n_vars
 
     def get_diff_var_number(self) -> int:
-        """
-        Get the number of diff vars
-        :return:
+        """Get the number of differential variables.
+
+        :return: Differential variable count.
         """
         return len(self._diff_vars)
 
     def get_algebraic_var_number(self) -> int:
+        """Return the number of algebraic DAE variables.
+
+        :return: Algebraic variable count.
+        """
         return len(self._algebraic_vars)
 
     def get_states_number(self) -> int:
+        """Return the number of differential state variables.
+
+        :return: Differential state count.
+        """
         return self._n_state
 
     def get_variable_parameter_number(self) -> int:
+        """Return the number of runtime/event parameters.
+
+        :return: Variable parameter count.
+        """
         return len(self._variable_parameters)
 
     def get_x0(self) -> Vec:
@@ -3545,7 +3640,14 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             pass
 
     def get_dx(self, x: Vec, xn: Vec, dx: Vec, h: float) -> Vec:
+        """Compute time derivatives from consecutive state vectors using the compiled evaluator.
 
+        :param x: Current state/algebraic vector.
+        :param xn: Previous accepted step vector.
+        :param dx: Derivative work buffer.
+        :param h: Integration time step.
+        :return: Evaluated derivative vector.
+        """
         if self._derivative_fn is None:
             raise ValueError("_derivative_fn is None")
 
@@ -3554,6 +3656,10 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
     ########### vectorized functions ##########################
 
     def _precompute_gather_indices(self) -> None:
+        """Precompute 2D gather-index arrays mapping global vectors into category matrices.
+
+        :return: None.
+        """
         model_types = self._rhs_algeb_fn_by_types.keys()
         for model_type in model_types:
             var_equiv_lists = self.variables_equivalence_dict.get(model_type, [])
@@ -3660,7 +3766,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             cp_gather = self._cp_gather_idx.get(model_type)
             if cp_gather is not None:
                 self._input_matrices_by_model[model_type][3] = self._constant_params[cp_gather]
-        self._prof_timings['total_gather_time'] = self._prof_timings.get('total_gather_time', 0.0) + time.time() - _t0
+        self._prof_timings.total_gather_time += time.time() - _t0
 
 
 
@@ -3692,8 +3798,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 scatter_idx = self._rhs_state_scatter_idx.get(model_type)
                 if scatter_idx is not None:
                     complete_rhs_state[scatter_idx] = rhs_state
-                self._prof_timings['rhs_state_filler_total'] = self._prof_timings.get('rhs_state_filler_total', 0.0) + _t1 - _t0
-                self._prof_timings['rhs_state_scatter_total'] = self._prof_timings.get('rhs_state_scatter_total', 0.0) + time.time() - _t1
+                self._prof_timings.rhs_state_filler_total += _t1 - _t0
+                self._prof_timings.rhs_state_scatter_total += time.time() - _t1
 
         return complete_rhs_state
 
@@ -3738,8 +3844,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 complete_rhs_algeb[scatter_idx] = rhs_algeb[source_rows, :]
             else:
                 pass
-            self._prof_timings['rhs_algeb_filler_total'] = self._prof_timings.get('rhs_algeb_filler_total', 0.0) + _t1 - _t0
-            self._prof_timings['rhs_algeb_scatter_total'] = self._prof_timings.get('rhs_algeb_scatter_total', 0.0) + time.time() - _t1
+            self._prof_timings.rhs_algeb_filler_total += _t1 - _t0
+            self._prof_timings.rhs_algeb_scatter_total += time.time() - _t1
 
             # Only root device-equivalence classes contribute to the network
             # power balance. Internal sub-block classes can have algebraic RHS
@@ -3778,22 +3884,32 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
 
         return complete_rhs_algeb
 
-    def _fill_jacobian_block(self, block_name: str, fn_key: str, h: float) -> sp.csc_matrix:
-        csc_template, scatter_map = self._jac_global_data[block_name]
+    def _fill_jacobian_block(
+            self,
+            block_entry: _GlobalJacobianBlock | None,
+            fn_dict: Dict[int, Any],
+            h: float,
+    ) -> Csc:
+        """Evaluate one global Jacobian block by scattering per-category partials into its CSC template.
+
+        :param block_entry: Prebuilt global CSC template and scatter map for this block.
+        :param fn_dict: Per-category compiled Jacobian evaluators for this block.
+        :param h: Integration step size.
+        :return: Populated global CSC Jacobian block.
+        """
+        self._ensure_symbolic_jacobians()
+        if block_entry is None:
+            raise ValueError("Global Jacobian block not built")
+        else:
+            pass
+        csc_template: Csc = block_entry.template
+        scatter_map: Dict[int, np.ndarray] = block_entry.scatter_map
         if csc_template.nnz == 0:
             return csc_template
 
         csc_template.data[:] = 0.0
 
         _t0 = time.time()
-        fn_dict_map = {
-            "_j11_fn_by_types": self._j11_fn_by_types,
-            "_j12_fn_by_types": self._j12_fn_by_types,
-            "_j21_fn_by_types": self._j21_fn_by_types,
-            "_j22_fn_by_types": self._j22_fn_by_types,
-        }
-        fn_dict = (self._raw_partial_fns_by_type[fn_key] if fn_key.endswith("_raw")
-                   else fn_dict_map[fn_key])
         for model_type, fn in fn_dict.items():
             if fn is None:
                 continue
@@ -3810,75 +3926,111 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
             if smap is not None:
                 csc_template.data[smap] = data_out
         _t1 = time.time()
-        self._prof_timings['jac_filler_' + block_name] = self._prof_timings.get('jac_filler_' + block_name, 0.0) + _t1 - _t0
+        self._prof_timings.jac_filler_total += _t1 - _t0
 
         return csc_template
 
-    def get_j11_vec(self, h: float) -> sp.csc_matrix:
+    def get_j11_vec(self, h: float) -> Csc:
+        """Return the ``dF/dx`` Jacobian block using category AD or symbolic assembly.
+
+        :param h: Integration step size.
+        :return: Sparse ``J11`` CSC matrix.
+        """
         # Standalone block access remains valid for projection and diagnostic callers.
         if self._category_ad_jacobian is not None:
             return self._category_ad_jacobian.evaluate(self._input_matrices_by_model, h)[0]
         else:
             pass
-        if not self._jac_global_data.get("j11"):
+        self._ensure_symbolic_jacobians()
+        if self._jac_global_data.j11 is None:
             raise ValueError("J11 templates not built")
-        return self._fill_jacobian_block("j11", "_j11_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j11, self._j11_fn_by_types, h)
 
-    def get_j12_vec(self, h: float) -> sp.csc_matrix:
+    def get_j12_vec(self, h: float) -> Csc:
+        """Return the ``dF/dy`` Jacobian block using category AD or symbolic assembly.
+
+        :param h: Integration step size.
+        :return: Sparse ``J12`` CSC matrix.
+        """
         # Standalone block access remains valid for projection and diagnostic callers.
         if self._category_ad_jacobian is not None:
             return self._category_ad_jacobian.evaluate(self._input_matrices_by_model, h)[1]
         else:
             pass
-        if not self._jac_global_data.get("j12"):
+        self._ensure_symbolic_jacobians()
+        if self._jac_global_data.j12 is None:
             raise ValueError("J12 templates not built")
-        return self._fill_jacobian_block("j12", "_j12_fn_by_types", h)
+        return self._fill_jacobian_block(self._jac_global_data.j12, self._j12_fn_by_types, h)
 
-    def get_j21_vec(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j21_vec(self, x: Vec, dx: Vec, h: float) -> Csc:
+        """Return the ``dG/dx`` Jacobian block including network balance terms.
+
+        :param x: Current state and algebraic variable vector.
+        :param dx: Current derivative vector.
+        :param h: Integration step size.
+        :return: Sparse ``J21`` CSC matrix.
+        """
         # Standalone block access remains valid for projection and diagnostic callers.
         if self._category_ad_jacobian is not None:
             return self._category_ad_jacobian.evaluate(self._input_matrices_by_model, h)[2]
         else:
             pass
-        if not self._jac_global_data.get("j21"):
+        self._ensure_symbolic_jacobians()
+        if self._jac_global_data.j21 is None:
             raise ValueError("J21 templates not built")
-        j21 = self._fill_jacobian_block("j21", "_j21_fn_by_types", h)
+        j21 = self._fill_jacobian_block(self._jac_global_data.j21, self._j21_fn_by_types, h)
         if self._jbalance_state_fn is not None and self._jbalance_state_template is not None:
             j_bal = self._jbalance_state_fn(x, dx, self._variable_parameters_values, self._constant_params, h)
             if j_bal.nnz > 0:
                 j_bal_padded = self._jbalance_state_template.copy()
                 j_bal_padded.data[:] = j_bal.data
-                j21 = (j21 + j_bal_padded).tocsc()
+                j21 = j21 + j_bal_padded
         return j21
 
     @staticmethod
-    def _add_balance_equations_to_j22(j_bal: sp.csc_matrix, n_algebraic: int,
-                                      j22: sp.csc_matrix | None = None) -> sp.csc_matrix:
-        n_bal = j_bal.shape[0]
+    def _add_balance_equations_to_j22(j_bal: Csc, n_algebraic: int,
+                                      j22: Csc | None = None) -> Csc:
+        """Pad the network nodal balance Jacobian rows to the bottom of ``J22``.
+
+        :param j_bal: Sparse balance-equation Jacobian over algebraic variables.
+        :param n_algebraic: Total algebraic variable/equation count.
+        :param j22: Optional device algebraic Jacobian to sum with.
+        :return: Combined algebraic Jacobian ``J22``.
+        """
+        j_bal_c: Csc = as_csc(j_bal)
+        n_bal = j_bal_c.shape[0]
         n_device = n_algebraic - n_bal
-        top = sp.csc_matrix((n_device, n_algebraic), dtype=np.float64)
-        bal_block = sp.vstack([top, j_bal]).tocsc()
+        top = csc_zeros(n_device, n_algebraic)
+        bal_block = csc_vstack_numba([top, j_bal_c])
         if j22 is not None:
-            return (j22 + bal_block).tocsc()
+            return j22 + bal_block
         return bal_block
 
-    def get_j22_vec(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j22_vec(self, x: Vec, dx: Vec, h: float) -> Csc:
+        """Return the ``dG/dy`` Jacobian block including network balance terms.
+
+        :param x: Current state and algebraic variable vector.
+        :param dx: Current derivative vector.
+        :param h: Integration step size.
+        :return: Sparse ``J22`` CSC matrix.
+        """
         # Standalone block access remains valid for projection and diagnostic callers.
         if self._category_ad_jacobian is not None:
             return self._category_ad_jacobian.evaluate(self._input_matrices_by_model, h)[3]
         else:
             pass
-        if self._jac_global_data.get("j22"):
-            j22 = self._fill_jacobian_block("j22", "_j22_fn_by_types", h)
+        self._ensure_symbolic_jacobians()
+        if self._jac_global_data.j22 is not None:
+            j22 = self._fill_jacobian_block(self._jac_global_data.j22, self._j22_fn_by_types, h)
         else:
-            j22 = sp.csc_matrix((self._n_algebraic, self._n_algebraic), dtype=np.float64)
+            j22 = csc_zeros(self._n_algebraic, self._n_algebraic)
 
         if self._jbalance_fn is not None and self._jbalance_template is not None:
             j_bal = self._jbalance_fn(x, dx, self._variable_parameters_values, self._constant_params, h)
             if j_bal.nnz > 0:
                 j_bal_padded = self._jbalance_template.copy()
                 j_bal_padded.data[:] = j_bal.data
-                j22 = (j22 + j_bal_padded).tocsc()
+                j22 = j22 + j_bal_padded
 
         return j22
 
@@ -3898,7 +4050,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # Reuse the supported full-vectorized assembly without duplicating equations.
         return self.rhs_algebraic_vec(x=x, dx=dx)
 
-    def get_j22(self, x: Vec, dx: Vec, h: float) -> sp.csc_matrix:
+    def get_j22(self, x: Vec, dx: Vec, h: float) -> Csc:
         """Evaluate the algebraic Jacobian through the full-vectorized owner.
 
         :param x: Current state and algebraic variable values.
@@ -3911,19 +4063,41 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         # Preserve the existing full-vectorized and network-balance assembly.
         return self.get_j22_vec(x=x, dx=dx, h=h)
 
-    def get_dt_value(self):
+    def get_dt_value(self) -> float:
+        """Return the configured simulation time step.
+
+        :return: Integration step size in seconds.
+        """
         return self.options.time_step
 
     def get_compiler_names_dict(self):
+        """Return the global symbolic compiler variable-name lookup.
+
+        :return: Dictionary mapping variable UID to compiled identifier.
+        """
         return self._compiler_names_dict
 
     def get_alias_names_dict(self):
+        """Return the symbolic variable alias-name lookup.
+
+        :return: Dictionary mapping variable UID to alias string.
+        """
         return self._alias_names_dict
 
     def get_diff_vars(self):
+        """Return the ordered list of differential variables.
+
+        :return: List of differential ``Var`` instances.
+        """
         return self._diff_vars
 
     def get_E_matrix(self, x: Vec, dx: Vec):
+        """Assemble the descriptor matrix ``E`` multiplying ``dx/dt`` in small-signal DAE form.
+
+        :param x: Linearization state/algebraic vector.
+        :param dx: Linearization derivative vector.
+        :return: Dense descriptor matrix ``E``.
+        """
         # We first find all diff_vars
 
         all_eqs = self._state_eqs + self._algebraic_eqs

@@ -280,21 +280,24 @@ def calc_short_circuit_seq_3p(bus_idx: int,
     Av = - Av_col
     V = Vbus + Av
 
-    idx_buses = range(n)
-    Ibase = baseMVA / Vnom[idx_buses]
-    if not np.isfinite(Zii) or abs(Zii) == 0.0:
-        ICC = np.zeros(n, dtype=complex)
-        SCC = np.zeros(n, dtype=complex)
+    # Compute the fault current and short-circuit power only at the faulted bus
+    SCC: CxVec = np.zeros(n, dtype=complex)
+    ICC: CxVec = np.zeros(n, dtype=complex)
+    v_nom_bus: float = float(Vnom[bus_idx])
+    if v_nom_bus > 0.0:
+        # Three-phase line base current in kA: S_base (MVA) / (sqrt(3) * V_LL (kV))
+        Ibase: float = baseMVA / (np.sqrt(3.0) * v_nom_bus)
+        I_fault_pu: complex = Ifvec[bus_idx]
+        ICC[bus_idx] = Ibase * I_fault_pu
+        SCC[bus_idx] = baseMVA * Vbus[bus_idx] * np.conj(I_fault_pu)
+    else:
         if logger is not None:
-            logger.add_error(msg="Invalid short-circuit Thevenin impedance",
+            logger.add_error(msg="Invalid nominal voltage at faulted bus",
                              device="3-phase fault",
-                             value=Zii,
-                             expected_value="Non-zero finite impedance")
+                             value=v_nom_bus,
+                             expected_value="Positive nominal voltage (kV)")
         else:
             pass
-    else:
-        ICC = Ibase * Vbus[idx_buses] / Zii
-        SCC = baseMVA * Vbus[idx_buses] * Vbus[idx_buses] / Zii
 
     return V, SCC, ICC
 
@@ -474,20 +477,44 @@ def calc_short_circuit_seq_unbalanced(bus_idx: int,
     V1_fin = Vbus - V1_col
     V2_fin = - V2_col
 
-    SCC = np.zeros_like(Vbus)
-    ICC = np.zeros_like(Vbus)
-    Ibase = baseMVA / Vnom[bus_idx]
-    if not np.isfinite(Zth1) or abs(Zth1) == 0.0:
+    # Convert sequence fault currents (I0, I1, I2) to the faulted phase current in p.u.
+    SCC: CxVec = np.zeros(n, dtype=complex)
+    ICC: CxVec = np.zeros(n, dtype=complex)
+    v_nom_bus: float = float(Vnom[bus_idx])
+    if v_nom_bus <= 0.0:
         if logger is not None:
-            logger.add_error(msg="Invalid short-circuit Thevenin impedance",
+            logger.add_error(msg="Invalid nominal voltage at faulted bus",
                              device=fault_type.value,
-                             value=Zth1,
-                             expected_value="Non-zero finite impedance")
+                             value=v_nom_bus,
+                             expected_value="Positive nominal voltage (kV)")
         else:
             pass
     else:
-        ICC[bus_idx] = Ibase * V1_fin[bus_idx] / Zth1
-        SCC[bus_idx] = baseMVA * V1_fin[bus_idx] * V1_fin[bus_idx] / Zth1
+        # Three-phase line base current in kA: S_base (MVA) / (sqrt(3) * V_LL (kV))
+        Ibase: float = baseMVA / (np.sqrt(3.0) * v_nom_bus)
+        a_rot: complex = np.exp(1.0j * 2.0 * np.pi / 3.0)
+        a2_rot: complex = a_rot * a_rot
+        I_fault_pu: complex = 0j
+
+        if fault_type == FaultType.LG:
+            # Phase A fault current: Ia = I0 + I1 + I2
+            I_fault_pu = I0 + I1 + I2
+        elif fault_type == FaultType.LL:
+            # Phase B fault current for B-C fault: Ib = I0 + a^2 * I1 + a * I2
+            I_fault_pu = I0 + a2_rot * I1 + a_rot * I2
+        elif fault_type == FaultType.LLG:
+            # For B-C-G fault, report the faulted phase with larger current magnitude
+            ib_pu: complex = I0 + a2_rot * I1 + a_rot * I2
+            ic_pu: complex = I0 + a_rot * I1 + a2_rot * I2
+            if abs(ib_pu) >= abs(ic_pu):
+                I_fault_pu = ib_pu
+            else:
+                I_fault_pu = ic_pu
+        else:
+            I_fault_pu = 0j
+
+        ICC[bus_idx] = Ibase * I_fault_pu
+        SCC[bus_idx] = baseMVA * Vpr * np.conj(I_fault_pu)
 
     return V0_fin, V1_fin, V2_fin, SCC, ICC
 
@@ -800,63 +827,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     adm2: AdmittanceMatrices = compute_negative_sequence_admittances(nc=nc)
 
-    """
-    Initialize Vpf introducing phase shifts
-    No search algo is needed. Instead, we need to solve YV=0,
-    get the angle of the voltages from here and add them to the
-    original Vpf. Y should be Yseries (avoid shunts).
-    In more detail:
-    -----------------   -----   -----
-    |   |           |   |Vvd|   |   |
-    -----------------   -----   -----
-    |   |           |   |   |   |   |
-    |   |           | x |   | = |   |
-    | Yu|     Yx    |   | V |   | 0 |
-    |   |           |   |   |   |   |
-    |   |           |   |   |   |   |
-    -----------------   -----   -----
-
-    where Yu = Y1.Ybus[pqpv, vd], Yx = Y1.Ybus[pqpv, pqpv], so:
-    V = - inv(Yx) Yu Vvd
-    ph_add = np.angle(V)
-    Vpf[pqpv] *= np.exp(1j * ph_add)
-    """
-
-    adm_series = compute_admittances_seq(R=nc.passive_branch_data.R,
-                                         X=nc.passive_branch_data.X,
-                                         G=np.zeros(nbr),
-                                         B=np.zeros(nbr),
-                                         tap_module=nc.active_branch_data.tap_module,
-                                         vtap_f=nc.passive_branch_data.virtual_tap_f,
-                                         vtap_t=nc.passive_branch_data.virtual_tap_t,
-                                         tap_angle=nc.active_branch_data.tap_angle,
-                                         Cf=Cf,
-                                         Ct=Ct,
-                                         Yshunt_bus=np.zeros(nbus, dtype=complex),
-                                         conn_f=nc.passive_branch_data.conn_f,
-                                         conn_t=nc.passive_branch_data.conn_t,
-                                         vector_group_number=nc.passive_branch_data.vector_group_number,
-                                         seq=1)
-
-    indices = nc.get_simulation_indices()
-
-    vd = indices.vd
-    pqpv = indices.no_slack
-
-    # Y1_arr = np.array(adm_series.Ybus.todense())
-    # Yu = Y1_arr[np.ix_(pqpv, vd)]
-    # Yx = Y1_arr[np.ix_(pqpv, pqpv)]
-    #
-    # I_vd = Yu * np.array(Vpf[vd])
-    # Vpqpv_ph = - np.linalg.inv(Yx) @ I_vd
-
-    # add the voltage phase due to the slack, to the rest of the nodes
-    I_vd = adm_series.Ybus[np.ix_(pqpv, vd)] * Vpf[vd]
-    Vpqpv_ph = - sp.linalg.spsolve(adm_series.Ybus[np.ix_(pqpv, pqpv)], I_vd)
-    ph_add = np.angle(Vpqpv_ph)
-    Vpf[pqpv] = polar_to_rect(np.abs(Vpf[pqpv]), np.angle(Vpf[pqpv]) + ph_add.T)
-
-    # solve the fault
+    # solve the fault using the pre-fault power-flow voltages (which already include transformer phase shifts)
     V0, V1, V2, SCC, ICC = calc_short_circuit_seq_unbalanced(bus_idx=bus_index,
                                                              Y0=adm0.Ybus,
                                                              Y1=adm1.Ybus,
@@ -1196,8 +1167,15 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         area_names=None
     )
 
-    sc_results.SCpower[:, 0] = pf_results.voltage[fault_bus] * pf_results.voltage[fault_bus] * Yfault[fault_bus]
-    sc_results.ICurrent[:, 0] = pf_results.voltage[fault_bus] * Yfault[fault_bus]
+    # Report fault current (kA) and short-circuit power (MVA) at the faulted bus
+    v_nom_fault: float = float(nc.bus_data.Vnom[fault_bus])
+    i_fault_pu_vsc: complex = pf_results.voltage[fault_bus] * Yfault[fault_bus]
+    if v_nom_fault > 0.0:
+        i_base_vsc: float = nc.Sbase / (np.sqrt(3.0) * v_nom_fault)
+        sc_results.ICurrent[fault_bus, 0] = i_base_vsc * i_fault_pu_vsc
+    else:
+        sc_results.ICurrent[fault_bus, 0] = 0j
+    sc_results.SCpower[fault_bus, 0] = nc.Sbase * pf_results.voltage[fault_bus] * np.conj(i_fault_pu_vsc)
 
     sc_results.Sbus1[:, 0] = pf_results.Sbus  # MVA
     sc_results.voltage1[:, 0] = pf_results.voltage

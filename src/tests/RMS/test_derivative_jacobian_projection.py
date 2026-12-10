@@ -77,7 +77,8 @@ def test_backward_euler_projects_first_and_second_derivative_columns():
     history = np.array([1.0, 0.8])
     h = 0.1
     jacobian = solver._jacobian_implicit(x, np.array([2.0, 20.0]), h)
-    assert sp.isspmatrix_csc(jacobian)
+    from VeraGridEngine.Utils.Sparse.csc_numba import Csc
+    assert isinstance(jacobian, Csc)
     numerical = np.column_stack([
         (problem.residual(x + 1e-7 * np.eye(2)[column], history, h)
          - problem.residual(x - 1e-7 * np.eye(2)[column], history, h)) / 2e-7
@@ -107,7 +108,8 @@ def test_second_order_schemes_project_derivative_columns(discretization):
                    (x[0] - 2 * previous[0] + older[0]) / h**2])
     evaluation = 0.5 * (x + previous) if discretization == ImplicitDiscretization.Midpoint else x
     actual = solver._jacobian_implicit(evaluation, dx, h)
-    assert sp.isspmatrix_csc(actual)
+    from VeraGridEngine.Utils.Sparse.csc_numba import Csc
+    assert isinstance(actual, Csc)
     numerical = np.column_stack([
         (residual(x + 1e-7 * np.eye(2)[column])
          - residual(x - 1e-7 * np.eye(2)[column])) / 2e-7
@@ -164,9 +166,11 @@ def test_projection_cache_reuses_and_rebuilds_sparse_maps():
         projected = assembler.project_derivative_partials(2, *raw, chain)
         combined = sp.bmat([[j11, j12], [j21, j22]], format="csc")
         combined += sp.vstack((j13, j23), format="csc") @ chain
-        np.testing.assert_allclose(sp.bmat([[projected[0], projected[1]],
-                                             [projected[2], projected[3]]],
-                                            format="csc").toarray(), combined.toarray())
+        from VeraGridEngine.Utils.Sparse.csc_numba import csc_stack_2x2
+        np.testing.assert_allclose(
+            csc_stack_2x2(projected[0], projected[1], projected[2], projected[3]).toarray(),
+            combined.toarray(),
+        )
 
     compare(blocks)
     assert assembler.get_projection_build_count() == 1

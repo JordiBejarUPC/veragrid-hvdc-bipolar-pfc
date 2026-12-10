@@ -672,7 +672,10 @@ class _ConnectionBuilder:
         instance: _Instance = _Instance(path, slot.ID)
         category: DgsVariableCategory
         names: list[str]
-        for category, names in ((DgsVariableCategory.INPUT, slot.inputs), (DgsVariableCategory.OUTPUT, slot.outputs)):
+        # The limit connectors are slot ports too: a frame cable can end on them.
+        for category, names in ((DgsVariableCategory.INPUT, slot.inputs), (DgsVariableCategory.OUTPUT, slot.outputs),
+                                (DgsVariableCategory.LOWER_LIMIT, slot.lower_limit_inputs),
+                                (DgsVariableCategory.UPPER_LIMIT, slot.upper_limit_inputs)):
             if not names and actual is not None:
                 # An undeclared slot delegates its interface to its exact instance.
                 instance.categories[category] = actual.categories.get(category, list())

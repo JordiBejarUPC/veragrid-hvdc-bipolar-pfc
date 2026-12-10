@@ -296,8 +296,11 @@ def initialize_connected_bus_models_for_editor_assignment(api_object: ALL_DEV_TY
         else:
             pass
     elif isinstance(api_object, BranchParent):
-        buses.append(api_object.bus_from)
-        if api_object.bus_to is not api_object.bus_from:
+        if api_object.bus_from is not None:
+            buses.append(api_object.bus_from)
+        else:
+            pass
+        if api_object.bus_to is not None and api_object.bus_to is not api_object.bus_from:
             buses.append(api_object.bus_to)
         else:
             pass

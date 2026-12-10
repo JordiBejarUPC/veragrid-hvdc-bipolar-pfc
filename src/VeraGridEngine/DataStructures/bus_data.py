@@ -68,10 +68,10 @@ def propagate_controls(chosen_idx: int,
     )
     for idx in other_idx:
         priority = _control_priority(
-            is_p=is_p_controlled[idx],
-            is_q=is_q_controlled[idx],
-            is_vm=is_vm_controlled[idx],
-            is_va=is_va_controlled[idx],
+            is_p=bool(is_p_controlled[idx]),
+            is_q=bool(is_q_controlled[idx]),
+            is_vm=bool(is_vm_controlled[idx]),
+            is_va=bool(is_va_controlled[idx]),
         )
 
         # Replace the donor when the reduced bus carries a stronger control role.

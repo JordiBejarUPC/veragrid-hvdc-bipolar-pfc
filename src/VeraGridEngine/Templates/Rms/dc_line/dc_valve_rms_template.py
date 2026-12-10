@@ -10,11 +10,19 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, heaviside
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType
 
 
-def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float) -> RmsModelTemplate:
+def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float = 1e-3,
+                                off_conductance_pu: float = 1e-6) -> RmsModelTemplate:
     """Build a gate-controlled, initially blocked two-terminal DC valve.
+
+    A blocked valve is not an ideal open circuit: it conducts through its off
+    conductance. Without it, a DC island behind blocked valves has no
+    electrical connection and its voltage is undetermined.
 
     :param vfactory: Symbolic variable factory shared by the circuit.
     :param resistance_pu: On resistance on the common terminal voltage base.
+        The default is the value a catalogue valve starts with.
+    :param off_conductance_pu: Off conductance of the blocked valve on the same base.
+        The default is the value a catalogue valve starts with.
     :return: RMS switch template with terminal powers and a scalar gate input.
     """
     name: str = "DGS gate-controlled DC valve"
@@ -25,27 +33,34 @@ def build_dc_valve_rms_template(vfactory: VarFactory, resistance_pu: float) -> R
     power_to: Var = vfactory.add_var("Pt", reference=VarPowerFlowReferenceType.Pt)
     gate: Var = vfactory.add_var("gate")
     resistance: Var = vfactory.add_var("r")
+    off_conductance: Var = vfactory.add_var("g_off")
 
-    # Keep one equation in both modes. An open valve fixes the current even
-    # for zero on resistance, and a closed valve imposes its voltage drop.
+    # Keep one equation in both modes. A blocked valve leaks through its off
+    # conductance, and a conducting valve imposes its on-resistance drop.
+    # The terminal powers follow the current in both modes.
     conducts: Expr = heaviside(gate)
-    terminal_power_from: Expr = conducts * voltage_from * current
-    terminal_power_to: Expr = -conducts * voltage_to * current
+    terminal_power_from: Expr = voltage_from * current
+    terminal_power_to: Expr = -voltage_to * current
     inputs: list[Var] = list((voltage_from, voltage_to, gate))
     outputs: list[Var] = list((power_from, power_to))
+
+    # The valve starts blocked, so its initial current is the leakage current.
     initial: dict[Var, Expr] = dict((
-        (current, vfactory.add_const(0.0)),
+        (current, off_conductance * (voltage_from - voltage_to)),
         (power_from, terminal_power_from),
         (power_to, terminal_power_to),
     ))
-    parameters: dict[Var, Const] = dict(((resistance, vfactory.add_const(resistance_pu)),))
+    parameters: dict[Var, Const] = dict((
+        (resistance, vfactory.add_const(resistance_pu)),
+        (off_conductance, vfactory.add_const(off_conductance_pu)),
+    ))
     equations: Block = Block(
         name=name,
         in_vars=inputs.copy(),
         out_vars=outputs.copy(),
         algebraic_vars=list((current, power_from, power_to)),
         algebraic_eqs=list((
-            (1.0 - conducts) * current
+            (1.0 - conducts) * (current - off_conductance * (voltage_from - voltage_to))
             + conducts * (resistance * current - (voltage_from - voltage_to)),
             power_from - terminal_power_from,
             power_to - terminal_power_to,

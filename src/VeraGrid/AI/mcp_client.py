@@ -258,9 +258,6 @@ class VeraGridMcpClient:
         except OSError:
             self.stop_server()
             return None
-        except BrokenPipeError:
-            self.stop_server()
-            return None
 
         if response is None:
             self.stop_server()

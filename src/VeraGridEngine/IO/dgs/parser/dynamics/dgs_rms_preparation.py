@@ -297,6 +297,28 @@ def _get_source_dgs_id_from_runtime_idtag(api_idtag: str | None) -> str | None:
     return source_dgs_id
 
 
+def _find_state_owner_block(model: Block, state_uid: int) -> Block:
+    """Find the block of one device model that declares one state.
+
+    The native machine equations are one block of the model, beside its
+    controllers, so the rotor states are not declared on the model root.
+
+    :param model: Complete RMS model of one device.
+    :param state_uid: Exact UID of the state retained by the adapter.
+    :return: Block declaring the state, or the model root when none does.
+    """
+    owner: Block = model
+    found: bool = False
+    block: Block
+    for block in model.get_all_blocks():
+        if not found and any(variable.uid == state_uid for variable in block.state_vars):
+            owner = block
+            found = True
+        else:
+            pass
+    return owner
+
+
 def _find_root_var_by_uid(block: Block, variable_uid: int) -> Var | None:
     """Find one root-block variable through its stable symbolic identity.
 
@@ -445,7 +467,9 @@ def bind_dgs_elmsym_reference_frequencies(
                     reference_block, DgsImportField.DGS_ELMSYM_SPEED_VAR_UID, import_metadata,
                 )
                 if reference_speed_uid_raw is not None:
-                    reference_speed = _find_root_var_by_uid(reference_block, reference_speed_uid_raw)
+                    reference_speed = _find_root_var_by_uid(
+                        _find_state_owner_block(reference_block, reference_speed_uid_raw),
+                        reference_speed_uid_raw)
                 else:
                     pass
             else:
@@ -487,9 +511,11 @@ def bind_dgs_elmsym_reference_frequencies(
                     import_metadata,
                 )
             )
-            # The model owns its base-frequency parameter. Resolve it directly
-            # from that local table, without storing parameter data in the parser.
-            angular_frequency: Var | None = machine_block.api_obj_mapping.get(
+            # The machine block owns the rotor states and its base-frequency
+            # parameter. Resolve both from it, without storing parameter data in the parser.
+            physics_block: Block = (machine_block if rotor_angle_uid_raw is None
+                                    else _find_state_owner_block(machine_block, rotor_angle_uid_raw))
+            angular_frequency: Var | None = physics_block.api_obj_mapping.get(
                 ParamPowerFlowReferenceType.omega_base, None,
             )
             metadata_is_complete: bool = (
@@ -500,11 +526,11 @@ def bind_dgs_elmsym_reference_frequencies(
             )
             if metadata_is_complete:
                 rotor_angle: Var | None = _find_root_var_by_uid(
-                    block=machine_block,
+                    block=physics_block,
                     variable_uid=rotor_angle_uid_raw,
                 )
                 local_speed: Var | None = _find_root_var_by_uid(
-                    block=machine_block,
+                    block=physics_block,
                     variable_uid=local_speed_uid_raw,
                 )
             else:
@@ -518,8 +544,8 @@ def bind_dgs_elmsym_reference_frequencies(
                     and reference_speed is not None
             )
             if variables_are_complete:
-                rotor_angle_index: int = machine_block.state_vars.index(rotor_angle)
-                machine_block.state_eqs[rotor_angle_index] = (
+                rotor_angle_index: int = physics_block.state_vars.index(rotor_angle)
+                physics_block.state_eqs[rotor_angle_index] = (
                         angular_frequency * (local_speed - reference_speed)
                 )
                 bound_machine_count += 1

@@ -9,7 +9,7 @@ from typing import Tuple
 from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import _add_series_impedance_branch
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import add_series_impedance_branch
 from VeraGridEngine.Utils.Symbolic.block import Block, Expr, Var
 
 # Terminal references of the phases A, B and C, in that order.
@@ -37,7 +37,7 @@ def get_series_impedance_emt_template(vf: VarFactory,
     Build the per-phase series R-L-C network between the two terminals of a series element.
 
     Each phase carries the branch voltage ``v = vf - vt`` across the series
-    path ``v = R i + L di/dt + vC`` of :func:`_add_series_impedance_branch`,
+    path ``v = R i + L di/dt + vC`` of :func:`add_series_impedance_branch`,
     the same law and periodic PF start as the constant-impedance load. The
     terminal currents are ``if = i`` and ``it = -i``. The terminal voltage
     derivatives are seeded by the EMT problem from the PF phasors, so the
@@ -117,7 +117,7 @@ def get_series_impedance_emt_template(vf: VarFactory,
 
         series_current: Expr
         series_init: Expr
-        series_current, series_init = _add_series_impedance_branch(
+        series_current, series_init = add_series_impedance_branch(
             vf=vf, block=block, branch_name=phase_label, branch_voltage=branch_voltage,
             branch_derivative=branch_derivative, resistance=resistance, inductance=inductance,
             capacitance=capacitance, omega=omega, energized=energized,

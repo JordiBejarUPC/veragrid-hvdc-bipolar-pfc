@@ -9,15 +9,17 @@ from typing import TYPE_CHECKING, Dict, Union
 
 import numpy as np
 
-from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
+from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON, pg
 from VeraGridEngine.Compilers.Gslv.Simulations.power_flow_3ph import (
-    gslv_pf_3ph,
+    gslv_pf_3ph_batch,
+    gslv_pf_3ph_opf_batch,
     translate_gslv_pf_3ph_results,
 )
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_results_3ph import PowerFlowTimeSeriesResults3Ph
+from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_worker_3ph import multi_island_pf_3ph
 from VeraGridEngine.Simulations.driver_template import TimeSeriesDriverTemplate
 from VeraGridEngine.basic_structures import IntVec
@@ -196,26 +198,43 @@ class PowerFlowTimeSeriesDriver3Ph(TimeSeriesDriverTemplate):
             clustering_results=self.clustering_results,
         )
 
-        it: int
-        t_idx: int
-        for it, t_idx in enumerate(time_indices):
-            # The GSLV wrapper exposes a snapshot three-phase API, so the time-series
-            # driver dispatches one explicit snapshot per requested time index.
-            self.report_text("Time series 3ph at " + str(self.grid.time_profile[t_idx]) + "...")
-            self.report_progress2(it, len(time_indices))
-
-            gslv_snapshot = gslv_pf_3ph(
-                circuit=self.grid,
-                pf_opt=self.options,
-                t_idx=int(t_idx),
-                logger=self.logger,
-                scn_idx=self.scn_idx,
-            )
-            snapshot_results = translate_gslv_pf_3ph_results(self.grid, gslv_snapshot)
-            results.set_at(it, snapshot_results)
-
+        batch_size: int = 16
+        start: int
+        for start in range(0, len(time_indices), batch_size):
             if self.is_cancel():
                 return results
+            else:
+                pass
+            # Bounded batches amortize circuit conversion while leaving regular
+            # cancellation points and limiting native result memory.
+            selected: IntVec = time_indices[start:start + batch_size]
+            self.report_text("Time series 3ph at " + str(self.grid.time_profile[selected[0]]) + "...")
+            self.report_progress2(start, len(time_indices))
+            if self.is_cancel():
+                return results
+            else:
+                pass
+            snapshots: list["pg.NumericPowerFlowResults"]
+            if self.opf_time_series_results is None:
+                batch: "pg.PowerFlowTimeSeries3PhResults" = gslv_pf_3ph_batch(
+                    circuit=self.grid, pf_opt=self.options, scn_idx=self.scn_idx,
+                    time_indices=selected, logger=self.logger)
+                snapshots = batch.snapshots
+            else:
+                snapshots = gslv_pf_3ph_opf_batch(
+                    circuit=self.grid, pf_opt=self.options, scn_idx=self.scn_idx, time_indices=selected,
+                    opf=self.opf_time_series_results, logger=self.logger)
+            local_index: int
+            gslv_snapshot: "pg.NumericPowerFlowResults"
+            for local_index, gslv_snapshot in enumerate(snapshots):
+                snapshot_results: PowerFlowResults3Ph = translate_gslv_pf_3ph_results(self.grid, gslv_snapshot)
+                results.set_at(start + local_index, snapshot_results)
+                if self.is_cancel():
+                    return results
+                else:
+                    pass
+            if len(snapshots) > 0:
+                self.report_progress2(start + len(snapshots) - 1, len(time_indices))
             else:
                 pass
 

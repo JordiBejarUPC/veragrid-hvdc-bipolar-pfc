@@ -8,11 +8,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
-import scipy.sparse as sp
 import time
 
-from VeraGridEngine.Utils.Sparse.sparse_solve import SparseProviderLinearSolver, solve_sparse_system_once
-from VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend import SuperLUSparseBackendProvider
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, csc_lsqr
+from VeraGridEngine.Utils.Sparse.sparse_solve import (
+    CluNumbaSparseBackendProvider,
+    SparseProviderLinearSolver,
+    solve_sparse_system_once,
+)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
@@ -57,7 +60,7 @@ class BackEulerImplicitTensygrid:
         else:
             pass
         resolved_provider: SparseLinearSolverBackendProvider = (
-            SuperLUSparseBackendProvider() if self._sparse_solver_backend_provider is None
+            CluNumbaSparseBackendProvider() if self._sparse_solver_backend_provider is None
             else self._sparse_solver_backend_provider)
         # Each temporal integrator owns its own factors; projections own another phase.
         self._sparse_linear_solver: SparseProviderLinearSolver = SparseProviderLinearSolver(resolved_provider)
@@ -93,7 +96,7 @@ class BackEulerImplicitTensygrid:
     def _jacobian_implicit(self,
                            x: Vec,
                            dx: Vec,
-                           h: float) -> sp.csc_matrix:
+                           h: float) -> Csc:
         """Return the problem's Backward Euler Newton matrix."""
         return self.problem.get_jacobian(x, dx, h)
 
@@ -176,7 +179,7 @@ class BackEulerImplicitTensygrid:
                                    or n_iter > 0 or residual == 0.0))
 
                 if not converged:
-                    Jf: sp.csc_matrix = self._jacobian_implicit(x_new, dx, self.h)
+                    Jf: Csc = self._jacobian_implicit(x_new, dx, self.h)
 
                     solved = False
                     linear_start = time.time()
@@ -186,9 +189,9 @@ class BackEulerImplicitTensygrid:
                     solved = np.all(np.isfinite(delta))
 
                     if not solved:
-                        delta, *_ = sp.linalg.lsqr(Jf, -rhs)
+                        delta = csc_lsqr(Jf, -rhs)
                         solved = np.all(np.isfinite(delta))
-                        u, s, vh = np.linalg.svd(Jf.toarray() if sp.issparse(Jf) else Jf)
+                        u, s, vh = np.linalg.svd(Jf.toarray() if isinstance(Jf, Csc) else Jf)
                         singular_dirs = np.where(s < tol)[0]
                         for i in singular_dirs:
                             v = vh.T[:, i]  # variable-space vector

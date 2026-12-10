@@ -118,7 +118,7 @@ class RmsOptions(OptionsTemplate):
                  fmi_me_newton_max_iterations: int = 20,
                  fmi_me_max_continuous_states: int = 128,
                  fmi_me_max_runtime_evaluations_per_step: int = 100000,
-                 sparse_solver: SparseSolver = SparseSolver.SuperLU,
+                 sparse_solver: SparseSolver = SparseSolver.CLU_Numba,
                  use_weighted_newton_correction: bool = False,
                  weighted_newton_absolute_tolerance: float = 1e-6,
                  weighted_newton_relative_tolerance: float = 1e-3,

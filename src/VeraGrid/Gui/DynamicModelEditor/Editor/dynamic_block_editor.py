@@ -6,7 +6,9 @@
 from __future__ import annotations
 import copy
 from pathlib import Path
-from typing import cast, Dict, List, Optional, TYPE_CHECKING, Tuple, TypeAlias
+from typing import cast, Dict, List, Optional, Sequence, TYPE_CHECKING, Tuple, TypeAlias, TypeVar
+
+_SugiyamaKeyT = TypeVar("_SugiyamaKeyT")
 from PySide6 import QtWidgets, QtGui, QtCore
 from PySide6.QtWidgets import (QGraphicsItem, QDialog, QVBoxLayout, QDialogButtonBox, QLineEdit)
 from PySide6.QtGui import (QDropEvent, QDragEnterEvent, QDragMoveEvent)
@@ -18,7 +20,6 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Utils.Symbolic.rms_measurements_functions import (measurement_vars_dict_rms,
-                                                                      find_measurements_for_inputs_group,
                                                                       build_rms_voltage_meter_outputs_from_polar,
                                                                       build_rms_pll_measurements,
                                                                       build_rms_voltage_meter_outputs_from_dc,
@@ -96,6 +97,7 @@ from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     get_interconnection_variables,
     get_published_output_names,
 )
+from VeraGridEngine.Devices.Parents.dynamic_bus_parent import DynamicBusDevice
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
     is_measurement_reference_input,
@@ -179,10 +181,22 @@ from VeraGridEngine.Utils.SugiyamaLayered import (
     SugiyamaNode,
     SugiyamaPort,
 )
+from VeraGridEngine.Utils.SugiyamaLayered.options import (
+    CycleBreakingStrategy,
+    EdgeRoutingMode,
+    LayerConstraint,
+    LayeringStrategy,
+    LayoutDirection,
+    NodePlacementStrategy,
+    PortConstraint,
+    PortSide,
+)
+from VeraGrid.Gui.DynamicModelEditor.Editor.auto_layout_geometry import MeasuredBlockGeometry, measure_block_item
 from VeraGridEngine.Templates.template_catalogue import TemplateDefinition, TemplateProp
 from VeraGrid.Gui.DynamicModelEditor.Editor.RoutingQt import QtRoutingSession
 
 from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_graph import RoutingGraph
+from VeraGrid.Gui.DynamicModelEditor.Editor.Routing.routing_elements import RoutingPoint
 from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole, RoutingAxis
 from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
@@ -518,8 +532,9 @@ def build_rebuild_port_keys(
 
 
 def append_sugiyama_edges_from_reference_maps(
-        source_map: Dict[object, List[tuple[int, int]]],
-        target_map: Dict[object, List[tuple[int, int]]],
+        source_map: Dict[_SugiyamaKeyT, List[tuple[int, int]]],
+        target_map: Dict[_SugiyamaKeyT, List[tuple[int, int]]],
+        resolved_targets: set[tuple[int, int]],
         seen_edges: set[tuple[int, int, int, int]],
         layout_edges: List[SugiyamaEdge],
         first_edge_uid: int,
@@ -530,8 +545,15 @@ def append_sugiyama_edges_from_reference_maps(
     function is called. The common materialization step keeps edge ordering and
     duplicate suppression identical for both reference families.
 
+    A reference is only a hint about which output drives an input. Two inputs
+    bound to different buses can carry the same reference (both ends of a DC
+    line are ``Vdc``), so an input whose driver is already known must not be
+    paired again through its reference.
+
     :param source_map: Reference-to-output-port lookup.
     :param target_map: Reference-to-input-port lookup.
+    :param resolved_targets: Input ports, as ``(block uid, port index)``, whose
+        driver is already known and that receive no edge from these maps.
     :param seen_edges: Mutable set of already emitted endpoint tuples.
     :param layout_edges: Mutable ordered collection receiving Sugiyama edges.
     :param first_edge_uid: Identifier assigned to the first newly emitted edge.
@@ -552,13 +574,14 @@ def append_sugiyama_edges_from_reference_maps(
             for source_uid, source_port_index in sources:
                 for target_uid, target_port_index in targets:
                     is_distinct_block: bool = source_uid != target_uid
+                    is_unresolved_target: bool = (target_uid, target_port_index) not in resolved_targets
                     edge_key: tuple[int, int, int, int] = (
                         source_uid,
                         source_port_index,
                         target_uid,
                         target_port_index,
                     )
-                    if is_distinct_block and edge_key not in seen_edges:
+                    if is_distinct_block and is_unresolved_target and edge_key not in seen_edges:
                         seen_edges.add(edge_key)
                         layout_edges.append(
                             SugiyamaEdge(
@@ -649,20 +672,24 @@ def replace_generated_block_auxiliary_variables(block: Block,
     block.init_values = init_values
 
     discrete_equations: Dict[Var, Expr] = dict()
+    replacements_expr: Dict[Expr | str, Expr] = {k: v for k, v in replacements.items()}
     discrete_var: Var
     discrete_expression: Expr
     for discrete_var, discrete_expression in block.discrete_eqs.items():
         discrete_replacement: Var | None = replacements.get(discrete_var, None)
         discrete_key: Var = discrete_var if discrete_replacement is None else discrete_replacement
-        discrete_equations[discrete_key] = discrete_expression.subs(replacements)
+        discrete_equations[discrete_key] = discrete_expression.subs(replacements_expr)
     block.discrete_eqs = discrete_equations
 
-    api_mapping: Dict[ParamPowerFlowReferenceType, Var] = dict()
+    api_mapping: Dict[ParamPowerFlowReferenceType, Var | None] = dict()
     api_reference: ParamPowerFlowReferenceType
-    api_var: Var
+    api_var: Var | None
     for api_reference, api_var in block.api_obj_mapping.items():
-        api_replacement: Var | None = replacements.get(api_var, None)
-        api_mapping[api_reference] = api_var if api_replacement is None else api_replacement
+        if api_var is not None:
+            api_replacement: Var | None = replacements.get(api_var, None)
+            api_mapping[api_reference] = api_var if api_replacement is None else api_replacement
+        else:
+            api_mapping[api_reference] = None
     block.api_obj_mapping = api_mapping
     block.var_mapping = dict((variable.name, variable) for variable in block.algebraic_vars)
 
@@ -722,12 +749,12 @@ def apply_generated_parameter_values(block: Block,
     values_by_name: Dict[str, float | complex] = dict(named_values)
     child: Block
     for child in block.get_all_blocks():
-        parameter_groups: tuple[Dict[Var, Const | Expr], ...] = (
+        parameter_groups: tuple[Dict[Var, Const] | Dict[Var, Expr] | Dict[Var, Expr | Const], ...] = (
             child.parameters,
             child.event_dict,
             child.mode_dict,
         )
-        parameter_group: Dict[Var, Const | Expr]
+        parameter_group: Dict[Var, Const] | Dict[Var, Expr] | Dict[Var, Expr | Const]
         parameter_var: Var
         parameter_expression: Const | Expr
         for parameter_group in parameter_groups:
@@ -1530,7 +1557,7 @@ def build_expected_root_emt_interface_for_device(
     outputs_by_ref: dict[VarPowerFlowReferenceType, Var] = dict()
     voltage_var: Var | None
 
-    if isinstance(device, InjectionParent):
+    if isinstance(device, InjectionParent) and device.bus is not None:
         if device.bus.is_dc:
             voltage_var = device.bus.emt_model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None)
             if voltage_var is not None:
@@ -1571,60 +1598,64 @@ def build_expected_root_emt_interface_for_device(
         from_pairs: list[tuple[VarPowerFlowReferenceType, VarPowerFlowReferenceType]]
         to_pairs: list[tuple[VarPowerFlowReferenceType, VarPowerFlowReferenceType]]
 
-        if device.bus_from.is_dc:
-            voltage_var = device.bus_from.emt_model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None)
-            if voltage_var is not None:
-                inputs_by_ref[VarPowerFlowReferenceType.Vf_dc] = voltage_var
-                outputs_by_ref[VarPowerFlowReferenceType.If_dc] = voltage_var
-            else:
-                pass
-        else:
-            from_pairs = list(((VarPowerFlowReferenceType.vf_N, VarPowerFlowReferenceType.v_N),
-                               (VarPowerFlowReferenceType.vf_A, VarPowerFlowReferenceType.v_A),
-                               (VarPowerFlowReferenceType.vf_B, VarPowerFlowReferenceType.v_B),
-                               (VarPowerFlowReferenceType.vf_C, VarPowerFlowReferenceType.v_C),))
-            for input_reference, bus_reference in from_pairs:
-                voltage_var = device.bus_from.emt_model.external_mapping.get(bus_reference, None)
+        if device.bus_from is not None:
+            if device.bus_from.is_dc:
+                voltage_var = device.bus_from.emt_model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None)
                 if voltage_var is not None:
-                    inputs_by_ref[input_reference] = voltage_var
+                    inputs_by_ref[VarPowerFlowReferenceType.Vf_dc] = voltage_var
+                    outputs_by_ref[VarPowerFlowReferenceType.If_dc] = voltage_var
                 else:
                     pass
+            else:
+                from_pairs = list(((VarPowerFlowReferenceType.vf_N, VarPowerFlowReferenceType.v_N),
+                                   (VarPowerFlowReferenceType.vf_A, VarPowerFlowReferenceType.v_A),
+                                   (VarPowerFlowReferenceType.vf_B, VarPowerFlowReferenceType.v_B),
+                                   (VarPowerFlowReferenceType.vf_C, VarPowerFlowReferenceType.v_C),))
+                for input_reference, bus_reference in from_pairs:
+                    voltage_var = device.bus_from.emt_model.external_mapping.get(bus_reference, None)
+                    if voltage_var is not None:
+                        inputs_by_ref[input_reference] = voltage_var
+                    else:
+                        pass
 
-            if VarPowerFlowReferenceType.vf_N in inputs_by_ref:
-                outputs_by_ref[VarPowerFlowReferenceType.if_N] = inputs_by_ref[VarPowerFlowReferenceType.vf_N]
-            else:
-                pass
-            if VarPowerFlowReferenceType.vf_A in inputs_by_ref:
-                outputs_by_ref[VarPowerFlowReferenceType.if_A] = inputs_by_ref[VarPowerFlowReferenceType.vf_A]
-            else:
-                pass
-            if VarPowerFlowReferenceType.vf_B in inputs_by_ref:
-                outputs_by_ref[VarPowerFlowReferenceType.if_B] = inputs_by_ref[VarPowerFlowReferenceType.vf_B]
-            else:
-                pass
-            if VarPowerFlowReferenceType.vf_C in inputs_by_ref:
-                outputs_by_ref[VarPowerFlowReferenceType.if_C] = inputs_by_ref[VarPowerFlowReferenceType.vf_C]
-            else:
-                pass
-
-        if device.bus_to.is_dc:
-            voltage_var = device.bus_to.emt_model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None)
-            if voltage_var is not None:
-                inputs_by_ref[VarPowerFlowReferenceType.Vt_dc] = voltage_var
-                outputs_by_ref[VarPowerFlowReferenceType.It_dc] = voltage_var
-            else:
-                pass
-        else:
-            to_pairs = list(((VarPowerFlowReferenceType.vt_N, VarPowerFlowReferenceType.v_N),
-                             (VarPowerFlowReferenceType.vt_A, VarPowerFlowReferenceType.v_A),
-                             (VarPowerFlowReferenceType.vt_B, VarPowerFlowReferenceType.v_B),
-                             (VarPowerFlowReferenceType.vt_C, VarPowerFlowReferenceType.v_C),))
-            for input_reference, bus_reference in to_pairs:
-                voltage_var = device.bus_to.emt_model.external_mapping.get(bus_reference, None)
-                if voltage_var is not None:
-                    inputs_by_ref[input_reference] = voltage_var
+                if VarPowerFlowReferenceType.vf_N in inputs_by_ref:
+                    outputs_by_ref[VarPowerFlowReferenceType.if_N] = inputs_by_ref[VarPowerFlowReferenceType.vf_N]
                 else:
                     pass
+                if VarPowerFlowReferenceType.vf_A in inputs_by_ref:
+                    outputs_by_ref[VarPowerFlowReferenceType.if_A] = inputs_by_ref[VarPowerFlowReferenceType.vf_A]
+                else:
+                    pass
+                if VarPowerFlowReferenceType.vf_B in inputs_by_ref:
+                    outputs_by_ref[VarPowerFlowReferenceType.if_B] = inputs_by_ref[VarPowerFlowReferenceType.vf_B]
+                else:
+                    pass
+                if VarPowerFlowReferenceType.vf_C in inputs_by_ref:
+                    outputs_by_ref[VarPowerFlowReferenceType.if_C] = inputs_by_ref[VarPowerFlowReferenceType.vf_C]
+                else:
+                    pass
+        else:
+            pass
+
+        if device.bus_to is not None:
+            if device.bus_to.is_dc:
+                voltage_var = device.bus_to.emt_model.external_mapping.get(VarPowerFlowReferenceType.Vdc, None)
+                if voltage_var is not None:
+                    inputs_by_ref[VarPowerFlowReferenceType.Vt_dc] = voltage_var
+                    outputs_by_ref[VarPowerFlowReferenceType.It_dc] = voltage_var
+                else:
+                    pass
+            else:
+                to_pairs = list(((VarPowerFlowReferenceType.vt_N, VarPowerFlowReferenceType.v_N),
+                                 (VarPowerFlowReferenceType.vt_A, VarPowerFlowReferenceType.v_A),
+                                 (VarPowerFlowReferenceType.vt_B, VarPowerFlowReferenceType.v_B),
+                                 (VarPowerFlowReferenceType.vt_C, VarPowerFlowReferenceType.v_C),))
+                for input_reference, bus_reference in to_pairs:
+                    voltage_var = device.bus_to.emt_model.external_mapping.get(bus_reference, None)
+                    if voltage_var is not None:
+                        inputs_by_ref[input_reference] = voltage_var
+                    else:
+                        pass
 
             if VarPowerFlowReferenceType.vt_N in inputs_by_ref:
                 outputs_by_ref[VarPowerFlowReferenceType.it_N] = inputs_by_ref[VarPowerFlowReferenceType.vt_N]
@@ -1916,13 +1947,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        self.deviceLabel = QtWidgets.QLabel()
-        self._device_label_action: QtGui.QAction = self.ui.toolBar.addWidget(
-            self.deviceLabel
-        )
-
-        self.deviceLabel.setText(api_object.name)
-
         self.block_role: int = int(QtCore.Qt.ItemDataRole.UserRole) + 300
         self.mime_type: str = "application/x-veragrid-dynamics-block"
 
@@ -1952,7 +1976,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self._initial_scene_fit_pending: bool = False
         self.setWindowTitle(self.tr("Dynamic Model Editor [{mode}]").format(mode=self.mode.name))
         self.block_counters: Dict[BlockType, int] = dict()
-        self.scene: graph.DiagramScene = graph.DiagramScene(self)
+        self.scene: graph.DiagramScene | None = graph.DiagramScene(self)
         self.changes_applied: bool = False
         self.has_unapplied_changes: bool = False
         # Guards the interconnection name synchronization, whose renames mark
@@ -2052,7 +2076,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.library_find_shortcut.activated.connect(self.focus_library_search)
         self.reset_library_tree_expansion()
 
-        self.view: graph.GraphicsView = graph.GraphicsView(self.scene)
+        self.view: graph.GraphicsView | None = graph.GraphicsView(self.scene)
         self.ui.verticalLayout_3.removeWidget(self.ui.graphicsView)
         self.ui.graphicsView.deleteLater()
         self.ui.graphicsView = self.view
@@ -2098,13 +2122,22 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if self.is_root_editor:
             if self.mode == DynamicSimulationMode.RMS:
                 if isinstance(self.api_object, InjectionParent):
-                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus,
-                                                                           var_factory=self.var_factory)
+                    if self.api_object.bus is not None:
+                        dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus,
+                                                                               var_factory=self.var_factory)
+                    else:
+                        pass
                 elif isinstance(self.api_object, BranchParent):
-                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_from,
-                                                                           var_factory=self.var_factory)
-                    dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_to,
-                                                                           var_factory=self.var_factory)
+                    if self.api_object.bus_from is not None:
+                        dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_from,
+                                                                               var_factory=self.var_factory)
+                    else:
+                        pass
+                    if self.api_object.bus_to is not None:
+                        dialog_models.initialize_editor_assigned_rms_bus_model(bus=self.api_object.bus_to,
+                                                                               var_factory=self.var_factory)
+                    else:
+                        pass
                 else:
                     pass
             else:
@@ -2147,94 +2180,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             elif not self.main_block.diagram.node_data:
             # if it's the first time we open this block in the editor
+                input_output_blocks: List[Block] = list()
+                self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
+                self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
                 if self.main_block.children:
-                    # when we open a model from a template for the first time
-                    input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-                    # Blocks in children --> self.main_block.children
-
-                    layout_graph = self._build_elk_layout_graph(
-                        self.main_block.children,
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                    for child in self.main_block.children:
-                        position = block_positions_dict[child.uid]
-                        item = self.generate_block_item_for_block(child, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[child.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
-
+                    # A model opened from a template for the first time: its children are drawn.
+                    self._lay_out_new_diagram(internal_blocks=self.main_block.children,
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=True)
                 else:
-
-                    input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-                    self.create_measurements_block_basic(BlockType.INPUT_CONN, input_output_blocks)
-                    self.create_measurements_block_basic(BlockType.OUTPUT_CONN, input_output_blocks)
-
-                    # Main block --> self.main_block
-
-                    layout_graph = self._build_elk_layout_graph(
-                        [self.main_block],
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-
-                    position = block_positions_dict[self.main_block.uid]
-                    item = self.generate_block_item_for_block(self.main_block, position[0], position[1])
-                    blockitems_list.append(item)
-                    items_by_uid[self.main_block.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.create_only_measurements_block_item_basic(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
+                    # A model without children is drawn as one block.
+                    self._lay_out_new_diagram(internal_blocks=list((self.main_block,)),
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=True)
 
             else:
                 # for emt is necessary to check if bus variables might be different
@@ -2245,47 +2203,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             if not self.main_block.empty() and not self.main_block.diagram.node_data:
                 if self.main_block.children:
-                    # when we open a prebuild model for the first time
+                    # A prebuilt nested model opened for the first time.
                     input_output_blocks: List[Block] = list()
-                    block_positions_dict: Dict[int, Tuple[float, float]] = dict()
-
-                    # First of all create all Blocks that will be needed but without adding them to the scene and without creating the node in the diagram and add thme to the correspondant list:
-
-
                     self.add_connection_blocks(input_output_blocks)
-                    # Blocks in children --> self.main_block.children
-
-                    layout_graph = self._build_elk_layout_graph(
-                        self.main_block.children,
-                        input_output_blocks,
-                    )
-                    layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
-                    block_positions_dict.update(
-                        {
-                            int(node.identifier): (node.x or 0.0, node.y or 0.0)
-                            for node in layout_result.graph.children
-                        }
-                    )
-
-                    # Oce everything is calculated we build the items from the blocks and the calculated positions, add them to an items list and create the DiagramNodes:
-                    blockitems_list: List[graph.DynamicBlockGraphicsItem] = list()
-                    items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
-                    for child in self.main_block.children:
-                        position = block_positions_dict[child.uid]
-                        item = self.generate_block_item_for_block(child, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[child.uid] = item
-
-                    for blk in input_output_blocks:
-                        position = block_positions_dict[blk.uid]
-                        item = self.generate_ext_conn_block_item_for_block(blk, position[0], position[1])
-                        blockitems_list.append(item)
-                        items_by_uid[blk.uid] = item
-
-                    if len(blockitems_list) != 0:
-                        self._connect_items_from_layout(items_by_uid, layout_result.graph)
-                    else:
-                        pass
+                    self._lay_out_new_diagram(internal_blocks=self.main_block.children,
+                                              interface_blocks=input_output_blocks,
+                                              root_interface=False)
 
                 elif not self.main_block.children:
                     if block_has_internal_equation_content(self.main_block):
@@ -2310,12 +2233,42 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._initial_scene_fit_pending = True
 
-        self.ui.block_editor_actionCheckModel.triggered.connect(self.open_inspect_dialog)
         self.ui.actionCenter.triggered.connect(self.center_view_on_items)
         self.ui.actionZoom_in.triggered.connect(self.zoom_in_view)
         self.ui.actionZoom_out.triggered.connect(self.zoom_out_view)
         self.ui.action_delete_all.triggered.connect(self.delete_all_blocks_with_confirmation)
         self.ui.actionValidate.triggered.connect(self.show_model_consistency_validation)
+
+        # The grid switch acts on this editor's diagram, like the schematic
+        # editor: the checkable action shows the grid and enables snapping, and
+        # its state is persisted in the diagram.
+        self.ui.action_grid.setChecked(self.diagram.grid_enabled)
+        self.ui.action_grid.toggled.connect(self.set_grid_enabled)
+
+    def set_grid_enabled(self, enabled: bool) -> None:
+        """Show or hide the grid of this diagram and enable or disable snapping.
+
+        Like the schematic editor, nothing already placed moves: blocks, ports
+        and wires snap the next time they are edited.
+
+        :param enabled: Whether the grid is shown and snapping is active.
+        :return: None.
+        """
+        self.diagram.grid_enabled = enabled
+        self.scene.update()
+
+    def snap_scene_position(self, position: QtCore.QPointF) -> QtCore.QPointF:
+        """Apply this diagram's optional grid to a scene coordinate.
+
+        :param position: Requested position in scene coordinates.
+        :return: Grid position, or the original position when the grid is disabled.
+        """
+        if self.diagram.grid_enabled:
+            spacing: float = graph.EditorGraphicsCommonFeatures.GRID_SPACING
+            return QtCore.QPointF(round(position.x() / spacing) * spacing,
+                                  round(position.y() / spacing) * spacing)
+        else:
+            return position
 
 
     def _ensure_loaded_interface_projection(self) -> None:
@@ -2630,10 +2583,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         measured_outputs: List[Var] = list()
         item: graph.MeasurementsItem
         for item in items:
-            if len(item.subsys.out_vars) == 0 and len(item.subsys.in_vars) > 0:
-                measured_outputs.extend(item.subsys.in_vars)
+            if item.subsys is not None:
+                if len(item.subsys.out_vars) == 0 and len(item.subsys.in_vars) > 0:
+                    measured_outputs.extend(item.subsys.in_vars)
+                else:
+                    measured_inputs.extend(item.subsys.out_vars)
             else:
-                measured_inputs.extend(item.subsys.out_vars)
+                pass
         expected: List[Var]
         actual: List[Var]
         variable: Var
@@ -2670,7 +2626,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
         items: List[graph.MeasurementsItem] = list()
         scene_item: QtWidgets.QGraphicsItem
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, graph.MeasurementsItem):
                 if scene_item.subsys in self.main_block.children:
                     items.append(scene_item)
@@ -2702,7 +2658,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # User blocks and their positions remain intact; only interface items are recreated.
         other_items: List[graph.DynamicBlockGraphicsItem] = list()
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, (graph.BlockItem, graph.GenericBlockItem,
                                        graph.RoundBaseArithmeticOpItem, graph.RectBaseArithmeticOpItem,
                                        graph.PairedItem)):
@@ -2725,14 +2681,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for index, block in enumerate(measurement_blocks):
             new_item = self.create_only_measurements_block_item_basic(block, left, top + index * 180.0)
             for other_item in other_items:
-                connect_models_by_reference(mdl1=block, mdl2=other_item.subsys, var_factory=self.var_factory)
+                if other_item.subsys is not None:
+                    connect_models_by_reference(mdl1=block, mdl2=other_item.subsys, var_factory=self.var_factory)
+                else:
+                    pass
                 # Draw only new interface wires, leaving user-to-user wires untouched.
                 for source_item, target_item in ((new_item, other_item), (other_item, new_item)):
-                    pairs = list((source, target)
-                                 for source in source_item.subsys.out_vars
-                                 for target in target_item.subsys.in_vars
-                                 if source.ref is not None and source.ref == target.ref)
-                    self.create_conn_items(item_source=source_item, item_dest=target_item, pairs=pairs)
+                    if source_item.subsys is not None and target_item.subsys is not None:
+                        pairs = list((source, target)
+                                     for source in source_item.subsys.out_vars
+                                     for target in target_item.subsys.in_vars
+                                     if source.ref is not None and source.ref == target.ref)
+                        self.create_conn_items(item_source=source_item, item_dest=target_item, pairs=pairs)
+                    else:
+                        pass
         self.mark_unapplied_changes()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
@@ -3381,7 +3343,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         item.set_subsystem(block)
         item.build_item()
         item.recolour()
-        self.scene.add_block_item(block_uid=block.uid, item=item)
+        self._add_scene_block_item(block_uid=block.uid, item=item)
         item.setPos(QPointF(x_pos, y_pos))
         return item
 
@@ -3654,10 +3616,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self._plot_assignment_candidates = assignment_candidates
         self._plot_assignment_popup_position = QtCore.QPoint(global_position)
 
-        selectable_plots: List[ALL_DEV_TYPES] = list()
+        selectable_plots: List[DynamicPlot] = list()
         for plot_asset in available_plots:
             selectable_plots.append(plot_asset)
-        plots_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
+        plots_by_type: Dict[DeviceType, List[DynamicPlot]] = dict()
         plots_by_type[DeviceType.DynamicPlotGroupDevice] = selectable_plots
 
         plot_selector: DeviceSelectorPanel = DeviceSelectorPanel(
@@ -3788,7 +3750,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for candidate in self._plot_assignment_candidates:
             candidate_group_ids.add(candidate.get_event_group_idtag())
 
-        event_groups: List[ALL_DEV_TYPES] = list()
+        event_groups: List[RmsEventsGroup | EmtEventsGroup] = list()
         event_group_type: DeviceType
         if self.mode == DynamicSimulationMode.RMS:
             event_group_type = DeviceType.RmsEventsGroupDevice
@@ -3813,7 +3775,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         if len(event_groups) == 1:
             self.on_dynamic_plot_event_group_selected(selected_object=event_groups[0])
         elif len(event_groups) > 1:
-            event_groups_by_type: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
+            event_groups_by_type: Dict[DeviceType, List[RmsEventsGroup | EmtEventsGroup]] = dict()
             event_groups_by_type[event_group_type] = event_groups
             parent_widget: QtWidgets.QWidget = self
             if self._block_properties_dialogue is not None:
@@ -4180,7 +4142,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         self.setWindowTitle(self.tr("Dynamic Model Editor [{mode}]").format(mode=self.mode.name))
         item: QGraphicsItem
-        for item in self.scene.items():
+        for item in self._scene_items():
             if isinstance(item, (graph.GenericBlockItem,
                                  graph.PairedItem,
                                  graph.BlockItem,
@@ -4189,7 +4151,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 item.refresh_port_metadata()
             else:
                 pass
-        self.scene.update()
+        self._update_scene()
 
     # Todo: remove this function when all the dialogs are unified
     def focus_library_search(self) -> None:
@@ -4276,7 +4238,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: Whether no dialogue remains or its close request was accepted.
         """
         properties_dialogue: DynamicBlockPropertiesDialog | None = self._block_properties_dialogue
-        if is_dialog_available(properties_dialogue):
+        if properties_dialogue is not None and is_dialog_available(properties_dialogue):
             closed: bool = properties_dialogue.close()
         else:
             self._block_properties_dialogue = None
@@ -4320,6 +4282,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param parent_index: Proxy-model parent whose children are inspected.
         :return: None.
         """
+        if self.library_proxy_model is None:
+            return
+        else:
+            pass
         row_index: int
         for row_index in range(self.library_proxy_model.rowCount(parent_index)):
             child_index: QtCore.QModelIndex = self.library_proxy_model.index(
@@ -4345,7 +4311,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 self._collapse_international_standard_branches(child_index)
 
-    def refresh_dynamic_library_templates(self, templates_list: List[ALL_DEV_TYPES]) -> None:
+    def refresh_dynamic_library_templates(
+            self,
+            templates_list: Sequence[RmsModelTemplate | EmtModelTemplate | FmuTemplate] | Sequence[ALL_DEV_TYPES],
+    ) -> None:
         """
         Rebuild the Library model from the current circuit template catalogue.
 
@@ -4376,7 +4345,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.templates_list.extend(compatible_templates)
 
         search_text: str = self.ui.librarySearchLineEdit.text()
-        old_library: DynamicEditorLibrary = self.library
+        old_library: DynamicEditorLibrary | None = self.library
         new_library: DynamicEditorLibrary = DynamicEditorLibrary(
             self.api_object,
             self.mode,
@@ -4386,9 +4355,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Point the existing proxy and view at the replacement model before
         # disposing the former Qt source model.
-        self.library_proxy_model.setSourceModel(new_library.library_model)
+        if self.library_proxy_model is not None:
+            self.library_proxy_model.setSourceModel(new_library.library_model)
+        else:
+            pass
         self.library = new_library
-        _dispose_dynamic_editor_library(library=old_library)
+        if old_library is not None:
+            _dispose_dynamic_editor_library(library=old_library)
+        else:
+            pass
         self.on_library_search_text_changed(text=search_text)
 
     def on_library_search_text_changed(self, text: str) -> None:
@@ -4400,7 +4375,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
 
         search_text: str = text.strip()
-        self.library_proxy_model.setFilterFixedString(search_text)
+        if self.library_proxy_model is not None:
+            self.library_proxy_model.setFilterFixedString(search_text)
+        else:
+            pass
         if search_text:
             self.ui.libraryTreeView.expandAll()
         else:
@@ -4418,15 +4396,19 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param proxy_index: Double-clicked index in the filtered Library model.
         :return: None.
         """
-        if proxy_index.isValid():
+        if proxy_index.isValid() and self.library_proxy_model is not None and self.library is not None:
             source_index: QtCore.QModelIndex = self.library_proxy_model.mapToSource(proxy_index)
             payload_data: object = self.library.library_model.data(
                 source_index,
                 self.library.block_role,
             )
             if is_supported_library_payload(payload_data):
-                viewport_center: QtCore.QPoint = self.view.viewport().rect().center()
-                scene_position: QtCore.QPointF = self.view.mapToScene(viewport_center)
+                scene_position: QtCore.QPointF
+                if self.view is not None:
+                    viewport_center: QtCore.QPoint = self.view.viewport().rect().center()
+                    scene_position = self.view.mapToScene(viewport_center)
+                else:
+                    scene_position = QtCore.QPointF(0.0, 0.0)
                 block_item: graph.DynamicBlockGraphicsItem | graph.MeasurementsItem | None = \
                     self.create_library_payload_item(
                         payload=cast(DynamicLibraryPayload, payload_data),
@@ -4453,8 +4435,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         drag_token: str
         payload: object | None
 
-        if mime_data.hasFormat(self.mime_type):
-            drag_token = bytes(mime_data.data(self.mime_type)).decode("utf-8")
+        if mime_data.hasFormat(self.mime_type) and self.library is not None:
+            drag_token = bytes(mime_data.data(self.mime_type).data()).decode("utf-8")
             payload = self.library.library_model.get_drag_payload(drag_token)
 
             if is_supported_library_payload(payload):
@@ -4534,6 +4516,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             commit_requested=commit_requested,
         )
         if transaction_succeeded:
+            # Like Simulink, only the wires of the moved block are rerouted:
+            # their refresh already compared each of them with the simplest
+            # new route. Every other wire keeps its route, including any
+            # segment the user placed by hand.
             pass
         elif start_position is not None:
             # Graphs are restored first, then the Qt owner returns to the exact
@@ -4864,7 +4850,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # their constructors. Rebuilding them here would leave duplicate ports
         # and resize handles owned by the same graphics item.
         self.main_block.add(block_model)
-        self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
+        self._add_scene_block_item(block_uid=block_model.uid, item=block_item)
         block_item.setPos(QtCore.QPointF(x_pos, y_pos))
         self.diagram.add_node(
             name=item_name,
@@ -4907,7 +4893,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         )
 
         item.setPos(QtCore.QPointF(x_pos, y_pos))
-        self.scene.add_block_item(block_uid=model.uid, item=item)
+        self._add_scene_block_item(block_uid=model.uid, item=item)
         self.diagram.add_node(
             name=name,
             x=x_pos,
@@ -4963,7 +4949,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             self.block_counters[block_type] = count
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=round_base_op_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=round_base_op_item)
             round_base_op_item.setPos(QtCore.QPointF(x_pos, y_pos))
             self.diagram.add_node(
                 name=item_name,
@@ -4987,7 +4973,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             self.block_counters[block_type] = count
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=rect_base_op_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=rect_base_op_item)
             rect_base_op_item.setPos(QtCore.QPointF(x_pos, y_pos))
             self.diagram.add_node(
                 name=item_name,
@@ -5004,7 +4990,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def create_block_item_from_blocktype(self, block_type: BlockType, x_pos: float,
                                          y_pos: float) -> graph.GenericBlockItem | graph.IntegratorItem | \
-                                                         graph.DerivativeItem | None:
+                                                         graph.DerivativeItem | graph.UnOpItem | None:
         """
         Create and place a block item in the canvas scene.
 
@@ -5075,7 +5061,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 )
 
             item.setPos(QtCore.QPointF(x_pos, y_pos))
-            self.scene.add_block_item(block_uid=block_model.uid, item=item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=item)
 
             self.diagram.add_node(
                 name=block_model.name,
@@ -5126,7 +5112,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # The editor block is the authoritative model container for later save/rebuild steps.
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=block_item)
             block_item.setPos(QtCore.QPointF(x_pos, y_pos))
 
             # Keep the diagram synchronized so later features can rebuild from the same data source.
@@ -5157,7 +5143,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         for item_1 in items_list:
             for item_2 in items_list:
-                if item_1.subsys.uid != item_2.subsys.uid:
+                if item_1.subsys is not None and item_2.subsys is not None and item_1.subsys.uid != item_2.subsys.uid:
                     pairs, power_flow_pairs = find_connections(item_1.subsys, item_2.subsys)
                     if pairs:
                         self.create_conn_items(item_1, item_2, pairs)
@@ -5184,8 +5170,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
     def create_conn_items(
             self,
-            item_source: graph.BlockItem | graph.GenericBlockItem,
-            item_dest: graph.BlockItem | graph.GenericBlockItem,
+            item_source: graph.DynamicBlockGraphicsItem,
+            item_dest: graph.DynamicBlockGraphicsItem,
             pairs: List[tuple[Var, Var]],
     ) -> None:
         """
@@ -5383,37 +5369,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         item.setPos(QtCore.QPointF(x_pos, y_pos))
         item.recolour()
-        self.scene.add_block_item(block_uid=block_model.uid, item=item)
+        self._add_scene_block_item(block_uid=block_model.uid, item=item)
         self.mark_unapplied_changes()
 
         return item
 
     def generate_ext_conn_block_item_for_block(self, block_model: Block,
                                                x_pos: float,
-                                               y_pos: float) -> graph.BlockItem:
+                                               y_pos: float) -> graph.ProtectedConnectionBlockItem:
         """
-        Create and place a block item in the canvas scene.
+        Create the diagram node and the scene item of one new nested block port.
 
-        :param block_model:
-        :param x_pos: Optional pre-computed x position (Sugiyama layout).
-        :param y_pos: Optional pre-computed y position (Sugiyama layout).
-        :return:
+        The item is the one the scene rebuild draws for the persisted node, so
+        the automatic layout measures and places the very geometry that stays
+        on screen.
+
+        :param block_model: Single-variable port shell.
+        :param x_pos: Pre-computed x position (Sugiyama layout).
+        :param y_pos: Pre-computed y position (Sugiyama layout).
+        :return: Scene item representing the port.
         """
-        item_name: str = f"{block_model.name}"
-
-        item: graph.ProtectedConnectionBlockItem = graph.ProtectedConnectionBlockItem(editor=self,
-                                                                                      var_factory=self.var_factory,
-                                                                                      name=item_name,
-                                                                                      mode=self.mode,
-                                                                                      api_object=self.api_object)
-        item.set_subsystem(block_model)
-        item.position_changed_callback = self.build_position_changed_callback(block_model.uid)
-        item.build_item()
-
-        item.setPos(QtCore.QPointF(x_pos, y_pos))
-        item.recolour()
-        self.scene.add_block_item(block_uid=block_model.uid, item=item)
-
         # Keep the diagram synchronized so later features can rebuild from the same data source.
         # The layout kind is shared with the automatic layout; nested editors
         # persist it with the explicit block-port role.
@@ -5425,13 +5400,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
         self.diagram.add_node(
-            name=item_name,
+            name=f"{block_model.name}",
             x=x_pos,
             y=y_pos,
             tpe=block_type,
             device_uid=block_model.uid
         )
-        return item
+        return self._create_block_port_item(block_model=block_model,
+                                            node_uid=block_model.uid,
+                                            node=self.diagram.node_data[block_model.uid])
 
     def _create_block_port_item(self,
                                 block_model: Block,
@@ -5459,7 +5436,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         item.build_item()
         item.recolour()
         self.apply_diagram_node_color_to_block_item(item)
-        self.scene.add_block_item(block_uid=block_model.uid, item=item)
+        self._add_scene_block_item(block_uid=block_model.uid, item=item)
         item.setPos(QPointF(node.x, node.y))
         item.set_port_number(self._get_block_port_number(block_model))
         return item
@@ -5496,7 +5473,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
         scene_item: QGraphicsItem
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, graph.InterfacePortItem) and scene_item.subsys is not None:
                 scene_item.set_port_number(self._get_block_port_number(scene_item.subsys))
             else:
@@ -5605,7 +5582,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.rebuild_scene_from_diagram()
         new_source_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(source_uid)
         new_target_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(target_block.uid)
-        if (new_source_item is not None and new_target_item is not None
+        if (self.scene is not None
+                and new_source_item is not None and new_target_item is not None
                 and 0 <= source_index < len(new_source_item.outputs)
                 and len(new_target_item.inputs) > 0):
             self.scene.connect_ports(new_source_item.outputs[source_index], new_target_item.inputs[-1])
@@ -5721,92 +5699,191 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         caption_height: float = font_metrics.height() + 10.0
         return max(body_width, caption_width), body_height + caption_height
 
+    def _build_layout_node(
+            self,
+            block_model: Block,
+            interface_position: int,
+            measured: MeasuredBlockGeometry | None,
+            uid_in_ports: Dict[int, List[tuple[int, int]]],
+            uid_out_ports: Dict[int, List[tuple[int, int]]],
+            shared_in_refs: Dict[object, List[tuple[int, int]]],
+            shared_out_refs: Dict[object, List[tuple[int, int]]],
+            pf_in_refs: Dict[object, List[tuple[int, int]]],
+            pf_out_refs: Dict[object, List[tuple[int, int]]],
+    ) -> SugiyamaNode:
+        """Build the layout node of one block and index its ports for edge inference.
+
+        :param block_model: Block represented by the node.
+        :param interface_position: Port order of an interface block, ``-1`` for an internal block.
+        :param measured: Measured geometry of the drawn item, ``None`` to estimate it.
+        :param uid_in_ports: Input ports by effective variable uid, filled in place.
+        :param uid_out_ports: Output ports by effective variable uid, filled in place.
+        :param shared_in_refs: Input ports by shared reference, filled in place.
+        :param shared_out_refs: Output ports by shared reference, filled in place.
+        :param pf_in_refs: Input ports by power-flow reference, filled in place.
+        :param pf_out_refs: Output ports by power-flow reference, filled in place.
+        :return: Layout node with its ports.
+        """
+        block_width: float
+        block_height: float
+        if measured is None:
+            block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
+        else:
+            block_width = measured.width
+            block_height = measured.height
+        ports: List[SugiyamaPort] = list()
+        port_index: int
+        in_var: Var
+        for port_index, in_var in enumerate(block_model.in_vars):
+            # Keep every input that shares one effective symbolic identity.
+            # A scalar UID-to-index lookup would discard repeated ports.
+            uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
+            if in_var.shared_ref is not None:
+                shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            if in_var.ref is not None:
+                pf_in_refs.setdefault(in_var.ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            input_properties: Dict[str, object] = dict((("role", "input"), ("port_index", port_index),
+                                                         ("var_uid", in_var.uid), ("var_ref", in_var.ref),
+                                                         ("shared_ref", in_var.shared_ref),))
+            input_offset: float | None = None if measured is None else measured.input_offset(port_index)
+            if input_offset is not None:
+                input_properties["offset_y"] = input_offset
+            else:
+                pass
+            ports.append(SugiyamaPort(identifier=f"{block_model.uid}:in:{port_index}", width=6.0, height=6.0,
+                                      properties=input_properties,
+                                      layout_options=dict((("org.vera.sugiyama.port.side", PortSide.WEST),))))
+        out_var: Var
+        for port_index, out_var in enumerate(block_model.out_vars):
+            # UID equality complements semantic references and restores
+            # graphical edges for aliases already connected in VarFactory.
+            uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
+            if out_var.shared_ref is not None:
+                shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            if out_var.ref is not None:
+                pf_out_refs.setdefault(out_var.ref, list()).append((block_model.uid, port_index))
+            else:
+                pass
+            output_properties: Dict[str, object] = dict((("role", "output"), ("port_index", port_index),
+                                                          ("var_uid", out_var.uid), ("var_ref", out_var.ref),
+                                                          ("shared_ref", out_var.shared_ref),))
+            output_offset: float | None = None if measured is None else measured.output_offset(port_index)
+            if output_offset is not None:
+                output_properties["offset_y"] = output_offset
+            else:
+                pass
+            ports.append(SugiyamaPort(identifier=f"{block_model.uid}:out:{port_index}", width=6.0, height=6.0,
+                                      properties=output_properties,
+                                      layout_options=dict((("org.vera.sugiyama.port.side", PortSide.EAST),))))
+
+        # Interface wrappers hold only inputs or only outputs; they take the
+        # outer columns in port order. Constants are sources too, but they are
+        # internal blocks and stay next to the block they feed.
+        properties: Dict[str, object] = dict((("name", block_model.name),
+                                              ("kind", self._get_layout_block_kind(block_model)),))
+        if interface_position >= 0 and len(block_model.in_vars) == 0:
+            properties["layer_constraint"] = LayerConstraint.FIRST
+            properties["model_order"] = interface_position
+        elif interface_position >= 0 and len(block_model.out_vars) == 0:
+            properties["layer_constraint"] = LayerConstraint.LAST
+            properties["model_order"] = interface_position
+        else:
+            properties["kind"] = "internal"
+        return SugiyamaNode(identifier=str(block_model.uid), width=block_width, height=block_height, ports=ports,
+                            properties=properties,
+                            layout_options=dict((("org.vera.sugiyama.portConstraints", PortConstraint.FIXED_ORDER),)))
+
     def _build_elk_layout_graph(
             self,
             child_blocks: List[Block],
             input_output_blocks: List[Block],
+            measured_geometry: Dict[int, MeasuredBlockGeometry] | None = None,
     ) -> SugiyamaGraph:
         """Build the layered-layout graph for internal and interface blocks.
 
+        Interface blocks are pinned to the first (inputs) or last (outputs)
+        layer in their port order, like the inports and outports of a block
+        diagram. When the drawn items are measured, nodes and ports carry that
+        exact geometry so the computed straight wires are straight on screen.
+
         :param child_blocks: Internal blocks that own equations or submodels.
-        :param input_output_blocks: Root interface wrapper blocks.
+        :param input_output_blocks: Interface wrapper blocks, in port order.
+        :param measured_geometry: Measured geometry of the drawn items by block uid;
+            ``None`` estimates the size from the symbolic block.
         :return: Sugiyama graph with ports and edges inferred from shared references,
             power-flow references, and effective variable UIDs.
         """
         layout_nodes: List[SugiyamaNode] = list()
         layout_edges: List[SugiyamaEdge] = list()
-        all_blocks: List[Block] = list(child_blocks) + list(input_output_blocks)
         uid_out_ports: Dict[int, List[tuple[int, int]]] = dict()
         uid_in_ports: Dict[int, List[tuple[int, int]]] = dict()
         shared_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         shared_in_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_out_refs: Dict[object, List[tuple[int, int]]] = dict()
         pf_in_refs: Dict[object, List[tuple[int, int]]] = dict()
+        interface_uids: set[int] = set()
+        interface_block: Block
+        for interface_block in input_output_blocks:
+            interface_uids.add(interface_block.uid)
+        laid_out_uids: set[int] = set()
 
-        for block_model in all_blocks:
-            block_width: float
-            block_height: float
-            block_width, block_height = self._get_layout_block_dimensions(block_model=block_model)
-            ports: List[SugiyamaPort] = list()
-            for port_index, in_var in enumerate(block_model.in_vars):
-                # Keep every input that shares one effective symbolic identity.
-                # A scalar UID-to-index lookup would discard repeated ports.
-                uid_in_ports.setdefault(in_var.uid, list()).append((block_model.uid, port_index))
-                if in_var.shared_ref is not None:
-                    shared_in_refs.setdefault(in_var.shared_ref, list()).append((block_model.uid, port_index))
-                else:
+        block_group: List[Block]
+        block_model: Block
+        for block_group in (child_blocks, input_output_blocks):
+            for block_model in block_group:
+                # A block listed twice is one node; a duplicate would be left unplaced.
+                if block_model.uid in laid_out_uids:
                     pass
-                if in_var.ref is not None:
-                    pf_in_refs.setdefault(in_var.ref, list()).append((block_model.uid, port_index))
                 else:
-                    pass
-                ports.append(
-                    SugiyamaPort(
-                        identifier=f"{block_model.uid}:in:{port_index}",
-                        width=6.0,
-                        height=6.0,
-                        properties=dict((("role", "input"), ("port_index", port_index), ("var_uid", in_var.uid),
-                                         ("var_ref", in_var.ref), ("shared_ref", in_var.shared_ref),)),
-                        layout_options=dict((("org.vera.sugiyama.port.side", "WEST"),)),
-                    )
-                )
-            for port_index, out_var in enumerate(block_model.out_vars):
-                # UID equality complements semantic references and restores
-                # graphical edges for aliases already connected in VarFactory.
-                uid_out_ports.setdefault(out_var.uid, list()).append((block_model.uid, port_index))
-                if out_var.shared_ref is not None:
-                    shared_out_refs.setdefault(out_var.shared_ref, list()).append((block_model.uid, port_index))
-                else:
-                    pass
-                if out_var.ref is not None:
-                    pf_out_refs.setdefault(out_var.ref, list()).append((block_model.uid, port_index))
-                else:
-                    pass
-                ports.append(
-                    SugiyamaPort(
-                        identifier=f"{block_model.uid}:out:{port_index}",
-                        width=6.0,
-                        height=6.0,
-                        properties=dict((("role", "output"), ("port_index", port_index), ("var_uid", out_var.uid),
-                                         ("var_ref", out_var.ref), ("shared_ref", out_var.shared_ref),)),
-                        layout_options=dict((("org.vera.sugiyama.port.side", "EAST"),)),
-                    )
-                )
-            layout_nodes.append(
-                SugiyamaNode(
-                    identifier=str(block_model.uid),
-                    width=block_width,
-                    height=block_height,
-                    ports=ports,
-                    properties=dict((("name", block_model.name), ("kind", self._get_layout_block_kind(block_model)),)),
-                    layout_options=dict((("org.vera.sugiyama.portConstraints", "FIXED_ORDER"),)),
-                )
-            )
+                    laid_out_uids.add(block_model.uid)
+                    layout_nodes.append(self._build_layout_node(
+                        block_model=block_model,
+                        interface_position=(len(laid_out_uids) if block_model.uid in interface_uids else -1),
+                        measured=None if measured_geometry is None else measured_geometry.get(block_model.uid, None),
+                        uid_in_ports=uid_in_ports,
+                        uid_out_ports=uid_out_ports,
+                        shared_in_refs=shared_in_refs,
+                        shared_out_refs=shared_out_refs,
+                        pf_in_refs=pf_in_refs,
+                        pf_out_refs=pf_out_refs,
+                    ))
         edge_uid: int = 1
         seen_edges: set[tuple[int, int, int, int]] = set()
+        identity_targets: set[tuple[int, int]] = set()
+
+        # An output and an input holding the same effective variable are
+        # already one signal in VarFactory, so that identity is the wire. It is
+        # resolved first because it is exact: a device bound to its buses has
+        # one distinct bus variable per terminal.
+        edge_uid = append_sugiyama_edges_from_reference_maps(
+            source_map=uid_out_ports,
+            target_map=uid_in_ports,
+            resolved_targets=identity_targets,
+            seen_edges=seen_edges,
+            layout_edges=layout_edges,
+            first_edge_uid=edge_uid,
+        )
+
+        # Semantic references then wire only the inputs that identity left
+        # open. Pairing an identity-bound input again by reference would join
+        # it to every output with that reference, crossing the two ends of a
+        # DC line (both ``Vdc``) and overwriting one bus variable with the other.
+        identity_edge: SugiyamaEdge
+        for identity_edge in layout_edges:
+            identity_targets.add((
+                int(identity_edge.properties["target_uid"]),
+                int(identity_edge.properties["target_port_index"]),
+            ))
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=shared_out_refs,
             target_map=shared_in_refs,
+            resolved_targets=identity_targets,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
@@ -5814,13 +5891,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         edge_uid = append_sugiyama_edges_from_reference_maps(
             source_map=pf_out_refs,
             target_map=pf_in_refs,
-            seen_edges=seen_edges,
-            layout_edges=layout_edges,
-            first_edge_uid=edge_uid,
-        )
-        edge_uid = append_sugiyama_edges_from_reference_maps(
-            source_map=uid_out_ports,
-            target_map=uid_in_ports,
+            resolved_targets=identity_targets,
             seen_edges=seen_edges,
             layout_edges=layout_edges,
             first_edge_uid=edge_uid,
@@ -5830,14 +5901,100 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             identifier="dynamic-block-editor",
             children=layout_nodes,
             edges=layout_edges,
-            layout_options=dict((("org.vera.sugiyama.algorithm", "layered"), ("org.vera.sugiyama.direction", "RIGHT"),
-                                 ("org.vera.sugiyama.edgeRouting", "ORTHOGONAL"),
-                                 ("org.vera.sugiyama.layered.layering.strategy", "NETWORK_SIMPLEX"),
-                                 ("org.vera.sugiyama.layered.nodePlacement.strategy", "BRANDES_KOEPF"),
-                                 ("org.vera.sugiyama.spacing.nodeNode", 50.0),
-                                 ("org.vera.sugiyama.spacing.componentComponent", 80.0),
-                                 ("org.vera.sugiyama.layered.spacing.nodeNodeBetweenLayers", 80.0),)),
+            # Signal flow left to right; network simplex for short and straight
+            # wires; feedback detected along the signal flow from the inputs.
+            layout_options=dict((("org.vera.sugiyama.direction", LayoutDirection.RIGHT),
+                                 ("org.vera.sugiyama.edgeRouting", EdgeRoutingMode.ORTHOGONAL),
+                                 ("org.vera.sugiyama.layered.cycleBreaking.strategy",
+                                  CycleBreakingStrategy.DEPTH_FIRST),
+                                 ("org.vera.sugiyama.layered.layering.strategy", LayeringStrategy.NETWORK_SIMPLEX),
+                                 # A nested interface is one shell per port, linked
+                                 # to its variable and numbered from it, so its
+                                 # column may leave port order to save crossings.
+                                 # The root interface is one grouped block whose
+                                 # port index is the variable index: never reordered.
+                                 ("org.vera.sugiyama.layered.crossingMinimization.flexibleInterfaceOrder",
+                                  not self.is_root_editor),
+                                 ("org.vera.sugiyama.layered.nodePlacement.strategy",
+                                  NodePlacementStrategy.NETWORK_SIMPLEX),
+                                 # Every bent wire gets its own vertical track in
+                                 # the gap between two columns.
+                                 ("org.vera.sugiyama.layered.channelRouting", True),
+                                 ("org.vera.sugiyama.spacing.nodeNode", 30.0),
+                                 ("org.vera.sugiyama.spacing.edgeNode", 20.0),
+                                 ("org.vera.sugiyama.spacing.edgeEdge", 12.0),
+                                 ("org.vera.sugiyama.spacing.componentComponent", 60.0),
+                                 ("org.vera.sugiyama.layered.spacing.nodeNodeBetweenLayers", 60.0),)),
         )
+
+    def _lay_out_new_diagram(self,
+                             internal_blocks: List[Block],
+                             interface_blocks: List[Block],
+                             root_interface: bool) -> None:
+        """Draw a diagram opened for the first time with the automatic layered layout.
+
+        The items are created first so the layout uses the geometry actually
+        drawn (block boxes, captions and port heights); then they are moved to
+        the computed positions and the wires are created between them.
+
+        :param internal_blocks: Blocks of the diagram body.
+        :param interface_blocks: Interface wrapper blocks, in port order.
+        :param root_interface: Whether the interface is the grouped device boundary
+            of a root editor (``True``) or one shell per port of a nested block.
+        :return: None.
+        """
+        interface_uids: set[int] = set()
+        block_model: Block
+        for block_model in interface_blocks:
+            interface_uids.add(block_model.uid)
+
+        # Creating an item registers its block in the diagram body, so the body
+        # is read once, before any item exists, and never holds the interface.
+        body_blocks: List[Block] = list()
+        body_uids: set[int] = set()
+        for block_model in internal_blocks:
+            if block_model.uid in interface_uids or block_model.uid in body_uids:
+                pass
+            else:
+                body_uids.add(block_model.uid)
+                body_blocks.append(block_model)
+
+        items_by_uid: Dict[int, graph.DynamicBlockGraphicsItem] = dict()
+        for block_model in body_blocks:
+            items_by_uid[block_model.uid] = self.generate_block_item_for_block(block_model, 0.0, 0.0)
+        for block_model in interface_blocks:
+            if root_interface:
+                items_by_uid[block_model.uid] = self.create_only_measurements_block_item_basic(block_model, 0.0, 0.0)
+            else:
+                items_by_uid[block_model.uid] = self.generate_ext_conn_block_item_for_block(block_model, 0.0, 0.0)
+
+        measured_geometry: Dict[int, MeasuredBlockGeometry] = dict()
+        uid: int
+        item: graph.DynamicBlockGraphicsItem
+        for uid, item in items_by_uid.items():
+            measured_geometry[uid] = measure_block_item(item)
+
+        layout_graph: SugiyamaGraph = self._build_elk_layout_graph(body_blocks, interface_blocks, measured_geometry)
+        layout_result = SugiyamaLayeredPythonEngine().compute(layout_graph)
+
+        # The layout places occupied boxes; the item position is the box corner
+        # minus the measured offset of the box from the item origin.
+        node: SugiyamaNode
+        for node in layout_result.graph.children:
+            uid = int(node.identifier)
+            placed_item: graph.DynamicBlockGraphicsItem | None = items_by_uid.get(uid, None)
+            geometry: MeasuredBlockGeometry | None = measured_geometry.get(uid, None)
+            if placed_item is not None and geometry is not None and node.x is not None and node.y is not None:
+                position: QtCore.QPointF = QtCore.QPointF(node.x - geometry.box_left, node.y - geometry.box_top)
+                placed_item.setPos(position)
+                self.on_block_position_changed(uid, position.x(), position.y())
+            else:
+                pass
+
+        if len(items_by_uid) > 0:
+            self._connect_items_from_layout(items_by_uid, layout_result.graph)
+        else:
+            pass
 
     def _connect_items_from_layout(
             self,
@@ -5876,6 +6033,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
                 if src_port is not None and dst_port is not None:
+                    # The router builds the wire; the layout only proposes the
+                    # channel tracks it assigned, which the router validates.
+                    channel_route: object = edge.get_property("channel_route", None)
+                    if isinstance(channel_route, list) and len(channel_route) > 0:
+                        planned_points: List[RoutingPoint] = list()
+                        route_point: tuple[float, float]
+                        for route_point in channel_route:
+                            planned_points.append(RoutingPoint(x_pos=route_point[0], y_pos=route_point[1]))
+                        self._qt_routing_session.plan_connection_route(connection_uid=int(edge.identifier),
+                                                                       route_points=planned_points)
+                    else:
+                        pass
                     connection: graph.ConnectionItem = graph.ConnectionItem(
                         source_port=src_port,
                         target_port=dst_port,
@@ -5888,6 +6057,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     pass
 
+        self._qt_routing_session.clear_planned_routes()
         self._refresh_all_variable_displays()
 
     def _get_visible_root_output_vars(self) -> List[Var]:
@@ -5934,108 +6104,39 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return list(self.main_block.out_vars)
 
     def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
-        """
-        create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
-        :param block_type:
-        :param input_output_blocks: list to append created block
-        :type block_type:
-        :return:
-        :rtype:
-        """
-        item_name: str = f"{block_type.name}"
-        block_model: Block = Block(name=item_name)
+        """Build one grouped root boundary and append it when it exposes variables.
 
-        # we have to collect input/output vars for EMT
-        if self.mode == DynamicSimulationMode.EMT:
-            if block_type == BlockType.INPUT_CONN:
-                block_model.out_vars = list(self.main_block.in_vars)
-                if len(block_model.out_vars) > 0:
-                    input_output_blocks.append(block_model)
-                else:
-                    pass
-            elif block_type == BlockType.OUTPUT_CONN:
-                block_model.in_vars = list(self.main_block.out_vars)
-                if len(block_model.in_vars) > 0:
-                    input_output_blocks.append(block_model)
-                else:
-                    pass
-            else:
-                pass
-            return
-        else:
-            pass
+        The input boundary lists every public input of the device exactly once,
+        whatever the number of buses the device is connected to, and the output
+        boundary lists the outputs that leave the device. RMS and EMT share
+        this layout, which is also the one created for a device without a model.
 
-        var: Var
+        :param block_type: ``INPUT_CONN`` or ``OUTPUT_CONN`` boundary to build.
+        :param input_output_blocks: Ordered collection receiving the created block.
+        :return: None.
+        """
+        block_model: Block = Block(name=block_type.name)
+
         if block_type == BlockType.INPUT_CONN:
-            if self.main_block.in_vars:
-                # here we have to distinguish between injections and branches
-                if self.api_object.device_type in [DeviceType.BranchDevice,
-                                            DeviceType.LineDevice,
-                                            DeviceType.Transformer2WDevice,
-                                            DeviceType.Transformer3WDevice,
-                                            DeviceType.HVDCLineDevice,
-                                            DeviceType.DCLineDevice,
-                                            DeviceType.SwitchDevice,
-                                            DeviceType.SeriesReactanceDevice,
-                                            DeviceType.UpfcDevice]:
-
-                    # find inputs for from bus
-                    # here we have to select the kind of measurements block do add
-                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from,
-                                                                                             self.main_block.in_vars)
-                    for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
-
-                        # for var in self.main_block.in_vars:
-                        #     block_model.out_vars.append(var)
-                        input_output_blocks.append(block_model)
-
-                    # find inputs for to bus
-                    # here we have to select the kind of measurements block do add
-                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_to,
-                                                                                            self.main_block.in_vars)
-
-                    for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_to)
-                        # for var in self.main_block.in_vars:
-                        #     block_model.out_vars.append(var)
-                        input_output_blocks.append(block_model)
-
-                elif self.api_object.device_type == DeviceType.VscDevice:
-
-                    # here we have to select the kind of measurements block do add
-                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus_from, self.main_block.in_vars)
-
-                    for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus_from)
-                    # for var in self.main_block.in_vars:
-                    #     block_model.out_vars.append(var)
-                        input_output_blocks.append(block_model)
-
-                else:
-                    # here we have to select the kind of measurements block do add
-                    measurements_types: List[BlockType] = find_measurements_for_inputs_group(self.api_object.bus, self.main_block.in_vars)
-
-                    for measurements_type in measurements_types:
-                        block_model = self.create_one_measurements_block(measurements_type, self.api_object.bus)
-                    # for var in self.main_block.in_vars:
-                    #     block_model.out_vars.append(var)
-                        input_output_blocks.append(block_model)
-            else:
-                pass
-
-        elif block_type == BlockType.OUTPUT_CONN:
-            if self.main_block.out_vars:
-                # A reusable composite exposes every free output, but a device
-                # root exposes only outputs participating in its external
-                # power-flow contract. Controller diagnostics remain available
-                # inside the hierarchy without becoming device terminals.
-                for var in self._get_visible_root_output_vars():
-                    block_model.in_vars.append(var)
+            # Copying the root inputs keeps one port per input by construction,
+            # so a branch never repeats its terminals once per connected bus.
+            block_model.out_vars = list(self.main_block.in_vars)
+            if len(block_model.out_vars) > 0:
                 input_output_blocks.append(block_model)
             else:
                 pass
-
+        elif block_type == BlockType.OUTPUT_CONN:
+            # A reusable composite exposes every free output, but an RMS device
+            # root exposes only outputs participating in its external
+            # power-flow contract. Controller diagnostics remain available
+            # inside the hierarchy without becoming device terminals.
+            block_model.in_vars = self._get_visible_root_output_vars()
+            if len(block_model.in_vars) > 0:
+                input_output_blocks.append(block_model)
+            else:
+                pass
+        else:
+            pass
 
     def create_only_measurements_block_item_basic(self, block_model: Block, position_x: float, position_y: float) -> graph.MeasurementsItem:
         """
@@ -6060,7 +6161,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             measurements_item.build_item()
 
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=measurements_item)
 
             measurements_item.setPos(QtCore.QPointF(position_x, position_y))
 
@@ -6114,14 +6215,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # The editor block is the authoritative model container for later save/rebuild steps.
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=measurements_item)
 
             # Convert the visible viewport to scene coordinates so placement
             # follows the canvas area regardless of zoom, scrolling, or size.
-            viewport_rect: QtCore.QRect = self.view.viewport().rect()
-            visible_scene_rect: QtCore.QRectF = self.view.mapToScene(
-                viewport_rect,
-            ).boundingRect()
+            visible_scene_rect: QtCore.QRectF
+            if self.view is not None:
+                viewport_rect: QtCore.QRect = self.view.viewport().rect()
+                visible_scene_rect = self.view.mapToScene(
+                    viewport_rect,
+                ).boundingRect()
+            else:
+                visible_scene_rect = QtCore.QRectF(0.0, 0.0, 800.0, 600.0)
             item_center: QtCore.QPointF = measurements_item.boundingRect().center()
             target_y: float = visible_scene_rect.center().y()
 
@@ -6153,7 +6258,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             return None
 
-    def create_measurements_block(self, bus: ALL_DEV_TYPES,
+    def create_measurements_block(self, bus: Bus,
                                   block_type: BlockType,
                                   ref_inputs: List[VarPowerFlowReferenceType],
                                   ref_outputs: List[VarPowerFlowReferenceType]) -> Block | None:
@@ -6314,7 +6419,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         block.name = block_type.name
         return block
 
-    def create_one_measurements_block(self, block_type: BlockType, bus: ALL_DEV_TYPES):
+    def create_one_measurements_block(self, block_type: BlockType, bus: Bus):
         """
         create measurements block from type
         :param block_type:
@@ -6452,7 +6557,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # The editor block is the authoritative model container for later save/rebuild steps.
             self.main_block.add(block_model)
-            self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+            self._add_scene_block_item(block_uid=block_model.uid, item=measurements_item)
 
             # Place the configured graphics item at the same scene coordinates
             # that are persisted in the diagram model below.
@@ -6520,7 +6625,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
                 # The editor block is the authoritative model container for later save/rebuild steps.
                 self.main_block.add(block_model)
-                self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
+                self._add_scene_block_item(block_uid=block_model.uid, item=block_item)
                 if blocks_list is not None:
                     blocks_list.append(block_item)
                 else:
@@ -6619,7 +6724,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             item_name = block_model.name
         item.setPos(QtCore.QPointF(x_pos, y_pos))
-        self.scene.add_block_item(block_uid=block_model.uid, item=item)
+        self._add_scene_block_item(block_uid=block_model.uid, item=item)
 
         if block_type is None:
             diagram_node_type: str = graph.EditorGraphicsCommonFeatures.TEMPLATE_NODE_TYPE
@@ -6701,7 +6806,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # First reduce the Qt selection to stable symbolic identities. Qt does
         # not promise a deterministic selected-item order across sessions.
-        for selected_item in self.scene.selectedItems():
+        for selected_item in self._scene_selected_items():
             is_exportable_block_item: bool = isinstance(
                 selected_item,
                 (
@@ -6726,7 +6831,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
             else:
                 pass
-            if is_exportable_block_item and not is_export_boundary:
+            if (isinstance(selected_item, (graph.BlockItem,
+                                           graph.GenericBlockItem,
+                                           graph.RoundBaseArithmeticOpItem,
+                                           graph.RectBaseArithmeticOpItem,
+                                           graph.UnOpItem))
+                    and not is_export_boundary):
                 selected_block: Block | None = selected_item.subsys
             else:
                 selected_block = None
@@ -7259,19 +7369,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         copied_entries: List[BlockClipboardEntry | SignalPairOutputClipboardEntry | InterfacePortClipboardEntry] = list()
         selected_item: QGraphicsItem
         signal_pair: BlockDiagramSignalPair | None
-        for selected_item in self.scene.selectedItems():
-            is_supported_block: bool = isinstance(
-                selected_item,
-                (
-                    graph.BlockItem,
-                    graph.GenericBlockItem,
-                    graph.RoundBaseArithmeticOpItem,
-                    graph.RectBaseArithmeticOpItem,
-                    graph.UnOpItem,
-                    graph.InterconnectionItem,
-                ),
-            )
-            if is_supported_block and not isinstance(selected_item, graph.ProtectedConnectionBlockItem):
+        for selected_item in self._scene_selected_items():
+            if (isinstance(selected_item, (graph.BlockItem,
+                                           graph.GenericBlockItem,
+                                           graph.RoundBaseArithmeticOpItem,
+                                           graph.RectBaseArithmeticOpItem,
+                                           graph.UnOpItem,
+                                           graph.InterconnectionItem))
+                    and not isinstance(selected_item, graph.ProtectedConnectionBlockItem)):
                 source_block: Block | None = selected_item.subsys
             else:
                 source_block = None
@@ -7445,7 +7550,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         self.rebuild_scene_from_diagram()
-        self.scene.clearSelection()
+        self._clear_scene_selection()
         pasted_block_uid: int
         for pasted_block_uid in pasted_block_uids:
             pasted_item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(pasted_block_uid)
@@ -7467,9 +7572,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
         selected_connections: List[graph.ConnectionItem] = list()
-        selected_blocks: List[QGraphicsItem] = list()
+        selected_blocks: List[graph.DynamicBlockGraphicsItem] = list()
         selected_item: QGraphicsItem
-        for selected_item in self.scene.selectedItems():
+        for selected_item in self._scene_selected_items():
             if isinstance(selected_item, graph.ConnectionItem):
                 selected_connections.append(selected_item)
             elif isinstance(
@@ -7498,7 +7603,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        block_item: QGraphicsItem
+        block_item: graph.DynamicBlockGraphicsItem
         for block_item in selected_blocks:
             if block_item.scene() is self.scene:
                 self.remove_item(block_item)
@@ -7519,6 +7624,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param y_pos: Target scene y coordinate.
         :return: Diagram item created from the library payload, or ``None`` when unsupported.
         """
+        # A block placed by the user lands on the grid, like a dragged one.
+        grid_position: QtCore.QPointF = self.snap_scene_position(QtCore.QPointF(x_pos, y_pos))
+        x_pos = grid_position.x()
+        y_pos = grid_position.y()
         if isinstance(payload, IntegratorPresetDescriptor):
             return self.create_item_using_integrator_preset(
                 preset=payload,
@@ -7719,13 +7828,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         to_block_uid=to_block_uid,
                     )
                     if resolved_signal_pair is not None:
-                        signal_input_item = signal_input_items_by_uid.get(
+                        matched_input_item: graph.PairedItem | None = signal_input_items_by_uid.get(
                             resolved_signal_pair.get_from_block_uid(),
                             None,
                         )
-                        if signal_input_item is not None:
+                        if matched_input_item is not None:
                             graph.bind_signal_pair_items(
-                                signal_input_item=signal_input_item,
+                                signal_input_item=matched_input_item,
                                 signal_output_items=list((signal_output_item,)),
                             )
                             bound_output_uids.add(to_block_uid)
@@ -7861,7 +7970,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                          blk_in.uid)
                                                      )
         item_in.setPos(QtCore.QPointF(x_pos - 50.0, y_pos))
-        self.scene.add_block_item(block_uid=blk_in.uid, item=item_in)
+        self._add_scene_block_item(block_uid=blk_in.uid, item=item_in)
         self.diagram.add_node(
             name=blk_in.name,
             x=x_pos - 50.0,
@@ -7881,7 +7990,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                       )
         item_out.recolour()
         item_out.setPos(QtCore.QPointF(x_pos + 50.0, y_pos))
-        self.scene.add_block_item(block_uid=blk_out.uid, item=item_out)
+        self._add_scene_block_item(block_uid=blk_out.uid, item=item_out)
         self.diagram.add_node(
             name=blk_out.name,
             x=x_pos + 50.0,
@@ -7964,7 +8073,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        self.scene.removeItem(item)
+        if self.scene is not None:
+            self.scene.removeItem(item)
+        else:
+            pass
 
         self._unregister_symbolic_connection_between_ports(source_port, target_port)
 
@@ -8079,11 +8191,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         source_port: graph.PortItem | graph.BranchingItem = item.source_port
         target_port: graph.PortItem | graph.BranchingItem = item.target_port
         if isinstance(source_port, graph.PortItem) and isinstance(target_port, graph.PortItem):
-            resolved_vars: tuple[Var, Var] | None = self._resolve_symbolic_connection_vars(
+            resolved_vars: tuple[Var | None, Var | None] = self._resolve_symbolic_connection_vars(
                 source_port=source_port,
                 target_port=target_port,
             )
-            if resolved_vars is not None:
+            if resolved_vars[1] is not None:
                 return resolved_vars[1]
             else:
                 return None
@@ -8367,7 +8479,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         has_matching_var: bool
         interface_var: Var | None
 
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             # Measurement-like blocks (including interconnections) also show
             # variable names on their ports, so they are refreshed as well.
             if isinstance(
@@ -8410,7 +8522,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        self.scene.update()
+        self._update_scene()
 
     def _refresh_all_variable_displays(self) -> None:
         """
@@ -8430,7 +8542,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Every visible block reads its current variables and rebuilds its port
         # labels and tooltips without inspecting the symbolic connection graph.
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(
                     scene_item,
                     (graph.BlockItem,
@@ -8458,7 +8570,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
 
         # Repaint once after all item metadata has been synchronized.
-        self.scene.update()
+        self._update_scene()
 
     def _register_symbolic_connection_between_ports(
             self,
@@ -8534,7 +8646,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             block_type=BlockType.INPUT_CONN,
             port_index=source_port.index,
         )
-        if root_ref is not None:
+        if root_ref is not None and source_block is not None:
             semantic_root_ref: VarPowerFlowReferenceType | None = self._get_semantic_root_interface_reference(
                 wrapper_block=source_block,
                 block_type=BlockType.INPUT_CONN,
@@ -8556,7 +8668,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block_type=BlockType.OUTPUT_CONN,
                 port_index=target_port.index,
             )
-            if root_ref is not None:
+            if root_ref is not None and target_block is not None:
                 semantic_root_ref = self._get_semantic_root_interface_reference(
                     wrapper_block=target_block,
                     block_type=BlockType.OUTPUT_CONN,
@@ -8634,22 +8746,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         source_port = item.source_port
         target_port = item.target_port
 
-        if connection_record is None:
-            self.diagram.add_branch(
-                connectionitem_uid=item.con_uid,
-                device_uid_from=source_port.subsystem.subsys.uid,
-                device_uid_to=target_port.subsystem.subsys.uid,
-                port_number_from=source_port.index,
-                port_number_to=target_port.index,
-                color=item.pen().color().name(),
-            )
-            connection_record = self.diagram.con_data.get(item.con_uid, None)
+        if (source_port.subsystem is not None and source_port.subsystem.subsys is not None
+                and target_port.subsystem is not None and target_port.subsystem.subsys is not None):
+            if connection_record is None:
+                self.diagram.add_branch(
+                    connectionitem_uid=item.con_uid,
+                    device_uid_from=source_port.subsystem.subsys.uid,
+                    device_uid_to=target_port.subsystem.subsys.uid,
+                    port_number_from=source_port.index,
+                    port_number_to=target_port.index,
+                    color=item.pen().color().name(),
+                )
+                connection_record = self.diagram.con_data.get(item.con_uid, None)
+            else:
+                connection_record.from_uid = source_port.subsystem.subsys.uid
+                connection_record.to_uid = target_port.subsystem.subsys.uid
+                connection_record.port_number_from = source_port.index
+                connection_record.port_number_to = target_port.index
+                connection_record.color = item.pen().color().name()
         else:
-            connection_record.from_uid = source_port.subsystem.subsys.uid
-            connection_record.to_uid = target_port.subsystem.subsys.uid
-            connection_record.port_number_from = source_port.index
-            connection_record.port_number_to = target_port.index
-            connection_record.color = item.pen().color().name()
+            pass
 
         if connection_record is None:
             pass
@@ -8681,7 +8797,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         item.recolour()
-        self.scene.addItem(item)
+        if self.scene is not None:
+            self.scene.addItem(item)
+        else:
+            pass
         self.register_connection_item(item)
 
         if (isinstance(source_port, graph.PortItem)
@@ -8711,7 +8830,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
         item.recolour()
-        self.scene.addItem(item)
+        if self.scene is not None:
+            self.scene.addItem(item)
+        else:
+            pass
         source_port: graph.PortItem | graph.BranchingItem = item.source_port
         target_port: graph.PortItem | graph.BranchingItem = item.target_port
 
@@ -8839,8 +8961,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     connection_uid=item.con_uid,
                     segment_id=route_segment.get_segment_id(),
                     coordinate_offset=coordinate_offset,
-                    source_port=item.source_port,
-                    destination_port=item.target_port,
+                    alignment_distance=graph.EditorGraphicsCommonFeatures.SEGMENT_ALIGNMENT_DISTANCE,
                 )
                 if moved:
                     painter_path = self._qt_routing_session.build_connection_path(item.con_uid)
@@ -8861,6 +8982,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def finalize_connection_routing_graph_drag(self, item: graph.ConnectionItem) -> bool:
         """
         Finalize one routing-engine-managed drag by refreshing the connection path.
+
+        A segment moved by the user is kept exactly where it was placed: no
+        route, neither this one nor any other, is recalculated or simplified.
 
         :param item: Connection item to refresh.
         :return: ``True`` when the new engine handled the refresh.
@@ -9085,7 +9209,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
         # Remove both the native graphics item and the explicit Python owner.
-        if item.subsys is not None:
+        if item.subsys is not None and self.scene is not None:
             self.scene.remove_block_item(block_uid=item.subsys.uid, item=item)
         else:
             pass
@@ -9234,7 +9358,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def get_p_q_vars(self, bus: ALL_DEV_TYPES) -> List[Var]:
+    def get_p_q_vars(self, bus: Bus) -> List[Var]:
         """Return the available active and reactive power variables for one bus.
 
         :param bus: Bus side whose power variables are requested.
@@ -9248,7 +9372,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # Branch measurements must select the external mapping belonging to
         # the concrete from or to terminal chosen in the dialog.
         if isinstance(self.api_object, BranchParent):
-            is_from_bus: bool = bus is self.api_object.bus_from or bus.idtag == self.api_object.bus_from.idtag
+            is_from_bus: bool = (
+                self.api_object.bus_from is not None
+                and (bus is self.api_object.bus_from or bus.idtag == self.api_object.bus_from.idtag)
+            )
             if is_from_bus:
                 p_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Pf, None)
                 q_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Qf, None)
@@ -9335,7 +9462,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # connect bus variables
             # get bus variables for bus from
-            if self.api_object.bus_from.is_dc:
+            if self.api_object.bus_from is None:
+                pass
+            elif self.api_object.bus_from.is_dc:
                 Vf_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_from.rms_model)
                 if Vf_dc is not None:
                     # Vf_dc is the variable from the original model, we have to make a coppy to add it to the working model
@@ -9395,7 +9524,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self.main_block.external_mapping.update(dict(((VarPowerFlowReferenceType.Qf, Qf),)))
 
             # get bus variables for bus to
-            if self.api_object.bus_to.is_dc:
+            if self.api_object.bus_to is None:
+                pass
+            elif self.api_object.bus_to.is_dc:
                 Vt_dc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus_to.rms_model)
                 if Vt_dc is not None:
                     # Vt_dc is the variable from the original model, we have to make a coppy to add it to the working model
@@ -9458,7 +9589,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # connect bus variables
 
-            if self.api_object.bus.is_dc:
+            if self.api_object.bus is None:
+                pass
+            elif self.api_object.bus.is_dc:
                 Vdc, _, _ = get_bus_rms_algebraic_vars(self.api_object.bus.rms_model)
                 if Vdc is not None:
 
@@ -9576,7 +9709,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # Preserve branch-side references while copying the live bus identities.
 
             # get bus variables for bus from
-            if self.api_object.bus_from.is_dc:
+            if self.api_object.bus_from is None:
+                pass
+            elif self.api_object.bus_from.is_dc:
                 Vf_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
 
                 if Vf_dc is not None:
@@ -9669,7 +9804,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     pass
 
             # get bus variables for bus to
-            if self.api_object.bus_to.is_dc:
+            if self.api_object.bus_to is None:
+                pass
+            elif self.api_object.bus_to.is_dc:
                 Vt_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
 
                 if Vt_dc is not None:
@@ -9769,7 +9906,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # connect bus variables
 
-            if self.api_object.bus.is_dc:
+            if self.api_object.bus is None:
+                pass
+            elif self.api_object.bus.is_dc:
                 Vdc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus.emt_model)
 
                 if Vdc is not None:
@@ -9868,7 +10007,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
 
-    def add_connection_vars(self, bus: ALL_DEV_TYPES) -> List[Var]:
+    def add_connection_vars(self, bus: Bus) -> List[Var]:
         """
         Add the connection variables required to couple the edited device with the grid.
 
@@ -9916,7 +10055,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: Updated interface bounds, or ``None`` when no wrappers exist.
         """
         interface_items: list[graph.ProtectedConnectionBlockItem | graph.MeasurementsItem] = [
-            item for item in self.scene.items()
+            item for item in self._scene_items()
             if isinstance(item, (graph.ProtectedConnectionBlockItem, graph.MeasurementsItem))
         ]
 
@@ -9940,7 +10079,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             node_block_type: BlockType | None = get_node_block_type(node.tpe)
             if is_input_interface_block_type(node_block_type) or is_output_interface_block_type(node_block_type):
                 for item in interface_items:
-                    if item.subsys.uid == node.device_uid:
+                    if item.subsys is not None and item.subsys.uid == node.device_uid:
                         node.x = item.pos().x()
                         node.y = item.pos().y()
                         break
@@ -10053,7 +10192,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         input_x: float
         output_x: float
 
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, (graph.ProtectedConnectionBlockItem, graph.MeasurementsItem)):
                 interface_item = scene_item
                 if len(interface_item.outputs) > 0 and len(interface_item.inputs) == 0:
@@ -10124,14 +10263,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._refresh_all_visible_connection_paths()
 
-        self.scene.setSceneRect(
-            self.scene.itemsBoundingRect().adjusted(
-                -graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
-                -graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
-                graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
-                graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
+        if self.scene is not None:
+            self.scene.setSceneRect(
+                self.scene.itemsBoundingRect().adjusted(
+                    -graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
+                    -graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
+                    graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
+                    graph.EditorGraphicsCommonFeatures.LAYOUT_MARGIN,
+                )
             )
-        )
+        else:
+            pass
         return True
 
     def _refresh_all_visible_connection_paths(self) -> None:
@@ -10149,7 +10291,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         scene_item: QGraphicsItem
         connection_record: BlockDiagramConnection | None
 
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, graph.ConnectionItem):
                 self.unregister_connection_from_routing_graph(scene_item)
                 connection_record = self.diagram.con_data.get(scene_item.con_uid, None)
@@ -10330,7 +10472,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             self._initial_scene_fit_pending = False
 
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, (
                     graph.BlockItem,
                     graph.MeasurementsItem,
@@ -10430,14 +10572,22 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             x_pos: float = SCENE_WIDTH - MARGIN_X - BLOCK_HEIGHT
             self.create_connection_block_item(outvar, BlockType.OUTPUT_CONN, x_pos, y_pos, blocks_list)
 
-        self.scene.setSceneRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT)
-        fit_rect = self._compact_initial_layout()
-        if fit_rect is not None:
-            self.view.fitInView(fit_rect, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
-            self.view.scale(graph.EditorGraphicsCommonFeatures.INITIAL_VIEW_SCALE,
-                            graph.EditorGraphicsCommonFeatures.INITIAL_VIEW_SCALE)
+        if self.scene is not None:
+            self.scene.setSceneRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT)
         else:
-            self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+            pass
+        fit_rect = self._compact_initial_layout()
+        if self.view is not None:
+            if fit_rect is not None:
+                self.view.fitInView(fit_rect, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+                self.view.scale(graph.EditorGraphicsCommonFeatures.INITIAL_VIEW_SCALE,
+                                graph.EditorGraphicsCommonFeatures.INITIAL_VIEW_SCALE)
+            elif self.scene is not None:
+                self.view.fitInView(self.scene.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+            else:
+                pass
+        else:
+            pass
 
     def _is_root_container_block(self, block_model: Block | None) -> bool:
         """
@@ -10603,7 +10753,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         block_item.build_item()
                         block_item.recolour()
                         self.apply_diagram_node_color_to_block_item(block_item)
-                        self.scene.add_block_item(block_uid=block_model.uid, item=block_item)
+                        self._add_scene_block_item(block_uid=block_model.uid, item=block_item)
                         block_item.setPos(QPointF(node.x, node.y))
                         uid_to_blockitem[node_uid] = block_item
 
@@ -10690,6 +10840,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         return False
 
+    def get_main_block(self) -> Block:
+        """Return the block whose diagram this editor displays.
+
+        Graphics items read the edited block through this getter so they never
+        depend on how the editor stores its working document.
+
+        :return: Block currently being edited; the device model in a root editor.
+        """
+        return self.main_block
+
     def get_block_from_main_block(self, device_uid: int) -> Block | None:
         """
         Find a child block by uid in the editor root block.
@@ -10728,7 +10888,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return:
         """
-        self.view.center_items()
+        if self.view is not None:
+            self.view.center_items()
+        else:
+            pass
 
     def zoom_in_view(self) -> None:
         """
@@ -10736,7 +10899,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return:
         """
-        self.view.zoom_in()
+        if self.view is not None:
+            self.view.zoom_in()
+        else:
+            pass
 
     def zoom_out_view(self) -> None:
         """
@@ -10744,7 +10910,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         :return:
         """
-        self.view.zoom_out()
+        if self.view is not None:
+            self.view.zoom_out()
+        else:
+            pass
 
     def delete_all_blocks_with_confirmation(self) -> None:
         """
@@ -10767,7 +10936,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 graph.BlockItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.PairedItem] = list()
             scene_item: QGraphicsItem
 
-            for scene_item in self.scene.items():
+            for scene_item in self._scene_items():
                 if isinstance(scene_item, graph.ProtectedConnectionBlockItem):
                     pass
                 else:
@@ -10786,7 +10955,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 for deletable_item in deletable_items:
                     self.remove_block_item(deletable_item)
 
-                self.scene.clearSelection()
+                self._clear_scene_selection()
                 self.mark_unapplied_changes()
         else:
             pass
@@ -11085,7 +11254,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param block: Renamed block.
         :return: None.
         """
-        scene_item: graph.BlockItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | None
+        scene_item: graph.DynamicBlockGraphicsItem | None
         scene_item = self.get_scene_item_by_block_uid(block.uid)
 
         if scene_item is not None:
@@ -11103,7 +11272,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        self.scene.update()
+        self._update_scene()
 
     def refresh_editor_variable_displays(self,
                                          var: Var,
@@ -11123,7 +11292,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, graph.BlockItem):
                 if renamed_item is not None and scene_item is renamed_item:
                     scene_item.refresh_port_metadata()
@@ -11181,7 +11350,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        self.scene.update()
+        self._update_scene()
 
     def rename_block_item(self,
                           item: graph.BlockItem | graph.GenericBlockItem) -> None:
@@ -11424,7 +11593,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param block_uid: Symbolic block UID represented in the current scene.
         :return: Matching graphics item or ``None``.
         """
-        registered_item: QGraphicsItem | None = self.scene.get_block_item(block_uid=block_uid)
+        registered_item: QGraphicsItem | None = (
+            self.scene.get_block_item(block_uid=block_uid) if self.scene is not None else None
+        )
         matching_item: bool = isinstance(
             registered_item,
             (graph.BlockItem, graph.MeasurementsItem, graph.GenericBlockItem,
@@ -11441,7 +11612,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # block registration API.
         item: QGraphicsItem
 
-        for item in self.scene.items():
+        for item in self._scene_items():
             if isinstance(item, (graph.BlockItem, graph.MeasurementsItem, graph.GenericBlockItem,
                                  graph.RoundBaseArithmeticOpItem, graph.RectBaseArithmeticOpItem,
                                  graph.UnOpItem, graph.PairedItem)) and item.subsys is not None:
@@ -11461,11 +11632,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param block_uid:
         :return:
         """
-        item: graph.BlockItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | None = self.get_scene_item_by_block_uid(
+        item: graph.DynamicBlockGraphicsItem | None = self.get_scene_item_by_block_uid(
             block_uid)
 
         if item is not None:
-            self.scene.clearSelection()
+            self._clear_scene_selection()
             item.setSelected(True)
         else:
             pass
@@ -11647,7 +11818,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         scene_item: QtWidgets.QGraphicsItem
         connection_item_by_uid: Dict[int, graph.ConnectionItem] = dict()
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, graph.ConnectionItem):
                 connection_item_by_uid[scene_item.con_uid] = scene_item
             else:
@@ -11979,11 +12150,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             persistent_var_factory = self.var_factory
 
-        if self.mode == DynamicSimulationMode.RMS:
+        if self.mode == DynamicSimulationMode.RMS and isinstance(self.api_object, (DynamicDevice, DynamicBusDevice)):
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
-            if self.api_object.rms_template is not None:
+            if isinstance(self.api_object, DynamicDevice) and self.api_object.rms_template is not None:
                 self.api_object.rms_template = None
             else:
                 pass
@@ -12002,7 +12173,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # Complete RMS templates dropped from the Library are children of
             # the editor-owned root. Synchronize only their external device
             # interface; static API mappings remain on their declaring blocks.
-            synchronize_saved_rms_root_mappings_from_children(device=self.api_object)
+            if isinstance(self.api_object, DynamicDevice):
+                synchronize_saved_rms_root_mappings_from_children(device=self.api_object)
+            else:
+                pass
 
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
@@ -12015,11 +12189,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        elif self.mode == DynamicSimulationMode.EMT:
+        elif self.mode == DynamicSimulationMode.EMT and isinstance(self.api_object, (DynamicDevice, DynamicBusDevice)):
             # When the user overwrites a template-assigned EMT model, the device must
             # stop pointing to the reusable template object and keep only the edited
             # concrete model instance.
-            if self.api_object.emt_template is not None:
+            if isinstance(self.api_object, DynamicDevice) and self.api_object.emt_template is not None:
                 self.api_object.emt_template = None
             else:
                 pass
@@ -12029,33 +12203,38 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self._remove_shared_branch_emt_root_refs()
             # Remove the previous persistent device subgraph before the accepted
             # working connections are merged or the legacy model is reattached.
-            unregister_saved_emt_model_var_connections_for_device(
-                device=self.api_object,
-                var_factory=persistent_var_factory,
-            )
+            if isinstance(self.api_object, DynamicDevice):
+                unregister_saved_emt_model_var_connections_for_device(
+                    device=self.api_object,
+                    var_factory=persistent_var_factory,
+                )
+            else:
+                pass
             if self._document is not None:
                 self._document.commit()
             else:
                 pass
 
-            # The previous saved EMT model may already have bus-propagation edges
-            # registered in the shared var-factory graph. Remove those stale
-            # edges before registering the freshly committed model vars so the
-            # next attach step does not accumulate old and new symbolic links.
-            unregister_saved_emt_model_var_connections_for_device(device=self.api_object,
-                                                                  var_factory=self.var_factory)
+            if isinstance(self.api_object, DynamicDevice):
+                # The previous saved EMT model may already have bus-propagation edges
+                # registered in the shared var-factory graph. Remove those stale
+                # edges before registering the freshly committed model vars so the
+                # next attach step does not accumulate old and new symbolic links.
+                unregister_saved_emt_model_var_connections_for_device(device=self.api_object,
+                                                                      var_factory=self.var_factory)
 
-            # The committed editor block is a fresh symbolic clone. Register its
-            # vars in the shared factory before reconnecting so bus-side uid
-            # propagation and EmtProblemDae external-mapping recovery see the
-            # same authoritative objects as the scripting/template path.
-            register_saved_emt_model_vars_for_device(device=self.api_object,
-                                                     var_factory=persistent_var_factory)
+                # The committed editor block is a fresh symbolic clone. Register its
+                # vars in the shared factory before reconnecting so bus-side uid
+                # propagation and EmtProblemDae external-mapping recovery see the
+                # same authoritative objects as the scripting/template path.
+                register_saved_emt_model_vars_for_device(device=self.api_object,
+                                                         var_factory=persistent_var_factory)
 
-
-            attach_emt_model_to_buses(device=self.api_object,
-                                      model=self.api_object.emt_model,
-                                      var_factory=persistent_var_factory)
+                attach_emt_model_to_buses(device=self.api_object,
+                                          model=self.api_object.emt_model,
+                                          var_factory=persistent_var_factory)
+            else:
+                pass
             # Mark the editor state as clean because all in-memory edits were
             # transferred back to the owned device model successfully.
             self.has_unapplied_changes = False
@@ -12068,38 +12247,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
         else:
             pass
-
-    def open_inspect_dialog(self) -> None:
-        """
-        Create and open the read-only model inspection dialog.
-
-        :return: None.
-        """
-        # Create dialog
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Inspect Model")
-        dialog.resize(600, 400)
-
-        # create layout
-        layout = QVBoxLayout(dialog)
-
-        # Instantiate inspector class
-        inspect_widget = dialog_models.InspectModel(block=self.main_block, parent=dialog)
-
-        # Add inspector to layout
-        layout.addWidget(inspect_widget)
-
-        # Add (OK / Cancel)
-        button_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
-                                      QDialogButtonBox.StandardButton.Cancel)
-        layout.addWidget(button_box)
-        button_box.accepted.connect(dialog.accept)
-        button_box.rejected.connect(dialog.reject)
-
-        # Show dialog
-        exec_dialog_safely(dialog=dialog)
-
-
 
     def _validate_equation_counts(self, section: valid.ValidationSection, blocks: list[Block]) -> None:
         """
@@ -12348,12 +12495,72 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         # The dialog is informational only. It must never stop the save path, so
         # the method only gathers messages and shows them in one modal report.
+        # The same dialog hosts the read-only model inspector in a second tab,
+        # so both diagnostics of the edited model live behind one toolbar entry.
         section_results: list[valid.ValidationSection] = self.collect_model_consistency_sections()
         dialog: valid.ValidationSectionDialog = valid.ValidationSectionDialog(section_results=section_results,
+                                                                              block=self.main_block,
                                                                               parent=self)
         dialog.issuesRequested.connect(self.show_validation_issues_in_model)
         dialog.issueSelected.connect(self.show_validation_issue_in_model)
         exec_dialog_safely(dialog=dialog)
+
+    def _scene_items(self) -> List[QGraphicsItem]:
+        """
+        Return all graphics items currently in the scene, or an empty list when disposed.
+
+        :return: Graphics items in the active scene.
+        """
+        if self.scene is None:
+            return list()
+        else:
+            return self.scene.items()
+
+    def _add_scene_block_item(self, block_uid: int, item: QGraphicsItem) -> None:
+        """
+        Add one block graphics item to the scene when the scene is active.
+
+        :param block_uid: Stable identifier of the represented symbolic block.
+        :param item: Root graphics item to add to this scene.
+        :return: None.
+        """
+        if self.scene is not None:
+            self.scene.add_block_item(block_uid=block_uid, item=item)
+        else:
+            pass
+
+    def _update_scene(self) -> None:
+        """
+        Schedule a scene repaint when the scene is active.
+
+        :return: None.
+        """
+        if self.scene is not None:
+            self.scene.update()
+        else:
+            pass
+
+    def _clear_scene_selection(self) -> None:
+        """
+        Clear the current scene selection when the scene is active.
+
+        :return: None.
+        """
+        if self.scene is not None:
+            self.scene.clearSelection()
+        else:
+            pass
+
+    def _scene_selected_items(self) -> List[QGraphicsItem]:
+        """
+        Return the selected graphics items in the scene, or an empty list when disposed.
+
+        :return: Selected graphics items.
+        """
+        if self.scene is None:
+            return list()
+        else:
+            return self.scene.selectedItems()
 
     def _iter_scene_block_items(
             self,
@@ -12368,7 +12575,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Validation highlighting covers every scene item that can own a row in
         # one of the remaining model-consistency sections.
-        for scene_item in self.scene.items():
+        for scene_item in self._scene_items():
             if isinstance(scene_item, (graph.BlockItem, graph.MeasurementsItem, graph.GenericBlockItem)):
                 scene_block_items.append(scene_item)
             else:
@@ -12462,9 +12669,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # A focused result uses the same transient overlay as the aggregate
             # view while also bringing the selected block into view.
             scene_block_item.set_validation_highlighted(True)
-            self.scene.clearSelection()
+            self._clear_scene_selection()
             scene_block_item.setSelected(True)
-            self.view.centerOn(scene_block_item)
+            if self.view is not None:
+                self.view.centerOn(scene_block_item)
+            else:
+                pass
             self._validation_issue_overlay_active = True
         else:
             self._validation_issue_overlay_active = False
@@ -12583,7 +12793,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         node: BlockDiagramNode
         con: BlockDiagramConnection
 
-        self.scene.clear_block_items()
+        if self.scene is not None:
+            self.scene.clear_block_items()
+        else:
+            pass
 
         # Recreate every persisted node, repairing old wrapper identities in place.
         for uid, node in self.diagram.node_data.items():
@@ -12693,7 +12906,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     measurements_item.build_item()
                     measurements_item.recolour()
                     self.apply_diagram_node_color_to_block_item(measurements_item)
-                    self.scene.add_block_item(block_uid=block_model.uid, item=measurements_item)
+                    self._add_scene_block_item(block_uid=block_model.uid, item=measurements_item)
                     measurements_item.setPos(QPointF(node.x, node.y))
                     uid_to_blockitem[node.device_uid] = measurements_item
 
@@ -12828,7 +13041,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             if item is not None:
                 self.apply_diagram_node_color_to_block_item(item)
-                self.scene.add_block_item(block_uid=block_model.uid, item=item)
+                self._add_scene_block_item(block_uid=block_model.uid if block_model is not None else uid, item=item)
                 item.setPos(QPointF(node.x, node.y))
                 uid_to_blockitem[uid] = item
             else:
@@ -12863,12 +13076,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Recreate only persisted branches. No inferred EMT interface wiring is added.
         for uid, con in self.diagram.con_data.items():
-            src_item: graph.BlockItem | graph.GenericBlockItem | \
-                      graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | \
-                      graph.UnOpItem | graph.PairedItem | None = uid_to_blockitem.get(con.from_uid, None)
-            dst_item: graph.BlockItem | graph.GenericBlockItem | \
-                      graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | \
-                      graph.UnOpItem | graph.PairedItem | None = uid_to_blockitem.get(con.to_uid, None)
+            src_item: graph.DynamicBlockGraphicsItem | None = uid_to_blockitem.get(con.from_uid, None)
+            dst_item: graph.DynamicBlockGraphicsItem | None = uid_to_blockitem.get(con.to_uid, None)
 
             if src_item is not None and dst_item is not None:
                 source_index_is_valid: bool = 0 <= con.port_number_from < len(src_item.outputs)
@@ -13022,7 +13231,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             self.ui.verticalLayout_3.removeWidget(view)
             view.setParent(None)
             _dispose_qobject(view)
-            self.ui.graphicsView = None
             self.view = None
         else:
             pass
@@ -13036,7 +13244,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: None.
         """
         properties_dialogue: DynamicBlockPropertiesDialog | None = self._block_properties_dialogue
-        if is_dialog_available(properties_dialogue):
+        if properties_dialogue is not None and is_dialog_available(properties_dialogue):
             # The dialogue can outlive its editor until DeferredDelete is
             # processed. Disconnect every Python receiver first so no queued
             # properties signal can call into the dismantled editor.
@@ -13097,7 +13305,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         library_dock: QtWidgets.QDockWidget | None = self._library_dock
         if library_dock is not None:
             library_content: QtWidgets.QWidget | None = library_dock.widget()
-            library_dock.setWidget(None)
             if library_content is not None:
                 library_content.setParent(None)
                 _dispose_qobject(library_content)
@@ -13107,28 +13314,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             library_dock.setParent(None)
             _dispose_qobject(library_dock)
             self._library_dock = None
-        else:
-            pass
-
-    def _dispose_device_label(self) -> None:
-        """Release the toolbar-owned device label before window teardown.
-
-        :return: None.
-        """
-        device_label_action: QtGui.QAction | None = self._device_label_action
-        device_label: QtWidgets.QLabel | None = self.deviceLabel
-        if device_label_action is not None:
-            # QToolBar.addWidget() creates a QWidgetAction. Releasing it while
-            # the main window is live avoids Qt reparenting the label during
-            # QWidget destruction.
-            self.ui.toolBar.removeAction(device_label_action)
-            _dispose_qobject(device_label_action)
-            self._device_label_action = None
-        else:
-            pass
-        if device_label is not None:
-            _dispose_qobject(device_label)
-            self.deviceLabel = None
         else:
             pass
 
@@ -13165,11 +13350,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # The Library dock owns the old right-side frame and can be deleted only
         # after its proxy/source model chain is gone.
         self._dispose_library_dock()
-        self._dispose_device_label()
 
         self._navigation_delegate = None
         self.dynamic_editor_entry = None
-        self.api_object = None
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         """
@@ -13236,7 +13419,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             int(event.position().x()),
             int(event.position().y())
         )
-        block_item: graph.BlockItem | None | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem
+        block_item: graph.BlockItem | graph.MeasurementsItem | graph.GenericBlockItem | graph.RoundBaseArithmeticOpItem | graph.RectBaseArithmeticOpItem | graph.PairedItem | None
 
         if payload is not None:
 
@@ -13263,42 +13446,44 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             # connect bus variables
 
             # get bus variables for bus from
-            if self.api_object.bus_from.is_dc:
-                Vf_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
-                if Vf_dc is not None:
-                    bus_vars_list.append(Vf_dc)
-
+            if self.api_object.bus_from is not None:
+                if self.api_object.bus_from.is_dc:
+                    Vf_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
+                    if Vf_dc is not None:
+                        bus_vars_list.append(Vf_dc)
+                else:
+                    vf_N, vf_A, vf_B, vf_C = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
+                    if vf_N is not None:
+                        bus_vars_list.append(vf_N)
+                    if vf_A is not None:
+                        bus_vars_list.append(vf_A)
+                    if vf_B is not None:
+                        bus_vars_list.append(vf_B)
+                    if vf_C is not None:
+                        bus_vars_list.append(vf_C)
             else:
-                vf_N, vf_A, vf_B, vf_C = get_bus_emt_algebraic_vars(self.api_object.bus_from.emt_model)
-                if vf_N is not None:
-                    bus_vars_list.append(vf_N)
-                if vf_A is not None:
-                    bus_vars_list.append(vf_A)
-                if vf_B is not None:
-                    bus_vars_list.append(vf_B)
-                if vf_C is not None:
-                    bus_vars_list.append(vf_C)
+                pass
 
             # get bus variables for bus to
-            if self.api_object.bus_to.is_dc:
-                Vt_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
-                if Vt_dc is not None:
-                    bus_vars_list.append(Vt_dc)
-
-
+            if self.api_object.bus_to is not None:
+                if self.api_object.bus_to.is_dc:
+                    Vt_dc, _, _, _ = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
+                    if Vt_dc is not None:
+                        bus_vars_list.append(Vt_dc)
+                else:
+                    vt_N, vt_A, vt_B, vt_C = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
+                    if vt_N is not None:
+                        bus_vars_list.append(vt_N)
+                    if vt_A is not None:
+                        bus_vars_list.append(vt_A)
+                    if vt_B is not None:
+                        bus_vars_list.append(vt_B)
+                    if vt_C is not None:
+                        bus_vars_list.append(vt_C)
             else:
-                vt_N, vt_A, vt_B, vt_C = get_bus_emt_algebraic_vars(self.api_object.bus_to.emt_model)
-                if vt_N is not None:
-                    bus_vars_list.append(vt_N)
-                if vt_A is not None:
-                    bus_vars_list.append(vt_A)
-                if vt_B is not None:
-                    bus_vars_list.append(vt_B)
-                if vt_C is not None:
-                    bus_vars_list.append(vt_C)
+                pass
 
-
-        elif isinstance(self.api_object, InjectionParent):
+        elif isinstance(self.api_object, InjectionParent) and self.api_object.bus is not None:
 
             # connect bus variables
 
@@ -13335,7 +13520,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             properties_dialogue.set_dark_mode()
         else:
             pass
-        for item in self.scene.items():
+        for item in self._scene_items():
             if isinstance(item, (graph.GenericBlockItem, graph.PairedItem, graph.ConnectionItem,
                                  graph.RectBaseArithmeticOpItem,
                                  graph.RoundBaseArithmeticOpItem, graph.PortItem, graph.ElbowItem, graph.ResizeHandle,
@@ -13357,7 +13542,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             properties_dialogue.set_light_mode()
         else:
             pass
-        for item in self.scene.items():
+        for item in self._scene_items():
             if isinstance(item, (graph.GenericBlockItem, graph.PairedItem, graph.ConnectionItem,
                                  graph.RectBaseArithmeticOpItem,
                                  graph.RoundBaseArithmeticOpItem, graph.PortItem, graph.ElbowItem, graph.ResizeHandle,

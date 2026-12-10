@@ -25,6 +25,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from VeraGridEngine.enumerations import (
+    DynamicEventTransitionType,
     DynamicIntegrationMethod,
     RmsInitializationMethod,
     VarPowerFlowReferenceType,
@@ -51,13 +52,16 @@ class DemoCase:
     """Own the physical RMS case and direct symbolic handles used by events."""
 
     __slots__ = ("grid", "res_device", "load_device", "resistor_device",
-                 "breaker_device", "external_grid_model", "res_model", "load_model", "resistor_model",
+                 "grid_impedance_device", "breaker_device", "external_grid_model",
+                 "grid_impedance_model", "res_model", "load_model", "resistor_model",
                  "resistor_active_power_parameter", "breaker_model", "events_group")
 
     def __init__(self, grid: gce.MultiCircuit, res_device: gce.Generator,
                  load_device: gce.Load, resistor_device: gce.Load,
-                 breaker_device: gce.Line,
+                 grid_impedance_device: gce.Line,
+                 breaker_device: gce.Switch,
                  external_grid_model: RmsModelTemplate,
+                 grid_impedance_model: RmsModelTemplate,
                  res_model: ResRmsModel, load_model: GfmLoadRmsModel,
                  resistor_model: RmsModelTemplate,
                  resistor_active_power_parameter: Var,
@@ -68,8 +72,10 @@ class DemoCase:
         :param res_device: Aggregated RES device.
         :param load_device: Grid-forming load device.
         :param resistor_device: Parallel disturbance resistor represented as a constant admittance.
-        :param breaker_device: Grid synchronization branch.
+        :param grid_impedance_device: External-grid Thevenin impedance line.
+        :param breaker_device: S0 grid synchronization breaker switch.
         :param external_grid_model: Official constant external-voltage-source model.
+        :param grid_impedance_model: Standard RMS line model of the Thevenin impedance.
         :param res_model: RES symbolic model and controls.
         :param load_model: GFM-load symbolic model and controls.
         :param resistor_model: Constant-impedance RMS model of the parallel resistor.
@@ -82,8 +88,10 @@ class DemoCase:
         self.res_device: gce.Generator = res_device
         self.load_device: gce.Load = load_device
         self.resistor_device: gce.Load = resistor_device
-        self.breaker_device: gce.Line = breaker_device
+        self.grid_impedance_device: gce.Line = grid_impedance_device
+        self.breaker_device: gce.Switch = breaker_device
         self.external_grid_model: RmsModelTemplate = external_grid_model
+        self.grid_impedance_model: RmsModelTemplate = grid_impedance_model
         self.res_model: ResRmsModel = res_model
         self.load_model: GfmLoadRmsModel = load_model
         self.resistor_model: RmsModelTemplate = resistor_model
@@ -215,9 +223,14 @@ def build_case() -> DemoCase:
     source_bus: gce.Bus = gce.Bus(name="External grid source", Vnom=20.0, is_slack=True)
     island_pcc: gce.Bus = gce.Bus(name="Island PCC", Vnom=20.0)
     load_terminal: gce.Bus = gce.Bus(name="GFM load terminal", Vnom=20.0)
+    # The Thevenin line and the S0 breaker are separate physical devices, so
+    # the node between them is an explicit bus. It is appended last so the
+    # result extraction keeps its source/PCC/load-terminal bus indices.
+    breaker_grid_side: gce.Bus = gce.Bus(name="S0 breaker grid side", Vnom=20.0)
     grid.add_bus(source_bus)
     grid.add_bus(island_pcc)
     grid.add_bus(load_terminal)
+    grid.add_bus(breaker_grid_side)
     bus: gce.Bus
     for bus in grid.buses:
         initialize_bus_rms(bus=bus, vf=grid.var_factory)
@@ -225,10 +238,29 @@ def build_case() -> DemoCase:
     external_grid: gce.Generator = gce.Generator(
         name="External ideal voltage source", P=0.0, vset=1.0, Snom=1000.0, freq=50.0,
     )
+    # Operating point of the energized island at t = 0, on the 4 MVA base.
+    # Every dynamic state is initialized explicitly from the power flow and
+    # then held, so the power flow has to describe the operating point that
+    # the controls themselves settle at. Both converters hold 1 pu behind
+    # their virtual impedance and the DC demand command is 0.1 pu; with those
+    # fixed references the island settles at the PCC voltage and at the
+    # GFM-load consumption below (0.1 pu of DC demand plus reactor losses,
+    # and the reactive power exchanged between the two internal voltages; it
+    # is negative because the load converter injects reactive power).
+    # The values were obtained by letting this model settle without events.
+    # They must be recomputed if a control reference or an impedance changes;
+    # a mismatch does not break the simulation, it only makes it start with a
+    # small transient towards the true operating point.
+    island_pcc_voltage: float = 0.9989792068037
+    gfm_load_active_power: float = 0.1004068780774 * grid.Sbase
+    gfm_load_reactive_power: float = -0.0083838002198 * grid.Sbase
     res_device: gce.Generator = gce.Generator(
-        name="Aggregated RES", P=0.40, vset=1.0, Snom=4.0, freq=50.0,
+        name="Aggregated RES", P=gfm_load_active_power, vset=island_pcc_voltage,
+        Snom=4.0, freq=50.0,
     )
-    load_device: gce.Load = gce.Load(name="Grid-forming load", P=0.40, Q=0.0)
+    load_device: gce.Load = gce.Load(
+        name="Grid-forming load", P=gfm_load_active_power, Q=gfm_load_reactive_power,
+    )
     resistor_device: gce.Load = gce.Load(
         name="Parallel resistive disturbance", P=0.0, Q=0.0,
     )
@@ -237,16 +269,26 @@ def build_case() -> DemoCase:
     grid.add_load(bus=load_terminal, api_obj=load_device)
     grid.add_load(bus=load_terminal, api_obj=resistor_device)
 
-    breaker_device: gce.Line = gce.Line(
-        name="Synchronization breaker S0 with external Thevenin impedance",
-        bus_from=source_bus, bus_to=island_pcc,
-        r=1000.0, x=0.0, b=0.0, rate=100.0,
+    # External-grid Thevenin impedance. It is an ordinary line: the S0 switch
+    # model below is purely resistive and does not depend on these values.
+    grid_impedance_device: gce.Line = gce.Line(
+        name="External grid Thevenin impedance",
+        bus_from=source_bus, bus_to=breaker_grid_side,
+        r=0.01, x=0.10, b=0.0, rate=100.0,
+    )
+    # S0 is open at t=0, as in the complete EMT model. The static power flow
+    # therefore sees the island separately; its RES is promoted as reference.
+    breaker_device: gce.Switch = gce.Switch(
+        name="S0 external-grid synchronization breaker",
+        bus_from=breaker_grid_side, bus_to=island_pcc,
+        rate=100.0, active=False,
     )
     feeder: gce.Line = gce.Line(
         name="GFM load feeder", bus_from=island_pcc, bus_to=load_terminal,
         r=0.0, x=0.02, b=0.0, rate=100.0,
     )
-    grid.add_line(breaker_device)
+    grid.add_line(grid_impedance_device)
+    grid.add_switch(breaker_device)
     grid.add_line(feeder)
 
     res_model: ResRmsModel = get_complete_res_rms(grid.var_factory)
@@ -261,6 +303,9 @@ def build_case() -> DemoCase:
     # order. Retain the P0 uid directly so events never search by variable name.
     resistor_active_power_parameter: Var = resistor_parameters[0]
     breaker_model: BreakerRmsModel = get_grid_breaker_rms(grid.var_factory)
+    grid_impedance_model: RmsModelTemplate = get_line_rms_template(
+        grid.var_factory, name="External grid Thevenin impedance RMS",
+    )
     grid.var_factory.add_connection(
         var_to_subs=breaker_model.close_command,
         incoming_var=load_model.breaker_closed,
@@ -294,6 +339,7 @@ def build_case() -> DemoCase:
     set_rms_model(res_device, res_model.template.block, grid.var_factory)
     set_rms_model(load_device, load_model.template.block, grid.var_factory)
     set_rms_model(resistor_device, resistor_model.block, grid.var_factory)
+    set_rms_model(grid_impedance_device, grid_impedance_model.block, grid.var_factory)
     set_rms_model(breaker_device, breaker_model.template.block, grid.var_factory)
     set_rms_model(feeder, get_line_rms_template(grid.var_factory,
                                                 name="GFM load feeder RMS").block,
@@ -301,8 +347,9 @@ def build_case() -> DemoCase:
     events_group: RmsEventsGroup = RmsEventsGroup(name="RMS webinar sequence")
     grid.add_rms_events_group(events_group)
     case: DemoCase = DemoCase(
-        grid, res_device, load_device, resistor_device, breaker_device,
-        external_grid_model, res_model, load_model, resistor_model,
+        grid, res_device, load_device, resistor_device,
+        grid_impedance_device, breaker_device,
+        external_grid_model, grid_impedance_model, res_model, load_model, resistor_model,
         resistor_active_power_parameter,
         breaker_model, events_group,
     )
@@ -333,16 +380,32 @@ def add_events(case: DemoCase) -> None:
         # powers use the network-injection sign, hence P0=-0.025 and
         # P_injection=P0*Vm^2. This is an electrical load step rather than a
         # change to the GFM load's internal controlled DC demand.
+        #
+        # The conductance is ramped over 100 ms instead of stepped, for two
+        # reasons. First, the island has no shunt element: every node voltage
+        # is tied to the converter inductor-current states, so a one-step
+        # change of the resistor current forces L*dI/dt through the reactors
+        # within a single 0.25 ms step and prints a one-sample voltage spike
+        # (about -6 % on connection, +6 % on disconnection). That sample is
+        # the sub-millisecond L/R transient of the EMT model, which an RMS
+        # envelope cannot resolve. Second, the island has a damped 10 Hz mode
+        # between the RES PLL in GFL operation and the GFM load. A fast change
+        # excites it fully (RES PLL overshoot of 0.18 Hz with a 5 ms ramp); a
+        # ramp of one period of that mode, about 100 ms, excites it very
+        # little (0.04 Hz). The controls and the mode itself are unchanged:
+        # only the disturbance is applied more gently.
         RmsEvent(name="Connect parallel disturbance resistor",
                  device=case.resistor_device,
                  parameter=case.resistor_active_power_parameter,
-                 time=3.00, value=-0.025,
-                 group=case.events_group, force_step_alignment=True),
+                 time=3.00, end_time=3.10, value=-0.025,
+                 group=case.events_group, force_step_alignment=True,
+                 transition_type=DynamicEventTransitionType.Ramp),
         RmsEvent(name="Disconnect parallel disturbance resistor",
                  device=case.resistor_device,
                  parameter=case.resistor_active_power_parameter,
-                 time=3.40, value=0.0,
-                 group=case.events_group, force_step_alignment=True),
+                 time=3.40, end_time=3.50, value=0.0,
+                 group=case.events_group, force_step_alignment=True,
+                 transition_type=DynamicEventTransitionType.Ramp),
         RmsEvent(name="Enable external-grid synchronization", device=case.load_device,
                  parameter=case.load_model.sync_start, time=4.00, value=1.0,
                  group=case.events_group, force_step_alignment=True),
@@ -359,7 +422,9 @@ def build_power_flow_options() -> gce.PowerFlowOptions:
     """
     return gce.PowerFlowOptions(
         solver_type=gce.SolverType.NR, retry_with_other_methods=True,
-        tolerance=1e-9, max_iter=50, verbose=0, control_q=False,
+        # The dynamic states are initialized from this solution and then held,
+        # so its residual is the initial imbalance of the island.
+        tolerance=1e-12, max_iter=50, verbose=0, control_q=False,
         control_taps_modules=False, control_taps_phase=False,
         control_remote_voltage=False, distributed_slack=False,
         ignore_single_node_islands=False, generate_report=False,
@@ -428,8 +493,9 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     load_p_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.P]
     load_q_var: Var = case.load_model.template.block.external_mapping[VarPowerFlowReferenceType.Q]
     resistor_p_var: Var = case.resistor_model.block.external_mapping[VarPowerFlowReferenceType.P]
-    grid_p_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Pf]
-    grid_q_var: Var = case.breaker_model.template.block.external_mapping[VarPowerFlowReferenceType.Qf]
+    # The grid injection is the power leaving the source bus into the Thevenin line.
+    grid_p_var: Var = case.grid_impedance_model.block.external_mapping[VarPowerFlowReferenceType.Pf]
+    grid_q_var: Var = case.grid_impedance_model.block.external_mapping[VarPowerFlowReferenceType.Qf]
     pcc_vm_var: Var = case.grid.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]
     pcc_va_var: Var = case.grid.buses[1].rms_model.external_mapping[VarPowerFlowReferenceType.Va]
     load_vm_var: Var = case.grid.buses[2].rms_model.external_mapping[VarPowerFlowReferenceType.Vm]

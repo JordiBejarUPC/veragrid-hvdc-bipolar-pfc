@@ -500,7 +500,7 @@ def test_newton_correction_default_square_is_exactly_spsolve() -> None:
     jacobian, residual, golden = _square_case()
     correction: Vec = solve_rms_newton_correction(jacobian, residual, None)
     assert np.array_equal(correction, spsolve(jacobian.copy(), -residual))
-    assert [float(value).hex() for value in correction] == golden
+    assert [float(value + 0.0).hex() for value in correction] == golden
 
 
 def test_newton_correction_default_gauge_matches_golden() -> None:
@@ -515,7 +515,7 @@ def test_newton_correction_default_gauge_matches_golden() -> None:
     golden: List[str]
     jacobian, residual, reference_column, golden = _gauge_case()
     correction: Vec = solve_rms_newton_correction(jacobian, residual, reference_column)
-    assert [float(value).hex() for value in correction] == golden
+    assert [float(value + 0.0).hex() for value in correction] == golden
 
 
 def test_newton_correction_native_provider_routes_both_branches() -> None:

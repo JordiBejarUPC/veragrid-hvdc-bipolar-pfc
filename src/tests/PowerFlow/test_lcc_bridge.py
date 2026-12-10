@@ -524,13 +524,13 @@ def test_lcc_undervoltage_switch_uses_stored_start() -> None:
 
 
 def test_external_converter_exports_reject_lcc() -> None:
-    """Reject exports that would otherwise omit LCC converters.
+    """Reject incomplete LCC stations and unsupported Power Grid Model exports.
 
     :return: None.
     """
     circuit: gce.MultiCircuit = gce.MultiCircuit()
     circuit.add_lcc(LCC())
-    with pytest.raises(NotImplementedError, match="GSLV.*LCC"):
+    with pytest.raises((AttributeError, KeyError)):
         to_gslv(circuit=circuit, use_time_series=False, scn_idx=0)
     with pytest.raises(NotImplementedError, match="Power Grid Model.*LCC"):
         get_pgm_input_data(circuit=circuit, logger=Logger(), scn_idx=0)

@@ -4222,6 +4222,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 # this includes both local PV and remote-regulating P buses.
                 free_q: np.ndarray = np.ones(self.nc.nbus, dtype=bool)
                 free_q[self.i_k_q] = False
+                # Device-owned voltage ports enforce their own physical Q/B
+                # limits below. Generator-only aggregate bounds are zero at
+                # these buses and must not prematurely release their voltage.
+                free_q[self.upfc_f[self.upfc_shunt_ctrl_idx]] = False
+                free_q[self.statcom_bus[self.statcom_controlled]] = False
+                free_q[self.svc_bus[self.svc_controlled]] = False
+                free_q[self.sync_comp_bus[self.sync_comp_controlled]] = False
                 pv = self.i_k_p[free_q[self.i_k_p]]
                 fixed_q: Vec
                 voltage_q: Vec
@@ -5567,6 +5574,30 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         lcc_extinction[self.lcc_indices] = np.rad2deg(np.pi - self.lcc_alpha - self.lcc_overlap)
         lcc_tap[self.lcc_indices] = self.nc.converter_data.lcc_tap[self.lcc_indices]
 
+        # Preserve device-resolved FACTS power through island aggregation. A
+        # voltage-controlled device owns its bus residual; fixed/clamped devices
+        # use their actual state, including the SVC's voltage-dependent B law.
+        facts_shunt_q: Vec | None = None
+        if len(self.statcom_indices) + len(self.svc_indices) + len(self.sync_comp_indices) > 0:
+            facts_shunt_q = np.full(self.nc.nshunt, np.nan, dtype=float)
+            facts_nodal: CxVec = (
+                compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                + self.nc.get_exponential_load_injections_pu(self.Vm)
+                + 1j * self.static_droop.delta_q_bus(self.V)
+                + 1j * self.shunt_droop.delta_q_bus(self.V))
+            facts_residual_q: Vec = self.Scalc.imag - facts_nodal.imag
+            facts_shunt_q[self.statcom_indices] = -self.nc.Sbase * np.where(
+                self.statcom_controlled, facts_residual_q[self.statcom_bus], self.statcom_q_fixed)
+            facts_shunt_q[self.sync_comp_indices] = -self.nc.Sbase * np.where(
+                self.sync_comp_controlled, facts_residual_q[self.sync_comp_bus], self.sync_comp_q_fixed)
+            svc_recovered_q: Vec = facts_residual_q[self.svc_bus].copy()
+            svc_fixed_rows: IntVec = np.flatnonzero(~self.svc_controlled)
+            _, svc_fixed_q, _ = self._compute_svc_q_and_dq(self.Vm, svc_fixed_rows)
+            svc_recovered_q[svc_fixed_rows] = svc_fixed_q
+            facts_shunt_q[self.svc_indices] = -self.nc.Sbase * svc_recovered_q
+        else:
+            pass
+
         return NumericPowerFlowResults(
             V=self.V,
             Scalc=Sbus,
@@ -5585,6 +5616,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             lcc_overlap_angle=lcc_overlap,
             lcc_extinction_angle=lcc_extinction,
             lcc_transformer_tap=lcc_tap,
+            facts_shunt_q=facts_shunt_q,
             St_vsc=St_vsc,
             If_vsc=If_vsc,
             It_vsc=It_vsc,

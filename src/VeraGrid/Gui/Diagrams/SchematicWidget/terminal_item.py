@@ -14,6 +14,7 @@ from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+    from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
@@ -29,7 +30,7 @@ class BaseTerminal:
 
     def __init__(self,
                  name: str,
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  parent: Union[None, BusGraphicItem, Transformer3WGraphicItem, TransformerNWGraphicItem,
                                FluidNodeGraphicItem] = None,
                  terminal_type: TerminalType = TerminalType.OTHER):
@@ -173,7 +174,7 @@ class BarTerminalItem(BaseTerminal, QGraphicsRectItem):
 
     def __init__(self,
                  name: str,
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  parent: Union[
                      None, BusGraphicItem, Transformer3WGraphicItem, TransformerNWGraphicItem,
                      FluidNodeGraphicItem] = None,
@@ -325,7 +326,7 @@ class RoundTerminalItem(BaseTerminal, QGraphicsEllipseItem):
 
     def __init__(self,
                  name: str,
-                 editor: SchematicWidget,
+                 editor: SchematicWidget | OperatorSchematic,
                  parent: Union[Transformer3WGraphicItem, TransformerNWGraphicItem, VscGraphicItem3Term,
                                BusGraphicItem],
                  terminal_type: TerminalType = TerminalType.OTHER,

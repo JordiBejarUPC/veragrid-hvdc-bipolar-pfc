@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Optional, BinaryIO
+from typing import Any, IO, Optional
 
 from VeraGrid.AI.types_and_tools import (
     ChatMessage,
@@ -327,7 +327,7 @@ def model_list_result_from_json(payload: dict[str, Any]) -> ModelListResult:
     )
 
 
-def write_mcp_message(stream: BinaryIO, payload: dict[str, Any]) -> None:
+def write_mcp_message(stream: IO[bytes], payload: dict[str, Any]) -> None:
     """
     Write one MCP-framed JSON-RPC payload.
 
@@ -344,7 +344,7 @@ def write_mcp_message(stream: BinaryIO, payload: dict[str, Any]) -> None:
     stream.flush()
 
 
-def read_mcp_message(stream: BinaryIO) -> Optional[dict[str, Any]]:
+def read_mcp_message(stream: IO[bytes]) -> Optional[dict[str, Any]]:
     """
     Read one MCP-framed JSON-RPC payload.
 

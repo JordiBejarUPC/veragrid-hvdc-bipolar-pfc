@@ -1,0 +1,20 @@
+{
+  "include": [
+    "src/VeraGridEngine",
+    "src/VeraGrid"
+  ],
+  "exclude": [
+    "**/ThirdParty/**",
+    "**/dist/**",
+    "**/__pycache__",
+    "**/*_ui.py",
+    "**/*_rc.py"
+  ],
+  "extraPaths": [
+    "src"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "basic"
+}

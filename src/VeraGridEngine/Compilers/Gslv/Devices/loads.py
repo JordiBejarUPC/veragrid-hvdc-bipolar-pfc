@@ -9,6 +9,7 @@ from typing import Dict, TYPE_CHECKING
 from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import (
     apply_three_phase_load_data,
+    apply_three_phase_load_profiles,
     fill_profile,
     fill_profile_with_array,
     get_single_three_phase_snapshot_index,
@@ -18,6 +19,7 @@ from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Associations.technology import Technology
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.enumerations import LoadModelType
 from VeraGridEngine.basic_structures import IntVec
 
 if TYPE_CHECKING:
@@ -66,6 +68,13 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
         opex=elm.opex,
         build_status=build_status_dict[elm.build_status],
     )
+    # ZIP is the native default; exponential loads also need their exponents.
+    if elm.load_model == LoadModelType.EXPONENTIAL:
+        load.load_model = pg.LoadModelType.EXPONENTIAL
+        load.alpha = elm.alpha
+        load.beta = elm.beta
+    else:
+        pass
     set_injection_associations(
         gslv_elm=load,
         elm=elm,
@@ -106,6 +115,10 @@ def convert_load(k: int, elm: Load, bus_dict: Dict[str, "pg.Bus"],
             time_index=snapshot_time_index,
             scn_idx=scn_idx,
         )
+        if use_time_series and (n_time != 1 or time_indices is None):
+            apply_three_phase_load_profiles(load, elm, time_indices, n_time, scn_idx)
+        else:
+            pass
     else:
         pass
 

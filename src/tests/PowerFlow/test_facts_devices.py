@@ -267,7 +267,7 @@ def test_gui_facts_imports() -> None:
         SynchronousCompensatorGraphicItem,
     )
     from VeraGrid.Gui import object_model
-    from VeraGrid.Gui.Main.SubClasses.Model import data_base
+    from VeraGrid.Gui.DataBase import database_tab as data_base
     from VeraGrid.Gui.DeviceEditors.StatcomEditor.statcom_device_editor import StatcomDeviceEditor
     from VeraGrid.Gui.DeviceEditors.SvcEditor.svc_device_editor import SvcDeviceEditor
     from VeraGrid.Gui.DeviceEditors.SynchronousCompensatorEditor.synchronous_compensator_device_editor import (
@@ -309,7 +309,7 @@ def test_gui_facts_imports() -> None:
     assert SsscSymbol is not None
     assert IpfcSymbol is not None
     assert hasattr(object_model, "STATCOM") or object_model is not None
-    assert hasattr(data_base, "DataBaseTableMain")
+    assert hasattr(data_base, "DataBaseTabWidget")
 
 
 def test_synchronous_compensator_voltage_control_and_limits() -> None:

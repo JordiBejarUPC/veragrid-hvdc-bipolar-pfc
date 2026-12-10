@@ -3377,6 +3377,15 @@ def convert_dgs_to_series_reactance(
     r_pu = r_pu_dev * scale
     x_pu = x_pu_dev * scale
 
+    # A DC reactor without impedance has no current in its own equation: the
+    # export lacks its DC resistance (rrea/xrea), which PowerFactory does use.
+    if bus_from.is_dc and bus_to.is_dc and r_pu == 0.0 and x_pu == 0.0:
+        logger.add_warning("DC ElmSind without impedance: the export has no rrea/xrea and uk = Pcu = 0; "
+                           "export rrea/xrea to keep its DC resistance",
+                           device=name, device_class="ElmSind", value=element.ID)
+    else:
+        pass
+
     # Exported zero-to-positive ratios define the zero sequence; without them it equals the positive sequence.
     # The alternate impedance fields (ukr, Zd, rrea, xrea, lrea) are readbacks of this same uk/Pcu impedance.
     r0_pu = r_pu * (1.0 if element.R0toR1 is None else float(element.R0toR1))

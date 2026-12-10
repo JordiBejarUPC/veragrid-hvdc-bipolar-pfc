@@ -54,7 +54,8 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
         self.results: OptimalPowerFlowResults = OptimalPowerFlowResults(
             bus_names=self.grid.get_bus_names(),
             branch_names=self.grid.get_branch_names(add_hvdc=False, add_vsc=False, add_switch=True),
-            load_names=self.grid.get_load_names(),
+            load_names=(self.grid.get_load_names() if self.options.solver == SolverType.GREEDY_DISPATCH_OPF
+                        else self.grid.get_load_like_devices_names()),
             generator_names=self.grid.get_generator_names(),
             shunt_like_names=self.grid.get_shunt_like_devices_names(),
             battery_names=self.grid.get_battery_names(),
@@ -281,6 +282,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             self.results.voltage = res.V
             self.results.Sbus = res.S * Sbase
             self.results.bus_shadow_prices = res.lam_p
+            self.results.load_power = res.load_power
             # self.results.load_shedding = npa_res.load_shedding[0, :]
             # self.results.battery_power = npa_res.battery_p[0, :]
             # self.results.battery_energy = npa_res.battery_energy[0, :]
@@ -397,10 +399,10 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             self.results.fluid_path_flow = gslv_res.fluid_path_flow[0, :]
             self.results.fluid_injection_flow = gslv_res.fluid_injection_flow[0, :]
             self.results.converged = bool(gslv_res.converged[0])
-            if isinstance(gslv_res, pg.OptimalPowerFlowResults):
-                self.results.error = 0.0 if self.results.converged else np.nan
-            else:
+            if self.options.solver == SolverType.NONLINEAR_OPF:
                 self.results.error = float(gslv_res.error_values[0])
+            else:
+                self.results.error = np.nan
             self.results.non_linear = self.options.solver == SolverType.NONLINEAR_OPF
 
         else:

@@ -15,13 +15,13 @@ from VeraGridEngine.enumerations import CGMESVersions, CgmesTopologyMode
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import CgmesRecoveryMode
 
 if TYPE_CHECKING:
-    from VeraGrid.Gui.Main.SubClasses.io import IoMain
+    from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
 class CgmesImportDialogue(QtWidgets.QDialog):
     """CGMES import options dialogue bound to :class:`FileOpenOptions`."""
 
-    def __init__(self, app: IoMain, options: FileOpenOptions):
+    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions):
         """Initialize the CGMES import options dialogue.
 
         :param app: Main I/O application controller.
@@ -34,7 +34,7 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         self.setWindowTitle(self.tr('CGMES import'))
         self.setModal(True)
 
-        self.app: IoMain = app
+        self.app: VeraGridMainGUI = app
         self.options: FileOpenOptions = options
 
         self._version_values = list(CGMESVersions)

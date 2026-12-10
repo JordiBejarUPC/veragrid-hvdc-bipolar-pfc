@@ -590,6 +590,16 @@ class DynDgsParser:
                     # other pole references its variables in the final RMS graph.
                     branch_plans[0].line.rms_model.add(controller_block)
                     self.conversion_result.models_by_root_dgs_id[root_id] = controller_block
+                    # The rails and branches now carry their models: drive the
+                    # controller inputs from its native DC meters.
+                    actuator_lines: List[Line | SeriesReactance] = list(plan.line for plan in branch_plans)
+                    common_bus: Bus | None = find_common_passive_bus(lines=actuator_lines)
+                    if common_bus is not None:
+                        self.dynamic_model_import.add_logical_actuator_measurements(
+                            root_id=root_id, controller=controller_block,
+                            branches=actuator_lines, common_bus=common_bus)
+                    else:
+                        pass
                     gate_expression: Expr = heaviside(controller_gate_vars[0])
                     branch_plan: DgsLogicalActuatorBranchBindingPlan
                     for branch_plan in branch_plans:
@@ -1322,8 +1332,17 @@ class DynDgsParser:
                             and valve.bus_from.Vnom > 0.0
                             and math.isclose(valve.bus_from.Vnom, valve.bus_to.Vnom)):
                         resistance: float = source.Ron * self.grid.Sbase / valve.bus_from.Vnom ** 2
+                        # PowerFactory never blocks a valve ideally: with Goff = 0 the
+                        # T4 reference load flow shows 5.75e-7 A through each blocked
+                        # valve at 575 V, i.e. 1e-9 S. A positive Goff is used as given.
+                        off_conductance_siemens: float = (
+                            source.Goff if source.Goff is not None and math.isfinite(source.Goff)
+                            and source.Goff > 0.0 else 1e-9)
+                        off_conductance: float = (off_conductance_siemens * valve.bus_from.Vnom ** 2
+                                                  / self.grid.Sbase)
                         controlled = build_dc_valve_rms_template(
-                            self.grid.var_factory, resistance_pu=resistance)
+                            self.grid.var_factory, resistance_pu=resistance,
+                            off_conductance_pu=off_conductance)
                         self.prepare_dc_command_model(valve, controlled, "gate", owner, producer.variable)
                     else:
                         self.logger.add_warning("DGS gate-controlled valve parameters are unsupported",

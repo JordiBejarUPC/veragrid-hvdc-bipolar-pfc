@@ -27,7 +27,7 @@ from typing import List
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramNode
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole
+from VeraGridEngine.enumerations import BlockType, InterfaceNodeRole, VarPowerFlowReferenceType
 
 
 def get_node_block_type(node_type: str) -> BlockType | None:
@@ -127,6 +127,65 @@ def _contains_variable(variables: List[Var], candidate: Var) -> bool:
         else:
             pass
     return False
+
+
+def get_root_input_display_name(variable: Var, root_block: Block) -> str:
+    """Return the label shown for one variable on the device network boundary.
+
+    Binding a device model to its buses makes every terminal input adopt the
+    identity and the name of the bus variable (``Vm``, ``Va``, ``Vdc``,
+    ``v_A``...), and some bindings replace the input by the bus variable
+    itself, reference included. A bus variable cannot carry a side in its name
+    because injections share it, so both ends of a branch end up displaying
+    the same text. The device still declares which terminal each input is
+    through its external mapping, and the reference it is stored under
+    (``Vmf``, ``Vmt``, ``vf_A``...) is the label that tells the two ends
+    apart. Every other variable keeps its own name.
+
+    :param variable: Variable exposed by one boundary port.
+    :param root_block: Device root block that owns the public interface.
+    :return: Terminal reference name for a root input declared in the external
+        mapping, otherwise the unchanged variable name.
+    """
+    display_name: str = variable.name
+
+    # Outputs are named by the model that computes them and are never renamed
+    # by a bus binding, so only public inputs are relabelled.
+    if _contains_variable(root_block.in_vars, variable):
+        # The mapping is searched by variable, not by the reference stored on
+        # the variable: after a binding that reference can be the one of the
+        # bus, which is the same at both ends of a branch.
+        terminal_reference: VarPowerFlowReferenceType | None = None
+        reference: VarPowerFlowReferenceType
+        mapped_var: Var | None
+        for reference, mapped_var in root_block.external_mapping.items():
+            if mapped_var is not None and mapped_var.uid == variable.uid:
+                # A terminal can also be stored under a generic alias (``Vdc``
+                # next to ``Vf_dc``). The entry matching the reference the
+                # variable still carries wins over the first one declared.
+                if terminal_reference is None or reference == variable.ref:
+                    terminal_reference = reference
+                else:
+                    pass
+            else:
+                pass
+
+        is_dc_voltage: bool = variable.ref == VarPowerFlowReferenceType.Vdc
+        if terminal_reference is None:
+            pass
+        elif is_dc_voltage and terminal_reference == VarPowerFlowReferenceType.Vmf:
+            # DC lines store their terminals under the AC branch references.
+            # The boundary names them as DC voltages, as it does for a DC
+            # line that has no model yet.
+            display_name = VarPowerFlowReferenceType.Vf_dc.name
+        elif is_dc_voltage and terminal_reference == VarPowerFlowReferenceType.Vmt:
+            display_name = VarPowerFlowReferenceType.Vt_dc.name
+        else:
+            display_name = terminal_reference.name
+    else:
+        pass
+
+    return display_name
 
 
 def is_block_port_shell(block_model: Block | None, is_input: bool) -> bool:
@@ -238,7 +297,7 @@ def migrate_legacy_block_port_nodes(owner: Block) -> int:
         if node_block_type == BlockType.INPUT_CONN or node_block_type == BlockType.OUTPUT_CONN:
             is_input: bool = node_block_type == BlockType.INPUT_CONN
             shell: Block | None = _find_direct_child(owner, node_key, node)
-            if is_block_port_shell(shell, is_input=is_input):
+            if shell is not None and is_block_port_shell(shell, is_input=is_input):
                 if is_input:
                     exposed: Var = shell.out_vars[0]
                     belongs_to_owner: bool = _contains_variable(owner.in_vars, exposed)

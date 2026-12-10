@@ -226,7 +226,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
                             if bus.substation in substations or bus.voltage_level in levels]
         level_values: dict[str, float] = dict()
         bus_values: dict[str, float] = dict()
-        default_voltage: float = max(0.001, self.editor.gui.get_default_voltage())
+        default_voltage: float = max(0.001, self.editor.gui.diagrams_tab.get_default_voltage())
         for level in levels:
             if not math.isfinite(level.Vnom) or level.Vnom <= 0.0:
                 associated: list[float] = [bus.Vnom for bus in buses if bus.voltage_level is level
@@ -949,10 +949,10 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
                             time_index=self.editor.get_time_index()
                         )
 
-                        self.editor.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
+                        self.editor.gui.diagrams_tab.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,
                                                                        diagram=diagram)
-                        self.editor.gui.set_diagrams_list_view()
-                        self.editor.gui.set_diagram_widget(widget=diagram_widget)
+                        self.editor.gui.diagrams_tab.set_diagrams_list_view()
+                        self.editor.gui.diagrams_tab.set_diagram_widget(widget=diagram_widget)
 
                 else:
                     self.editor.gui.show_info_toast(
@@ -1108,7 +1108,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
 
         :return:
         """
-        return self.editor.gui.select_buses_from_substation(substation=self.api_object)
+        return self.editor.gui.diagrams_tab.select_buses_from_substation(substation=self.api_object)
 
     def add_load(self, api_obj: Union[Load, None] = None):
         """

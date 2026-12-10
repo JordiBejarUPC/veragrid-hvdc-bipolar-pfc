@@ -7,7 +7,8 @@ from typing import Dict, List
 import time
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
+
+from VeraGridEngine.Utils.Sparse.csc_numba import Csc, as_csc, csc_from_coo, csc_stack_2x2
 
 from VeraGridEngine.enumerations import DynamicEventTransitionType, DynamicSimulationMode, ParamPowerFlowReferenceType
 from VeraGridEngine.Devices import MultiCircuit
@@ -45,7 +46,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.Utils.Symbolic.jit_compiler import RMSCompiler
+from VeraGridEngine.Utils.Symbolic.jit_compiler import BindingNameScanCache, RMSCompiler
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Injections.load import Load
@@ -185,6 +186,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
         "_uid2idx_t",
         "_vars_glob_name2uid",
         "_compiler_names_dict",
+        "_binding_scan_cache",
         "_alias_names_dict",
         "_n_state",
         "_n_alg",
@@ -291,6 +293,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
         # dictionaries for compilation names
         self._compiler_names_dict: Dict[int, str] = dict()
         self._alias_names_dict: Dict[int, str] = dict()
+        # Incremental cache of identifier names read by compiler bindings, shared across this build
+        self._binding_scan_cache: BindingNameScanCache = BindingNameScanCache()
 
         # dictionaries for variable position in the variables arrays
         self._uid2idx_vars: Dict[int, int] = dict()
@@ -969,12 +973,23 @@ class RmsProblemPhasor(RmsProblemTemplate):
             [var for var in self._algebraic_vars if var.diff_var is not None]
             + [var for var in self._algebraic_vars if var.diff_var is None]
         )
-        diff_vars_from_states    = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name = 'aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
+        # Each state needs a derivative at the same position in dx, so that the first
+        # n_state rows of dx follow the order of the states. A state whose model declares
+        # no derivative gets one that belongs only to this problem: the link goes from the
+        # auxiliary to the state and never back (the Var constructor with base_var would
+        # write state_var.diff_var), so the grid's Var objects and its var_factory are not
+        # modified by building the simulation problem.
+        diff_vars_from_states: List[Var] = list()
+        state_var: Var
+        for state_var in self._state_vars:
+            if state_var.diff_var is None:
+                aux_diff_var: Var = Var(name="d" + state_var.name + "_aux")
+                aux_diff_var.base_var = state_var
+                diff_vars_from_states.append(aux_diff_var)
+            else:
+                diff_vars_from_states.append(state_var.diff_var)
+        diff_vars_from_algebraic: List[Var] = [var.diff_var for var in self._algebraic_vars
+                                               if var.diff_var is not None]
         self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
         i = 0
@@ -1031,7 +1046,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            binding_scan_cache=self._binding_scan_cache,
         )
         timings["Compiler Setup"] = _toc(t0)
 
@@ -1304,34 +1320,51 @@ class RmsProblemPhasor(RmsProblemTemplate):
         cp = self._constant_params
 
         n_vars = self._n_vars
-        E_value = sp.lil_matrix((n_vars, n_vars), dtype=np.float64)
-        E_partial = E_call(x, dx, vp, cp, h=0).tocsc()
-
+        E_partial = as_csc(E_call(x, dx, vp, cp, h=0))
 
         # Map each d(eq)/d(diff_var_j) column to the column of the diff_var base
         # variable in the global [state_vars + algebraic_vars] ordering.
+        deriv_rows: List[int] = list()
+        var_cols: List[int] = list()
         for j, dvar in enumerate(xdot):
             base_var = dvar.base_var
             col_idx = self._uid2idx_vars.get(base_var.uid, None)
             if col_idx is not None:
-                E_value[:, col_idx] += E_partial[:, j]
+                deriv_rows.append(j)
+                var_cols.append(col_idx)
             else:
                 pass
-        E_value[:n_states, :n_states] -= sp.eye(n_states, dtype=E_value.dtype, format="lil")
 
-        return E_value.tocsc()
+        projection = csc_from_coo(
+            len(xdot),
+            n_vars,
+            np.asarray(deriv_rows, dtype=np.int32),
+            np.asarray(var_cols, dtype=np.int32),
+            np.ones(len(deriv_rows), dtype=np.float64),
+            dtype=np.float64,
+        )
+        state_indices = np.arange(n_states, dtype=np.int32)
+        state_identity = csc_from_coo(
+            n_vars,
+            n_vars,
+            state_indices,
+            state_indices,
+            np.ones(n_states, dtype=np.float64),
+            dtype=np.float64,
+        )
+        return E_partial @ projection - state_identity
 
-    def get_static_state_matrix(self, x:Vec, dx:Vec):
+    def get_static_state_matrix(self, x: Vec, dx: Vec):
         nx = self.get_states_number()
 
         if nx == 0:
-            return self.get_j22(x, dx, 1e15).tocsc()
+            return as_csc(self.get_j22(x, dx, 1e15))
 
-        fx = self.get_j11(x, dx, 1e10).tocsc()
-        fy = self.get_j12(x, dx, 1e10).tocsc()
-        gx = self.get_j21(x, dx, 1e10).tocsc()
-        gy = self.get_j22(x, dx, 1e15).tocsc()
-        return sp.bmat([[fx, fy], [gx, gy]], format="csc")
+        fx = as_csc(self.get_j11(x, dx, 1e10))
+        fy = as_csc(self.get_j12(x, dx, 1e10))
+        gx = as_csc(self.get_j21(x, dx, 1e10))
+        gy = as_csc(self.get_j22(x, dx, 1e15))
+        return csc_stack_2x2(fx, fy, gx, gy)
 
     def get_device_vars_dict(self) -> Dict[ALL_DEV_TYPES, List[Var]]:
         """Get dictionary of device variables."""
@@ -1563,6 +1596,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
             compiler_names_dict=self._compiler_names_dict,
+            binding_scan_cache=self._binding_scan_cache,
         )
         self.init_guess, derivative_guess = init_explicit_common(
             mdl=mdl,
@@ -1898,7 +1932,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
             diff_vars=self._diff_vars,
             v_params=self._variable_parameters,
             c_params=self._constant_parameters,
-            compiler_names_dict=self._compiler_names_dict
+            compiler_names_dict=self._compiler_names_dict,
+            binding_scan_cache=self._binding_scan_cache,
         )
         self._event_params_fn = rms_compiler.compile_event_params_fn(
             eqs=self._event_parameters_eqs,

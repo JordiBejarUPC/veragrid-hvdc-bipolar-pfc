@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 import numpy as np
 from scipy import sparse
 
@@ -17,120 +18,176 @@ from VeraGridEngine.enumerations import DynamicIntegrationMethod
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var, get_expr_factors
 
 
-class _MultilinearJacobianEvaluator:
-    """
-    Callable evaluator for multilinear EMT Jacobians without nested closures.
-    """
-    __slots__ = (
-        "_problem",
-        "_S",
-        "_Phi",
-        "_diff_to_state_alg",
-        "_assembler",
-        "_uid_to_col",
-        "_n_state_alg",
-        "_n_states",
-        "_n_diff",
-    )
+def _multilinear_alpha(problem: "EmtProblemMultilinear", h: float) -> float:
+    """Return the discrete time-derivative coefficient ``alpha`` for the active integrator.
 
-    def __init__(
-        self,
+    :param problem: Multilinear EMT problem instance.
+    :param h: Integration step size.
+    :return: Discrete derivative scaling factor ``1/h``, ``1.5/h``, or ``2/h``.
+    """
+    method: DynamicIntegrationMethod = problem.options.integration_method
+    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+        return 2.0 / h
+    if method == DynamicIntegrationMethod.DaeBDF2:
+        return 1.5 / h
+    return 1.0 / h
+
+
+def _multilinear_history_derivatives(
         problem: "EmtProblemMultilinear",
-        S,
-        Phi,
-        diff_to_state_alg,
+        uid_to_col: dict[int, int],
+        n_state_alg: int,
+        d_history: np.ndarray | None,
+) -> np.ndarray:
+    """Map previous differential-history values into the global state/algebraic column order.
+
+    :param problem: Multilinear EMT problem instance.
+    :param uid_to_col: Map from base variable UID to global state/algebraic column index.
+    :param n_state_alg: Total state plus algebraic variable count.
+    :param d_history: Previous derivative history vector, or ``None``.
+    :return: Full state/algebraic-sized history derivative array.
+    """
+    values: np.ndarray = np.zeros(n_state_alg, dtype=float)
+    if d_history is None:
+        return values
+
+    raw: np.ndarray = np.asarray(d_history, dtype=float)
+    if raw.size >= n_state_alg:
+        values[:] = raw[:n_state_alg]
+        return values
+
+    for diff_idx, diff_var in enumerate(problem._diff_vars):
+        if diff_idx >= raw.size:
+            break
+        base_var = diff_var.base_var
+        if base_var is None:
+            continue
+        col: int | None = uid_to_col.get(base_var.uid)
+        if col is not None:
+            values[col] = raw[diff_idx]
+    return values
+
+
+def _multilinear_diff_values(
+        problem: "EmtProblemMultilinear",
+        uid_to_col: dict[int, int],
+        n_state_alg: int,
+        n_diff: int,
+        states: np.ndarray,
+        history: np.ndarray | None,
+        d_history: np.ndarray | None,
+        h: float,
+        history2: np.ndarray | None,
+) -> np.ndarray:
+    """Evaluate the discrete time-derivative vector for the multilinear basis.
+
+    :param problem: Multilinear EMT problem instance.
+    :param uid_to_col: Map from base variable UID to global column index.
+    :param n_state_alg: State plus algebraic variable count.
+    :param n_diff: Differential variable count.
+    :param states: Current state iterate.
+    :param history: Previous accepted state vector.
+    :param d_history: Previous derivative vector.
+    :param h: Integration step size.
+    :param history2: Two-steps-back accepted state vector for BDF2.
+    :return: Derivative vector aligned with ``problem._diff_vars``.
+    """
+    method: DynamicIntegrationMethod = problem.options.integration_method
+    x: np.ndarray = np.asarray(states, dtype=float)[:n_state_alg]
+    x_prev: np.ndarray = x if history is None else np.asarray(history, dtype=float)[:n_state_alg]
+    dx_full: np.ndarray
+    if method == DynamicIntegrationMethod.DaeTrapezoidal:
+        dx_prev: np.ndarray = _multilinear_history_derivatives(problem, uid_to_col, n_state_alg, d_history)
+        dx_full = (2.0 / h) * (x - x_prev) - dx_prev
+    elif method == DynamicIntegrationMethod.DaeBDF2:
+        x_prev2: np.ndarray = x_prev if history2 is None else np.asarray(history2, dtype=float)[:n_state_alg]
+        dx_full = (1.5 * x - 2.0 * x_prev + 0.5 * x_prev2) / h
+    else:
+        dx_full = (x - x_prev) / h
+
+    values: np.ndarray = np.zeros(n_diff, dtype=float)
+    for diff_idx, diff_var in enumerate(problem._diff_vars):
+        base_var = diff_var.base_var
+        if base_var is None:
+            continue
+        col: int | None = uid_to_col.get(base_var.uid)
+        if col is not None:
+            values[diff_idx] = dx_full[col]
+    return values
+
+
+def _evaluate_multilinear_jacobian(
+        problem: "EmtProblemMultilinear",
+        S: sparse.csc_matrix,
+        Phi: sparse.csr_matrix,
+        diff_to_state_alg: sparse.csc_matrix,
         assembler: JacobianAssembler,
         uid_to_col: dict[int, int],
         n_state_alg: int,
         n_states: int,
         n_diff: int,
-    ) -> None:
-        self._problem = problem
-        self._S = S
-        self._Phi = Phi
-        self._diff_to_state_alg = diff_to_state_alg
-        self._assembler = assembler
-        self._uid_to_col = uid_to_col
-        self._n_state_alg = n_state_alg
-        self._n_states = n_states
-        self._n_diff = n_diff
+        states: np.ndarray,
+        params: np.ndarray | None = None,
+        history: np.ndarray | None = None,
+        d_history: np.ndarray | None = None,
+        h: float | None = None,
+        history2: np.ndarray | None = None,
+) -> sparse.csc_matrix:
+    """Evaluate the discrete EMT Floquet Jacobian from multilinear ``S``/``Phi`` factors.
 
-    def _alpha(self, h: float) -> float:
-        method = self._problem.options.integration_method
-        if method == DynamicIntegrationMethod.DaeTrapezoidal:
-            return 2.0 / h
-        if method == DynamicIntegrationMethod.DaeBDF2:
-            return 1.5 / h
-        return 1.0 / h
+    :param problem: Multilinear EMT problem instance.
+    :param S: Sparse monomial exponent matrix (variables x monomials).
+    :param Phi: Sparse equation coefficient matrix (equations x monomials).
+    :param diff_to_state_alg: Incidence map from differential variables to base state/algebraic columns.
+    :param assembler: Shared Jacobian block assembler.
+    :param uid_to_col: Map from base variable UID to global column index.
+    :param n_state_alg: Total state plus algebraic variable count.
+    :param n_states: Number of differential state equations/variables.
+    :param n_diff: Number of differential derivative variables.
+    :param states: Current state iterate.
+    :param params: Unused parameter vector matching the Floquet evaluator signature.
+    :param history: Previous accepted state vector.
+    :param d_history: Previous derivative vector.
+    :param h: Integration step size.
+    :param history2: Two-steps-back accepted state vector for BDF2.
+    :return: Assembled sparse CSC Jacobian matrix.
+    """
+    _ = params
+    step: float = float(problem.options.time_step if h is None else h)
+    state_alg: np.ndarray = np.asarray(states, dtype=float)[:n_state_alg]
+    basis: np.ndarray = np.zeros(n_state_alg + n_diff, dtype=float)
+    basis[:n_state_alg] = state_alg
+    basis[n_state_alg:] = _multilinear_diff_values(
+        problem=problem,
+        uid_to_col=uid_to_col,
+        n_state_alg=n_state_alg,
+        n_diff=n_diff,
+        states=states,
+        history=history,
+        d_history=d_history,
+        h=step,
+        history2=history2,
+    )
 
-    def _history_derivatives(self, d_history) -> np.ndarray:
-        values = np.zeros(self._n_state_alg, dtype=float)
-        if d_history is None:
-            return values
-
-        raw = np.asarray(d_history, dtype=float)
-        if raw.size >= self._n_state_alg:
-            values[:] = raw[:self._n_state_alg]
-            return values
-
-        for diff_idx, diff_var in enumerate(self._problem._diff_vars):
-            if diff_idx >= raw.size:
-                break
-            base_var = diff_var.base_var
-            if base_var is None:
-                continue
-            col = self._uid_to_col.get(base_var.uid)
-            if col is not None:
-                values[col] = raw[diff_idx]
-        return values
-
-    def _diff_values(self, states, history, d_history, h: float, history2) -> np.ndarray:
-        method = self._problem.options.integration_method
-        x = np.asarray(states, dtype=float)[:self._n_state_alg]
-        x_prev = x if history is None else np.asarray(history, dtype=float)[:self._n_state_alg]
-        if method == DynamicIntegrationMethod.DaeTrapezoidal:
-            dx_prev = self._history_derivatives(d_history)
-            dx_full = (2.0 / h) * (x - x_prev) - dx_prev
-        elif method == DynamicIntegrationMethod.DaeBDF2:
-            x_prev2 = x_prev if history2 is None else np.asarray(history2, dtype=float)[:self._n_state_alg]
-            dx_full = (1.5 * x - 2.0 * x_prev + 0.5 * x_prev2) / h
-        else:
-            dx_full = (x - x_prev) / h
-
-        values = np.zeros(self._n_diff, dtype=float)
-        for diff_idx, diff_var in enumerate(self._problem._diff_vars):
-            base_var = diff_var.base_var
-            if base_var is None:
-                continue
-            col = self._uid_to_col.get(base_var.uid)
-            if col is not None:
-                values[diff_idx] = dx_full[col]
-        return values
-
-    def __call__(self, states, params=None, history=None, d_history=None, h=None, history2=None):
-        step = float(self._problem.options.time_step if h is None else h)
-        state_alg = np.asarray(states, dtype=float)[:self._n_state_alg]
-        basis = np.zeros(self._n_state_alg + self._n_diff, dtype=float)
-        basis[:self._n_state_alg] = state_alg
-        basis[self._n_state_alg:] = self._diff_values(
-            states=states,
-            history=history,
-            d_history=d_history,
-            h=step,
-            history2=history2,
-        )
-
-        dvarphi_dz = self._problem._compute_jacobian_sparse_from_S(self._S, basis)
-        residual_jac = (self._Phi @ dvarphi_dz.T).tocsc()
-        alpha = self._alpha(step)
-        jac_state_alg = residual_jac[:, :self._n_state_alg]
-        jac_diff = residual_jac[:, self._n_state_alg:]
-        jac: sparse.csc_matrix = (jac_state_alg + alpha * (jac_diff @ self._diff_to_state_alg)).tocsc()
-        return self._assembler.assemble_jacobian_bdf(
-            self._n_states, alpha,
-            jac[:self._n_states, :self._n_states].tocsc(), jac[:self._n_states, self._n_states:].tocsc(),
-            jac[self._n_states:, :self._n_states].tocsc(), jac[self._n_states:, self._n_states:].tocsc(),
-        )
+    dvarphi_dz_csc = problem._compute_jacobian_sparse_from_S(S, basis)
+    dvarphi_dz = sparse.csc_matrix(
+        (dvarphi_dz_csc.data, dvarphi_dz_csc.indices, dvarphi_dz_csc.indptr),
+        shape=dvarphi_dz_csc.shape,
+    )
+    residual_jac = (Phi @ dvarphi_dz.T).tocsc()
+    alpha: float = _multilinear_alpha(problem, step)
+    jac_state_alg = residual_jac[:, :n_state_alg]
+    jac_diff = residual_jac[:, n_state_alg:]
+    jac: sparse.csc_matrix = (jac_state_alg + alpha * (jac_diff @ diff_to_state_alg)).tocsc()
+    assembled = assembler.assemble_jacobian_bdf(
+        n_states, alpha,
+        jac[:n_states, :n_states].tocsc(), jac[:n_states, n_states:].tocsc(),
+        jac[n_states:, :n_states].tocsc(), jac[n_states:, n_states:].tocsc(),
+    )
+    return sparse.csc_matrix(
+        (assembled.data, assembled.indices, assembled.indptr),
+        shape=assembled.shape,
+    )
 
 
 class EmtProblemMultilinear(EmtProblemDae):
@@ -302,16 +359,17 @@ class EmtProblemMultilinear(EmtProblemDae):
         # Cache the final CSC pattern rather than materializing dense row slices.
         assembler: JacobianAssembler = JacobianAssembler()
 
-        return _MultilinearJacobianEvaluator(
-            problem=self,
-            S=S,
-            Phi=Phi,
-            diff_to_state_alg=diff_to_state_alg,
-            assembler=assembler,
-            uid_to_col=uid_to_col,
-            n_state_alg=n_state_alg,
-            n_states=n_states,
-            n_diff=n_diff,
+        return partial(
+            _evaluate_multilinear_jacobian,
+            self,
+            S,
+            Phi,
+            diff_to_state_alg,
+            assembler,
+            uid_to_col,
+            n_state_alg,
+            n_states,
+            n_diff,
         )
 
     def get_floquet_ak_stack(self, trajectory, h, jac_evaluator=None, static_params=None):

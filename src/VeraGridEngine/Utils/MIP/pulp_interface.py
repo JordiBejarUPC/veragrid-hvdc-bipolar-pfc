@@ -173,6 +173,9 @@ def get_pulp_available_mip_solvers() -> List[str]:
             solvers2.append(MIPSolvers.CUOPT.value)
         elif slv == 'COPT_CMD' or slv == 'COPT':
             solvers2.append(MIPSolvers.COPT.value)
+        elif slv == 'CPSAT':
+            # CP-SAT is not exposed as a VeraGrid MIP solver.
+            pass
         else:
             print(f"PuLP solver not recognized {slv}")
 

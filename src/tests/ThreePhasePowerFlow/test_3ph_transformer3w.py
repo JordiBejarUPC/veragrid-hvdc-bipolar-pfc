@@ -12,6 +12,7 @@ import VeraGridEngine.api as vge
 from VeraGridEngine.basic_structures import Logger, Mat
 from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.enumerations import WindingType
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 
 
 
@@ -34,6 +35,34 @@ def make_grid() -> tuple[vge.MultiCircuit, vge.Transformer3W]:
     tr.fill_zero_sequence(0.03 + 0.3j, 0.05 + 0.5j, 0.04 + 0.4j)
     grid.add_transformer3w(tr)
     return grid, tr
+
+
+@pytest.mark.parametrize("scenario", (0, 1))
+def test_three_winding_profile_changes_compiled_primitive(scenario: int) -> None:
+    """Compile the selected winding taps with its zero-sequence and clock data.
+
+    :param scenario: Selected scenario column.
+    :return: None.
+    """
+    grid, transformer = make_grid()
+    grid.set_unix_time(np.array([0, 3600], dtype=np.int64))
+    grid.add_scenario(vge.StochasticScenario(name="alternative"))
+    winding: Winding = transformer.winding2
+    winding.vector_group_number = 1
+    modules: np.ndarray = np.array([[1.0, 1.03], [0.98, 1.07]])
+    angles: np.ndarray = np.array([[0.01, -0.02], [0.04, -0.06]])
+    winding.tap_module_prof = modules
+    winding.tap_phase_prof = angles
+    nc = compile_numerical_circuit_at(grid, t_idx=1, scn_idx=scenario, fill_three_phase=True)
+    branch: int = int(np.flatnonzero(nc.passive_branch_data.idtag == winding.idtag)[0])
+    winding.tap_module = modules[1, scenario]
+    winding.tap_phase = angles[1, scenario]
+    expected: tuple = winding.transformer_admittance(nc.passive_branch_data.virtual_tap_f[branch],
+                                                      nc.passive_branch_data.virtual_tap_t[branch], Logger())
+    rows: slice = slice(4 * branch, 4 * branch + 4)
+    for actual, reference in zip((nc.passive_branch_data.Yff3[rows], nc.passive_branch_data.Yft3[rows],
+                                  nc.passive_branch_data.Ytf3[rows], nc.passive_branch_data.Ytt3[rows]), expected):
+        np.testing.assert_allclose(actual, reference, atol=1e-12, rtol=0.0)
 
 
 @pytest.mark.parametrize('clock', (0, 1, 11))

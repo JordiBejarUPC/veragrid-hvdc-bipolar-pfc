@@ -4187,6 +4187,17 @@ def assign_line_static_api_mapping(
         problem_mapping=problem_mapping,
     )
 
+    shunt_matrices_requested: bool = api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_g_keys()))
+    legacy_matrices_requested: bool = (
+            api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
+            or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
+    )
+    if not shunt_matrices_requested and not legacy_matrices_requested:
+        return
+    else:
+        pass
+
     active_indices: List[int] = get_line_active_global_indices(line)
     n_active: int = len(active_indices)
 
@@ -4222,7 +4233,7 @@ def assign_line_static_api_mapping(
             logger=logger,
         )
 
-        if matrices_are_valid:
+        if matrices_are_valid and shunt_matrices_requested:
             # Project physical shunts independently of unrequested series inversion.
             # Inactive exposed slots remain zero in the fixed NABC contract.
             g_keys: List[List[ParamPowerFlowReferenceType]] = get_line_g_keys()
@@ -4244,11 +4255,6 @@ def assign_line_static_api_mapping(
         else:
             pass
 
-        legacy_matrices_requested: bool = (
-                api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_r_keys()))
-                or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_linv_keys()))
-                or api_mapping_has_any_key(mdl=mdl, keys=flatten_matrix_keys(get_line_c_keys()))
-        )
         if matrices_are_valid and legacy_matrices_requested:
             linv_full: np.ndarray
 

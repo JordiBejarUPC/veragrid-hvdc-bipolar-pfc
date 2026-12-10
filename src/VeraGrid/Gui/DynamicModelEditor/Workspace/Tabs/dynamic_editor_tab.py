@@ -658,7 +658,10 @@ class DynamicEditorTab(QtWidgets.QWidget):
         :return: None.
         """
         path: List[Block] = self._navigation.breadcrumb_path()
-        self._breadcrumb.set_path(path)
+        if self._breadcrumb is not None:
+            self._breadcrumb.set_path(path)
+        else:
+            pass
 
     def _on_breadcrumb_clicked(self, block: Block) -> None:
         """Navigate to the ancestor selected in the breadcrumb.

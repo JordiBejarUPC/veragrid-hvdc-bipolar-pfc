@@ -7,14 +7,12 @@ from __future__ import annotations
 import numpy as np
 from typing import Union, TYPE_CHECKING
 
-from numba.cuda.cudadrv.nvvm import nvvm_result
-
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearAnalysis
 from VeraGridEngine.Simulations.driver_template import SimulationDriverTemplate
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
-from VeraGridEngine.Compilers.Gslv.Simulations.linear import gslv_linear_matrices
+from VeraGridEngine.Compilers.Gslv.Simulations.linear import gslv_linear_analysis
 from VeraGridEngine.enumerations import EngineType, SimulationTypes
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis_results import LinearAnalysisResults
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis_options import LinearAnalysisOptions
@@ -153,18 +151,10 @@ class LinearAnalysisDriver(SimulationDriverTemplate):
 
         elif self.engine == EngineType.GSLV:
 
-            lin_mat = gslv_linear_matrices(circuit=self.grid,
-                                           distributed_slack=self.options.distribute_slack,
-                                           correctValues=self.options.correct_values,
-                                           scn_idx=0)
-
-            self.results.PTDF = lin_mat.PTDF
-            self.results.LODF = lin_mat.LODF
-            # TODO: figure this out
-            self.results.Sbus = self.grid.get_Pbus()
-            rates = self.grid.get_branch_rates()
-            self.results.Sf = np.dot(lin_mat.PTDF, self.results.Sbus)
-            self.results.loading = self.results.Sf / (rates + 1e-20)
+            self.results, self.all_solved = gslv_linear_analysis(circuit=self.grid,
+                                                distributed_slack=self.options.distribute_slack,
+                                                correct_values=self.options.correct_values,
+                                                scn_idx=0, opf_results=self.opf_results, logger=self.logger)
 
         self.toc()
 

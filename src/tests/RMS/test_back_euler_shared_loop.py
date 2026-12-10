@@ -103,14 +103,14 @@ def test_linear_fallback_reaches_lsqr_after_failed_direct_and_regularized_solves
     calls = Mock()
     direct = Mock(side_effect=RuntimeError("singular"))
     regularized = Mock(return_value=np.array([np.nan]))
-    least_squares = Mock(return_value=(np.array([2.0]),))
+    least_squares = Mock(return_value=np.array([2.0]))
     calls.attach_mock(direct, "direct")
     calls.attach_mock(regularized, "regularized")
     calls.attach_mock(least_squares, "lsqr")
 
     monkeypatch.setattr(back_euler_fx, "solve_rms_newton_correction", direct)
     monkeypatch.setattr(back_euler_fx, "solve_sparse_system_once", regularized)
-    monkeypatch.setattr(back_euler_fx.sp.linalg, "lsqr", least_squares)
+    monkeypatch.setattr(back_euler_fx, "csc_lsqr", least_squares)
     solver = BackEulerImplicitIntegration.__new__(BackEulerImplicitIntegration)
     solver._discretization = ImplicitDiscretization.BackwardEuler
     solver._step_discretization = ImplicitDiscretization.BackwardEuler

@@ -107,7 +107,8 @@ def test_disabled_emt_pll_keeps_native_polar_equipment_reference_in_rms():
     assert not converter.active  # Static modulation/phase load-flow remains unsupported.
     assert converter.rms_template.name == 'Offshore Controller'
     root = converter.rms_template.block
-    assert 'modulation_angle' in {variable.name for variable in root.state_vars}
+    # The converter equations are the first child of the model, beside its controllers.
+    assert 'modulation_angle' in {variable.name for variable in root.children[0].state_vars}
     meter = next(child for child in root.get_all_blocks() if child.name == 'Phase meter 722')
     assert not meter.state_vars
     assert len(meter.out_vars) == 2

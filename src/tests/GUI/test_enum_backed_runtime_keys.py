@@ -7,7 +7,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui
 
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, SIMULATION_ICONS_DICT, CATEGORY_ICONS_DICT
-from VeraGrid.Gui.Main.SubClasses.io import get_session_tree_icon_map
+from VeraGrid.Gui.Main.VeraGridMain import get_session_tree_icon_map
 from VeraGrid.Session.session import SimulationSession
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate

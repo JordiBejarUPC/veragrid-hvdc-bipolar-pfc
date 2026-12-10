@@ -55,11 +55,10 @@ class TransformerNWDeviceEditor(TemplateDeviceEditor):
 
         :return: None.
         """
-        impedance_rows: list[list[int | float]] = self.api_object.internal_impedances.to_list()
+        impedance_rows = self.api_object.internal_impedances.to_list()
         self.impedance_triplets_table.setRowCount(len(impedance_rows))
 
         row_index: int
-        impedance_row: list[int | float]
         for row_index, impedance_row in enumerate(impedance_rows):
             column_index: int
             value: int | float

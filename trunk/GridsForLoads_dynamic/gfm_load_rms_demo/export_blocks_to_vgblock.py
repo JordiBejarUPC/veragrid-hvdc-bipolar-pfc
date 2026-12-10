@@ -127,9 +127,11 @@ def collect_export_roots(
 ) -> tuple[list[RmsBlockExportRoot], list[RmsSharedComponentExport]]:
     """Collect only the GridForLoads-specific complete RMS device models.
 
-    Standard buses, the feeder, the constant-impedance disturbance load and the
-    ideal voltage source are supplied by the VeraGrid Dynamic Library and are
-    intentionally omitted. Only complete GridForLoads-specific devices remain.
+    Standard buses, the feeder, the external-grid Thevenin impedance line, the
+    constant-impedance disturbance load and the ideal voltage source are
+    supplied by the VeraGrid Dynamic Library and are intentionally omitted.
+    Only complete GridForLoads-specific devices remain, including the S0
+    breaker switch.
 
     The export hierarchies are rebuilt in an isolated variable factory before
     circuit-level terminal and cross-device substitutions are applied. This
@@ -148,6 +150,8 @@ def collect_export_roots(
     load_template: RmsModelTemplate = get_complete_gfm_load_rms(
         vfactory=export_var_factory,
     ).template
+    # The switch is purely resistive and independent of the Thevenin line, so
+    # the export uses the same default parameters as the case script.
     breaker_model: BreakerRmsModel = get_grid_breaker_rms(
         vfactory=export_var_factory,
     )
@@ -165,7 +169,9 @@ def collect_export_roots(
         res_children[0].uid: (
             "Balanced positive-sequence dq electrical plant of the aggregated RES. "
             "It combines the two proportional EMT reactor sections, reconstructs "
-            "the filter midpoint voltage and calculates terminal P, Q and dq current."
+            "the filter midpoint voltage and calculates terminal P, Q and dq current. "
+            "Outputs th0, ed0 and eq0 publish the initial operating point read by the "
+            "oscillator and the current controller; the ini parameters copy the virtual admittance."
         ),
         res_children[1].uid: (
             "Synchronous-reference-frame PLL that measures the reconstructed RES "
@@ -173,7 +179,8 @@ def collect_export_roots(
         ),
         res_children[2].uid: (
             "Internal grid-forming RES oscillator that supplies the nominal 50 Hz "
-            "angle and angular-frequency reference before the converter changes to GFL mode."
+            "angle and angular-frequency reference before the converter changes to GFL mode. "
+            "Its only input is the plant th0 output, read once to initialize the angle."
         ),
         res_children[3].uid: (
             "Dynamic dq virtual admittance that converts midpoint-voltage error into "
@@ -189,7 +196,8 @@ def collect_export_roots(
         ),
         res_children[6].uid: (
             "Two-axis RES current PI controller with rotating-frame cross-coupling "
-            "compensation. It converts limited dq current references into converter voltage commands."
+            "compensation. It converts limited dq current references into converter voltage commands. "
+            "Its last two inputs are the plant ed0 and eq0 outputs, used only for initialization."
         ),
     })
 
@@ -198,7 +206,9 @@ def collect_export_roots(
         load_children[0].uid: (
             "Balanced dq electrical and DC-link plant of the grid-forming load. It retains "
             "both AC reactor sections, the internal measurement node, converter currents, "
-            "terminal P-Q and DC-link energy dynamics."
+            "terminal P-Q and DC-link energy dynamics. Outputs th0, ed0 and eq0 publish the "
+            "initial operating point read by the LAGFM and the current controller; the ini "
+            "parameters copy the virtual admittance."
         ),
         load_children[1].uid: (
             "Grid-forming-load DC demand controller. It ramps the requested load power, "
@@ -219,7 +229,8 @@ def collect_export_roots(
         ),
         load_children[5].uid: (
             "Load-Altering Grid-Forming Mechanism (LAGFM). It converts DC-link energy and "
-            "AC/DC power imbalance into the load's internal angle and frequency."
+            "AC/DC power imbalance into the load's internal angle and frequency. "
+            "Its last input is the plant th0 output, read once to initialize the angle."
         ),
         load_children[6].uid: (
             "Minimal two-state dq realization of the validated GFM-load virtual admittance. "
@@ -231,16 +242,19 @@ def collect_export_roots(
         ),
         load_children[8].uid: (
             "Continuous dq current PI for the GFM load with voltage feed-forward and "
-            "rotating-frame decoupling. It produces converter d- and q-axis voltage commands."
+            "rotating-frame decoupling. It produces converter d- and q-axis voltage commands. "
+            "Its last two inputs are the plant ed0 and eq0 outputs, used only for initialization."
         ),
     })
 
     breaker_children: list[Block] = list(breaker_template.block.children)
     breaker_component_comments: dict[int, str] = dict({
         breaker_children[0].uid: (
-            "Signal-controlled positive-sequence RMS Thevenin branch. Its engagement input "
-            "interpolates between 1e-8 pu open conductance and the closed 0.01+j0.10 pu "
-            "series impedance while calculating P and Q at both terminals."
+            "Signal-controlled positive-sequence RMS breaker switch. Open, it is a 1e-8 pu "
+            "snubber conductance; closed, it is ideal (equal terminal phasors). Its engagement "
+            "input ramps a purely resistive series element, (1 - e) / (e brk_g_close), down to "
+            "zero, like a pre-insertion resistor. It is independent of the Thevenin line. "
+            "It calculates P and Q at both terminals."
         ),
     })
 
@@ -301,9 +315,11 @@ def collect_export_roots(
     roots.append(RmsBlockExportRoot(
         block=breaker_template.block,
         complete_comment=(
-            "Signal-controlled fixed-dimension RMS connection between the external Thevenin "
-            "source and island PCC. It combines the switched 0.01+j0.10 pu branch with the "
-            "official rate-limited engagement used after synchronization qualification."
+            "Signal-controlled fixed-dimension RMS model of the S0 synchronization breaker "
+            "(SwitchDevice) between the external-grid Thevenin line and the island PCC. It "
+            "combines the breaker switch with the official rate-limited engagement used after "
+            "synchronization qualification. The 0.01+j0.10 pu impedance is a separate Line "
+            "using the standard RMS line template."
         ),
         component_comments_by_uid=breaker_component_comments,
         device_name=case.breaker_device.name,

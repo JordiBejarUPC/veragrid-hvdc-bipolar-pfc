@@ -51,10 +51,12 @@ Thevenin impedance are on the left, followed by the synchronisation breaker.
 The RES, grid-forming load and resistive load are connected to the energised
 island on the right.*
 
-The system contains three buses:
+The system contains four buses:
 
 - **External grid source:** connection point of the stiff external voltage
   source.
+- **S0 breaker grid side:** node between the external-grid Thevenin impedance
+  and the synchronisation breaker S0.
 - **Island PCC:** common coupling point of the island, renewable energy source
   and synchronisation breaker.
 - **GFM load terminal:** terminal shared by the grid-forming load and parallel
@@ -63,9 +65,10 @@ The system contains three buses:
 The principal components are:
 
 - An external grid represented by a constant ideal voltage source.
-- A switched Thevenin branch between the external grid and island PCC,
-  combining the synchronisation breaker with the external-grid series
-  impedance.
+- The external-grid Thevenin impedance `0.01 + j0.10 pu`, a normal Line with
+  the standard RMS line template.
+- The synchronisation breaker S0, a Switch between the Thevenin impedance and
+  the island PCC, open at `t = 0`.
 - An aggregated RES capable of grid-forming and grid-following operation.
 - A grid-forming load with retained DC-link, inner-current and outer
   grid-forming dynamics.
@@ -73,7 +76,7 @@ The principal components are:
   GFM-load terminal.
 - A short feeder between the island PCC and GFM-load terminal.
 
-The system base is `4 MVA`, the nominal frequency is `50 Hz`, and all three
+The system base is `4 MVA`, the nominal frequency is `50 Hz`, and all four
 buses have a nominal voltage of `20 kV`.
 
 ## RMS modelling approach
@@ -115,13 +118,14 @@ Create a new VeraGrid circuit with:
 - nominal frequency: `50 Hz`;
 - intended dynamic domain: RMS.
 
-Create these three buses:
+Create these four buses:
 
 | Bus | Nominal voltage | Static role |
 |---|---:|---|
 | `External grid source` | `20 kV` | Slack/reference bus |
 | `Island PCC` | `20 kV` | Island coupling point |
 | `GFM load terminal` | `20 kV` | GFM-load and disturbance terminal |
+| `S0 breaker grid side` | `20 kV` | Node between the Thevenin impedance and S0 |
 
 ## 2. Add the static devices
 
@@ -130,10 +134,11 @@ Add the following devices before assigning any dynamic model:
 | Physical object | Static type and connection | Static configuration |
 |---|---|---|
 | `External ideal voltage source` | Generator at `External grid source` | `P=0 MW`, `vset=1 pu`, `Snom=1000 MVA`, `freq=50 Hz` |
-| `Aggregated RES` | Generator at `Island PCC` | `P=0.40 MW`, `vset=1 pu`, `Snom=4 MVA`, `freq=50 Hz` |
-| `Grid-forming load` | Load at `GFM load terminal` | `P=0.40 MW`, `Q=0 Mvar` |
+| `Aggregated RES` | Generator at `Island PCC` | `P=0.4016275123096 MW`, `vset=0.9989792068037 pu`, `Snom=4 MVA`, `freq=50 Hz` |
+| `Grid-forming load` | Load at `GFM load terminal` | `P=0.4016275123096 MW`, `Q=-0.0335352008792 Mvar` |
 | `Parallel resistive disturbance` | Load at `GFM load terminal` | Initially `P=0 MW`, `Q=0 Mvar` |
-| `Synchronization breaker S0 with external Thevenin impedance` | Line from `External grid source` to `Island PCC` | `r=1000 pu`, `x=0`, `b=0`, `rate=100 MVA` |
+| `External grid Thevenin impedance` | Line from `External grid source` to `S0 breaker grid side` | `r=0.01 pu`, `x=0.10 pu`, `b=0`, `rate=100 MVA` |
+| `S0 external-grid synchronization breaker` | Switch from `S0 breaker grid side` to `Island PCC` | Inactive (open), `rate=100 MVA`, default `r`/`x` |
 | `GFM load feeder` | Line from `Island PCC` to `GFM load terminal` | `r=0`, `x=0.02 pu`, `b=0`, `rate=100 MVA` |
 
 The resulting topology must be:
@@ -142,25 +147,30 @@ The resulting topology must be:
 External grid source
   |-- External ideal voltage source
   |
-  +-- Synchronization breaker S0 with external Thevenin impedance
+  +-- External grid Thevenin impedance (Line)
           |
-       Island PCC
-          |-- Aggregated RES
+       S0 breaker grid side
           |
-          +-- GFM load feeder -- GFM load terminal
-                                   |-- Grid-forming load
-                                   +-- Parallel resistive disturbance
+          +-- S0 external-grid synchronization breaker (Switch, open)
+                  |
+               Island PCC
+                  |-- Aggregated RES
+                  |
+                  +-- GFM load feeder -- GFM load terminal
+                                           |-- Grid-forming load
+                                           +-- Parallel resistive disturbance
 ```
 
-The static `r=1000 pu` value keeps S0 open during the initial power flow. It is
-not the closed Thevenin resistance. The dynamic branch later applies the
-intended `0.01 + j0.10 pu` external-grid impedance.
+S0 is inactive in the static data, so it appears open in the diagram and in
+the initial power flow. The breaker is then closed by its dynamic model, not by
+changing the static state. The Thevenin line carries the real `0.01 + j0.10 pu`
+impedance in both the static and the dynamic model.
 
 ## 3. Configure and verify the initial power flow
 
 Use Newton-Raphson with:
 
-- tolerance: `1e-9`;
+- tolerance: `1e-12`;
 - maximum iterations: `50`;
 - Q control: disabled;
 - tap-module control: disabled;
@@ -170,8 +180,19 @@ Use Newton-Raphson with:
 - single-node islands: not ignored.
 
 Before adding the dynamics, confirm that the external source bus is the
-reference, the S0 static shell is effectively open, and the island is supplied
-from the RES side.
+reference, S0 is open, and the island is supplied from the RES side. With S0
+open the power flow has two islands; the energised island takes the RES as its
+angle reference through the default `PromotePv` island-reference policy.
+
+The RES `vset` and the grid-forming-load `P`, `Q` are not round numbers on
+purpose. Every dynamic state of the RES and of the GFM load has an explicit
+initialization computed from this power flow, and the consistent Newton
+initialization keeps those states fixed. The case therefore starts in steady
+state only if the power flow is the equilibrium of the controls (fixed
+`sqrt(2)` voltage references and `0.1 pu` DC demand), which is the point given
+in the table above. The load `Q` is negative because the load converter
+injects reactive power at that point. With `vset=1 pu`, `P=0.40 MW`, `Q=0` the
+simulation still runs, but it starts with a spurious transient.
 
 # Part B — Add the RMS dynamic models
 
@@ -274,18 +295,22 @@ the external-grid PLL itself is already inside that load hierarchy.
   - `GFM RMS current limiter` — `NoDevice`.
   - `GFM RMS current controller` — `NoDevice`.
 
-### Synchronisation breaker and Thevenin branch — `LineDevice`
+### Synchronisation breaker S0 — `SwitchDevice`
 
 - Complete `Grid_breaker_RMS` device model.
-  - `RMS switched Thevenin impedance` — `NoDevice`.
+  - `RMS breaker switch` — `NoDevice`.
   - Official Basic `gradlim_const` — `NoDevice`, obtained from the Dynamic Library.
 
 The complete device is a thin root interface over one exported GridForLoads
 component and one official GUI block. The custom component owns the
-two-terminal electrical equations; the library gradient limiter owns the
-gradual electrical engagement used after the synchroniser qualifies the
-closing command. The open-state conductance is a parameter of the electrical
-block, not a third physical component.
+two-terminal switch equations; the library gradient limiter owns the gradual
+engagement used after the synchroniser qualifies the closing command. The
+open-state snubber conductance and the closing-continuation reference are
+parameters of the switch block, not additional physical components.
+
+The external-grid Thevenin impedance is not part of this archive. It is the
+separate `External grid Thevenin impedance` Line with the official RMS line
+model.
 
 ### Shared RMS PLL — `NoDevice`
 
@@ -303,13 +328,17 @@ copied `.vgblock`:
 - RMS bus model for `External grid source` (`initialize_bus_rms`);
 - RMS bus model for `Island PCC` (`initialize_bus_rms`);
 - RMS bus model for `GFM load terminal` (`initialize_bus_rms`);
+- RMS bus model for `S0 breaker grid side` (`initialize_bus_rms`);
 - official RMS line model for `GFM load feeder`
+  (`get_line_rms_template`);
+- official RMS line model for `External grid Thevenin impedance`
   (`get_line_rms_template`);
 - official RMS `Constant impedance load` model for
   `Parallel resistive disturbance`;
 - official RMS `Voltage source` model for `External ideal voltage source`.
 - Basic `gradlim_const` from `Limits and nonlinearities → Rate limiter` for
-  the S0 electrical engagement. Configure `gradmin=-100` and `gradmax=100`.
+  the S0 electrical engagement. Configure `gradmin=-20` and `gradmax=20`
+  (`20 pu/s`, a `50 ms` engagement ramp).
 
 Using the official library versions prevents the demo from accumulating stale
 copies of maintained catalogue models.
@@ -329,7 +358,7 @@ Import and assign these three files from `device_models/`:
 |---|---|
 | `01_res_complete_converter_rms__aggregated_res.vgblock` | `Aggregated RES` |
 | `02_gfm_complete_load_rms__grid_forming_load.vgblock` | `Grid-forming load` |
-| `03_grid_breaker_rms__synchronization_breaker_s0_with_external_thevenin_impedance.vgblock` | S0 line |
+| `03_grid_breaker_rms__s0_external_grid_synchronization_breaker.vgblock` | `S0 external-grid synchronization breaker` (Switch) |
 
 For `External ideal voltage source`:
 
@@ -338,21 +367,33 @@ For `External ideal voltage source`:
 Do not add a PLL to the external generator. The external-grid PLL is already
 an independent instance inside the complete `GFM_complete_load_RMS` archive.
 
-Then assign the official RMS bus, feeder and constant-impedance load models
-listed in the previous section.
+Then assign the official RMS bus, line (feeder and Thevenin impedance) and
+constant-impedance load models listed in the previous section.
 
-The S0 dynamic model uses:
+The S0 switch dynamic model uses:
 
-- closed impedance: `0.01 + j0.10 pu`;
-- open conductance: `1e-8 pu`;
-- electrical engagement rate: `100 pu/s`.
+- open-state snubber conductance `brk_g_open`: `1e-8 pu`;
+- closed state: ideal switch (equal terminal phasors);
+- closing-conductance reference `brk_g_close`: `10 pu`;
+- engagement rate: `20 pu/s`.
 
-After qualification, the branch admittance increases from zero to its full
-Thevenin value over `10 ms`. This is a numerical continuation of the RMS
-topology change, not a breaker-arcing model. It lets each accepted network
-solution seed the next Newton solve because the current RMS procedural event
-path does not perform a separate network-consistency initialisation when an
-internally qualified signal changes a branch admittance.
+After qualification, the engagement increases from 0 to 1 over `50 ms`. The
+switch is purely resistive: its current obeys
+`(1 - e) I = (e gc + (1 - e) g0)(Vf - Vt)`, with `gc` the closing-conductance
+reference and `g0` the snubber conductance. During the ramp it is a series
+resistance `(1 - e) / (e gc)` that decays to zero, like a pre-insertion
+resistor. This is a numerical continuation of the RMS topology change, not a
+breaker-arcing model. It lets each accepted network solution seed the next
+Newton solve because the current RMS procedural event path does not perform a
+separate network-consistency initialisation when an internally qualified
+signal changes the network.
+
+The switch does not depend on the Thevenin line impedance. With `gc = 10 pu`
+the first `0.25 ms` step of the `50 ms` ramp leaves about `20 pu` of switch
+resistance; in the tests a first step that left `1 pu` or less made the RMS
+Newton solve fail. A slower ramp merges the two networks more gently: the RES
+PLL frequency excursion at closure shrank monotonically from the `10 ms` to
+the `20 ms` and the `50 ms` ramp.
 
 ## 9. Assemble the RES and GFM load from component blocks
 
@@ -376,6 +417,29 @@ instances and rename them by role so the wiring remains unambiguous:
 All three instances use the same ports: `pll_vm`, `pll_va`, `pll_th` and
 `pll_w`. They must remain separate instances because each PLL owns independent
 angle and integral states.
+
+**Initialization signals.** Each electrical plant publishes its initial
+operating point on three outputs: `th0`, the frame angle at which the control
+is at rest, and `ed0`, `eq0`, the converter voltage that holds the reactor
+currents steady. The block that owns the frame angle (the RES internal
+oscillator, the LAGFM controller) and the current controller read them through
+inputs of the same name. These three connections per device carry no control
+action: they appear only in the initialization equations of the receiving
+block, so every block is initialized from its own ports. They are marked
+"initialization only" in the tables below and they must be connected. If one is
+missing, the receiving block has no initial value and the RMS initialization
+stops with a `Failed to evaluate explicit init equation ... with unresolved
+vars` error.
+
+Component archives exported before these outputs existed wrote the same
+initial values as equations that referenced variables of other blocks. Those
+equations are only valid inside the complete device archives: in a manual
+assembly they fail with that same error. If a device was assembled from the
+earlier archives, delete and re-import these six blocks and connect them again:
+`RES RMS electrical plant`, `RES RMS internal oscillator`,
+`RES RMS current controller`, `GFM RMS electrical plant`,
+`GFM RMS LAGFM controller` and `GFM RMS current controller`. The other nine
+component archives are unchanged.
 
 ### 9.1 Aggregated RES
 
@@ -416,6 +480,12 @@ Connect them as follows:
 | `RES RMS mode transition.res_tr_w` | `RES RMS electrical plant.res_tr_w` | `res_w` | Selected plant-frame speed |
 | `RES RMS current controller.res_cc_ed` | `RES RMS electrical plant.res_cc_ed` | `res_ed` | Converter d-axis voltage command |
 | `RES RMS current controller.res_cc_eq` | `RES RMS electrical plant.res_cc_eq` | `res_eq` | Converter q-axis voltage command |
+| `RES RMS electrical plant.res_th0` | `RES RMS internal oscillator.res_th0` | `res_th0` | Initial frame angle (initialization only) |
+| `RES RMS electrical plant.res_ed0` | `RES RMS current controller.res_ed0` | `res_ed0` | Initial d-axis converter voltage (initialization only) |
+| `RES RMS electrical plant.res_eq0` | `RES RMS current controller.res_eq0` | `res_eq0` | Initial q-axis converter voltage (initialization only) |
+
+That is 25 connections. Every output of every RES block is used: none stays
+unconnected.
 
 Expose the RES root interface exactly as follows:
 
@@ -431,6 +501,14 @@ Keep the component parameters stored in the exported blocks. In particular,
 the mode-transition archive is already configured to start with
 `gfm_command=1`, `gfl_command=0`, `gfm_weight=1` and `gfl_weight=0`; the two
 timed events at `2.00 s` reverse those commands.
+
+The plant parameters `res_ini_vdr`, `res_ini_vqr`, `res_ini_r` and `res_ini_x`
+are copies of the virtual-admittance parameters `res_va_vdr`, `res_va_vqr`,
+`res_va_r` and `res_va_x` (`sqrt(2)`, `0`, `0.01 pu`, `0.10 pu`). The plant
+needs them to compute `res_th0` and cannot read the parameters of another
+block. They are used by nothing else. If a virtual-admittance value is edited,
+edit the plant copy as well; a mismatch does not break the simulation, it only
+makes it start with a small transient.
 
 ### 9.2 Grid-forming load
 
@@ -464,6 +542,8 @@ Connect the load-terminal measurement and voltage-control chain:
 | `GFM RMS LAGFM controller.gfl_lag_w` | `GFM RMS current controller.gfl_lag_w` | `gfl_w` | Controller-frame angular frequency |
 | `GFM RMS current controller.gfl_cc_ed` | `GFM RMS electrical plant.gfl_cc_ed` | `gfl_ed` | Converter d-axis voltage command |
 | `GFM RMS current controller.gfl_cc_eq` | `GFM RMS electrical plant.gfl_cc_eq` | `gfl_eq` | Converter q-axis voltage command |
+| `GFM RMS electrical plant.gfl_ed0` | `GFM RMS current controller.gfl_ed0` | `gfl_ed0` | Initial d-axis converter voltage (initialization only) |
+| `GFM RMS electrical plant.gfl_eq0` | `GFM RMS current controller.gfl_eq0` | `gfl_eq0` | Initial q-axis converter voltage (initialization only) |
 
 Connect the DC-energy and LAGFM chain. Two rows with the same source indicate a
 fan-out: connect that one output to both destinations.
@@ -479,6 +559,7 @@ fan-out: connect that one output to both destinations.
 | `GFM-load terminal PLL.pll_w` | `GFM RMS LAGFM controller.gfl_pll_w` | `gfl_pll_w` | Measured terminal angular frequency |
 | `GFM RMS LAGFM controller.gfl_lag_th` | `GFM RMS electrical plant.gfl_lag_th` | `gfl_th` | Internal load-forming angle |
 | `GFM RMS LAGFM controller.gfl_lag_w` | `GFM RMS electrical plant.gfl_lag_w` | `gfl_w` | Internal load-forming angular frequency |
+| `GFM RMS electrical plant.gfl_th0` | `GFM RMS LAGFM controller.gfl_th0` | `gfl_th0` | Initial frame angle (initialization only) |
 
 Connect the synchronization measurement chain:
 
@@ -505,12 +586,31 @@ Do not connect `grid_pll_vm` or `grid_pll_va` to the load terminal. They must
 remain additional root inputs and receive the remote external-source voltage
 through the cross-device connections below.
 
-### 9.3 Synchronisation breaker and Thevenin branch
+The three tables add up to 29 connections. Five outputs are diagnostics and
+stay unconnected:
 
-Create a root model named `Grid_breaker_RMS` with `DeviceType.LineDevice`.
+| Output left unconnected | Meaning |
+|---|---|
+| `GFM RMS electrical plant.gfl_mvm` | RMS magnitude of the internal measurement-node voltage (plotted by the scripted case) |
+| `GFM RMS electrical plant.gfl_mva` | Angle of the internal measurement-node voltage |
+| `GFM RMS electrical plant.gfl_icd` | Converter-side d-axis current |
+| `GFM RMS electrical plant.gfl_icq` | Converter-side q-axis current |
+| `GFM RMS DC-load control.P_system_dc` | DC demand on the system base (plotted by the scripted case) |
+
+The plant parameters `gfl_ini_vdr`, `gfl_ini_vqr`, `gfl_ini_r` and `gfl_ini_x`
+are copies of the virtual-admittance parameters `gfl_va_vdr`, `gfl_va_vqr`,
+`gfl_va_r` and `gfl_va_x` (`sqrt(2)`, `0`, `0.04 pu`, `0.40 pu`). The plant
+needs them to compute `gfl_th0` and cannot read the parameters of another
+block. They are used by nothing else. If a virtual-admittance value is edited,
+edit the plant copy as well; a mismatch does not break the simulation, it only
+makes it start with a small transient.
+
+### 9.3 Synchronisation breaker S0
+
+Create a root model named `Grid_breaker_RMS` with `DeviceType.SwitchDevice`.
 Import this GridForLoads-specific component archive:
 
-1. `01_rms_switched_thevenin_impedance__grid_breaker_rms__synchronization_breaker_s0_with_external_thevenin_impedance.vgblock`
+1. `01_rms_breaker_switch__grid_breaker_rms__s0_external_grid_synchronization_breaker.vgblock`
 
 Then add `Basic → Limits and nonlinearities → Rate limiter → gradlim_const`
 from the Dynamic Library. Do not import or create a copied `.vgblock` for the
@@ -518,37 +618,44 @@ limiter. Configure:
 
 | Gradient-limiter option | Value |
 |---|---:|
-| `gradmin` | `-100` |
-| `gradmax` | `100` |
+| `gradmin` | `-20` |
+| `gradmax` | `20` |
 
 Connect the two blocks as follows:
 
 | Source block.port | Destination block.port | Connection label | Meaning |
 |---|---|---|---|
-| `gradlim_const.yo` | `RMS switched Thevenin impedance.brk_eng_in` | `brk_engagement` | Applied fraction of the Thévenin branch admittance |
+| `gradlim_const.yo` | `RMS breaker switch.yo_brk_engagement` | `brk_engagement` | Switch engagement `e` |
 
-Expose the root interface exactly as follows:
+The engagement input of the imported `RMS breaker switch` is shown as
+`yo_brk_engagement`: as for every other component input, the archive keeps
+the name of the signal that drives it in the scripted case.
+
+Expose the root interface exactly as follows. Map the outputs by name, not by
+position: `Qf` must receive `brk_qf` and `Pt` must receive `brk_pt`.
 
 | Root role | Child variable |
 |---|---|
-| Input and external mapping `Vmf` | `RMS switched Thevenin impedance.brk_vmf` |
-| Input and external mapping `Vaf` | `RMS switched Thevenin impedance.brk_vaf` |
-| Input and external mapping `Vmt` | `RMS switched Thevenin impedance.brk_vmt` |
-| Input and external mapping `Vat` | `RMS switched Thevenin impedance.brk_vat` |
+| Input and external mapping `Vmf` | `RMS breaker switch.brk_vmf` |
+| Input and external mapping `Vaf` | `RMS breaker switch.brk_vaf` |
+| Input and external mapping `Vmt` | `RMS breaker switch.brk_vmt` |
+| Input and external mapping `Vat` | `RMS breaker switch.brk_vat` |
 | Input `close` | `gradlim_const.yi` |
-| Output and external mapping `Pf` | `RMS switched Thevenin impedance.brk_pf` |
-| Output and external mapping `Pt` | `RMS switched Thevenin impedance.brk_pt` |
-| Output and external mapping `Qf` | `RMS switched Thevenin impedance.brk_qf` |
-| Output and external mapping `Qt` | `RMS switched Thevenin impedance.brk_qt` |
+| Output and external mapping `Pf` | `RMS breaker switch.brk_pf` |
+| Output and external mapping `Qf` | `RMS breaker switch.brk_qf` |
+| Output and external mapping `Pt` | `RMS breaker switch.brk_pt` |
+| Output and external mapping `Qt` | `RMS breaker switch.brk_qt` |
 | Diagnostic output `electrical_engagement` | `gradlim_const.yo` |
 
-This is intentionally not an official fixed-parameter RMS line plus an ideal
-switch. The present RMS solver keeps one fixed symbolic network dimension and
-does not reinitialise the network consistency problem when this internally
-qualified close signal operates. The switched electrical block therefore
-interpolates its own admittance between the open conductance and the full
-`0.01 + j0.10 pu` admittance. Splitting the hierarchy makes the construction
-explicit in the GUI without changing that numerical formulation.
+The switch outputs are ordered `brk_pf, brk_qf, brk_pt, brk_qt`, the same
+order as the standard line `OUTPUT_CONN` (`Pf, Qf, Pt, Qt`).
+
+The switch is intentionally not a finite closed-conductance switch such as the
+EMT switch template. In series with the Thevenin line, a large closed
+conductance would make the line-plus-switch branch effectively closed at a tiny
+engagement, turning the `50 ms` continuation into a one-step closure. The RMS
+breaker switch instead keeps one fixed symbolic network dimension, is ideal
+when closed, and is a decaying series resistance during the continuation.
 
 ### 9.4 Restore the cross-device signals
 
@@ -633,14 +740,24 @@ the documented sign convention. This is a coordinate relabelling of the source
 EMT controller and does not change its physical equations, gains, limits or
 power response.
 
-### External grid and synchronisation branch
+A network phasor is projected as `d = sqrt(2) Vm cos(va - theta)` and
+`q = sqrt(2) Vm sin(theta - va)`, so the phasor seen from the frame is
+`d - j q` and the power injected at a converter terminal is
+`P = (vd id + vq iq) / 2`, `Q = (vd iq - vq id) / 2`. Both plant archives use
+this reactive-power sign. Earlier archives reported the opposite sign to the
+network, which made the converter reactors look capacitive from the grid side
+and caused a ringing frequency transient when S0 closed; replace any plant
+archive imported before this correction. The reactive-power output is not an
+input of any control block.
+
+### External grid and synchronisation breaker
 
 The implementation in `../models/external_grid.py` contains the constant
-external voltage source and switched external-grid Thevenin branch. The source
-is an ideal constant phasor, not GENCLS: it has no
-rotor, inertia or additional machine-reactance states. Together with the
-`0.01 + j0.10 pu` branch it is the intended fundamental-frequency Thevenin
-source seen from the island PCC.
+external voltage source and the S0 breaker switch. The Thevenin impedance is
+the separate Line with the official RMS line model. The source is an ideal
+constant phasor, not GENCLS: it has no rotor, inertia or additional
+machine-reactance states. Together with the `0.01 + j0.10 pu` Thevenin line it
+is the intended fundamental-frequency Thevenin source seen from the island PCC.
 
 The measurement PLL is owned by the complete GFM-load model. This keeps all
 load synchronization controls in one GUI hierarchy while still measuring the
@@ -674,18 +791,24 @@ variable with the same meaning.
 | `0.50 s` | Grid-forming load | `GFM RMS DC-load control` | `power_command_dc` | `1.0` | Starts the internal demand ramp |
 | `2.00 s` | Aggregated RES | `RES RMS mode transition` | `res_tr_cg` | `0.0` | Starts removing primitive-GFM participation; this is the primitive-GFM command, not the slew-limited weight `res_tr_kg` |
 | `2.00 s` | Aggregated RES | `RES RMS mode transition` | `res_tr_cl` | `1.0` | Starts enabling GFL participation; this is the GFL command, not the slew-limited weight `res_tr_kl` |
-| `3.00 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `-0.025 pu` | Connects a `0.1 MW` equivalent resistor; RMS powers use injection sign |
-| `3.40 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `0.0` | Disconnects the resistor |
+| `3.00–3.10 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `-0.025 pu` | Connects a `0.1 MW` equivalent resistor with a `100 ms` ramp event (end time `3.10 s`, transition type `Ramp`); RMS powers use injection sign |
+| `3.40–3.50 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `0.0` | Disconnects the resistor with a `100 ms` ramp event (end time `3.50 s`, transition type `Ramp`) |
 | `4.00 s` | Grid-forming load | `GFM RMS synchronizer` | `sync_start_command_sy` | `1.0` | Enables external-grid synchronisation |
 
 The two RES commands pass through internal `2 pu/s` slew limiters, so the
 GFM-to-GFL transfer is progressive from `2.00` to approximately `2.50 s`. The
 GFM-load demand also uses its internal ramp rather than an instantaneous power
-jump.
+jump. The resistor events are ramps because the island has no shunt element:
+its node voltages follow the converter inductor currents, so a load change in
+a single `0.25 ms` step would appear as a one-sample `L dI/dt` voltage spike.
+The `100 ms` length is one period of the damped `10 Hz` mode between the RES
+PLL and the GFM load: a ramp of that length excites the mode very little (RES
+PLL overshoot of `0.04 Hz`, against `0.18 Hz` with a `5 ms` ramp). It softens
+the disturbance; it does not change any control.
 
 After synchronisation starts, S0 closes automatically only after phase and
 frequency errors remain within tolerance for the `0.5 s` qualification
-interval. The qualified Thevenin admittance is then applied over `10 ms`.
+interval. The S0 switch then engages over `50 ms`.
 
 ## 12. Configure and run the RMS simulation
 
@@ -708,12 +831,12 @@ all been configured.
 
 ## 13. Recommended GUI construction order
 
-1. Set the circuit base and create the three buses.
-2. Add the two generators, two loads, S0 line and GFM feeder using the static
-   parameters in Part A.
+1. Set the circuit base and create the four buses.
+2. Add the two generators, two loads, Thevenin line, S0 switch and GFM feeder
+   using the static parameters in Part A.
 3. Run and verify the initial power flow.
-4. Assign official bus, feeder and `Constant impedance load` models from the
-   Dynamic Library.
+4. Assign official bus, line (feeder and Thevenin impedance) and
+   `Constant impedance load` models from the Dynamic Library.
 5. Generate and import the three complete device archives.
 6. Assign the official RMS voltage source to the external generator.
 7. Assign the three imported device models to their matching devices. If the
@@ -747,8 +870,7 @@ The main case script:
 
 - `../models/gfm_load.py`: grid-forming load.
 - `../models/res_converter.py`: hybrid primitive-GFM/GFL RES converter.
-- `../models/external_grid.py`: ideal external source and switched Thevenin
-  equivalent.
+- `../models/external_grid.py`: ideal external source and S0 breaker switch.
 - `../models/common.py`: shared PLL and typed symbolic connections.
 
 The files under `models/` define models and are not intended to be executed
@@ -766,9 +888,9 @@ directly.
 | `0.00–0.50 s` | Energised island. The RES is grid forming, S0 is open and the GFM load is at low demand. |
 | From `0.50 s` | The controlled DC-load demand increases through its original ramp. The RES supplies the island while voltage and frequency remain controlled. |
 | `2.00–2.50 s` | The RES transfers smoothly from primitive GFM to GFL and the GFM load assumes voltage/frequency-forming responsibility. |
-| `3.00–3.40 s` | The parallel resistor adds a real network disturbance proportional to `Vm²`; the GFM load's internal DC command remains unchanged. |
+| `3.00–3.50 s` | The parallel resistor ramps in over `100 ms`, stays connected until `3.40 s` and ramps out over `100 ms`. It is a real network disturbance proportional to `Vm²`; the GFM load's internal DC command remains unchanged. |
 | From `4.00 s` | The synchroniser reduces external-grid/GFM-terminal phase and frequency errors. |
-| After qualification | S0 close latches and the Thevenin admittance engages over `10 ms`. |
+| After qualification | S0 close latches and the switch engages over `50 ms`. |
 | Until `8.00 s` | Grid-connected settling of `P`, `Q`, voltage, frequency and DC-link voltage. |
 
 A small temporary depression and recovery in reactive power and voltage is

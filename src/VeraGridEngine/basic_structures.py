@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import List, Any, Dict, Union, Tuple
+from typing import List, Any, Dict, Union, Tuple, TypeVar
 import pandas as pd
 import numpy as np
 import numpy.typing as npt
@@ -902,7 +902,10 @@ class CompressedJsonStruct:
         self.__data[i][j] = val
 
 
-class ListSet(list):
+_T = TypeVar("_T")
+
+
+class ListSet(List[_T]):
     """
     This is a class that behaves like a list except for the query "in" where it behaves like a set O(1)
     """
@@ -916,7 +919,7 @@ class ListSet(list):
         if iterable:
             self.extend(iterable)
 
-    def append(self, value: "Bus") -> None:
+    def append(self, value: _T) -> None:
         """Append an item to the list if it's not already present."""
         if value not in self._set:
             super().append(value)

@@ -135,19 +135,23 @@ class PythonTranslationMessageCollector(ast.NodeVisitor):
                 context_name = _get_literal_string(node=node.args[0])
                 source_text = _get_literal_string(node=node.args[1])
             else:
-                if function_node.attr == "tr" and len(node.args) >= 1:
+                if function_node.attr in ("tr", "QT_TR_NOOP") and len(node.args) >= 1:
                     context_name = self._get_current_tr_context()
                     source_text = _get_literal_string(node=node.args[0])
                 else:
                     pass
         else:
             if isinstance(function_node, ast.Name) and len(node.args) >= 1:
-                helper_context = self.helper_contexts.get(function_node.id, None)
-                if helper_context is None:
-                    pass
-                else:
-                    context_name = helper_context
+                if function_node.id == "QT_TR_NOOP":
+                    context_name = self._get_current_tr_context()
                     source_text = _get_literal_string(node=node.args[0])
+                else:
+                    helper_context = self.helper_contexts.get(function_node.id, None)
+                    if helper_context is None:
+                        pass
+                    else:
+                        context_name = helper_context
+                        source_text = _get_literal_string(node=node.args[0])
             else:
                 pass
 

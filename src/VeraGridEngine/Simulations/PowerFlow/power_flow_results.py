@@ -47,6 +47,7 @@ class NumericPowerFlowResults:
         "elapsed",
         "method",
         "generator_q_total",
+        "facts_shunt_q",
         "lcc_firing_angle", "lcc_overlap_angle", "lcc_extinction_angle", "lcc_transformer_tap",
     )
 
@@ -79,7 +80,8 @@ class NumericPowerFlowResults:
                  Vdc_vsc: Vec | None = None,
                  generator_q_total: Vec | None = None,
                  lcc_firing_angle: Vec | None = None, lcc_overlap_angle: Vec | None = None,
-                 lcc_extinction_angle: Vec | None = None, lcc_transformer_tap: Vec | None = None):
+                 lcc_extinction_angle: Vec | None = None, lcc_transformer_tap: Vec | None = None,
+                 facts_shunt_q: Vec | None = None):
         """
         Object to store the results returned by a numeric power flow routine
         :param V: Voltage vector
@@ -105,6 +107,7 @@ class NumericPowerFlowResults:
         :param converged: converged?
         :param iterations: number of iterations
         :param elapsed: time elapsed
+        :param facts_shunt_q: Optional device-resolved FACTS reactive consumption in MVAr; NaN for other shunts.
         """
         self.V = V
         self.Scalc = Scalc
@@ -144,6 +147,7 @@ class NumericPowerFlowResults:
         self.elapsed = elapsed
         self.method = None
         self.generator_q_total: Vec | None = generator_q_total
+        self.facts_shunt_q: Vec | None = facts_shunt_q
         self.lcc_firing_angle: Vec = lcc_firing_angle if lcc_firing_angle is not None else np.full(len(Pfp_vsc), np.nan)
         self.lcc_overlap_angle: Vec = lcc_overlap_angle if lcc_overlap_angle is not None else np.full(len(Pfp_vsc), np.nan)
         self.lcc_extinction_angle: Vec = lcc_extinction_angle if lcc_extinction_angle is not None else np.full(len(Pfp_vsc), np.nan)
@@ -297,8 +301,12 @@ class PowerFlowResults(ResultsTemplate):
 
                     ResultTypes.BranchActiveCurrentFrom,
                     ResultTypes.BranchReactiveCurrentFrom,
+                    ResultTypes.BranchCurrentModuleFrom,
+                    ResultTypes.BranchCurrentAngleFrom,
                     ResultTypes.BranchActiveCurrentTo,
                     ResultTypes.BranchReactiveCurrentTo,
+                    ResultTypes.BranchCurrentModuleTo,
+                    ResultTypes.BranchCurrentAngleTo,
 
                     ResultTypes.BranchTapModule,
                     ResultTypes.BranchTapAngle,
@@ -483,7 +491,8 @@ class PowerFlowResults(ResultsTemplate):
                           br_idx: np.ndarray,
                           hvdc_idx: np.ndarray,
                           vsc_idx: np.ndarray,
-                          bus_types: IntVec | None = None) -> None:
+                          bus_types: IntVec | None = None,
+                          shunt_idx: IntVec | None = None) -> None:
         """
         Apply results from another island circuit to the circuit results represented
         here.
@@ -493,10 +502,16 @@ class PowerFlowResults(ResultsTemplate):
         :param hvdc_idx: hvdc original indices
         :param vsc_idx: vsc original indices
         :param bus_types: Optional island bus types used during solution
+        :param shunt_idx: Original shunt indices for solved FACTS outputs.
         :return: None
         """
         self.voltage[b_idx] = results.V
         self.Sbus[b_idx] = results.Scalc
+        if results.facts_shunt_q is not None and shunt_idx is not None:
+            reported: np.ndarray = np.isfinite(results.facts_shunt_q)
+            self.shunt_q[shunt_idx[reported]] = results.facts_shunt_q[reported]
+        else:
+            pass
         if bus_types is not None:
             self.bus_types[b_idx] = bus_types
         else:
@@ -760,6 +775,50 @@ class PowerFlowResults(ResultsTemplate):
                                 title=result_type.value,
                                 ylabel='(p.u.)',
                                 units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentModuleFrom:
+
+            return ResultsTable(data=np.abs(self.If),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(p.u.)',
+                                units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentAngleFrom:
+
+            return ResultsTable(data=np.angle(self.If, deg=True),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(deg)',
+                                units='(deg)')
+
+        elif result_type == ResultTypes.BranchCurrentModuleTo:
+
+            return ResultsTable(data=np.abs(self.It),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(p.u.)',
+                                units='(p.u.)')
+
+        elif result_type == ResultTypes.BranchCurrentAngleTo:
+
+            return ResultsTable(data=np.angle(self.It, deg=True),
+                                index=self.branch_names,
+                                idx_device_type=DeviceType.BranchDevice,
+                                columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(deg)',
+                                units='(deg)')
 
         elif result_type == ResultTypes.BranchLoading:
 

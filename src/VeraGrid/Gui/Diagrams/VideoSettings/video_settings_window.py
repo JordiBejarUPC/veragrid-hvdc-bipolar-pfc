@@ -31,4 +31,4 @@ class VideoSettingsWindow(QDialog):
 
         :return: None.
         """
-        self.editor.gui.record_video()
+        self.editor.gui.diagrams_tab.record_video()
