@@ -243,6 +243,44 @@ def test_dgs_genstat_unsupported_local_controllers_import_with_a_warning(
 
 
 @pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize("idfig,iopt_slip,warned", ((2, None, False), (2, 0, False), (2, 1, True), (0, 1, False)))
+def test_dgs_asm_slip_characteristic_warns_that_it_is_not_modelled(
+        idfig: int, iopt_slip: int | None, warned: bool, parallel_count: int) -> None:
+    """A variable-rotor-resistance machine with a P-dependent slip characteristic reports what is not modelled.
+
+    The slip selector only matters with variable rotor resistance (idfig = 2). The constant slip
+    (iopt_slip = 0) is supported; any other value warns once per source, and the load flow keeps
+    the exported operating point.
+
+    :param idfig: Machine type: 0 standard, 2 variable rotor resistance.
+    :param iopt_slip: Exported slip selector, None when not exported.
+    :param warned: A warning is expected.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    source: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
+    source.ID = "slip-machine"
+    source.loc_name = "Slip machine"
+    source.i_mot = 1
+    source.bustp = "PQ"
+    source.idfig = idfig
+    source.iopt_slip = iopt_slip
+    source.outserv = 0
+    source.pgini, source.qgini = 2.0, 0.5
+    bus: dev.Bus = dev.Bus(name="Terminal", Vnom=6.0)
+    logger: Logger = Logger()
+    parallel_index: int
+    for parallel_index in range(parallel_count):
+        _, generator = convert_dgs_to_asm_generator(
+            elmasm=source, stacubic_dict=dict(((source.ID, list((0,))),)), buses=list((bus,)),
+            typasmo_dict=dict(), logger=logger, cubics_by_objid=dict(), bus_by_term_id=dict(),
+            parallel_index=parallel_index, parallel_count=parallel_count)
+        assert generator.P == pytest.approx(-source.pgini)
+    warnings: list[str] = list(entry.msg for entry in logger.entries if "slip characteristic" in entry.msg)
+    assert len(warnings) == (1 if warned else 0)
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
 @pytest.mark.parametrize("iconfed", (None, 0, 1))
 def test_dgs_asm_converter_fed_drive_warns_that_iec_short_circuit_is_unavailable(
         iconfed: int | None, parallel_count: int) -> None:
