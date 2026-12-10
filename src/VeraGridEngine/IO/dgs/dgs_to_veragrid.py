@@ -134,6 +134,32 @@ def dgs_to_circuit(path: str,
                            value=len(dgs_grid.typhmccurs), device_class="TypHmccur")
     else:
         pass
+    # These classes have no DGS element model: the reader only counts their
+    # dropped rows, so report them here instead of losing the equipment silently.
+    dropped_dc_voltage_sources: int = dgs_grid.unknown_class_row_counts.get("ElmDcubi", 0)
+    if dropped_dc_voltage_sources:
+        logger.add_warning("Two-terminal DC voltage sources are not yet converted to VeraGrid devices",
+                           value=dropped_dc_voltage_sources, device_class="ElmDcubi")
+    else:
+        pass
+    dropped_dc_current_sources: int = dgs_grid.unknown_class_row_counts.get("ElmDci", 0)
+    if dropped_dc_current_sources:
+        logger.add_warning("Single-terminal DC current sources are not yet converted to VeraGrid devices",
+                           value=dropped_dc_current_sources, device_class="ElmDci")
+    else:
+        pass
+    dropped_batteries: int = dgs_grid.unknown_class_row_counts.get("ElmBatterybi", 0)
+    if dropped_batteries:
+        logger.add_warning("Two-terminal batteries are not yet converted to VeraGrid devices",
+                           value=dropped_batteries, device_class="ElmBatterybi")
+    else:
+        pass
+    dropped_lv_load_types: int = dgs_grid.unknown_class_row_counts.get("TypLodlv", 0)
+    if dropped_lv_load_types:
+        logger.add_warning("Low-voltage load types are not yet converted to VeraGrid devices",
+                           value=dropped_lv_load_types, device_class="TypLodlv")
+    else:
+        pass
 
     # A direct conversion without a diagnostic sink must not silently return
     # a network missing a nonideal DC source. FileOpen supplies its logger and
