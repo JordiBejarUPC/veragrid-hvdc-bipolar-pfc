@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Callable, List
+from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Session.file_handler import FileOpenThread
@@ -236,6 +237,34 @@ class ReentrantOpen:
         """
         self.harness.stuff_running_now.remove(SimulationTypes.FileOpen)
         VeraGridMainGUI.open_file_now(self.harness, filenames=self.file_name)
+
+
+def reject_active_dialogue() -> None:
+    """Reject the current modal dialog during its event loop.
+
+    :return: None.
+    """
+    dialogue: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    if isinstance(dialogue, QtWidgets.QDialog):
+        dialogue.reject()
+    else:
+        pass
+
+
+def test_rejected_import_options_do_not_start_worker(qt_app: object, tmp_path: Path) -> None:
+    """A dismissed format-options window cancels the file open.
+
+    :param qt_app: Shared Qt application fixture.
+    :param tmp_path: Temporary directory.
+    :return: None.
+    """
+    del qt_app
+    file_path: Path = tmp_path / "case.raw"
+    file_path.write_text("", encoding="utf-8")
+    harness: FakeIoHarness = FakeIoHarness()
+    QtCore.QTimer.singleShot(0, reject_active_dialogue)
+    assert not VeraGridMainGUI.open_file_now(harness, filenames=str(file_path))
+    assert harness.open_file_thread_object is None
 
 
 def test_open_file_now_accepts_one_string_path_without_iterating_characters(monkeypatch: Any,

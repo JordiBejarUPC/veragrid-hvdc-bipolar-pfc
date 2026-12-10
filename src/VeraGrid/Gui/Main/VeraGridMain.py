@@ -67,6 +67,7 @@ from VeraGrid.Gui.FileDialogues import ExportShell, ImportShell
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
+from VeraGrid.Gui.FileDialogues.ProfilesInput.models_dialogue import ModelsProcessThread
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_export import DgsExportDialogue
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_import import DgsImportDialogue
 from VeraGrid.Gui.FileDialogues.MatpowerDialogue.matpower_export import MatpowerExportDialogue
@@ -1293,6 +1294,11 @@ class VeraGridMainGUI(QMainWindow):
                                                     self.server_driver,
                                                     ]
         all_threads += list(self._remote_jobs.values())
+        models_dialogue = self.database_tab.models_input_dialogue
+        if models_dialogue is not None and models_dialogue.process_thread is not None:
+            all_threads.append(models_dialogue.process_thread)
+        else:
+            pass
         return all_threads
 
     def get_all_threads(self) -> List[QtCore.QThread | None]:
@@ -1315,7 +1321,7 @@ class VeraGridMainGUI(QMainWindow):
             if thread is not None:
                 if thread.isRunning():
                     if isinstance(thread, (GcThread, RemoteJobDriver, ServerDriver, syncdrv.FileSyncThread,
-                                           filedrv.FileOpenThread)):
+                                           filedrv.FileOpenThread, ModelsProcessThread)):
                         thread.cancel()
                     else:
                         pass
@@ -2936,25 +2942,45 @@ class VeraGridMainGUI(QMainWindow):
                 try:
                     exec_dialog_safely(dialog=file_selector)
                     options.file_type = file_selector.file_type
+                    selection_accepted: bool = file_selector.was_accepted
                 finally:
                     delete_dialog_safely(dialog=file_selector)
 
-                if options.file_type == FileType.CGMES:
+                if not selection_accepted or options.file_type is None:
+                    self.UNLOCK()
+                    return False
+                elif options.file_type == FileType.CGMES:
                     cgmes_import_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self, options=options)
-                    exec_dialog_safely(dialog=cgmes_import_dialogue)
+                    if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                        self.UNLOCK()
+                        return False
+                    else:
+                        pass
                 else:
                     pass
 
             elif not options_provided and (options.file_type == FileType.PSSE_raw or options.file_type == FileType.PSSE_rawx):
                 psse_import_dialogue: PsseImportDialogue = PsseImportDialogue(app=self, options=options)
-                exec_dialog_safely(dialog=psse_import_dialogue)
+                if exec_dialog_safely(dialog=psse_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
                 # NOTE: options will be modified inside
             elif not options_provided and options.file_type == FileType.CGMES:
                 cgmes_import_dialogue = CgmesImportDialogue(app=self, options=options)
-                exec_dialog_safely(dialog=cgmes_import_dialogue)
+                if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
             elif not options_provided and options.file_type == FileType.DGS:
                 dgs_import_dialogue: DgsImportDialogue = DgsImportDialogue(options=options)
-                exec_dialog_safely(dialog=dgs_import_dialogue)
+                if exec_dialog_safely(dialog=dgs_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
             else:
                 pass
 
