@@ -23,7 +23,7 @@ from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_mod
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
-from VeraGridEngine.enumerations import BlockType, RmsInitializationMethod
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, RmsInitializationMethod
 from tests.symbolic_block_roundtrip import roundtrip_block
 
 
@@ -87,7 +87,7 @@ def test_selectable_variables_include_nested_states_and_parameters() -> None:
         Block(state_vars=list((state,)), parameters=dict(((parameter, Const(2.0)),))),)))
 
     # A model port does not publish a signal to other devices by itself.
-    assert get_interconnection_variables(source) == list()
+    assert get_interconnection_variables(source, DynamicSimulationMode.RMS) == list()
     publisher: Block = build_interconnection_input_block(var_factory=factory, input_count=2)
     factory.add_connection(var_to_subs=publisher.in_vars[0], incoming_var=state)
     factory.add_connection(var_to_subs=publisher.in_vars[1], incoming_var=parameter)
@@ -96,7 +96,7 @@ def test_selectable_variables_include_nested_states_and_parameters() -> None:
                                      tpe=BlockType.INTERCONNECTION_IN.name, device_uid=publisher.uid)
 
     # The selector exposes each published identity in port order.
-    selected: list[Var] = get_interconnection_variables(source)
+    selected: list[Var] = get_interconnection_variables(source, DynamicSimulationMode.RMS)
     assert selected == publisher.out_vars
 
 

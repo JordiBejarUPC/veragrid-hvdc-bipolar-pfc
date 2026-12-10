@@ -7,7 +7,24 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_var_uid
-from VeraGridEngine.enumerations import BlockType
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode
+
+
+def get_device_model(device: DynamicDevice, mode: DynamicSimulationMode) -> Block:
+    """Return the saved model of one device in the requested dynamic domain.
+
+    Interconnections never cross domains: an RMS model only receives signals
+    published by RMS models and an EMT model only those published by EMT
+    models, because each simulation runs the models of one domain only.
+
+    :param device: Device owning one model per domain.
+    :param mode: Dynamic domain whose model is returned.
+    :return: The device's RMS or EMT model.
+    """
+    if mode == DynamicSimulationMode.EMT:
+        return device.emt_model
+    else:
+        return device.rms_model
 
 
 def get_interconnection_input_blocks(root: Block) -> list[Block]:
@@ -17,7 +34,7 @@ def get_interconnection_input_blocks(root: Block) -> list[Block]:
     owning diagram therefore remains the authoritative place where an ordinary
     symbolic child is identified as an interconnection input.
 
-    :param root: RMS model hierarchy to inspect.
+    :param root: RMS or EMT model hierarchy to inspect.
     :return: Unique interconnection input blocks in hierarchy and diagram order.
     """
     all_blocks: list[Block] = list(root.get_all_blocks())
@@ -44,17 +61,18 @@ def get_interconnection_input_blocks(root: Block) -> list[Block]:
     return publishers
 
 
-def get_interconnection_variables(device: DynamicDevice) -> list[Var]:
-    """Collect outputs published by interconnection inputs of one RMS model.
+def get_interconnection_variables(device: DynamicDevice, mode: DynamicSimulationMode) -> list[Var]:
+    """Collect outputs published by interconnection inputs of one device model.
 
     :param device: Static device supplying its dynamic variables.
+    :param mode: Dynamic domain whose model publishes the variables.
     :return: Unique published variables in block and port order.
     """
     variables: list[Var] = list()
     seen: set[int] = set()
     publisher: Block
     variable: Var
-    for publisher in get_interconnection_input_blocks(root=device.rms_model):
+    for publisher in get_interconnection_input_blocks(root=get_device_model(device=device, mode=mode)):
         for variable in publisher.out_vars:
             if variable.non_mutable_uid not in seen:
                 seen.add(variable.non_mutable_uid)
@@ -206,7 +224,7 @@ def get_interconnection_receivers(root: Block, source_idtag: str) -> list[Block]
     Interconnection outputs are ordinary children identified by their owner's
     diagram node, which also stores the source device idtag.
 
-    :param root: Receiving RMS model hierarchy to inspect.
+    :param root: Receiving RMS or EMT model hierarchy to inspect.
     :param source_idtag: Identifier tag of the publishing device.
     :return: Interconnection output blocks reading ``source_idtag``, in hierarchy order.
     """
@@ -234,7 +252,8 @@ def get_interconnection_receivers(root: Block, source_idtag: str) -> list[Block]
 def get_interconnection_usages(publisher: Block,
                                publisher_device: DynamicDevice,
                                devices: list[DynamicDevice],
-                               var_factory: VarFactory) -> list[InterconnectionUsage]:
+                               var_factory: VarFactory,
+                               mode: DynamicSimulationMode) -> list[InterconnectionUsage]:
     """List which devices receive each output published by one interconnection input.
 
     :func:`add_interconnection_block` records a network connection from each
@@ -247,6 +266,7 @@ def get_interconnection_usages(publisher: Block,
     :param publisher_device: Device owning ``publisher``; it is not scanned as a receiver.
     :param devices: Candidate receiving devices, typically every dynamic device of the circuit.
     :param var_factory: Persistent circuit factory holding the receivers' connection records.
+    :param mode: Dynamic domain of the publisher; receivers are read from the same domain.
     :return: One usage per (published variable, receiving device), plus one empty usage per unused variable.
     """
     # Received copies of this publisher, grouped by the published stable identity.
@@ -263,7 +283,8 @@ def get_interconnection_usages(publisher: Block,
     edge: tuple[int, int]
     for device in devices:
         if device is not publisher_device:
-            for receiver in get_interconnection_receivers(root=device.rms_model, source_idtag=publisher_device.idtag):
+            for receiver in get_interconnection_receivers(root=get_device_model(device=device, mode=mode),
+                                                          source_idtag=publisher_device.idtag):
                 for received_variable in receiver.out_vars:
                     # A received copy may also be wired to other variables, so
                     # every registered source is checked against the publisher.

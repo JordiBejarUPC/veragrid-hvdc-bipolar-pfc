@@ -16,6 +16,7 @@ from PySide6 import QtCore, QtGui
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import DynamicEditorEntry
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import iter_dynamic_editor_entries
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
+from VeraGridEngine.Devices.Dynamic.model_interconnections import get_device_model
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -63,19 +64,6 @@ def build_device_type_prefix(device_type: DeviceType) -> str:
         return "device"
     else:
         return normalized_name
-
-
-def get_saved_model(device: DynamicDevice, mode: DynamicSimulationMode) -> Block:
-    """Return the authoritative saved RMS or EMT model for one device.
-
-    :param device: Dynamic network device.
-    :param mode: Simulation family to read.
-    :return: Persistent root block stored on the device.
-    """
-    if mode == DynamicSimulationMode.RMS:
-        return device.rms_model
-    else:
-        return device.emt_model
 
 
 def get_native_template(
@@ -288,7 +276,7 @@ def collect_comparison_records(
             pass
         else:
             device: DynamicDevice = entry.api_object
-            block: Block = get_saved_model(device=device, mode=mode)
+            block: Block = get_device_model(device=device, mode=mode)
             if block.empty():
                 pass
             else:

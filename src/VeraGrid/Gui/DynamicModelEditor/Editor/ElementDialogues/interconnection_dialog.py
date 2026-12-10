@@ -1,4 +1,4 @@
-"""Select source devices and variables for an RMS interconnection item."""
+"""Select source devices and variables for an RMS or EMT interconnection item."""
 from __future__ import annotations
 
 from PySide6 import QtCore, QtWidgets
@@ -6,26 +6,28 @@ from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import DeviceSelectorDialogue
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
+    get_device_model,
     get_interconnection_input_blocks,
     get_interconnection_variables,
 )
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 
 
 class InterconnectionDialog(QtWidgets.QDialog):
     """Configure outputs from another model's interconnection inputs."""
 
-    __slots__ = ("_devices", "_selected_device", "_choices", "_device_button", "_tree", "_initial_variables")
+    __slots__ = ("_devices", "_mode", "_selected_device", "_choices", "_device_button", "_tree", "_initial_variables")
 
-    def __init__(self, devices: list[DynamicDevice], initial_device_id: str = "",
+    def __init__(self, devices: list[DynamicDevice], mode: DynamicSimulationMode, initial_device_id: str = "",
                  initial_variables: list[Var] | None = None,
                  parent: QtWidgets.QWidget | None = None) -> None:
         """Build the source selector and checkable variable tree.
 
         :param devices: Available source devices, excluding the receiving device.
+        :param mode: Dynamic domain of the receiving model; sources publish in the same domain.
         :param initial_device_id: Device identifier persisted in the diagram.
         :param initial_variables: Previously selected output variables.
         :param parent: Dialog parent.
@@ -35,6 +37,7 @@ class InterconnectionDialog(QtWidgets.QDialog):
         self.setWindowTitle("Interconnection out")
         self.resize(650, 500)
         self._devices: list[DynamicDevice] = devices
+        self._mode: DynamicSimulationMode = mode
         self._selected_device: DynamicDevice | None = None
         self._choices: list[Var] = list()
         self._initial_variables: list[Var] = list() if initial_variables is None else initial_variables
@@ -87,7 +90,7 @@ class InterconnectionDialog(QtWidgets.QDialog):
         :param device: Authoritative circuit device.
         :return: None.
         """
-        choices: list[Var] = get_interconnection_variables(device)
+        choices: list[Var] = get_interconnection_variables(device, self._mode)
         self._selected_device = device
         self._choices = choices
         self._device_button.setText(f"{device.name} ({device.device_type.value})")
@@ -98,7 +101,7 @@ class InterconnectionDialog(QtWidgets.QDialog):
         # published output is named after its input, so its own name is shown.
         labels: dict[int, str] = dict()
         block: Block
-        for block in get_interconnection_input_blocks(root=device.rms_model):
+        for block in get_interconnection_input_blocks(root=get_device_model(device=device, mode=self._mode)):
             output_variable: Var
             for output_variable in block.out_vars:
                 labels[output_variable.non_mutable_uid] = f"{block.name}/{output_variable.name}"
