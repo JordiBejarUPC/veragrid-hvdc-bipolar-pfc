@@ -43,16 +43,16 @@ Variants per result:
 
 | Result | Generation and sources | Branches and transformers | Loads, shunts, buses and grouping | Total |
 |---|---|---|---|---|
-| Imported | 105 | 215 | 94 | 414 |
+| Imported | 106 | 215 | 94 | 415 |
 | Imported with warning | 22 | 14 | 5 | 41 |
-| Imported (selector ignored) | 69 | 83 | 106 | 258 |
+| Imported (selector ignored) | 68 | 83 | 106 | 257 |
 | Skipped | 89 | 27 | 28 | 144 |
 | Skipped (no diagnostic) | 0 | 0 | 0 | 0 |
 | Import aborted | 2 | 2 | 0 | 4 |
 | **Total** | **287** | **341** | **233** | **861** |
 
 - Not imported: 148 variants (Skipped, Skipped (no diagnostic) or Import aborted).
-- Imported as a different model without a warning: 258 variants.
+- Imported as a different model without a warning: 257 variants.
 - Variants whose DGS code is not documented: 268.
 - Data conditions, listed separately: 181.
 
@@ -89,8 +89,8 @@ Variants per result:
 | ElmSym | iqtype = 1 | Fixed reactive limits from the type | Imported | Qmin/Qmax = TypSym q_min/q_max × sgn | parser/equipment/dgs_injection_conversions.py:1081-1087 |
 | ElmSym | ip_ctrl = 0 | Not reference machine | Imported | Generator, no slack | parser/equipment/dgs_injection_conversions.py:1191-1194 |
 | ElmSym | ip_ctrl = 1 | Reference machine | Imported | Generator; bus set as slack if active and the cubicle is closed | parser/equipment/dgs_injection_conversions.py:1191-1192 |
-| ElmSym | i_mot = 0 | Generator | Imported | Generator, P = pgini | parser/equipment/dgs_injection_conversions.py:1031 |
-| ElmSym | i_mot = 1 | Motor | Imported (selector ignored) | Not read: imported as a Generator with P = +pgini and Q = +qgini. ElmAsm treats a motor pgini as consumption and flips the sign (dgs_injection_conversions.py:1241-1242); ElmSym does not, so a synchronous motor with P ≠ 0 would be imported as generating. Harmless for synchronous condensers (pgini = 0), the only ElmSym motors in the repository exports | parser/equipment/dgs_injection_conversions.py:1031-1032 |
+| ElmSym | i_mot = 0 | Generator | Imported | Generator, P = pgini, Q = qgini | parser/equipment/dgs_injection_conversions.py:1034-1036 |
+| ElmSym | i_mot = 1 | Motor | Imported | PowerFactory states a synchronous motor as consumption (load oriented). The importer reads i_mot and converts it to generator orientation: P = -pgini and Q = -qgini, the Q limits are swapped and negated (Qmin = -q_max, Qmax = -q_min) and the capability curve is mirrored (consumed P, Qmin, Qmax becomes injected -P, -Qmax, -Qmin). Added in commit e69a2f34ad; checked on gb, whose 6 synchronous condensers are the only ElmSym motors in the repository exports (test_gb_load_flow_matches_powerfactory). Dynamic note: the RMS import also reads i_mot. The electrical P/Q come with the right sign from the load flow, and the mechanical side follows the PowerFactory motor (ElmSym reference, eq. 102 and 110): the shaft carries a load torque xmdm (constant torque) instead of a turbine power pt, xmdm is initialized from the electrical torque so the rotor starts in equilibrium, pt is held at 0, and friction and the additional-torque event brake the rotor. An unconnected xmdm is held at its initial value; a governor wired to pt of a motor is reported with a warning because it has no effect | parser/equipment/dgs_injection_conversions.py:1034-1036, 1092, 2373; parser/dynamics/models/dgs_native_machine_parameters.py:252; parser/dynamics/models/dgs_adapter_block_from_native_dgs.py (_build_native_synchronous_machine_equations, _build_classical_elmsym_block) |
 | ElmSym | pf_recap = 0 | Power factor overexcited | Imported | Q = qgini. pf_recap only gives the sign of Q when the power is entered with cos(phi); the exported qgini already carries that sign (rule checked on the repository exports: pf_recap = 0 gives Q with the sign of P, pf_recap = 1 the opposite sign; the only exceptions have cosgini = 0, i.e. hand-written or incomplete files) | parser/equipment/dgs_injection_conversions.py:1032 |
 | ElmSym | pf_recap = 1 | Power factor underexcited | Imported | Q = qgini. pf_recap only gives the sign of Q when the power is entered with cos(phi); the exported qgini already carries that sign (rule checked on the repository exports: pf_recap = 0 gives Q with the sign of P, pf_recap = 1 the opposite sign; the only exceptions have cosgini = 0, i.e. hand-written or incomplete files) | parser/equipment/dgs_injection_conversions.py:1032 |
 | ElmSym | mode_inp = 'PQ' (P, Q) | Dispatch input mode P, Q | Imported | pgini/qgini used directly. mode_inp only selects which two quantities are typed in; PowerFactory stores and exports all of P, Q, S and cos(phi) consistently in every mode (checked on 260 DGS exports), so the power columns already carry this input | TechRef_ExternalGrid.pdf §2 (input combinations) |

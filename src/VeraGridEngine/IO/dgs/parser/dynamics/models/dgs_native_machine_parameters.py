@@ -248,4 +248,6 @@ def build_dgs_elmsym_machine_parameters(
         rms_saturation_excitation_points=d_excitation,
         rms_saturation_q_voltage_points=q_voltage,
         rms_saturation_q_excitation_points=q_excitation,
+        # A PowerFactory motor drives a load torque instead of receiving turbine power.
+        rms_motor=source_machine.i_mot == 1,
     )

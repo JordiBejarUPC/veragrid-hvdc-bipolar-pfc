@@ -3883,8 +3883,13 @@ class DynamicModelImport:
                 block = build_dgs_elmsym_block(parameters, self._circuit.Sbase, self._circuit.fBase)
                 retained = []
                 for variable in block.in_vars:
-                    if variable.name in ('pt', 've'):
+                    if variable.name in ('pt', 'xmdm', 've') and variable in block.init_eqs:
+                        # No controller: hold the initialized turbine power (generator),
+                        # load torque (motor) and field voltage, as PowerFactory does.
                         block.event_dict[variable] = block.init_eqs.pop(variable)
+                    elif variable.name == 'pt' and variable in block.event_dict:
+                        # A motor's unused pt port is already held at zero by the builder.
+                        pass
                     else:
                         retained.append(variable)
                 block.in_vars = retained

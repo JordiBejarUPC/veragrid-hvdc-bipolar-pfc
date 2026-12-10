@@ -372,6 +372,54 @@ def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
     assert np.count_nonzero(np.abs(driver.results.eigenvalues) > 1e-8) > 0
 
 
+def test_gb_dgs_synchronous_motors_carry_load_torque() -> None:
+    """The GB synchronous condensers (ElmSym.i_mot = 1) are imported with motor mechanics in RMS.
+
+    PowerFactory drives a motor shaft with the load torque xmdm instead of a turbine power pt
+    (ElmSym reference, eq. 102). Every active motor's RMS model must expose xmdm, and no generator
+    (i_mot = 0) may get it, so the mechanical orientation follows the DGS selector.
+
+    :return: None.
+    """
+    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    machines: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(
+            file_type=FileType.DGS,
+            dgs_use_dynamic_information=True,
+            dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+        ),
+    ).open()
+    motors: int = 0
+    generators: int = 0
+    for generator in grid.generators:
+        source: Dict[str, str] | None = machines.get(generator.idtag.split(":")[0], None)
+        if source is not None and generator.active and not generator.rms_model.empty():
+            # Collect every variable name the machine model declares, wherever the
+            # importer placed the command (input port, held event or initializer).
+            names: set[str] = set()
+            block: Block
+            for block in generator.rms_model.get_all_blocks():
+                variable: Var
+                for variable in block.in_vars:
+                    names.add(variable.name)
+                for variable in block.event_dict:
+                    names.add(variable.name)
+                for variable in block.init_eqs:
+                    names.add(variable.name)
+            if source.get("i_mot", "") == "1":
+                assert "xmdm" in names, generator.name
+                motors += 1
+            else:
+                assert "xmdm" not in names, generator.name
+                generators += 1
+        else:
+            pass
+    assert motors == 6
+    assert generators > 0
+
+
 def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     """Assign every controller of the GB export through the user file-open path.
 

@@ -169,7 +169,7 @@ def test_assembly_connects_declared_commands_without_legacy_builders(kind: Nativ
         equipment = build_dgs_elmvsc_block(100.0, 200.0, 230.0, 320.0, 320.0, 640.0, 1000.0, 0.01, 0.1)
         names = ("Pmr", "Pmi", "mdc")
     elif kind == NativeDgsEquipmentKind.SynchronousMachine:
-        equipment = build_dgs_elmsym_block(_machine_parameters(True), 100.0, 50.0)
+        equipment = build_dgs_elmsym_block(_machine_parameters(True, False), 100.0, 50.0)
         names = ("pt", "ve")
     elif kind == NativeDgsEquipmentKind.StaticGenerator:
         equipment = build_dgs_elmgenstat_block(100.0, 50.0)
