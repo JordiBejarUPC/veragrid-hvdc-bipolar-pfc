@@ -307,7 +307,8 @@ class NonlinearBipolarOPFProblem:
         "n_vsc_vars",
         "Pt_vsc",
         "Qt_vsc",
-        "Pf_vsc",
+        "Ifp_vsc",
+        "Fn_vsc",
         "It_vsc",
         "sl_vsc",
         "c_vsc",
@@ -446,12 +447,13 @@ class NonlinearBipolarOPFProblem:
         self.ac_bus_idx = np.flatnonzero(~is_dc)
         self.n_dc_bus = len(self.dc_bus_idx)
 
-        # Monopolar VSCs: bus_from (F) is the DC+ bus, bus_to (T) is the AC bus. Controls are
-        # ignored; the converter is a free P/Q device bounded by its loss equation and AC
-        # current limit. Per-VSC state: Pt, Qt (AC side), Pf (DC side), It (current magnitude).
+        # VSCs: bus_from (F) is the DC pole bus, bus_dc_n (Fn) the neutral bus (-1 if monopolar) and
+        # bus_to (T) the AC bus. Controls are ignored; the converter is a free P/Q device bounded by its
+        # loss equation and AC current limit. Per-VSC state: Pt, Qt (AC side), Ifp (pole current), It.
         self.nvsc = int(nc.vsc_data.nelm)
         self.vsc_idx = np.arange(self.nvsc, dtype=int)
         self.F_vsc = np.asarray(nc.vsc_data.F, dtype=int)
+        self.Fn_vsc = np.asarray(nc.vsc_data.F_dcn, dtype=int)
         self.T_vsc = np.asarray(nc.vsc_data.T, dtype=int)
         self.vsc_alpha1 = np.asarray(nc.vsc_data.alpha1, dtype=float)
         self.vsc_alpha2 = np.asarray(nc.vsc_data.alpha2, dtype=float)
@@ -466,7 +468,7 @@ class NonlinearBipolarOPFProblem:
         else:
             self.n_sl_vsc = 0
             self.c_vsc = np.zeros(0)
-        # New variables appended at the end of x: Pt, Qt, Pf, It (4*nvsc) + sl_vsc
+        # New variables appended at the end of x: Pt, Qt, Ifp, It (4*nvsc) + sl_vsc
         self.n_vsc_vars = 4 * self.nvsc + self.n_sl_vsc
 
         # DC has no reactive power: set Q = 0 for dispatchable generators sitting on DC buses
@@ -701,9 +703,7 @@ class NonlinearBipolarOPFProblem:
         self.Pt_vsc = np.zeros(self.nvsc)
         self.Qt_vsc = np.zeros(self.nvsc)
         self.It_vsc = np.full(self.nvsc, 0.1)
-        self.Pf_vsc = (self.vsc_alpha1
-                       + self.vsc_alpha2 * self.It_vsc
-                       + self.vsc_alpha3 * self.It_vsc * self.It_vsc)
+        self.Ifp_vsc = np.zeros(self.nvsc)
         # sl_vsc only exists in ACOPFslacks mode (mirrors the sl_sf/... block above)
         if options.acopf_mode == AcOpfMode.ACOPFslacks:
             self.sl_vsc = np.ones(self.n_sl_vsc)
@@ -814,7 +814,7 @@ class NonlinearBipolarOPFProblem:
             self.Pfdc,
             self.Pt_vsc,
             self.Qt_vsc,
-            self.Pf_vsc,
+            self.Ifp_vsc,
             self.It_vsc,
             self.sl_vsc,
         ]
@@ -889,7 +889,7 @@ class NonlinearBipolarOPFProblem:
         a = b
         b += self.nvsc
 
-        self.Pf_vsc = x[a: b]
+        self.Ifp_vsc = x[a: b]
         a = b
         b += self.nvsc
 
@@ -947,10 +947,30 @@ class NonlinearBipolarOPFProblem:
             dS[self.f_nd_hvdc[nd_link]] += self.Pf_nondisp[nd_link]  # Fixed DC links
             dS[self.t_nd_hvdc[nd_link]] -= self.Pf_nondisp[nd_link]
 
-        # VSC contribution to the nodal balance
+        # VSC contribution to the AC nodal balance
         for k in range(self.nvsc):
             dS[self.T_vsc[k]] += self.Pt_vsc[k] + 1j * self.Qt_vsc[k]  # AC bus
-            dS[self.F_vsc[k]] += self.Pf_vsc[k]  # DC+ bus
+
+        # VSC DC currents Ifn = -Ifp at the neutral bus
+        I_conv = np.zeros(self.nbus)
+        for k in range(self.nvsc):
+            I_conv[self.F_vsc[k]] += self.Ifp_vsc[k]
+            if self.Fn_vsc[k] > -1:
+                I_conv[self.Fn_vsc[k]] -= self.Ifp_vsc[k]
+
+        # DC bus current balance: Re(I_conv + Ybus V - conj(S_inj / V)) = 0
+        S_inj = Pgen + 1j * Qgen - self.Sd
+        I_passive = self.admittances.Ybus @ self.V
+        I_inj = np.conj(S_inj / (self.V + 1e-20))
+        dI = (I_conv + I_passive - I_inj).real
+
+        # VSC DC powers, used in the loss equation
+        Vdc_p_vsc = self.Vm[self.F_vsc] * np.cos(self.Va[self.F_vsc])
+        Vdc_n_vsc = np.zeros(self.nvsc)
+        has_return = self.Fn_vsc > -1
+        Vdc_n_vsc[has_return] = self.Vm[self.Fn_vsc[has_return]] * np.cos(self.Va[self.Fn_vsc[has_return]])
+        Pfp_vsc = Vdc_p_vsc * self.Ifp_vsc
+        Pfn_vsc = -Vdc_n_vsc * self.Ifp_vsc
 
         self.allSf = get_Sf(k=self.br_idx, Vm=self.Vm, V=self.V,
                             yff=self.admittances.yff, yft=self.admittances.yft,
@@ -978,19 +998,23 @@ class NonlinearBipolarOPFProblem:
         if self.n_dc_bus:
             g_imag[self.dc_bus_idx] = self.Va[self.dc_bus_idx] - self.Va_set
 
-        # Grounded buses: Vm fixed to 0 and P free (the ground absorbs the current)
+        # DC buses: the real nodal balance row is replaced by the current balance
         g_real = dS.real.copy()
+        if self.n_dc_bus:
+            g_real[self.dc_bus_idx] = dI[self.dc_bus_idx]
+
+        # Grounded buses: Vm fixed to 0 and P free (the ground absorbs the current)
         if self.n_grounded:
             g_real[self.grounded_idx] = self.Vm[self.grounded_idx]
 
         # VSC equality constraints (It auxiliary-variable formulation):
-        #   loss:   a1 + a2*It + a3*It^2 - Pt - Pf = 0     (== pf_generalized loss_vsc)
+        #   loss:   a1 + a2*It + a3*It^2 - Pt - (Vdc_p - Vdc_n)*Ifp = 0
         #   curdef: It^2 * Vm[T]^2 - (Pt^2 + Qt^2) = 0     (It = sqrt(Pt^2+Qt^2)/Vm[T])
         if self.nvsc:
             loss_vsc = (self.vsc_alpha1
                         + self.vsc_alpha2 * self.It_vsc
                         + self.vsc_alpha3 * self.It_vsc * self.It_vsc
-                        - self.Pt_vsc - self.Pf_vsc)
+                        - self.Pt_vsc - Pfp_vsc - Pfn_vsc)
             vm_t = self.Vm[self.T_vsc]
             curdef_vsc = (self.It_vsc * self.It_vsc * vm_t * vm_t
                           - self.Pt_vsc * self.Pt_vsc - self.Qt_vsc * self.Qt_vsc)
@@ -1098,13 +1122,18 @@ class NonlinearBipolarOPFProblem:
         # The DC-bus imaginary nodal balance rows were replaced by the linear
         # constraint Va[dc]=0, which results in a zero Hessian.
         # Thus, make their multipliers zero
-        if compute_hessians and self.n_dc_bus:
-            lam = np.array(lam, dtype=float, copy=True)
-            lam[self.nbus + self.dc_bus_idx] = 0.0
-
         if compute_hessians and self.n_grounded:
             lam = np.array(lam, dtype=float, copy=True)
             lam[self.grounded_idx] = 0.0
+
+        # The DC-bus real nodal balance rows were replaced by the current balance: their multipliers
+        # go to the current-balance hessian (lam_i) and are removed from the power-balance hessian
+        if compute_hessians and self.n_dc_bus:
+            lam = np.array(lam, dtype=float, copy=True)
+            lam[self.nbus + self.dc_bus_idx] = 0.0
+            lam_i = np.zeros(self.nbus)
+            lam_i[self.dc_bus_idx] = lam[self.dc_bus_idx]
+            lam[self.dc_bus_idx] = 0.0
 
         # Number of variables of the typical power flow (V, th, P, Q). Used to ease readability
         npfvar = 2 * self.nbus + 2 * self.n_gen_disp_sh
@@ -1116,7 +1145,7 @@ class NonlinearBipolarOPFProblem:
                     + self.ntapm + self.ntapt + self.n_disp_hvdc)
         col_Pt = vsc_col0 + _vsc_k
         col_Qt = vsc_col0 + self.nvsc + _vsc_k
-        col_Pf = vsc_col0 + 2 * self.nvsc + _vsc_k
+        col_Ifp = vsc_col0 + 2 * self.nvsc + _vsc_k
         col_It = vsc_col0 + 3 * self.nvsc + _vsc_k
         col_sl_vsc = vsc_col0 + 4 * self.nvsc + np.arange(self.n_sl_vsc, dtype=int)
 
@@ -1177,7 +1206,7 @@ class NonlinearBipolarOPFProblem:
         +----------+
         | Gvm      | npv
         +----------+
-        | G_loss   | nvsc     a1 + a2*It + a3*It^2 - Pt - Pf = 0
+        | G_loss   | nvsc     a1 + a2*It + a3*It^2 - Pt - (Vdc_p - Vdc_n)*Ifp = 0
         +----------+
         | G_curdef | nvsc     It^2*Vm[T]^2 - Pt^2 - Qt^2 = 0
         +----------+
@@ -1189,13 +1218,13 @@ class NonlinearBipolarOPFProblem:
         nslack is the number of slack buses and nsl the number of AC slack
         variables. 
 
-        We also add the set of columns vsc = Pt|Qt|Pf|It|slV
+        We also add the set of columns vsc = Pt|Qt|Ifp|It|slV
 
         GS =
             N     N     Ng    Ng    nsl   slc  tapm  tapt  ndc       vsc
         +------+-----+-----+-----+-----+-----+-----+-----+-----+---------------+
         | GSva | GSvm| GSpg| GSqg| Gsl | Gslc| Gtm | Gtt |GSpfdc| GSpt GSqt     | N
-        |      |     |     |     |     |     |     |     |      | GSpf GSit Gslv|
+        |      |     |     |     |     |     |     |     |      | GSifp GSit Gslv|
         +------+-----+-----+-----+-----+-----+-----+-----+-----+---------------+
 
         GTH =
@@ -1213,9 +1242,9 @@ class NonlinearBipolarOPFProblem:
         G_loss =
            N    N    Ng   Ng  nsl  slc tapm tapt ndc  vsc
         +----+----+----+----+----+----+----+----+----+-----+
-        |  0 |  0 | 0  | 0  | 0  | 0  | 0  | 0  | 0  | Gl  |   nvsc
+        | Glv| Glv| 0  | 0  | 0  | 0  | 0  | 0  | 0  | Gl  |   nvsc
         +----+----+----+----+----+----+----+----+----+-----+
-            Gl: -1 @Pt, -1 @Pf, (a2 + 2*a3*It) @It, 0 @slV
+            Gl: -1 @Pt, -Udc @Ifp, (a2 + 2*a3*It) @It, d(-Udc*Ifp) @Vm,Va of F and Fn, 0 @slV
 
         G_curdef =
            N    N    Ng   Ng  nsl  slc tapm tapt ndc  vsc
@@ -1280,19 +1309,32 @@ class NonlinearBipolarOPFProblem:
                 Gslcap[capbus, idslcap] = -1
 
         # VSC nodal-injection columns (same role as GSpfdc for the HVDC links):
-        # dS[T] += Pt + 1j*Qt   (AC bus)
-        # dS[F] += Pf   (DC+ bus)
+        # dS[T] += Pt + 1j*Qt   (AC bus). Ifp only enters the DC current balance and the loss equation
+        has_return = self.Fn_vsc > -1
+        k_n = _vsc_k[has_return]
+        Fn_b = self.Fn_vsc[has_return]
+        cos_p = np.cos(self.Va[self.F_vsc])
+        sin_p = np.sin(self.Va[self.F_vsc])
+        cos_n = np.cos(self.Va[Fn_b])
+        sin_n = np.sin(self.Va[Fn_b])
+        vm_p = self.Vm[self.F_vsc]
+        vm_n = self.Vm[Fn_b]
+        ifp_b = self.Ifp_vsc[has_return]
+        Vdc_p_vsc = vm_p * cos_p
+        Vdc_n_vsc = np.zeros(self.nvsc)
+        Vdc_n_vsc[has_return] = vm_n * cos_n
+        Udc_vsc = Vdc_p_vsc - Vdc_n_vsc
+
         GSpt = csc_matrix((np.ones(self.nvsc, dtype=complex), (self.T_vsc, _vsc_k)),
                           shape=(self.nbus, self.nvsc))
         GSqt = csc_matrix((1j * np.ones(self.nvsc), (self.T_vsc, _vsc_k)),
                           shape=(self.nbus, self.nvsc))
-        GSpf = csc_matrix((np.ones(self.nvsc, dtype=complex), (self.F_vsc, _vsc_k)),
-                          shape=(self.nbus, self.nvsc))
+        GSifp = csc((self.nbus, self.nvsc), dtype=complex)
         GSit = csc((self.nbus, self.nvsc), dtype=complex)
         GSslvsc = csc((self.nbus, self.n_sl_vsc), dtype=complex)
 
         GS = sp.hstack([GSva, GSvm, GSpg, GSqg, Gslack, Gslcap, Gtapm, Gtapt, GSpfdc,
-                        GSpt, GSqt, GSpf, GSit, GSslvsc])
+                        GSpt, GSqt, GSifp, GSit, GSslvsc])
 
         GS_real = GS.real
         GS_imag = GS.imag
@@ -1307,6 +1349,35 @@ class NonlinearBipolarOPFProblem:
                 (np.ones(self.n_dc_bus), (self.dc_bus_idx, self.dc_bus_idx)),
                 shape=(self.nbus, self.NV))
 
+        # DC buses current balance
+        #   dI = Re(I_conv + Ybus V - conj(S_inj / (V + 1e-20)))
+        if self.n_dc_bus:
+            Pgen = np.zeros(self.nbus)
+            Qgen = np.zeros(self.nbus)
+            np.add.at(Pgen, self.gen_bus_idx[self.gen_disp_idx_sh], self.Pg)
+            np.add.at(Pgen, self.gen_bus_idx[self.gen_nondisp_idx], self.Sg_undis.real)
+            np.add.at(Qgen, self.gen_bus_idx[self.gen_disp_idx_sh], self.Qg)
+            np.add.at(Qgen, self.gen_bus_idx[self.gen_nondisp_idx], self.Sg_undis.imag)
+            S_inj = Pgen + 1j * Qgen - self.Sd
+
+            GIva = (self.admittances.Ybus @ diags(1j * self.V)
+                    + diags(-1j * np.conj(S_inj) * np.conj(self.V) / np.conj(self.V + 1e-20) ** 2))
+            GIvm = self.admittances.Ybus @ E + diags(np.conj(S_inj) * np.conj(eva) / np.conj(self.V + 1e-20) ** 2)
+            GIpg = diags(-1.0 / np.conj(self.V + 1e-20)) @ self.Cdispgen_sh
+            GIqg = diags(1j / np.conj(self.V + 1e-20)) @ self.Cdispgen_sh
+            GIifp = csc_matrix((np.r_[np.ones(self.nvsc), -np.ones(len(k_n))],
+                                (np.r_[self.F_vsc, Fn_b], np.r_[_vsc_k, k_n])),
+                               shape=(self.nbus, self.nvsc))
+            GI = sp.hstack([GIva, GIvm, GIpg, GIqg,
+                            csc((self.nbus, self.nsl + self.nslcap + self.ntapm + self.ntapt
+                                 + self.n_disp_hvdc + 2 * self.nvsc)),
+                            GIifp,
+                            csc((self.nbus, self.nvsc + self.n_sl_vsc))])
+
+            keep = np.ones(self.nbus)
+            keep[self.dc_bus_idx] = 0.0
+            GS_real = sp.diags(keep) @ GS_real + sp.diags(1.0 - keep) @ GI.real
+
         # Grounded buses: replace their real nodal-balance row with the linear constraint
         # Vm[gnd] = 0 (a single 1 at the Vm[gnd] column)
         if self.n_grounded:
@@ -1318,14 +1389,17 @@ class NonlinearBipolarOPFProblem:
                 shape=(self.nbus, self.NV))
 
         # VSC equality rows: loss and current Ilim definition (curdef)
-        #   loss   = a1 + a2*It + a3*It^2 - Pt - Pf
+        #   loss   = a1 + a2*It + a3*It^2 - Pt - (Vdc_p - Vdc_n)*Ifp
         #   curdef = It^2*Vm[T]^2 - Pt^2 - Qt^2
         vm_t = self.Vm[self.T_vsc]
         # Form triplets (row, column, value)
-        loss_r = np.concatenate([_vsc_k, _vsc_k, _vsc_k])
-        loss_c = np.concatenate([col_Pt, col_Pf, col_It])
-        loss_v = np.concatenate([-np.ones(self.nvsc), -np.ones(self.nvsc),
-                                 self.vsc_alpha2 + 2.0 * self.vsc_alpha3 * self.It_vsc])
+        loss_r = np.concatenate([_vsc_k, _vsc_k, _vsc_k, _vsc_k, _vsc_k, k_n, k_n])
+        loss_c = np.concatenate([col_Pt, col_Ifp, col_It,
+                                 self.nbus + self.F_vsc, self.F_vsc, self.nbus + Fn_b, Fn_b])
+        loss_v = np.concatenate([-np.ones(self.nvsc), -Udc_vsc,
+                                 self.vsc_alpha2 + 2.0 * self.vsc_alpha3 * self.It_vsc,
+                                 -cos_p * self.Ifp_vsc, vm_p * sin_p * self.Ifp_vsc,
+                                 cos_n * ifp_b, -vm_n * sin_n * ifp_b])
         G_loss = csc_matrix((loss_v, (loss_r, loss_c)), shape=(self.nvsc, self.NV))
 
         curd_r = np.concatenate([_vsc_k, _vsc_k, _vsc_k, _vsc_k])
@@ -1825,6 +1899,65 @@ class NonlinearBipolarOPFProblem:
                                      lam_curd * (-2.0) * np.ones(self.nvsc)])
                 Gxx = (Gxx + csc_matrix((hv, (hr, hc)), shape=(self.NV, self.NV))).tocsc()
 
+                # Pfp = Vm[F]*cos(Va[F])*Ifp and Pfn = -Vm[Fn]*cos(Va[Fn])*Ifp enter the loss row with a
+                # minus sign (multiplier lam_loss).
+                # Second derivatives of Vm*cos(Va)*Ifp: (Vm,Ifp) cos(Va), (Va,Ifp) -Vm*sin(Va),
+                # (Va,Va) -Vm*cos(Va)*Ifp, (Vm,Va) -sin(Va)*Ifp
+                col_Va_f = self.F_vsc
+                col_Vm_f = self.nbus + self.F_vsc
+                col_Va_n = Fn_b
+                col_Vm_n = self.nbus + Fn_b
+                col_Ifp_n = col_Ifp[has_return]
+                rows_p = np.concatenate([col_Vm_f, col_Ifp, col_Va_f, col_Ifp, col_Va_f, col_Vm_f, col_Va_f])
+                cols_p = np.concatenate([col_Ifp, col_Vm_f, col_Ifp, col_Va_f, col_Va_f, col_Va_f, col_Vm_f])
+                d2_p = np.concatenate([cos_p, cos_p, -vm_p * sin_p, -vm_p * sin_p,
+                                       -vm_p * cos_p * self.Ifp_vsc,
+                                       -sin_p * self.Ifp_vsc, -sin_p * self.Ifp_vsc])
+                rows_n = np.concatenate([col_Vm_n, col_Ifp_n, col_Va_n, col_Ifp_n, col_Va_n, col_Vm_n, col_Va_n])
+                cols_n = np.concatenate([col_Ifp_n, col_Vm_n, col_Ifp_n, col_Va_n, col_Va_n, col_Va_n, col_Vm_n])
+                d2_n = np.concatenate([cos_n, cos_n, -vm_n * sin_n, -vm_n * sin_n,
+                                       -vm_n * cos_n * ifp_b,
+                                       -sin_n * ifp_b, -sin_n * ifp_b])
+                hr = np.concatenate([rows_p, rows_n])
+                hc = np.concatenate([cols_p, cols_n])
+                hv = np.concatenate([np.tile(-lam_loss, 7) * d2_p,  # loss row: -Pfp
+                                     np.tile(lam_loss[has_return], 7) * d2_n])  # loss row: -Pfn
+                Gxx = (Gxx + csc_matrix((hv, (hr, hc)), shape=(self.NV, self.NV))).tocsc()
+
+            # DC current balance second derivatives, weighted by lam_i:
+            #   dI = Re(Ybus V) + I_conv - Re(T),   T = conj(S_inj / (V + 1e-20))
+            # Network term Re(Ybus V): a = Ybus^T lam_i
+            #   (Va,Va) Re(-a V),   (Vm,Va) Re(1j a e^{jVa}),   (Vm,Vm) 0
+            # Injection term -Re(T) at its own bus:
+            #   (Vm,Vm) 2 conj(S) conj(E)^2 / conj(V + 1e-20)^3
+            #   (Va,Va) conj(S) conj(V) / conj(V + 1e-20)^2 - 2 conj(S) conj(V)^2 / conj(V + 1e-20)^3
+            #   (Vm,Va) 1j conj(S) conj(E) / conj(V + 1e-20)^2 - 2j conj(S) conj(E) conj(V) / conj(V + 1e-20)^3
+            #   (Pg,Vm) -conj(E) / conj(V + 1e-20)^2,  (Pg,Va) 1j conj(V) / conj(V + 1e-20)^2
+            #   (Qg,Vm) 1j conj(E) / conj(V + 1e-20)^2,  (Qg,Va) conj(V) / conj(V + 1e-20)^2
+            if self.n_dc_bus:
+                a = self.admittances.Ybus.T @ lam_i
+                cS = np.conj(S_inj)
+                cE = np.conj(eva)
+                cV = np.conj(self.V)
+                Hvava = diags((-a * self.V).real
+                              - lam_i * (cS * cV / np.conj(self.V + 1e-20) ** 2
+                                         - 2.0 * cS * cV ** 2 / np.conj(self.V + 1e-20) ** 3).real)
+                Hvmva = diags((1j * a * eva).real
+                              - lam_i * (1j * cS * cE / np.conj(self.V + 1e-20) ** 2
+                                         - 2j * cS * cE * cV / np.conj(self.V + 1e-20) ** 3).real)
+                Hvmvm = diags(- lam_i * (2.0 * cS * cE ** 2 / np.conj(self.V + 1e-20) ** 3).real)
+                Hvmpg = diags(- lam_i * (-cE / np.conj(self.V + 1e-20) ** 2).real) @ self.Cdispgen_sh
+                Hvapg = diags(- lam_i * (1j * cV / np.conj(self.V + 1e-20) ** 2).real) @ self.Cdispgen_sh
+                Hvmqg = diags(- lam_i * (1j * cE / np.conj(self.V + 1e-20) ** 2).real) @ self.Cdispgen_sh
+                Hvaqg = diags(- lam_i * (cV / np.conj(self.V + 1e-20) ** 2).real) @ self.Cdispgen_sh
+                n_gs = self.n_gen_disp_sh
+                GIxx = sp.bmat([[Hvava, Hvmva, Hvapg, Hvaqg],
+                                [Hvmva, Hvmvm, Hvmpg, Hvmqg],
+                                [Hvapg.T, Hvmpg.T, csc((n_gs, n_gs)), csc((n_gs, n_gs))],
+                                [Hvaqg.T, Hvmqg.T, csc((n_gs, n_gs)), csc((n_gs, n_gs))]])
+                GIxx = sp.block_diag([GIxx, csc((self.NV - npfvar, self.NV - npfvar))])
+                Gxx = (Gxx + GIxx).tocsc()
+
             te_gxx = timeit.default_timer()
             # INEQUALITY CONSTRAINTS HESS ----------------------------------------------------------------------------------
             '''
@@ -2299,7 +2432,7 @@ class NonlinearBipolarOPFProblem:
         cols += [f"dPfdc[{i}]" for i in range(self.n_disp_hvdc)]
         cols += [f"dPt_vsc[{i}]" for i in range(self.nvsc)]
         cols += [f"dQt_vsc[{i}]" for i in range(self.nvsc)]
-        cols += [f"dPf_vsc[{i}]" for i in range(self.nvsc)]
+        cols += [f"dIfp_vsc[{i}]" for i in range(self.nvsc)]
         cols += [f"dIt_vsc[{i}]" for i in range(self.nvsc)]
         cols += [f"dsl_vsc[{i}]" for i in range(self.n_sl_vsc)]
         return cols
@@ -2573,6 +2706,12 @@ class NonlinearBipolarOPFProblem:
             if len(self.logger):
                 self.logger.print()
 
+        # VSC DC power Pfp + Pfn = (Vdc_p - Vdc_n) * Ifp
+        Udc_vsc = self.Vm[self.F_vsc] * np.cos(self.Va[self.F_vsc])
+        has_return = self.Fn_vsc > -1
+        Udc_vsc[has_return] -= self.Vm[self.Fn_vsc[has_return]] * np.cos(self.Va[self.Fn_vsc[has_return]])
+        Pf_vsc = Udc_vsc * self.Ifp_vsc
+
         self.results = NonlinearBipolarOPFResults(Va=self.Va, Vm=self.Vm, S=self.Scalc,
                                            Sf=self.allSf, St=self.allSt, loading=loading,
                                            Pg=Pg[:self.ngen], Qg=Qg[:self.ngen], Qsh=Qg[self.ngen:],
@@ -2581,7 +2720,7 @@ class NonlinearBipolarOPFProblem:
                                            tap_phase=tap_phase,
                                            hvdc_Pf=hvdc_power, hvdc_loading=hvdc_loading,
                                            vsc_Pt=self.Pt_vsc, vsc_Qt=self.Qt_vsc,
-                                           vsc_Pf=self.Pf_vsc, vsc_It=self.It_vsc,
+                                           vsc_Pf=Pf_vsc, vsc_It=self.It_vsc,
                                            vsc_loading=vsc_loading,
                                            lam_p=lam_p, lam_q=lam_q,
                                            sl_sf=self.sl_sf, sl_st=self.sl_st, sl_vmax=self.sl_vmax,

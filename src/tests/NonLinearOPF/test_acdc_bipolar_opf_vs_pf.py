@@ -1,7 +1,8 @@
 """
 Bipolar OPF -> bipolar power flow (CaseStudy1_Bipolar)
 - Solves the AC OPF of the CaseStudy1_Bipolar system (src/trunk/Paper_CaseStudies) with the bipolar formulation
-  (NonlinearBipolarOPFProblem built and solved directly, without ac_opf_worker).
+  (NonlinearBipolarOPFProblem built and solved directly, without ac_opf_worker), initialised with a power flow that
+  sets the DC polarity (Va = 0 positive pole, Va = pi negative pole).
 - The OPF results are then used as the set points of the power flow controls:
     * Bus1 and Bus8 (slack): generator vset = OPF Vm
     * VSC_1 / VSC_2: Vm_dc = signed OPF DC voltage of their pole bus, Qac = OPF Qt
@@ -10,14 +11,11 @@ Bipolar OPF -> bipolar power flow (CaseStudy1_Bipolar)
   solution must be a power flow solution: the power flow converges and returns the OPF operating point.
 - Same grid as the paper case, plus a load at Bus8 and different generator costs so that power flows through the DC
   link. No auxiliary AC lines: Bus1 and Bus8 are only connected through VSCs.
-- Marked xfail until the bipolar formulation supports the negative pole / DMR (phases 1-3) and gives the bipolar
-  results (phase 5). pytest still runs it: XFAIL while it fails, XPASS as soon as it passes (then remove the marker).
 """
 
 import math
 
 import numpy as np
-import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
@@ -27,8 +25,6 @@ from VeraGridEngine.Simulations.OPF.Formulations.acdc_bipolar_opf_formulation im
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import interior_point_solver
 
 
-@pytest.mark.xfail(reason="Bipolar OPF not implemented yet (negative pole / DMR: phases 1-3, results: phase 5)",
-                   strict=False)
 def test_bipolar_opf_solution_is_a_power_flow_solution():
     """
     The power flow with its controls set to the OPF results converges to the OPF operating point
@@ -80,7 +76,7 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
     bus6 = gce.Bus(name="Bus6", Vnom=Ub, is_dc=True, is_grounded=True, Vm0=0.000000001, Va0=0.000000001)
     grid.add_bus(bus6)
 
-    bus7 = gce.Bus(name="Bus7", Vnom=Ub, is_dc=True, Vm0=0.000000001, Va0=0.000000001)
+    bus7 = gce.Bus(name="Bus7", Vnom=Ub, is_dc=True, vmin=-0.1, vmax=0.1, Vm0=0.000000001, Va0=0.000000001)  # DMR
     grid.add_bus(bus7)
 
     bus8 = gce.Bus(name="Bus8", Vnom=Ub, is_slack=True)
@@ -100,7 +96,8 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
     grid.add_dc_line(gce.DcLine(name="dc_line_45", bus_from=bus4, bus_to=bus5, r=r))
     grid.add_dc_line(gce.DcLine(name="dc_line_0", bus_from=bus6, bus_to=bus7, r=r))
 
-    #VSC (control modes of the paper case; the OPF ignores them, the set points are filled in after the OPF)
+    #VSC (control modes of the paper case, used by the initialisation power flow; the OPF ignores them and the set
+    #points are filled in after the OPF)
     vsc1 = gce.VSC(name="VSC_1", bus_to=bus1, bus_from=bus2, bus_dc_n=bus6, rate=vsc_rate,
                    alpha1=a, alpha2=b, alpha3=c,
                    control1=ConverterControlType.Vm_dc, control1_val=1.0,
@@ -115,35 +112,45 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
 
     vsc3 = gce.VSC(name="VSC_3", bus_from=bus3, bus_to=bus8, bus_dc_n=bus7, rate=vsc_rate,
                    alpha1=a, alpha2=b, alpha3=c,
-                   control1=ConverterControlType.Pdc, control1_val=0.0,
+                   control1=ConverterControlType.Pdc, control1_val=P_load / 2,
                    control2=ConverterControlType.Qac, control2_val=0.0)
     grid.add_vsc(vsc3)
 
     vsc4 = gce.VSC(name="VSC_4", bus_from=bus5, bus_to=bus8, bus_dc_n=bus7, rate=vsc_rate,
                    alpha1=a, alpha2=b, alpha3=c,
-                   control1=ConverterControlType.Pdc, control1_val=0.0,
+                   control1=ConverterControlType.Pdc, control1_val=P_load / 2,
                    control2=ConverterControlType.Qac, control2_val=0.0)
     grid.add_vsc(vsc4)
 
-    #OPF (bipolar formulation built and solved directly, same interior point settings as ac_opf_worker with VSCs)
+    #Power flow options
+    options_pf = gce.PowerFlowOptions(retry_with_other_methods=False,
+                                      tolerance=1e-8,
+                                      use_stored_guess=False)
+
+    #Initialisation power flow (gives the DC polarity to the OPF)
+    res_pf0 = gce.power_flow(grid, options=options_pf)
+    assert res_pf0.converged
+
+    #OPF (bipolar formulation built and solved directly, same interior point settings as ac_opf_worker with VSCs and
+    #a converged power flow seed). Grounded buses are considered, as in the power flow
     options_opf = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
                                               ips_tolerance=1e-8,
                                               ips_iterations=300,
                                               ips_trust_radius=1.0,
-                                              ips_init_with_pf=False,
+                                              ips_init_with_pf=True,
                                               acopf_mode=gce.AcOpfMode.ACOPFstd)
-    nc = compile_numerical_circuit_at(grid, t_idx=None)
+    nc = compile_numerical_circuit_at(grid, t_idx=None, consider_grounded_buses=True)
     island = nc.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
     problem = NonlinearBipolarOPFProblem(nc=island,
                                          options=options_opf,
                                          logger=Logger(),
                                          pf_init=options_opf.ips_init_with_pf,
-                                         Sbus_pf=nc.bus_data.installed_power[island.bus_data.original_idx],
-                                         voltage_pf=nc.bus_data.Vbus[island.bus_data.original_idx])
+                                         Sbus_pf=res_pf0.Sbus[island.bus_data.original_idx],
+                                         voltage_pf=res_pf0.voltage[island.bus_data.original_idx])
     ips = interior_point_solver(problem=problem,
                                 max_iter=options_opf.ips_iterations,
                                 tol=options_opf.ips_tolerance,
-                                pf_init=False,
+                                pf_init=True,
                                 trust=options_opf.ips_trust_radius,
                                 verbose=0,
                                 step_control=False,
@@ -173,9 +180,6 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
     vsc4.control2_val = res_opf.vsc_Qt[vsc_names.index("VSC_4")] * Sb
 
     #Power flow
-    options_pf = gce.PowerFlowOptions(retry_with_other_methods=False,
-                                      tolerance=1e-8,
-                                      use_stored_guess=False)
     res_pf = gce.power_flow(grid, options=options_pf)
     assert res_pf.converged
 

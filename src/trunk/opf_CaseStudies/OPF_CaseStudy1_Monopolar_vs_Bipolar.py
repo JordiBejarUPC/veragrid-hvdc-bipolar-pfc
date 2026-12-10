@@ -13,15 +13,16 @@ OPF Case Study 1: Bipolar system vs its monopolar equivalent
     1. Monopolar grid, original formulation  -> reference
     2. Monopolar grid, bipolar formulation   -> identical to 1 (single-line still works)
     3. Bipolar grid,   original formulation  -> fails (no negative pole / DMR support)
-    4. Bipolar grid,   bipolar formulation   -> fails until phase 3; then same totals as 1 (generation, losses, AC
-                                                 voltages), positive pole = monopolar DC voltages, negative pole =
-                                                 -monopolar, DMR ~ 0
+    4. Bipolar grid,   bipolar formulation   -> same totals as 1 (generation, losses, AC voltages), positive pole =
+                                                 monopolar DC voltages, negative pole = -monopolar, DMR ~ 0.
+                                                 Initialised with a power flow, which gives the DC polarity
 - Same grid as the paper case. The paper case has no loads and equal generator costs, so a load at Bus8 and different
   costs are added to make power flow through the DC link. Bus1 and Bus8 are only connected through VSCs, so they have
   no Ybus entry (both OPF formulations handle that since the Ybus_diag_pos fix).
 """
 
 import VeraGridEngine.api as gce
+from VeraGridEngine.enumerations import ConverterControlType
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem
@@ -104,15 +105,24 @@ grid_bip.add_dc_line(gce.DcLine(name="dc_line_23", bus_from=bus2, bus_to=bus3, r
 grid_bip.add_dc_line(gce.DcLine(name="dc_line_45", bus_from=bus4, bus_to=bus5, r=r))
 grid_bip.add_dc_line(gce.DcLine(name="dc_line_0", bus_from=bus6, bus_to=bus7, r=r))
 
-#VSC (the OPF ignores the control modes: all converters are free)
+#VSC (the control modes are only used by the power flow that initialises the bipolar OPF: one Vm_dc reference per
+#pole gives the DC polarity. The OPF ignores them: all converters are free)
 grid_bip.add_vsc(gce.VSC(name="VSC_1", bus_to=bus1, bus_from=bus2, bus_dc_n=bus6, rate=vsc_rate,
-                         alpha1=a, alpha2=b, alpha3=c))
+                         alpha1=a, alpha2=b, alpha3=c,
+                         control1=ConverterControlType.Vm_dc, control1_val=1.0,
+                         control2=ConverterControlType.Qac, control2_val=0.0))
 grid_bip.add_vsc(gce.VSC(name="VSC_2", bus_to=bus1, bus_from=bus4, bus_dc_n=bus6, rate=vsc_rate,
-                         alpha1=a, alpha2=b, alpha3=c))
+                         alpha1=a, alpha2=b, alpha3=c,
+                         control1=ConverterControlType.Vm_dc, control1_val=-1.0,
+                         control2=ConverterControlType.Qac, control2_val=0.0))
 grid_bip.add_vsc(gce.VSC(name="VSC_3", bus_from=bus3, bus_to=bus8, bus_dc_n=bus7, rate=vsc_rate,
-                         alpha1=a, alpha2=b, alpha3=c))
+                         alpha1=a, alpha2=b, alpha3=c,
+                         control1=ConverterControlType.Pdc, control1_val=P_load / 2,
+                         control2=ConverterControlType.Qac, control2_val=0.0))
 grid_bip.add_vsc(gce.VSC(name="VSC_4", bus_from=bus5, bus_to=bus8, bus_dc_n=bus7, rate=vsc_rate,
-                         alpha1=a, alpha2=b, alpha3=c))
+                         alpha1=a, alpha2=b, alpha3=c,
+                         control1=ConverterControlType.Pdc, control1_val=P_load / 2,
+                         control2=ConverterControlType.Qac, control2_val=0.0))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -233,21 +243,28 @@ except Exception as e:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# 4. Bipolar grid, bipolar formulation (expected to fail until phase 3)
+# 4. Bipolar grid, bipolar formulation
 # ----------------------------------------------------------------------------------------------------------------------
-nc_bip = compile_numerical_circuit_at(grid_bip, t_idx=None, consider_grounded_buses=True)  # Bus6 -> Vm = 0
+# Initialised with a power flow, which gives the DC polarity (Va = 0 positive pole, Va = pi negative pole). As in
+# ac_opf_worker with VSCs and a converged power flow seed, the interior point multipliers are initialised too.
+# Grounded buses are considered, as in the power flow (Bus6 -> Vm = 0)
+options_pf = gce.PowerFlowOptions(retry_with_other_methods=False, tolerance=1e-8, use_stored_guess=False)
+res_pf_bip = gce.power_flow(grid_bip, options=options_pf)
+print("Bipolar grid, initialisation power flow converged:", res_pf_bip.converged, "error:", res_pf_bip.error)
+
+nc_bip = compile_numerical_circuit_at(grid_bip, t_idx=None, consider_grounded_buses=True)
 island_bip = nc_bip.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
 try:
     problem_bip_bipolar = NonlinearBipolarOPFProblem(nc=island_bip,
                                                      options=opf_options,
                                                      logger=Logger(),
-                                                     pf_init=opf_options.ips_init_with_pf,
-                                                     Sbus_pf=nc_bip.bus_data.installed_power[island_bip.bus_data.original_idx],
-                                                     voltage_pf=nc_bip.bus_data.Vbus[island_bip.bus_data.original_idx])
+                                                     pf_init=True,
+                                                     Sbus_pf=res_pf_bip.Sbus[island_bip.bus_data.original_idx],
+                                                     voltage_pf=res_pf_bip.voltage[island_bip.bus_data.original_idx])
     ips_bip_bipolar = interior_point_solver(problem=problem_bip_bipolar,
                                             max_iter=opf_options.ips_iterations,
                                             tol=opf_options.ips_tolerance,
-                                            pf_init=ips_pf_init,
+                                            pf_init=True,
                                             trust=opf_options.ips_trust_radius,
                                             verbose=0,
                                             step_control=ips_step_control,
@@ -255,7 +272,7 @@ try:
     res_bip_bipolar = problem_bip_bipolar.get_solution(ips_results=ips_bip_bipolar, verbose=0)
 except Exception as e:
     res_bip_bipolar = None
-    print("4. Bipolar grid, bipolar formulation failed (expected until phase 3):", type(e).__name__, e)
+    print("4. Bipolar grid, bipolar formulation failed:", type(e).__name__, e)
 
 
 print('\n1. Monopolar grid, original formulation  converged:', res_mono_original.converged, 'error:', res_mono_original.error)
@@ -306,7 +323,7 @@ print("EQUIVALENT" if df_mono["abs_diff"].max() < tol else "NOT EQUIVALENT", "- 
 # ----------------------------------------------------------------------------------------------------------------------
 if res_bip_bipolar is None or not res_bip_bipolar.converged:
     print("\nBipolar grid vs monopolar equivalent: not available, the bipolar formulation did not converge on the "
-          "bipolar grid (expected until phase 3)")
+          "bipolar grid")
 else:
     br_bip = list(island_bip.passive_branch_data.names)
     bus_bip = list(island_bip.bus_data.names)

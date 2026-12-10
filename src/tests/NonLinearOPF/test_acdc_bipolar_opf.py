@@ -111,7 +111,7 @@ def _problem_at_pf_point(path=OPF_GRID):
     p.Va[p.dc_bus_idx] = 0.0
     p.Pt_vsc = Pt.copy()
     p.Qt_vsc = Qt.copy()
-    p.Pf_vsc = Pf.copy()
+    p.Ifp_vsc = Pf / (Vm[p.F_vsc] * np.cos(p.Va[p.F_vsc]))  # monopolar: Udc = Vdc_p
     p.It_vsc = np.sqrt(Pt * Pt + Qt * Qt) / Vm[p.T_vsc]
     return p, p.var2x().copy()
 
