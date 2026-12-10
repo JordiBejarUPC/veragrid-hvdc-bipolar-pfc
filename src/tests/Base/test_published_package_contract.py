@@ -20,7 +20,6 @@ def test_published_package_release_checks() -> None:
         ("VeraGridEngine", ("__pycache__", "data/fmu", "data/native_worker", "VeraGridEngine.egg-info",
                             "Utils/Compiler/build")),
         ("VeraGridServer", ("__pycache__",)),
-        ("VeraGridMcp", ("__pycache__",)),
     )
     forbidden_text: list[str] = list()
     source_root: Path = Path(SRC_ROOT)

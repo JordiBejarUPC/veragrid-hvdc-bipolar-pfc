@@ -325,7 +325,6 @@ QProgressBar::chunk{
     <property name="title">
      <string>Utils</string>
     </property>
-    <addaction name="actionai_chat"/>
     <addaction name="actionOperator_View"/>
     <addaction name="actionAdd_custom_catalogue"/>
     <addaction name="actionCompiled_arrays"/>
@@ -1770,21 +1769,6 @@ QProgressBar::chunk{
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::TextHeuristicRole</enum>
-   </property>
-  </action>
-  <action name="actionai_chat">
-   <property name="icon">
-    <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/message.png</normaloff>:/Icons/icons/message.png</iconset>
-   </property>
-   <property name="text">
-    <string>AI Chat</string>
-   </property>
-   <property name="toolTip">
-    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-   </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
   <action name="actionPower_flow_3ph">

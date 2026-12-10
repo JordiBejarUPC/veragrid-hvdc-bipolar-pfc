@@ -14,6 +14,7 @@ import VeraGrid.Gui.gui_functions as gf
 import VeraGridEngine.Simulations as sim
 import VeraGridEngine.Devices as dev
 from VeraGrid.Gui.Diagrams.generic_graphics import is_dark_mode
+from VeraGrid.Gui.Settings.ai_connection_settings_ui import Ui_AiConnectionSettingsWidget
 from VeraGrid.Gui.Settings.branch_rating_settings_ui import Ui_BranchRatingSettingsWidget
 from VeraGrid.Gui.Settings.cascading_settings_ui import Ui_CascadingSettingsWidget
 from VeraGrid.Gui.Settings.clustering_settings_ui import Ui_ClusteringSettingsWidget
@@ -137,6 +138,10 @@ class SettingsWindow(QtWidgets.QWidget):
         self.general_ui: Ui_GeneralSettingsWidget = Ui_GeneralSettingsWidget()
         self.general_ui.setupUi(self.general_widget)
 
+        self.ai_connection_widget: QtWidgets.QWidget = QtWidgets.QWidget(self)
+        self.ai_connection_ui: Ui_AiConnectionSettingsWidget = Ui_AiConnectionSettingsWidget()
+        self.ai_connection_ui.setupUi(self.ai_connection_widget)
+
         self.power_flow_widget: QtWidgets.QWidget = QtWidgets.QWidget(self)
         self.power_flow_ui: Ui_PowerFlowSettingsWidget = Ui_PowerFlowSettingsWidget()
         self.power_flow_ui.setupUi(self.power_flow_widget)
@@ -243,6 +248,7 @@ class SettingsWindow(QtWidgets.QWidget):
 
         self._page_entries: List[Tuple[QtWidgets.QWidget, Any, str]] = [
             (self.general_widget, self.general_ui, "General"),
+            (self.ai_connection_widget, self.ai_connection_ui, "AI connection"),
             (self.power_flow_widget, self.power_flow_ui, "Power Flow"),
             (self.linear_widget, self.linear_ui, "Linear / PTDF"),
             (self.harmonics_widget, self.harmonics_ui, "Harmonics"),
@@ -284,6 +290,7 @@ class SettingsWindow(QtWidgets.QWidget):
         self._tree_items_titles: List[Tuple[QtWidgets.QTreeWidgetItem, str]] = list()
 
         general_node = self._add_tree_item(None, QtCore.QT_TR_NOOP("General"), ":/Icons/icons/settings.png", self.general_widget)
+        self._add_tree_item(None, QtCore.QT_TR_NOOP("AI connection"), ":/Icons/icons/message.png", self.ai_connection_widget)
 
         self._add_tree_item(None, QtCore.QT_TR_NOOP("Power Flow"), ":/Icons/icons/pf.png", self.power_flow_widget)
         self._add_tree_item(None, QtCore.QT_TR_NOOP("Linear / PTDF"), ":/Icons/icons/ptdf.png", self.linear_widget)
@@ -877,6 +884,10 @@ class SettingsWindow(QtWidgets.QWidget):
         _title: str
         for page_widget, page_ui, _title in self._page_entries:
             page_ui.retranslateUi(page_widget)
+        if self.ai_connection_ui.connect_button.isEnabled():
+            self.ai_connection_ui.status_label.setText(self.tr("Disconnected"))
+        else:
+            self.ai_connection_ui.status_label.setText(self.tr("Connected"))
         item: QtWidgets.QTreeWidgetItem
         title: str
         for item, title in self._tree_items_titles:

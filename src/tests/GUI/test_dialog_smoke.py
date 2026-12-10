@@ -22,9 +22,6 @@ from PySide6 import QtWidgets
 import VeraGridEngine as vge
 import VeraGrid.Gui.GridReduce.grid_reduce as grid_reduce_module
 from VeraGrid.Gui.AboutDialogue.about_dialogue import AboutDialogueGuiGUI
-from VeraGrid.Gui.AiAgent.ai_chat_dialogue import (AiChatDialogue, AiSimulationCommand, AiTurnWorker,
-                                                  DirectSimulationAnalysisRequest)
-from VeraGrid.AI import ApprovalPolicy, ToolRegistry
 from VeraGrid.Gui.Analysis.AnalysisDialogue import GridAnalysisGUI
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.ContingencyPlanner.contingency_planner_dialogue import ContingencyPlannerGUI
@@ -148,7 +145,6 @@ class DialogSmokeTarget(Enum):
     """
 
     ABOUT_DIALOGUE = "AboutDialogueGuiGUI"
-    AI_CHAT_DIALOGUE = "AiChatDialogue"
     GRID_ANALYSIS = "GridAnalysisGUI"
     CATALOGUE_ELEMENTS = "CatalogueElementsSelectionDialogue"
     CONTINGENCY_PLANNER = "ContingencyPlannerGUI"
@@ -995,8 +991,6 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
 
     if target == DialogSmokeTarget.ABOUT_DIALOGUE:
         dialog: QtWidgets.QWidget = AboutDialogueGuiGUI()
-    elif target == DialogSmokeTarget.AI_CHAT_DIALOGUE:
-        dialog = AiChatDialogue()
     elif target == DialogSmokeTarget.GRID_ANALYSIS:
         dialog = GridAnalysisGUI(circuit=circuit)
     elif target == DialogSmokeTarget.CATALOGUE_ELEMENTS:
@@ -1257,25 +1251,6 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
     return dialog
 
 
-def test_ai_cancellation_before_worker_start(qt_app: QtWidgets.QApplication) -> None:
-    """Keep a cancellation requested after queuing and before worker execution.
-
-    :param qt_app: Shared Qt application.
-    :return: None.
-    """
-    worker: AiTurnWorker = AiTurnWorker()
-    registry: ToolRegistry = ToolRegistry(ApprovalPolicy(require_mutating=True, require_destructive=True))
-    request: DirectSimulationAnalysisRequest = DirectSimulationAnalysisRequest(
-        tool_registry=registry, base_history=list(), user_message='Run power flow',
-        simulation_command=AiSimulationCommand.POWER_FLOW)
-    completed: QtTest.QSignalSpy = QtTest.QSignalSpy(worker.direct_simulation_analysis_completed)
-    worker.prepare_request()
-    worker.request_cancellation()
-    worker.run_direct_simulation_analysis(request)
-    assert completed.count() == 1
-    assert completed.at(0)[0].error_message == 'Generation stopped.'
-
-
 def close_dialog_for_smoke(dialog: QtWidgets.QWidget,
                            app: QtWidgets.QApplication,
                            close_extra_widgets: bool = True) -> None:
@@ -1288,11 +1263,7 @@ def close_dialog_for_smoke(dialog: QtWidgets.QWidget,
     :return: None.
     """
     if is_dialog_available(dialog=dialog):
-        if isinstance(dialog, AiChatDialogue):
-            dialog.prepare_for_shutdown()
-            dialog.shutdown_turn_thread()
-            dialog.close()
-        elif isinstance(dialog, QtWidgets.QDialog):
+        if isinstance(dialog, QtWidgets.QDialog):
             dialog.reject()
         else:
             dialog.close()
@@ -1322,11 +1293,7 @@ def close_extra_top_level_widgets(app: QtWidgets.QApplication, primary_dialog: Q
         if widget is primary_dialog:
             pass
         elif is_dialog_available(dialog=widget):
-            if isinstance(widget, AiChatDialogue):
-                widget.prepare_for_shutdown()
-                widget.shutdown_turn_thread()
-                widget.close()
-            elif isinstance(widget, QtWidgets.QDialog):
+            if isinstance(widget, QtWidgets.QDialog):
                 widget.reject()
             else:
                 widget.close()

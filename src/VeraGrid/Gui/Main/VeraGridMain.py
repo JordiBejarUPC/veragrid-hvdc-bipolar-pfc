@@ -45,11 +45,7 @@ import VeraGrid.Session.file_handler as filedrv
 import VeraGrid.Session.synchronization_driver as syncdrv
 import VeraGrid.ThirdParty.qdarktheme as qdarktheme
 import VeraGridEngine.Simulations as sim
-from VeraGrid.AI import ProviderType
-from VeraGrid.AI.mcp_client import VeraGridMcpClient
-from VeraGrid.AI.ollama import OllamaProcessManager
 from VeraGrid.Gui.AboutDialogue.about_dialogue import AboutDialogueGuiGUI
-from VeraGrid.Gui.AiAgent.ai_chat_dialogue import AiBackendState, AiChatDialogue
 from VeraGrid.Gui.Analysis.AnalysisDialogue import GridAnalysisGUI
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.CompiledArraysWindow.compiled_arrays_window_gui import CompiledArraysWindow
@@ -88,6 +84,7 @@ from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.Results.results_tab import ResultsTabWidget
 from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
+from VeraGrid.AI.live_mcp_bridge import LiveMcpBridge
 from VeraGrid.Gui.Server.server_main import ServerMain
 from VeraGrid.Gui.Server.server_window import ServerWindow
 from VeraGrid.Gui.Settings.configuration import ConfigurationMain
@@ -482,6 +479,75 @@ class VeraGridMainGUI(QMainWindow):
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
         self.ui.actionServer.toggled.connect(self.set_server_window_visible)
+        self.live_mcp_bridge: LiveMcpBridge | None = None
+        self.settings_window.ai_connection_ui.connect_button.clicked.connect(self.connect_ai_agent)
+        self.settings_window.ai_connection_ui.copy_button.clicked.connect(self.copy_ai_connection_instructions)
+        self.settings_window.ai_connection_ui.disconnect_button.clicked.connect(self.disconnect_ai_agent)
+        QtWidgets.QApplication.instance().aboutToQuit.connect(self.disconnect_ai_agent)
+
+    def connect_ai_agent(self) -> None:
+        """Enable local agent access for this session.
+
+        :returns: Nothing.
+        """
+        if self.live_mcp_bridge is None:
+            answer: QtWidgets.QMessageBox.StandardButton = QtWidgets.QMessageBox.question(
+                self,
+                self.tr("Connect AI agent"),
+                self.tr("Allow a local AI agent to run Python in this VeraGrid session? "
+                        "It will have your user permissions and can change the open project and files."),
+            )
+            if answer == QtWidgets.QMessageBox.StandardButton.Yes:
+                try:
+                    self.live_mcp_bridge = LiveMcpBridge(self)
+                except OSError as error:
+                    QtWidgets.QMessageBox.warning(self, self.tr("AI connection"), str(error))
+            else:
+                return
+        else:
+            pass
+        if self.live_mcp_bridge is not None:
+            session_id: str = self.live_mcp_bridge.get_session_id()
+            instructions: str = (
+                "First read the live VeraGrid session instructions by running "
+                f"{sys.executable!r} -m VeraGrid.AI.mcp_cli info --session {session_id}. "
+                "Then control the session using "
+                f"{sys.executable!r} -m VeraGrid.AI.mcp_cli execute --session {session_id}. "
+                "Send Python code on stdin; app, circuit, vg, np and pd are available. "
+                "Use print() to return results."
+            )
+            self.settings_window.ai_connection_ui.instructions_edit.setPlainText(instructions)
+            self.settings_window.ai_connection_ui.status_label.setText(self.tr("Connected"))
+            self.settings_window.ai_connection_ui.connect_button.setEnabled(False)
+            self.settings_window.ai_connection_ui.copy_button.setEnabled(True)
+            self.settings_window.ai_connection_ui.disconnect_button.setEnabled(True)
+        else:
+            pass
+
+    def copy_ai_connection_instructions(self) -> None:
+        """Copy the current session instructions for a coding agent.
+
+        :returns: Nothing.
+        """
+        QtWidgets.QApplication.clipboard().setText(
+            self.settings_window.ai_connection_ui.instructions_edit.toPlainText()
+        )
+
+    def disconnect_ai_agent(self) -> None:
+        """Stop the local agent bridge for this window.
+
+        :returns: Nothing.
+        """
+        if self.live_mcp_bridge is not None:
+            self.live_mcp_bridge.stop()
+            self.live_mcp_bridge = None
+            self.settings_window.ai_connection_ui.status_label.setText(self.tr("Disconnected"))
+            self.settings_window.ai_connection_ui.instructions_edit.clear()
+            self.settings_window.ai_connection_ui.connect_button.setEnabled(True)
+            self.settings_window.ai_connection_ui.copy_button.setEnabled(False)
+            self.settings_window.ai_connection_ui.disconnect_button.setEnabled(False)
+        else:
+            pass
 
     def _init_simulations(self) -> None:
         """
@@ -738,11 +804,7 @@ class VeraGridMainGUI(QMainWindow):
         self.server_main: ServerMain = ServerMain(main=self)
         self.configuration_main: ConfigurationMain = ConfigurationMain(main=self)
 
-        self.ai_mcp_client: VeraGridMcpClient = VeraGridMcpClient(self.ai_mcp_config_file_path())
-        self.ai_ollama_manager: OllamaProcessManager = OllamaProcessManager()
 
-        self.ai_backend_state: AiBackendState = self.build_default_ai_backend_state()
-        self.ai_restore_visible: bool = False
 
         self.calculation_inputs_to_display = None
 
@@ -762,7 +824,6 @@ class VeraGridMainGUI(QMainWindow):
         )
         self.ui.actionFix_loads_active_based_on_the_power.triggered.connect(self.fix_loads_active_based_on_the_power)
         self.ui.actionInitialize_contingencies.triggered.connect(self.initialize_contingencies)
-        self.ui.actionai_chat.triggered.connect(self.open_ai_chat_dialogue)
 
         # Buttons
         self.ui.cancelButton.clicked.connect(self.set_cancel_state)
@@ -773,11 +834,9 @@ class VeraGridMainGUI(QMainWindow):
         self.settings_window.general_ui.sbase_doubleSpinBox.valueChanged.connect(self.change_circuit_base)
 
         self.settings_window.general_ui.grid_name_line_edit.textChanged.connect(self.change_circuit_name)
-        self.settings_window.general_ui.grid_name_line_edit.textChanged.connect(self.refresh_ai_context_if_available)
 
         self.settings_window.transfer_ui.fromComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.settings_window.transfer_ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
-        self.settings_window.general_ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
 
     def _on_main_tab_changed(self, _index: int) -> None:
         """
@@ -859,7 +918,6 @@ class VeraGridMainGUI(QMainWindow):
             win,
             (
                 AboutDialogueGuiGUI,
-                AiChatDialogue,
                 GridAnalysisGUI,
                 RosetaExplorerGUI,
                 OperatorView,
@@ -1516,203 +1574,6 @@ class VeraGridMainGUI(QMainWindow):
         """
         self.show_dialogue(win=AboutDialogueGuiGUI(parent=self), key="about")
 
-    @staticmethod
-    def ai_config_file_path() -> str:
-        """
-        Return the AI configuration file path.
-
-        :returns: AI configuration file path.
-        """
-        return os.path.join(get_create_veragrid_folder(), "ai_config.json")
-
-    @staticmethod
-    def ai_mcp_config_file_path() -> str:
-        """
-        Return the AI MCP registration file path.
-
-        :returns: AI MCP registration file path.
-        """
-        return os.path.join(get_create_veragrid_folder(), "ai_mcp_config.json")
-
-    def build_default_ai_backend_state(self) -> AiBackendState:
-        """
-        Build the default AI backend state for the main window.
-
-        :returns: Default backend state.
-        """
-        return AiBackendState(
-            provider_tpe=ProviderType.OLLAMA,
-            model_name="",
-            base_url="http://localhost:11434/v1",
-            api_key=None,
-            timeout_s=60.0,
-            context_window_tokens=4096,
-            completion_tokens=1024,
-            gpu_layers=33,
-            temperature=0.15,
-            top_p=0.90,
-            history_message_limit=6,
-            history_char_budget=2200,
-            grounding_char_budget=1800,
-        )
-
-    def build_ai_config_data(self) -> dict[str, str | float | bool]:
-        """
-        Build the persistable AI configuration dictionary.
-
-        :returns: AI configuration dictionary.
-        """
-        state_to_save: AiBackendState
-        data: dict[str, str | float | bool] = dict()
-
-        if self.ai_chat_dialogue is None or not is_dialog_available(self.ai_chat_dialogue):
-            state_to_save = self.ai_backend_state
-        else:
-            state_to_save = self.ai_chat_dialogue.get_backend_state()
-
-        data["provider_tpe"] = state_to_save.provider_tpe.value
-        data["model_name"] = state_to_save.model_name
-        data["base_url"] = state_to_save.base_url
-        data["api_key"] = state_to_save.api_key or ""
-        data["timeout_s"] = state_to_save.timeout_s
-        data["context_window_tokens"] = state_to_save.context_window_tokens
-        data["completion_tokens"] = state_to_save.completion_tokens
-        data["gpu_layers"] = state_to_save.gpu_layers
-        data["temperature"] = state_to_save.temperature
-        data["top_p"] = state_to_save.top_p
-        data["history_message_limit"] = state_to_save.history_message_limit
-        data["history_char_budget"] = state_to_save.history_char_budget
-        data["grounding_char_budget"] = state_to_save.grounding_char_budget
-        # The AI window must always stay hidden at startup until the user opens it manually.
-        data["visible"] = False
-
-        return data
-
-    def apply_ai_config_data(self, data: dict[str, object]) -> None:
-        """
-        Apply persisted AI configuration data.
-
-        :param data: Persisted AI configuration dictionary.
-        :returns: Nothing.
-        """
-        provider_value: object = data.get("provider_tpe", ProviderType.OLLAMA.value)
-        provider_tpe: ProviderType = ProviderType.OLLAMA
-        api_key_obj: object = data.get("api_key", "")
-        timeout_obj: object = data.get("timeout_s", 60.0)
-        context_window_tokens_obj: object = data.get("context_window_tokens", 4096)
-        completion_tokens_obj: object = data.get("completion_tokens", 1024)
-        gpu_layers_obj: object = data.get("gpu_layers", 33)
-        temperature_obj: object = data.get("temperature", 0.15)
-        top_p_obj: object = data.get("top_p", 0.90)
-        history_message_limit_obj: object = data.get("history_message_limit", 6)
-        history_char_budget_obj: object = data.get("history_char_budget", 2200)
-        grounding_char_budget_obj: object = data.get("grounding_char_budget", 1800)
-        provider_items: list[ProviderType] = list(ProviderType)
-        enum_index: int = 0
-        default_state: AiBackendState = self.build_default_ai_backend_state()
-        base_url: str = str(data.get("base_url", default_state.base_url))
-
-        while enum_index < len(provider_items):
-            enum_item: ProviderType = provider_items[enum_index]
-            if provider_value == enum_item.value:
-                provider_tpe = enum_item
-                enum_index = len(provider_items)
-            else:
-                enum_index += 1
-
-        if provider_value == "local_llama_cpp":
-            provider_tpe = ProviderType.OLLAMA
-        else:
-            pass
-
-        if provider_tpe == ProviderType.OLLAMA:
-            if base_url.startswith("http://") or base_url.startswith("https://"):
-                pass
-            else:
-                base_url = default_state.base_url
-        else:
-            pass
-
-        self.ai_backend_state = AiBackendState(
-            provider_tpe=provider_tpe,
-            model_name=str(data.get("model_name", "")),
-            base_url=base_url,
-            api_key=str(api_key_obj) if isinstance(api_key_obj, str) and len(api_key_obj) > 0 else None,
-            timeout_s=float(timeout_obj) if isinstance(timeout_obj, (int, float)) else 60.0,
-            context_window_tokens=(
-                int(context_window_tokens_obj)
-                if isinstance(context_window_tokens_obj, int)
-                else 4096
-            ),
-            completion_tokens=(
-                int(completion_tokens_obj)
-                if isinstance(completion_tokens_obj, int)
-                else 1024
-            ),
-            gpu_layers=int(gpu_layers_obj) if isinstance(gpu_layers_obj, int) else 33,
-            temperature=(
-                float(temperature_obj)
-                if isinstance(temperature_obj, (int, float))
-                else 0.15
-            ),
-            top_p=float(top_p_obj) if isinstance(top_p_obj, (int, float)) else 0.90,
-            history_message_limit=(
-                int(history_message_limit_obj)
-                if isinstance(history_message_limit_obj, int)
-                else 6
-            ),
-            history_char_budget=(
-                int(history_char_budget_obj)
-                if isinstance(history_char_budget_obj, int)
-                else 2200
-            ),
-            grounding_char_budget=(
-                int(grounding_char_budget_obj)
-                if isinstance(grounding_char_budget_obj, int)
-                else 1800
-            ),
-        )
-        self.ai_restore_visible = False
-
-        if self.ai_chat_dialogue is None:
-            pass
-        else:
-            self.ai_chat_dialogue.apply_backend_state(self.ai_backend_state)
-
-    def save_ai_config(self) -> None:
-        """
-        Save the AI configuration to disk.
-
-        :returns: Nothing.
-        """
-        with open(self.ai_config_file_path(), "w") as file_pointer:
-            file_pointer.write(json.dumps(self.build_ai_config_data(), indent=4))
-
-    def load_ai_config(self) -> None:
-        """
-        Load the AI configuration from disk.
-
-        :returns: Nothing.
-        """
-        config_path: str = self.ai_config_file_path()
-
-        if os.path.exists(config_path):
-            with open(config_path, "r") as file_pointer:
-                try:
-                    self.apply_ai_config_data(json.load(file_pointer))
-                except json.decoder.JSONDecodeError:
-                    self.ai_backend_state = self.build_default_ai_backend_state()
-                    self.ai_restore_visible = False
-                    self.save_ai_config()
-                    self.show_warning_toast("AI config file was erroneous, wrote a new one")
-        else:
-            self.ai_backend_state = self.build_default_ai_backend_state()
-            self.ai_restore_visible = False
-
-        self.ai_restore_visible = False
-
-        self.start_ai_services_from_config()
-
     @property
     def analysis_dialogue(self) -> GridAnalysisGUI | None:
         """
@@ -1724,170 +1585,6 @@ class VeraGridMainGUI(QMainWindow):
         if isinstance(dialog, GridAnalysisGUI) and is_dialog_available(dialog):
             return dialog
         return None
-
-    @property
-    def ai_chat_dialogue(self) -> AiChatDialogue | None:
-        """
-        AI dialogue managed via WindowManager.
-
-        :return: Active AiChatDialogue instance, or None if not registered.
-        """
-        dialog: QMainWindow | QDialog | None = self.window_manager.get("AI_chat")
-        if isinstance(dialog, AiChatDialogue) and is_dialog_available(dialog):
-            return dialog
-        else:
-            return None
-
-    def ensure_ai_dialogue(self) -> AiChatDialogue:
-        """
-        Create the floating AI dialogue lazily via WindowManager and bind it to the live main window.
-
-        :returns: The AiChatDialogue instance.
-        """
-        ai_chat: AiChatDialogue | None = self.ai_chat_dialogue
-        if ai_chat is None:
-            ai_chat = AiChatDialogue(parent=self, app=self, mcp_client=self.ai_mcp_client)
-            ai_chat.set_embedded_mode(False)
-            ai_chat.apply_backend_state(self.ai_backend_state)
-            ai_chat.dialogue_visibility_changed.connect(
-                self.handle_ai_dialogue_visibility_changed
-            )
-            self.show_dialogue(win=ai_chat, key="AI_chat", delete_on_close=False)
-        else:
-            ai_chat.apply_backend_state(self.ai_backend_state)
-            self.show_dialogue(win=ai_chat, key="AI_chat", delete_on_close=False)
-        return ai_chat
-
-    def sync_ai_dialogue_action_state(self, visible: bool) -> None:
-        """
-        Synchronize the floating dialogue visibility with the toolbar/menu action state.
-
-        :param visible: Dialogue visibility.
-        :returns: Nothing.
-        """
-        self.ui.actionai_chat.blockSignals(True)
-        self.ui.actionai_chat.setChecked(visible)
-        self.ui.actionai_chat.blockSignals(False)
-
-        self.ai_restore_visible = visible
-
-        if visible:
-            self.refresh_ai_context_if_available()
-        else:
-            pass
-
-    def refresh_ai_context_if_available(self) -> None:
-        """
-        Refresh the AI dialogue context when the floating window exists.
-
-        :returns: Nothing.
-        """
-        if self.ai_chat_dialogue is None:
-            pass
-        else:
-            self.ai_chat_dialogue.refresh_context_from_app()
-
-    def handle_ai_dialogue_visibility_changed(self, visible: bool) -> None:
-        """
-        Keep the AI action state synchronized with the persistent floating dialogue.
-
-        :param visible: Dialogue visibility state.
-        :returns: Nothing.
-        """
-        self.sync_ai_dialogue_action_state(visible)
-
-    def shutdown_ai_dialogue_if_available(self) -> bool:
-        """
-        Stop the AI worker thread when the dialogue exists.
-
-        :returns: ``True`` when the AI dialogue has no live worker.
-        """
-        if self.ai_chat_dialogue is None or not is_dialog_available(self.ai_chat_dialogue):
-            self.ai_mcp_client.stop_server()
-            self.ai_ollama_manager.stop()
-            return True
-        else:
-            stopped: bool = self.ai_chat_dialogue.shutdown_turn_thread()
-            if stopped:
-                self.ai_chat_dialogue.prepare_for_shutdown()
-                self.ai_mcp_client.stop_server()
-                self.ai_ollama_manager.stop()
-            else:
-                pass
-            return stopped
-
-    def is_ai_turn_running(self) -> bool:
-        """Check whether the AI worker can still access the current project.
-
-        :return: Whether an AI turn is active.
-        """
-        if self.ai_chat_dialogue is not None and is_dialog_available(self.ai_chat_dialogue):
-            return self.ai_chat_dialogue.is_turn_running()
-        else:
-            return False
-
-    def set_ai_dialogue_visible(self, visible: bool) -> None:
-        """
-        Show or hide the floating AI dialogue.
-
-        :param visible: Desired visibility.
-        :returns: Nothing.
-        """
-        self.ensure_ai_dialogue()
-        self.start_ai_services_from_config()
-
-        if self.ai_chat_dialogue is None:
-            pass
-        else:
-            if visible:
-                self.show_dialogue(win=self.ai_chat_dialogue, key="AI_chat", delete_on_close=False)
-                self.refresh_ai_context_if_available()
-                self.ai_backend_state = self.ai_chat_dialogue.get_backend_state()
-                self.start_ai_services_from_config()
-                if (
-                        self.ai_backend_state.provider_tpe == ProviderType.OLLAMA
-                        and len(self.ai_backend_state.base_url.strip()) == 0
-                ):
-                    default_state: AiBackendState = self.build_default_ai_backend_state()
-                    self.ai_backend_state = default_state
-                    self.ai_chat_dialogue.apply_backend_state(default_state)
-                else:
-                    pass
-
-                if self.ai_backend_state.provider_tpe == ProviderType.OLLAMA:
-                    self.ai_chat_dialogue.run_ollama_startup_check()
-                    self.ai_backend_state = self.ai_chat_dialogue.get_backend_state()
-                else:
-                    pass
-
-                self.sync_ai_dialogue_action_state(True)
-            else:
-                self.ai_chat_dialogue.hide()
-                self.sync_ai_dialogue_action_state(False)
-
-    def start_ai_services_from_config(self) -> None:
-        """
-        Start inexpensive AI services required by the current AI configuration.
-
-        :returns: Nothing.
-        """
-        if self.ai_backend_state.provider_tpe == ProviderType.OLLAMA:
-            self.ai_ollama_manager.start_if_configured(
-                enabled=True,
-                base_url=self.ai_backend_state.base_url,
-            )
-        else:
-            pass
-
-        self.ai_mcp_client.start_server()
-
-    def open_ai_chat_dialogue(self) -> None:
-        """
-        Open the AI dialogue connected to the live VeraGrid main window.
-
-        :returns: Nothing.
-        """
-        self.set_ai_dialogue_visible(True)
 
     @staticmethod
     def show_online_docs():
@@ -2410,12 +2107,6 @@ class VeraGridMainGUI(QMainWindow):
         :return: ``True`` when the project was replaced; ``False`` when an open
             dynamic editor cancelled the replacement.
         """
-        if self.is_ai_turn_running():
-            self.show_warning_toast(self.tr("Wait until the AI operation finishes before replacing the project."))
-            return False
-        else:
-            pass
-
         if any(operation in self.stuff_running_now for operation in
                (SimulationTypes.FileOpen, SimulationTypes.FileSave, SimulationTypes.ExportAll)):
             self.show_warning_toast(self.tr("Wait until file operations finish before replacing the project."))
@@ -4502,18 +4193,12 @@ class VeraGridMainGUI(QMainWindow):
         except OSError as error:
             print(f"Could not save server config: {error}")
 
-        try:
-            self.save_ai_config()
-        except OSError as error:
-            print(f"Could not save AI config: {error}")
-
     def load_all_config(self) -> None:
         """
         Load all configuration files needed
         """
         self.configuration_main.load_gui_config()
         self.server_main.load_server_config()
-        self.load_ai_config()
         self.configuration_main.add_plugins()
 
         # apply the theme selected by the settings
@@ -4540,11 +4225,7 @@ class VeraGridMainGUI(QMainWindow):
         # save config regardless
         self.save_all_config()
         threads_stopped: bool = self.stop_project_threads()
-        if not threads_stopped or self.is_ai_turn_running():
-            if self.is_ai_turn_running():
-                self.shutdown_ai_dialogue_if_available()
-            else:
-                pass
+        if not threads_stopped:
             event.ignore()
             self.show_warning_toast(
                 self.tr("Some operations are still stopping. Try again after they finish.")
@@ -4553,7 +4234,7 @@ class VeraGridMainGUI(QMainWindow):
         else:
             pass
 
-        if not self.window_manager.close_all(exclude=self.ai_chat_dialogue):
+        if not self.window_manager.close_all():
             event.ignore()
             return
         else:
@@ -4564,16 +4245,11 @@ class VeraGridMainGUI(QMainWindow):
             return
         else:
             pass
-        if not self.shutdown_ai_dialogue_if_available():
-            event.ignore()
-            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
-            return
+        if self.live_mcp_bridge is not None:
+            self.live_mcp_bridge.stop()
         else:
             pass
-        if self.ai_chat_dialogue is not None and is_dialog_available(self.ai_chat_dialogue) and not self.ai_chat_dialogue.close():
-            event.ignore()
-        else:
-            event.accept()
+        event.accept()
 
     def get_simulations(self) -> List[DRIVER_OBJECTS]:
         """
@@ -5091,7 +4767,6 @@ class VeraGridMainGUI(QMainWindow):
         self.results_tab.ui.resultsLogsTreeView.setModel(None)
         if current_diagram is not None and completed_study is not None and current_diagram.results_combo.currentData() == completed_study:
             current_diagram.colour_diagram(allow_popups=False)
-            self.refresh_ai_context_if_available()
         else:
             pass
 
@@ -9225,7 +8900,6 @@ def shutdown_main_window(window: "VeraGridMainGUI") -> None:
     :param window: Main GUI window.
     :return: None.
     """
-    window.shutdown_ai_dialogue_if_available()
     window.stop_all_threads()
 
 
@@ -9264,7 +8938,6 @@ def runVeraGrid() -> None:
 
     window_ = VeraGridMainGUI(translation_controller=translation_controller)
     window_.setWindowIcon(icon)  # also apply directly
-    app.aboutToQuit.connect(window_.shutdown_ai_dialogue_if_available)
     app.aboutToQuit.connect(window_.stop_all_threads)
 
     # process the argument if provided

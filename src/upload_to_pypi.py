@@ -32,10 +32,6 @@ __VeraGridServer_VERSION__ = read_module_constant(
     os.path.join(SRC_ROOT, 'VeraGridServer', '__version__.py'),
     '__VeraGridServer_VERSION__',
 )
-__VeraGridMcp_VERSION__ = read_module_constant(
-    os.path.join(SRC_ROOT, 'VeraGridMcp', '__version__.py'),
-    '__VeraGridMcp_VERSION__',
-)
 
 
 def update_gui_to_make_sure():
@@ -122,10 +118,6 @@ def check_versions() -> bool:
         print(__VeraGridEngine_VERSION__, 'and', __VeraGridServer_VERSION__, "are different :(")
         return False
 
-    if __VeraGridEngine_VERSION__ != __VeraGridMcp_VERSION__:  # all published packages' versions must match
-        print(__VeraGridEngine_VERSION__, 'and', __VeraGridMcp_VERSION__, "are different :(")
-        return False
-
     return True
 
 
@@ -143,7 +135,6 @@ if __name__ == "__main__":
     search_text_in_python_files(directory=os.path.join(SRC_ROOT, "VeraGrid"), search_terms=forbidden_text)
     search_text_in_python_files(directory=os.path.join(SRC_ROOT, "VeraGridEngine"), search_terms=forbidden_text)
     search_text_in_python_files(directory=os.path.join(SRC_ROOT, "VeraGridServer"), search_terms=forbidden_text)
-    search_text_in_python_files(directory=os.path.join(SRC_ROOT, "VeraGridMcp"), search_terms=forbidden_text)
 
     update_gui_to_make_sure()
 
@@ -273,30 +264,10 @@ if __name__ == "__main__":
             exeption_paths=('__pycache__',),
         )
 
-        publish(
-            pkg_name='VeraGridMcp',
-            setup_path=os.path.join(SRC_ROOT, 'VeraGridMcp', 'setup.py'),
-            version=__VeraGridMcp_VERSION__,
-            summary=_summary,
-            home_page=_home_page,
-            author=_author,
-            email=_author_email,
-            license_=_license_,
-            keywords=_keywords,
-            classifiers_list=_classifiers_list,
-            requires_pyhon=_requires_pyhon,
-            description_content_type=_description_content_type,
-            provides_extra=_provides_extra,
-            long_description=_long_description,
-            ext_filter=['.py', '.txt', '.md'],
-            exeption_paths=('__pycache__',),
-        )
-
         published_releases: tuple[tuple[str, str], ...] = (
             ('VeraGridEngine', __VeraGridEngine_VERSION__),
             ('VeraGrid', __VeraGrid_VERSION__),
             ('VeraGridServer', __VeraGridServer_VERSION__),
-            ('VeraGridMcp', __VeraGridMcp_VERSION__),
         )
         published_release: tuple[str, str]
         for published_release in published_releases:

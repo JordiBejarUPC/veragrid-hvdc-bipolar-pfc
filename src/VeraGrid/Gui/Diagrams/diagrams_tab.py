@@ -579,7 +579,6 @@ class DiagramsTabWidget(QtWidgets.QWidget):
         """
         self.changed_study(diagram)
         diagram.colour_diagram(allow_popups=False)
-        self.main_gui.refresh_ai_context_if_available()
 
     def update_diagram_results(self, diagram: BaseDiagramWidget, selected_study: SimulationTypes | None = None) -> None:
         """Refresh one diagram's study list while preserving its selection.
@@ -3237,7 +3236,7 @@ class DiagramsTabWidget(QtWidgets.QWidget):
             self.main_gui.show_warning_toast(f"'{node.circuit.name}' is already the active scenario")
             return
 
-        if self.main_gui.session.is_anything_running() or self.main_gui.any_thread_running() or self.main_gui.is_ai_turn_running():
+        if self.main_gui.session.is_anything_running() or self.main_gui.any_thread_running():
             self.main_gui.show_warning_toast(self.tr("Wait until the running operations finish before changing scenario."))
             return
         else:
