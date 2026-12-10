@@ -1423,7 +1423,6 @@ class SettingsWindow(QtWidgets.QWidget):
         use_glsk_as_cost: bool = self.opf_linear_ui.useGslkAsCostsOpfCheckBox.isChecked()
         quadratic_costs: bool = self.opf_linear_ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation: bool = self.opf_linear_ui.approximateLossesOpfCheckBox.isChecked()
-        consider_tap_module: bool = self.opf_linear_ui.considerTapModuleOpfCheckBox.isChecked()
         consider_branch_angle_limits: bool = self.opf_linear_ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
         consider_ancillary_services: bool = self.opf_linear_ui.considerAncillaryServicesOpfCheckBox.isChecked()
         report_formulation: bool = self.opf_linear_ui.save_mip_checkBox.isChecked()
@@ -1508,7 +1507,6 @@ class SettingsWindow(QtWidgets.QWidget):
             use_glsk_as_cost=use_glsk_as_cost,
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
-            consider_tap_module=consider_tap_module,
             consider_branch_angle_limits=consider_branch_angle_limits,
             consider_ancillary_services=consider_ancillary_services,
             ips_method=ips_method,
@@ -2044,7 +2042,6 @@ class SettingsWindow(QtWidgets.QWidget):
                 "use_glsk_as_cost": self.opf_linear_ui.useGslkAsCostsOpfCheckBox,
                 "quadratic_costs": self.opf_linear_ui.quadraticCostsOpfCheckBox,
                 "add_losses_approximation": self.opf_linear_ui.approximateLossesOpfCheckBox,
-                "consider_tap_module": self.opf_linear_ui.considerTapModuleOpfCheckBox,
                 "consider_branch_angle_limits": self.opf_linear_ui.considerBranchAngleLimitsOpfCheckBox,
                 "consider_ancillary_services": self.opf_linear_ui.considerAncillaryServicesOpfCheckBox,
                 "ips_method": self.opf_nonlinear_ui.ips_method_comboBox,
