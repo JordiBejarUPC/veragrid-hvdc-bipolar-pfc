@@ -5580,10 +5580,14 @@ class Assets:
         logger = Logger()
 
         for contingency in contingencies:
-            if contingency.code in devices_dict.keys() or contingency.idtag in devices_dict.keys():
-                # ensure proper device_idtag and code
-                element = devices_dict[contingency.code]
-                contingency.device_idtag = element.idtag
+            element = devices_dict.get(contingency.device_idtag, None)
+            if element is None:
+                element = devices_dict.get(contingency.code, None)
+            else:
+                pass
+            if element is not None:
+                # Keep the actual device pointer and its identifiers consistent.
+                contingency.device = element
                 contingency.code = element.code
 
                 self._contingencies.append(contingency)

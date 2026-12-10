@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/export.svg</file>
     <file>icons/import_osm_power.png</file>
     <file>icons/detach_tab.png</file>
     <file>icons/protection.png</file>
@@ -173,6 +174,8 @@
     <file>icons/contingency_wizzard.png</file>
     <file>icons/add_contingency.png</file>
     <file>icons/import_models.png</file>
+    <file>icons/fmi_file.png</file>
+    <file>icons/ieee_cigre_file.png</file>
     <file>icons/transformer3w.png</file>
     <file>icons/transformerNw.png</file>
     <file>icons/ntc_opf_ts_clustering.png</file>
@@ -246,6 +249,9 @@
     <file>icons/redo.png</file>
     <file>icons/export_pickle.png</file>
     <file>icons/export_symbolic.png</file>
+    <file>icons/export_symbolic_file.png</file>
+    <file>icons/iidm.png</file>
+    <file>icons/pp.png</file>
     <file>icons/check_all.png</file>
     <file>icons/uncheck_all.png</file>
     <file>icons/copy2down.png</file>
@@ -254,6 +260,7 @@
     <file>icons/color_grid.png</file>
     <file>icons/data.png</file>
     <file>icons/import.png</file>
+    <file>icons/plexos.png</file>
     <file>icons/import_symbolic.png</file>
     <file>icons/piece.png</file>
     <file>icons/schematic.png</file>
@@ -336,6 +343,14 @@
     <file>icons/tcsc.png</file>
     <file>icons/sssc.png</file>
     <file>icons/ipfc.png</file>
+    <file>icons/pypsa.png</file>
+    <file>icons/opendss.png</file>
+    <file>icons/eurostag.png</file>
+    <file>icons/dpx.png</file>
+    <file>icons/pwf.png</file>
+    <file>icons/epc.png</file>
+    <file>icons/veragrid_delta.png</file>
+    <file>icons/veragrid_project.png</file>
   </qresource>
   <qresource prefix="Program icon">
     <file>icons/VeraGrid_icon.png</file>
