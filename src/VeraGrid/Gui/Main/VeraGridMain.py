@@ -800,7 +800,13 @@ class VeraGridMainGUI(QMainWindow):
         :return: None.
         """
         if self.ui.mainTabWidget.currentWidget() is self.dynamic_editor_workspace:
-            self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
+            if self.dynamic_editor_workspace._current_circuit is self.circuit:
+                # The circuit is edited in place (devices added from the grid
+                # or the database), so rebinding it would be a no-op: rebuild
+                # the tree from the circuit's current devices instead.
+                self.dynamic_editor_workspace._rebuild_tree()
+            else:
+                self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
         else:
             pass
 
