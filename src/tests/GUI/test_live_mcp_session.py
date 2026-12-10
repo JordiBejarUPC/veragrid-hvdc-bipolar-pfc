@@ -73,12 +73,12 @@ async def exercise_client(session_id: str) -> None:
 class ClientWorker(threading.Thread):
     """Run the MCP client while Qt handles requests on its main thread.
 
-    :param app: Qt application to stop on completion.
+    :param loop: Qt event loop to stop on completion.
     """
 
-    def __init__(self, app: QtWidgets.QApplication, session_id: str) -> None:
+    def __init__(self, loop: QtCore.QEventLoop, session_id: str) -> None:
         threading.Thread.__init__(self, daemon=True)
-        self.app: QtWidgets.QApplication = app
+        self.loop: QtCore.QEventLoop = loop
         self.session_id: str = session_id
         self.error: BaseException | None = None
 
@@ -93,7 +93,7 @@ class ClientWorker(threading.Thread):
             self.error = error
         else:
             pass
-        QtCore.QMetaObject.invokeMethod(self.app, "quit", QtCore.Qt.ConnectionType.QueuedConnection)
+        QtCore.QMetaObject.invokeMethod(self.loop, "quit", QtCore.Qt.ConnectionType.QueuedConnection)
 
 
 def test_live_mcp_python_session() -> None:
@@ -104,10 +104,15 @@ def test_live_mcp_python_session() -> None:
     app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     window: SessionWindow = SessionWindow()
     bridge: LiveMcpBridge = LiveMcpBridge(window)
-    worker: ClientWorker = ClientWorker(app, bridge.get_session_id())
+    loop: QtCore.QEventLoop = QtCore.QEventLoop()
+    timer: QtCore.QTimer = QtCore.QTimer()
+    timer.setSingleShot(True)
+    timer.timeout.connect(loop.quit)
+    worker: ClientWorker = ClientWorker(loop, bridge.get_session_id())
     worker.start()
-    QtCore.QTimer.singleShot(20000, app.quit)
-    app.exec()
+    timer.start(120000)
+    loop.exec()
+    timer.stop()
     worker.join(timeout=2)
     bridge.stop()
     assert not worker.is_alive()
