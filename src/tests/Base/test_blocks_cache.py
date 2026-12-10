@@ -7,6 +7,7 @@
 
 from pathlib import Path
 import sqlite3
+from concurrent.futures import Future, ThreadPoolExecutor
 
 import pytest
 
@@ -373,3 +374,22 @@ def test_close_is_idempotent_for_short_lived_problem_caches(tmp_path: Path) -> N
     # releases the final reference and invokes the defensive finalizer.
     cache.close()
     cache.close()
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnraisableExceptionWarning")
+def test_cache_finalized_after_worker_thread_exits(tmp_path: Path) -> None:
+    """Persist pending entries when the GUI releases a worker's cache.
+
+    :param tmp_path: Temporary directory provided by pytest.
+    :return: None.
+    """
+    database_path: Path = tmp_path / "blocks.sqlite"
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future: Future[BlockStringCache] = executor.submit(BlockStringCache, database_path)
+        cache: BlockStringCache = future.result()
+    del future
+    cache["entry"] = "source"
+    del cache
+
+    with BlockStringCache(database_path) as reader:
+        assert reader["entry"] == "source"

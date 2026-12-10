@@ -33,7 +33,8 @@ class BlockStringCache:
             database_path: Path = get_veragrid_user_directory() / "block_cache.sqlite"
         else:
             database_path = Path(db_path)
-        self.conn = sqlite3.connect(database_path)
+        # A finished simulation can release its cache later on the GUI thread.
+        self.conn = sqlite3.connect(database_path, check_same_thread=False)
         self._closed = False
         self.conn.execute("PRAGMA journal_mode=WAL;")
         self.conn.execute("PRAGMA synchronous=NORMAL;")
