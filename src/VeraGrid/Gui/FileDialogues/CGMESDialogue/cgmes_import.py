@@ -12,7 +12,7 @@ import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import_gui import Ui_CgmesImportDialog
 from VeraGrid.Gui.FileDialogues.RosetaExplorer.RosetaExplorer import RosetaExplorerGUI
 from VeraGridEngine.IO.file_open import FileOpenOptions
-from VeraGridEngine.enumerations import CGMESVersions, CgmesTopologyMode
+from VeraGridEngine.enumerations import CGMESVersions, CgmesTopologyMode, FileType
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import CgmesRecoveryMode
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class CgmesImportDialogue(QtWidgets.QDialog):
     """CGMES import options dialogue bound to :class:`FileOpenOptions`."""
 
-    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions):
+    def __init__(self, app: VeraGridMainGUI, options: FileOpenOptions, select_files: bool = False):
         """Initialize the CGMES import options dialogue.
 
         :param app: Main I/O application controller.
@@ -32,11 +32,21 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         QtWidgets.QDialog.__init__(self)
         self.ui = Ui_CgmesImportDialog()
         self.ui.setupUi(self)
+        self.ui.iconLabel.setPixmap(QtGui.QIcon(":/Icons/icons/cgmes.png").pixmap(24, 24))
+        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/cgmes.png"))
+        self.ui.importButton.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
         self.setWindowTitle(self.tr('CGMES import'))
         self.setModal(True)
 
         self.app: VeraGridMainGUI = app
         self.options: FileOpenOptions = options
+        self.select_files: bool = select_files
+        self.selected_files: list[str] = list()
+        self.ui.selectFilesButton.setVisible(select_files)
+        self.ui.clearFilesButton.setVisible(select_files)
+        self.ui.filesLineEdit.setVisible(select_files)
+        self.ui.selectFilesButton.clicked.connect(self._select_files)
+        self.ui.clearFilesButton.clicked.connect(self._clear_files)
 
         self._version_values = list(CGMESVersions)
         self._topology_values = list(CgmesTopologyMode)
@@ -81,8 +91,8 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         self.options_card_button.clicked.connect(self._show_options_card)
         self.explorer_card_button.clicked.connect(self._show_explorer_card)
 
-        self.ui.verticalLayout.addLayout(nav_layout)
-        self.ui.verticalLayout.addWidget(self._card_stack)
+        self.ui.verticalLayout.insertLayout(2, nav_layout)
+        self.ui.verticalLayout.insertWidget(3, self._card_stack)
 
     def _show_options_card(self) -> None:
         """Switch the workflow card to CGMES import options.
@@ -133,6 +143,37 @@ class CgmesImportDialogue(QtWidgets.QDialog):
             self.options.cgmes_create_busbar_section_for_every_connectivity_node
         )
 
+    def _select_files(self) -> None:
+        """Select CGMES archives or XML files.
+
+        :return: None.
+        """
+        filenames: list[str]
+        selected_filter: str
+        filenames, selected_filter = QtWidgets.QFileDialog.getOpenFileNames(
+            self, self.tr("Select CGMES files"), self.app.project_directory or "",
+            self.tr("CGMES files (*.zip *.xml *.rdf);;All files (*)"),
+        )
+        if filenames:
+            for filename in filenames:
+                if filename not in self.selected_files:
+                    self.selected_files.append(filename)
+                else:
+                    pass
+            self.ui.filesLineEdit.setText("; ".join(self.selected_files))
+            self.ui.filesLineEdit.setToolTip("\n".join(self.selected_files))
+        else:
+            pass
+
+    def _clear_files(self) -> None:
+        """Clear the selected CGMES files.
+
+        :return: None.
+        """
+        self.selected_files.clear()
+        self.ui.filesLineEdit.clear()
+        self.ui.filesLineEdit.setToolTip("")
+
     def do_it(self) -> None:
         """Store GUI values into :class:`FileOpenOptions` and close.
 
@@ -146,4 +187,15 @@ class CgmesImportDialogue(QtWidgets.QDialog):
         self.options.cgmes_create_busbar_section_for_every_connectivity_node = (
             self.ui.cgmesCreateBusbarPerCnCheckBox.isChecked()
         )
-        self.close()
+        if self.select_files:
+            if self.selected_files:
+                self.options.file_type = FileType.CGMES
+                started: bool = self.app.open_file_now(filenames=self.selected_files, options=self.options)
+                if started:
+                    self.accept()
+                else:
+                    pass
+            else:
+                self.app.show_warning_toast(self.tr("Select CGMES files first."))
+        else:
+            self.accept()

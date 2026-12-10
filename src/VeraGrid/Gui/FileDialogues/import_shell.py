@@ -11,30 +11,37 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CimDialogue.cim_import import CimImportDialogue
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
-from VeraGrid.Gui.FileDialogues.DataExchangeDialogue.data_exchange_pages import (
-    ContingenciesImportDialogue,
-    FmuImportDialogue,
-    NativeDllImportDialogue,
-    SymbolicBlocksImportDialogue,
-)
+from VeraGrid.Gui.FileDialogues.ContingenciesImportDialogue.contingencies_import import ContingenciesImportDialogue
+from VeraGrid.Gui.FileDialogues.SymbolicBlocksImportDialogue.symbolic_blocks_import import SymbolicBlocksImportDialogue
+from VeraGrid.Gui.FileDialogues.FmuImportDialogue.fmu_import import FmuImportDialogue
+from VeraGrid.Gui.FileDialogues.NativeDllImportDialogue.native_dll_import import NativeDllImportDialogue
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_import import DgsImportDialogue
 from VeraGrid.Gui.FileDialogues.ExcelDialogue.excel_import import ExcelImportDialogue
 from VeraGrid.Gui.FileDialogues.H5Dialogue.h5_import import H5ImportDialogue
 from VeraGrid.Gui.FileDialogues.IidmDialogue.iidm_import import IidmImportDialogue
 from VeraGrid.Gui.FileDialogues.JsonDialogue.json_import import JsonImportDialogue
-from VeraGrid.Gui.FileDialogues.LoadCatalogue.catalogue_dialogue import CatalogueGUI
+from VeraGrid.Gui.FileDialogues.DeltaDialogue.delta_import import DeltaImportDialogue
+from VeraGrid.Gui.FileDialogues.VeraGridDialogue.veragrid_import import VeraGridImportDialogue
+from VeraGrid.Gui.FileDialogues.ComponentCatalogueImportDialogue.component_catalogue_import import ComponentCatalogueImportDialogue
 from VeraGrid.Gui.FileDialogues.MatpowerDialogue.matpower_import import MatpowerImportDialogue
 from VeraGrid.Gui.FileDialogues.PandapowerDialogue.pandapower_import import PandapowerImportDialogue
 from VeraGrid.Gui.FileDialogues.PgmDialogue.pgm_import import PgmImportDialogue
 from VeraGrid.Gui.FileDialogues.PsseDialogue.psse_import import PsseImportDialogue
 from VeraGrid.Gui.FileDialogues.SqliteDialogue.sqlite_import import SqliteImportDialogue
 from VeraGrid.Gui.FileDialogues.UcteDialogue.ucte_import import UcteImportDialogue
+from VeraGrid.Gui.FileDialogues.PypsaDialogue.pypsa_import import PypsaImportDialogue
+from VeraGrid.Gui.FileDialogues.OpenDssDialogue.opendss_import import OpenDssImportDialogue
+from VeraGrid.Gui.FileDialogues.EurostagDialogue.eurostag_import import EurostagImportDialogue
+from VeraGrid.Gui.FileDialogues.DpxDialogue.dpx_import import DpxImportDialogue
+from VeraGrid.Gui.FileDialogues.PwfDialogue.pwf_import import PwfImportDialogue
+from VeraGrid.Gui.FileDialogues.PlexosDialogue.plexos_import import PlexosImportDialogue
+from VeraGrid.Gui.FileDialogues.EpcDialogue.epc_import import EpcImportDialogue
 from VeraGrid.Gui.FileDialogues.import_shell_ui import Ui_ImportShell
-from VeraGrid.Gui.FileDialogues.simple_file_dialogue import add_dialogue_header, place_button_at_bottom_right
 from VeraGridEngine.IO.file_open import FileOpenOptions
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+
 
 
 class ImportShell(QtWidgets.QDialog):
@@ -67,18 +74,36 @@ class ImportShell(QtWidgets.QDialog):
         self._options: FileOpenOptions = options if options is not None else FileOpenOptions()
 
         # Grid format dialogues
-        self.cgmes_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self._app, options=self._options)
+        self.cgmes_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self._app, options=self._options, select_files=True)
         self.cim_dialogue: CimImportDialogue = CimImportDialogue(app=self._app, parent=self)
-        self.psse_dialogue: PsseImportDialogue = PsseImportDialogue(app=self._app, options=self._options)
-        self.dgs_dialogue: DgsImportDialogue = DgsImportDialogue(options=self._options)
+        self.psse_dialogue: PsseImportDialogue = PsseImportDialogue(app=self._app, options=self._options, select_files=True)
+        self.dgs_dialogue: DgsImportDialogue = DgsImportDialogue(options=self._options, app=self._app)
         self.matpower_dialogue: MatpowerImportDialogue = MatpowerImportDialogue(app=self._app, parent=self)
         self.ucte_dialogue: UcteImportDialogue = UcteImportDialogue(app=self._app, parent=self)
         self.iidm_dialogue: IidmImportDialogue = IidmImportDialogue(app=self._app, parent=self)
         self.pandapower_dialogue: PandapowerImportDialogue = PandapowerImportDialogue(app=self._app, parent=self)
         self.pgm_dialogue: PgmImportDialogue = PgmImportDialogue(app=self._app, parent=self)
 
+        self.pypsa_dialogue: PypsaImportDialogue = PypsaImportDialogue(app=self._app, parent=self)
+
+        self.opendss_dialogue: OpenDssImportDialogue = OpenDssImportDialogue(app=self._app, parent=self)
+
+        self.eurostag_dialogue: EurostagImportDialogue = EurostagImportDialogue(app=self._app, parent=self)
+
+        self.dpx_dialogue: DpxImportDialogue = DpxImportDialogue(app=self._app, parent=self)
+
+        self.pwf_dialogue: PwfImportDialogue = PwfImportDialogue(app=self._app, parent=self)
+
+        self.epc_dialogue: EpcImportDialogue = EpcImportDialogue(app=self._app, parent=self)
+
+
+
+        self.plexos_dialogue: PlexosImportDialogue = PlexosImportDialogue(app=self._app, parent=self)
+
         # VeraGrid native/exchange format dialogues
         self.json_dialogue: JsonImportDialogue = JsonImportDialogue(app=self._app, parent=self)
+        self.delta_dialogue: DeltaImportDialogue = DeltaImportDialogue(app=self._app, parent=self)
+        self.veragrid_dialogue: VeraGridImportDialogue = VeraGridImportDialogue(app=self._app, parent=self)
         self.h5_dialogue: H5ImportDialogue = H5ImportDialogue(app=self._app, parent=self)
         self.excel_dialogue: ExcelImportDialogue = ExcelImportDialogue(app=self._app, parent=self)
         self.sqlite_dialogue: SqliteImportDialogue = SqliteImportDialogue(app=self._app, parent=self)
@@ -86,7 +111,7 @@ class ImportShell(QtWidgets.QDialog):
         # Data & catalogue dialogues
         self.coordinates_dialogue: CoordinatesInputGUI = CoordinatesInputGUI(grid=self._app.circuit, parent=self)
         self.contingencies_dialogue: ContingenciesImportDialogue = ContingenciesImportDialogue(app=self._app, parent=self)
-        self.catalogue_dialogue: CatalogueGUI = CatalogueGUI(parent=self)
+        self.catalogue_dialogue: ComponentCatalogueImportDialogue = ComponentCatalogueImportDialogue(app=self._app, parent=self)
 
         # Dynamic model dialogues
         self.symbolic_blocks_dialogue: SymbolicBlocksImportDialogue = SymbolicBlocksImportDialogue(app=self._app, parent=self)
@@ -100,19 +125,28 @@ class ImportShell(QtWidgets.QDialog):
             (self.dgs_dialogue, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png"),
             (self.matpower_dialogue, "MATPOWER", ":/Icons/icons/matpower.png"),
             (self.ucte_dialogue, "UCTE", ":/Icons/icons/cgmes.png"),
-            (self.iidm_dialogue, "IIDM (PowSyBl)", ":/Icons/icons/import.png"),
-            (self.pandapower_dialogue, "Pandapower", ":/Icons/icons/import.png"),
+            (self.iidm_dialogue, "IIDM (PowSyBl)", ":/Icons/icons/iidm.png"),
+            (self.pandapower_dialogue, "Pandapower", ":/Icons/icons/pp.png"),
             (self.pgm_dialogue, "Power Grid Models", ":/Icons/icons/pgm.png"),
+            (self.pypsa_dialogue, "PyPSA", ":/Icons/icons/pypsa.png"),
+            (self.opendss_dialogue, "OpenDSS", ":/Icons/icons/opendss.png"),
+            (self.eurostag_dialogue, "Eurostag", ":/Icons/icons/eurostag.png"),
+            (self.dpx_dialogue, "DPX", ":/Icons/icons/dpx.png"),
+            (self.pwf_dialogue, "ANAREDE PWF", ":/Icons/icons/pwf.png"),
+            (self.epc_dialogue, "GE PSLF EPC", ":/Icons/icons/epc.png"),
+            (self.plexos_dialogue, "PLEXOS", ":/Icons/icons/plexos.png"),
             (self.json_dialogue, "JSON (ejson3)", ":/Icons/icons/json.png"),
+            (self.delta_dialogue, "VeraGrid Differential", ":/Icons/icons/veragrid_delta.png"),
+            (self.veragrid_dialogue, "VeraGrid Project", ":/Icons/icons/veragrid_project.png"),
             (self.h5_dialogue, "HDF5 (gch5)", ":/Icons/icons/h5.png"),
             (self.excel_dialogue, "Microsoft Excel", ":/Icons/icons/excel.png"),
             (self.sqlite_dialogue, "SQLite", ":/Icons/icons/sqlite.png"),
             (self.coordinates_dialogue, "Bus Coordinates", ":/Icons/icons/import_osm_power.png"),
             (self.contingencies_dialogue, "Contingencies", ":/Icons/icons/contingency.png"),
             (self.catalogue_dialogue, "Component Catalogue", ":/Icons/icons/Catalogue.png"),
-            (self.symbolic_blocks_dialogue, "Symbolic Blocks", ":/Icons/icons/import_symbolic.png"),
-            (self.fmu_dialogue, "FMU Model", ":/Icons/icons/import_models.png"),
-            (self.native_dll_dialogue, "IEEE / CIGRE DLL", ":/Icons/icons/import_models.png"),
+            (self.symbolic_blocks_dialogue, "Symbolic Blocks", ":/Icons/icons/export_symbolic_file.png"),
+            (self.fmu_dialogue, "FMU Model", ":/Icons/icons/fmi_file.png"),
+            (self.native_dll_dialogue, "IEEE / CIGRE DLL", ":/Icons/icons/ieee_cigre_file.png"),
         ]
 
         self._widget_to_index: Dict[QtWidgets.QWidget, int] = dict()
@@ -131,46 +165,6 @@ class ImportShell(QtWidgets.QDialog):
                 page_widget.rejected.connect(self.reject)
             else:
                 pass
-            if page_widget in (
-                self.cgmes_dialogue,
-                self.psse_dialogue,
-                self.dgs_dialogue,
-                self.coordinates_dialogue,
-                self.catalogue_dialogue,
-            ):
-                add_dialogue_header(widget=page_widget, title=f"{title} Import", icon_path=icon_path)
-            else:
-                pass
-            import_btn: QtWidgets.QPushButton | None = page_widget.findChild(QtWidgets.QPushButton, "importButton")
-            if import_btn is not None:
-                place_button_at_bottom_right(
-                    page_widget=page_widget,
-                    button=import_btn,
-                    button_text=self.tr("Import"),
-                    icon_path=":/Icons/icons/import.png",
-                )
-            elif page_widget is self.coordinates_dialogue:
-                place_button_at_bottom_right(
-                    page_widget=page_widget,
-                    button=self.coordinates_dialogue.ui.acceptButton,
-                    button_text=self.tr("Import"),
-                    icon_path=":/Icons/icons/import.png",
-                )
-            elif page_widget is self.catalogue_dialogue:
-                self.catalogue_dialogue.ui.buttonBox.hide()
-                catalogue_import_btn: QtWidgets.QPushButton = QtWidgets.QPushButton(
-                    self.tr("Import"),
-                    self.catalogue_dialogue,
-                )
-                catalogue_import_btn.clicked.connect(self.catalogue_dialogue.on_accept)
-                place_button_at_bottom_right(
-                    page_widget=page_widget,
-                    button=catalogue_import_btn,
-                    button_text=self.tr("Import"),
-                    icon_path=":/Icons/icons/import.png",
-                )
-            else:
-                pass
             self.ui.importStackedWidget.addWidget(page_widget)
             self._widget_to_index[page_widget] = idx
 
@@ -187,9 +181,25 @@ class ImportShell(QtWidgets.QDialog):
         self._add_tree_item(formats_node, "PSS/e (RAW / RAWX)", ":/Icons/icons/psse.png", self.psse_dialogue)
         self._add_tree_item(formats_node, "PowerFactory (DGS)", ":/Icons/icons/pfdgs.png", self.dgs_dialogue)
         self._add_tree_item(formats_node, "MATPOWER", ":/Icons/icons/matpower.png", self.matpower_dialogue)
-        self._add_tree_item(formats_node, "IIDM (PowSyBl)", ":/Icons/icons/import.png", self.iidm_dialogue)
-        self._add_tree_item(formats_node, "Pandapower", ":/Icons/icons/import.png", self.pandapower_dialogue)
+        self._add_tree_item(formats_node, "IIDM (PowSyBl)", ":/Icons/icons/iidm.png", self.iidm_dialogue)
+        self._add_tree_item(formats_node, "Pandapower", ":/Icons/icons/pp.png", self.pandapower_dialogue)
         self._add_tree_item(formats_node, "Power Grid Models", ":/Icons/icons/pgm.png", self.pgm_dialogue)
+
+        self._add_tree_item(formats_node, "PyPSA", ":/Icons/icons/pypsa.png", self.pypsa_dialogue)
+
+        self._add_tree_item(formats_node, "OpenDSS", ":/Icons/icons/opendss.png", self.opendss_dialogue)
+
+        self._add_tree_item(formats_node, "Eurostag", ":/Icons/icons/eurostag.png", self.eurostag_dialogue)
+
+        self._add_tree_item(formats_node, "DPX", ":/Icons/icons/dpx.png", self.dpx_dialogue)
+
+        self._add_tree_item(formats_node, "ANAREDE PWF", ":/Icons/icons/pwf.png", self.pwf_dialogue)
+
+        self._add_tree_item(formats_node, "GE PSLF EPC", ":/Icons/icons/epc.png", self.epc_dialogue)
+
+
+
+        self._add_tree_item(formats_node, "PLEXOS", ":/Icons/icons/plexos.png", self.plexos_dialogue)
 
         veragrid_node: QtWidgets.QTreeWidgetItem = self._add_tree_item(
             parent=None,
@@ -198,6 +208,8 @@ class ImportShell(QtWidgets.QDialog):
             target_widget=self.json_dialogue,
         )
         self._add_tree_item(veragrid_node, "JSON (ejson3)", ":/Icons/icons/json.png", self.json_dialogue)
+        self._add_tree_item(veragrid_node, "VeraGrid Differential", ":/Icons/icons/veragrid_delta.png", self.delta_dialogue)
+        self._add_tree_item(veragrid_node, "VeraGrid Project", ":/Icons/icons/veragrid_project.png", self.veragrid_dialogue)
         self._add_tree_item(veragrid_node, "HDF5 (gch5)", ":/Icons/icons/h5.png", self.h5_dialogue)
         self._add_tree_item(veragrid_node, "Microsoft Excel", ":/Icons/icons/excel.png", self.excel_dialogue)
         self._add_tree_item(veragrid_node, "SQLite", ":/Icons/icons/sqlite.png", self.sqlite_dialogue)
@@ -218,9 +230,9 @@ class ImportShell(QtWidgets.QDialog):
             icon_path=":/Icons/icons/import_models.png",
             target_widget=self.symbolic_blocks_dialogue,
         )
-        self._add_tree_item(models_node, "Symbolic Blocks", ":/Icons/icons/import_symbolic.png", self.symbolic_blocks_dialogue)
-        self._add_tree_item(models_node, "FMU Model", ":/Icons/icons/import_models.png", self.fmu_dialogue)
-        self._add_tree_item(models_node, "IEEE / CIGRE DLL", ":/Icons/icons/import_models.png", self.native_dll_dialogue)
+        self._add_tree_item(models_node, "Symbolic Blocks", ":/Icons/icons/export_symbolic_file.png", self.symbolic_blocks_dialogue)
+        self._add_tree_item(models_node, "FMU Model", ":/Icons/icons/fmi_file.png", self.fmu_dialogue)
+        self._add_tree_item(models_node, "IEEE / CIGRE DLL", ":/Icons/icons/ieee_cigre_file.png", self.native_dll_dialogue)
 
         self.ui.importTreeWidget.expandAll()
         self.ui.importTreeWidget.currentItemChanged.connect(self._on_tree_item_changed)

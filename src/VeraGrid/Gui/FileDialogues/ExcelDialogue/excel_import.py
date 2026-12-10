@@ -6,16 +6,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6 import QtWidgets
+from PySide6 import QtGui, QtWidgets
 
-from VeraGrid.Gui.FileDialogues.simple_file_dialogue import SimpleImportDialogue
+from VeraGrid.Gui.FileDialogues.ExcelDialogue.excel_import_gui import Ui_Form
+from VeraGridEngine.IO.file_open import FileOpenOptions
+import os
+from typing import Callable
 from VeraGridEngine.enumerations import FileType
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
 
-class ExcelImportDialogue(SimpleImportDialogue):
+class ExcelImportDialogue(QtWidgets.QDialog):
     """
     Import dialogue for VeraGrid Microsoft Excel (``.xlsx`` / ``.xls``) workbooks.
     """
@@ -32,13 +35,66 @@ class ExcelImportDialogue(SimpleImportDialogue):
         :param parent: Optional Qt parent widget.
         :return: None.
         """
-        SimpleImportDialogue.__init__(
+        QtWidgets.QDialog.__init__(self, parent)
+        self.ui: Ui_Form = Ui_Form()
+        self.ui.setupUi(self)
+        self.ui.icon_label.setPixmap(QtGui.QIcon(":/Icons/icons/excel.png").pixmap(24, 24))
+        self.setWindowIcon(QtGui.QIcon(":/Icons/icons/excel.png"))
+        self.ui.import_button.setIcon(QtGui.QIcon(":/Icons/icons/import.png"))
+        self.setWindowTitle(self.tr('Microsoft Excel Import'))
+        self.setModal(True)
+        self.ui.title_label.setText(self.tr('Microsoft Excel Import'))
+        self.ui.description_label.setText(self.tr('Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.'))
+        self._app = app
+        self._file_filter = self.tr('Excel (*.xlsx *.xls)')
+        self._file_type = FileType.generic_excel
+        self.path_edit = self.ui.path_edit
+        self.browse_button = self.ui.browse_button
+        self.merge_checkbox = self.ui.merge_checkbox
+        self.import_button = self.ui.import_button
+        self.browse_button.clicked.connect(self._on_browse)
+        self.import_button.clicked.connect(self._on_import)
+
+    def _on_browse(self) -> None:
+        """
+        Open a file-picker dialog and populate the input path line edit.
+
+        :return: None.
+        """
+        project_dir: str = self._app.project_directory if self._app.project_directory is not None else ""
+        filename: str
+        _selected: str
+        filename, _selected = QtWidgets.QFileDialog.getOpenFileName(
             self,
-            app=app,
-            title=self.tr("Microsoft Excel Import"),
-            description=self.tr("Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid."),
-            file_filter=self.tr("Excel (*.xlsx *.xls)"),
-            file_type=FileType.VeraGrid_xlsx4,
-            icon_path=":/Icons/icons/excel.png",
-            parent=parent,
+            self.windowTitle(),
+            project_dir,
+            self._file_filter,
         )
+        if filename != "":
+            self.path_edit.setText(filename)
+        else:
+            pass
+
+    def _on_import(self) -> None:
+        """
+        Validate the selected input file and start the threaded file-open workflow.
+
+        :return: None.
+        """
+        filename: str = self.path_edit.text().strip()
+        if filename != "":
+            options: FileOpenOptions = FileOpenOptions(file_type=self._file_type)
+            post_fn: Callable[[], None] | None = (
+                self._app.post_import_circuit if self.merge_checkbox.isChecked() else None
+            )
+            started: bool = self._app.open_file_now(
+                filenames=filename,
+                post_function=post_fn,
+                options=options,
+            )
+            if started:
+                self.accept()
+            else:
+                pass
+        else:
+            self._app.show_warning_toast(self.tr("Select an Excel file first."))

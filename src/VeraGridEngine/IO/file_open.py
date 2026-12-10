@@ -28,6 +28,8 @@ from VeraGridEngine.IO.matpower.matpower_to_veragrid import matpower_to_veragrid
 from VeraGridEngine.IO.Eurostag.eurostag_parser import open_eurostag
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.others.dpx_parser import load_dpx
+from VeraGridEngine.IO.others.plx_parser import PlxModel, plx_to_veragrid
+from VeraGridEngine.IO.pgm.pgm_import import read_pgm_data, convert_pgm_snapshot, apply_pgm_profiles
 from VeraGridEngine.IO.others.ipa_parser import load_iPA
 from VeraGridEngine.IO.veragrid.json_parser import parse_json, parse_json_data_v3
 from VeraGridEngine.IO.raw.raw_parser_writer import read_raw
@@ -71,6 +73,11 @@ class FileOpenOptions:
     __slots__ = (
         "file_type",
         "crash_on_errors",
+        "plexos_results_folder",
+        "pgm_base_mva",
+        "pgm_frequency_hz",
+        "pgm_profile_start",
+        "pgm_profile_interval_minutes",
         "cgmes_version",
         "cgmes_map_areas_like_raw",
         "cgmes_try_to_map_dc_to_hvdc_line",
@@ -106,10 +113,20 @@ class FileOpenOptions:
                  dgs_use_complete_models_for_injections: bool = False,
                  dgs_use_dynamic_information: bool = False,
                  dgs_dynamic_simulation_mode: DynamicSimulationMode | None = None,
+                 plexos_results_folder: str = "",
+                 pgm_base_mva: float = 100.0,
+                 pgm_frequency_hz: float = 50.0,
+                 pgm_profile_start: str = "2000-01-01 00:00:00",
+                 pgm_profile_interval_minutes: int = 60,
                  ):
         """
         :param file_type: FileType to load, none is unsure
         :param crash_on_errors: Mainly debug feature to allow finding the exact crash issue when loading files
+        :param plexos_results_folder: Folder containing the PLEXOS interval results.
+        :param pgm_base_mva: Base power used for PGM conversion.
+        :param pgm_frequency_hz: Frequency used for PGM conversion.
+        :param pgm_profile_start: Start time for PGM batch updates.
+        :param pgm_profile_interval_minutes: PGM batch update interval in minutes.
         :param cgmes_version: CGMES version to load
         :param cgmes_map_areas_like_raw: If active the CGMEs mapping will be:
                                             GeographicalRegion <-> Area
@@ -131,6 +148,11 @@ class FileOpenOptions:
         # General
         self.file_type: FileType | None = file_type
         self.crash_on_errors = crash_on_errors
+        self.plexos_results_folder: str = plexos_results_folder
+        self.pgm_base_mva: float = pgm_base_mva
+        self.pgm_frequency_hz: float = pgm_frequency_hz
+        self.pgm_profile_start: str = pgm_profile_start
+        self.pgm_profile_interval_minutes: int = pgm_profile_interval_minutes
 
         # CGMES options
         self.cgmes_version: CGMESVersions | None = cgmes_version
@@ -323,6 +345,9 @@ def determine_file_type(file_name: List[str] | str) -> FileType | None:
 
         elif file_extension == '.dpx':
             return FileType.DPX
+
+        elif file_extension == '.pgm':
+            return FileType.PGM
 
         elif file_extension == '.pwf':
             return FileType.PWF
@@ -715,10 +740,10 @@ class FileOpen:
                 return None
 
         elif self.file_type == FileType.VeraGrid_h5:
-            self.circuit = open_h5(self.file_name, text_func=text_func, prog_func=progress_func)
+            self.circuit = open_h5(self.file_name, text_func=text_func, prog_func=progress_func, logger=self.logger)
 
         elif self.file_type == FileType.VeraGrid_json:
-            self.circuit = parse_json(self.file_name)
+            self.circuit = parse_json(self.file_name, logger=self.logger)
 
         # --- Common Power Flow Formats ---
         elif self.file_type == FileType.Matpower:
@@ -732,6 +757,28 @@ class FileOpen:
 
         elif self.file_type == FileType.Eurostag:
             self.circuit = open_eurostag(files=self.file_name, logger=self.logger)
+
+        elif self.file_type == FileType.PGM:
+            if isinstance(self.file_name, str):
+                pgm_inputs, pgm_updates = read_pgm_data(self.file_name)
+                self.circuit = convert_pgm_snapshot(pgm_inputs, self.options.pgm_base_mva,
+                                                    self.options.pgm_frequency_hz, self.logger)
+                apply_pgm_profiles(self.circuit, pgm_inputs, pgm_updates, self.options.pgm_profile_start,
+                                   self.options.pgm_profile_interval_minutes, self.logger)
+            else:
+                self.logger.add_error('Power Grid Model import requires one file')
+                return None
+
+        elif self.file_type == FileType.Plexos:
+            if isinstance(self.file_name, str) and os.path.isdir(self.options.plexos_results_folder):
+                plexos_model: PlxModel = PlxModel(fname=self.file_name, text_func=text_func, prog_func=progress_func)
+                self.circuit = plx_to_veragrid(
+                    mdl=plexos_model, plexos_results_folder=self.options.plexos_results_folder,
+                    text_func=text_func, prog_func=progress_func, logger=self.logger,
+                )
+            else:
+                self.logger.add_error("PLEXOS import requires a project file and a results folder")
+                return None
 
         elif self.file_type == FileType.DPX:
             self.circuit, log = load_dpx(self.file_name)

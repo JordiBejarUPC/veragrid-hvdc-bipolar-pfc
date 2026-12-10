@@ -10,12 +10,10 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CimDialogue.cim_export import CimExportDialogue
-from VeraGrid.Gui.FileDialogues.DataExchangeDialogue.data_exchange_pages import (
-    CatalogueExportDialogue,
-    ContingenciesExportDialogue,
-    ProfilesExportDialogue,
-    ResultsExportDialogue,
-)
+from VeraGrid.Gui.FileDialogues.ResultsExportDialogue.results_export import ResultsExportDialogue
+from VeraGrid.Gui.FileDialogues.ProfilesExportDialogue.profiles_export import ProfilesExportDialogue
+from VeraGrid.Gui.FileDialogues.ContingenciesExportDialogue.contingencies_export import ContingenciesExportDialogue
+from VeraGrid.Gui.FileDialogues.CatalogueExportDialogue.catalogue_export import CatalogueExportDialogue
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_export import DgsExportDialogue
 from VeraGrid.Gui.FileDialogues.ExcelDialogue.excel_export import ExcelExportDialogue
 from VeraGrid.Gui.FileDialogues.H5Dialogue.h5_export import H5ExportDialogue
@@ -27,11 +25,123 @@ from VeraGrid.Gui.FileDialogues.ScenarioDialogue.scenario_export import Scenario
 from VeraGrid.Gui.FileDialogues.SqliteDialogue.sqlite_export import SqliteExportDialogue
 from VeraGrid.Gui.FileDialogues.UcteDialogue.ucte_export import UcteExportDialogue
 from VeraGrid.Gui.FileDialogues.export_shell_ui import Ui_ExportShell
-from VeraGrid.Gui.FileDialogues.simple_file_dialogue import add_dialogue_header, place_button_at_bottom_right
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 
+
+def add_dialogue_header(
+    widget: QtWidgets.QWidget,
+    title: str,
+    icon_path: str,
+) -> None:
+    """
+    Prepend a standardized 24x24 icon, bold title, and horizontal divider to a page widget.
+
+    :param widget: Target dialogue or page widget.
+    :param title: Header title text.
+    :param icon_path: Qt resource icon path.
+    :return: None.
+    """
+    header_container: QtWidgets.QWidget = QtWidgets.QWidget(widget)
+    container_layout: QtWidgets.QVBoxLayout = QtWidgets.QVBoxLayout(header_container)
+    container_layout.setContentsMargins(0, 0, 0, 4)
+    container_layout.setSpacing(6)
+
+    header_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout()
+    icon_label: QtWidgets.QLabel = QtWidgets.QLabel(header_container)
+    icon_label.setPixmap(QtGui.QIcon(icon_path).pixmap(24, 24))
+    icon_label.setFixedSize(24, 24)
+    header_layout.addWidget(icon_label)
+
+    title_label: QtWidgets.QLabel = QtWidgets.QLabel(title, header_container)
+    title_font: QtGui.QFont = title_label.font()
+    title_font.setPointSize(13)
+    title_font.setBold(True)
+    title_label.setFont(title_font)
+    header_layout.addWidget(title_label)
+    header_layout.addStretch()
+    container_layout.addLayout(header_layout)
+
+    divider: QtWidgets.QFrame = QtWidgets.QFrame(header_container)
+    divider.setFrameShape(QtWidgets.QFrame.Shape.HLine)
+    divider.setFrameShadow(QtWidgets.QFrame.Shadow.Sunken)
+    container_layout.addWidget(divider)
+
+    if isinstance(widget, QtWidgets.QMainWindow):
+        central: QtWidgets.QWidget | None = widget.centralWidget()
+        if central is not None:
+            central_layout: QtWidgets.QLayout | None = central.layout()
+            if isinstance(central_layout, QtWidgets.QBoxLayout):
+                central_layout.insertWidget(0, header_container)
+            else:
+                pass
+        else:
+            pass
+    else:
+        layout: QtWidgets.QLayout | None = widget.layout()
+        if isinstance(layout, QtWidgets.QBoxLayout):
+            layout.insertWidget(0, header_container)
+        else:
+            pass
+
+
+def create_bottom_button_frame(
+    parent: QtWidgets.QWidget,
+    button: QtWidgets.QPushButton,
+    button_text: str,
+    icon_path: str,
+) -> QtWidgets.QFrame:
+    """
+    Wrap an action button in a borderless frame with a left spacer so it sits on the right.
+
+    :param parent: Parent widget owning the frame.
+    :param button: Action button to place inside the frame.
+    :param button_text: Unified label text for the button.
+    :param icon_path: Qt resource icon path for the button.
+    :return: Configured borderless QFrame containing the right-aligned button.
+    """
+    button.setText(button_text)
+    button.setIcon(QtGui.QIcon(icon_path))
+
+    button_frame: QtWidgets.QFrame = QtWidgets.QFrame(parent)
+    button_frame.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+    button_frame.setFrameShadow(QtWidgets.QFrame.Shadow.Plain)
+
+    frame_layout: QtWidgets.QHBoxLayout = QtWidgets.QHBoxLayout(button_frame)
+    frame_layout.setContentsMargins(0, 0, 0, 0)
+    frame_layout.addStretch(1)
+    frame_layout.addWidget(button)
+    return button_frame
+
+
+def place_button_at_bottom_right(
+    page_widget: QtWidgets.QWidget,
+    button: QtWidgets.QPushButton,
+    button_text: str,
+    icon_path: str,
+) -> None:
+    """
+    Move an existing button into a borderless bottom-right frame below a vertical spacer.
+
+    :param page_widget: Dialogue or page widget containing the button.
+    :param button: Existing QPushButton to standardize and reposition.
+    :param button_text: Unified label text for the button.
+    :param icon_path: Qt resource icon path for the button.
+    :return: None.
+    """
+    button_frame: QtWidgets.QFrame = create_bottom_button_frame(
+        parent=page_widget,
+        button=button,
+        button_text=button_text,
+        icon_path=icon_path,
+    )
+    layout: QtWidgets.QLayout | None = page_widget.layout()
+    if isinstance(layout, QtWidgets.QBoxLayout):
+        layout.addStretch(1)
+        layout.addWidget(button_frame)
+    else:
+        pass
 
 class ExportShell(QtWidgets.QDialog):
     """

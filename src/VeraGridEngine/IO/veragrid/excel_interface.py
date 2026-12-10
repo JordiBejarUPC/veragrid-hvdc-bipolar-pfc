@@ -240,7 +240,9 @@ def _set_object_attributes(obj_: Any,
         if logger is not None and attr == 'wire_name':
             attr = 'name'
 
-        if hasattr(obj_, attr):
+        if isinstance(obj_, dev.Generator) and attr == 'is_controlled':
+            obj_.is_controlled = bool(values[a])
+        elif hasattr(obj_, attr):
             prop = obj_.registered_properties.get(attr, None)
             if prop is not None:
                 conv = prop.tpe
@@ -636,17 +638,22 @@ def interprete_excel_v2(data,
 
         bus_from = lst['bus_from'].values
         bus_to = lst['bus_to'].values
-        hdr = lst.columns.values
-        hdr = np.delete(hdr, np.argwhere(hdr == 'bus_from'))
-        hdr = np.delete(hdr, np.argwhere(hdr == 'bus_to'))
-        vals = lst[hdr].values
         for i in range(len(lst)):
+            row = lst.iloc[i]
             try:
-                obj = dev.Line(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
+                from_bus = bus_dict[str(bus_from[i])]
+                to_bus = bus_dict[str(bus_to[i])]
             except KeyError as ex:
                 raise Exception(str(i) + ': Branch bus is not in the buses list.\n' + str(ex))
 
-            _set_object_attributes(obj, hdr, vals[i, :])
+            if str(row.get('branch_type', 'line')).lower() == 'transformer':
+                obj = dev.Transformer2W(bus_from=from_bus, bus_to=to_bus)
+                obj.tap_module = float(row.get('tap_module', 1.0))
+                obj.tap_phase = float(row.get('angle', 0.0))
+            else:
+                obj = dev.Line(bus_from=from_bus, bus_to=to_bus)
+            hdr = [name for name in lst.columns if name not in ('bus_from', 'bus_to', 'branch_type', 'tap_module', 'angle')]
+            _set_object_attributes(obj, hdr, row[hdr].values)
 
             # correct the branch template object
             template_name = str(obj.template)
@@ -1053,41 +1060,81 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
 
         bus_from = df['bus_from'].values
         bus_to = df['bus_to'].values
-        hdr = df.columns.values
-        hdr = np.delete(hdr, np.argwhere(hdr == 'bus_from'))
-        hdr = np.delete(hdr, np.argwhere(hdr == 'bus_to'))
-        vals = df[hdr].values
         for i in range(df.shape[0]):
-            try:
-                obj = dev.Line(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
-            except KeyError as ex:
-                logger.add_error("Static generator bus is not in the buses list", device=str(i))
+            row = df.iloc[i]
+            from_bus = bus_dict.get(str(bus_from[i]), None)
+            to_bus = bus_dict.get(str(bus_to[i]), None)
+            if from_bus is None or to_bus is None:
+                logger.add_error("Branch bus is not in the buses list", device=str(i))
+            else:
+                if str(row.get('branch_type', 'line')).lower() == 'transformer':
+                    obj = dev.Transformer2W(bus_from=from_bus, bus_to=to_bus)
+                    obj.tap_module = float(row.get('tap_module', 1.0))
+                    obj.tap_phase = float(row.get('angle', 0.0))
+                    if 'vset' in row and pd.notna(row['vset']):
+                        obj.vset = float(row['vset'])
+                    else:
+                        pass
+                else:
+                    obj = dev.Line(bus_from=from_bus, bus_to=to_bus)
+                hdr = [name for name in df.columns if name not in ('bus_from', 'bus_to', 'branch_type', 'tap_module', 'angle')]
+                if isinstance(obj, dev.Transformer2W) and 'vset' in hdr and pd.notna(row['vset']):
+                    hdr.remove('vset')
+                else:
+                    pass
+                if isinstance(obj, dev.Line):
+                    # These short-circuit properties exist on lines but are not registered for generic loading.
+                    for fault_property in ('r_fault', 'x_fault', 'fault_pos'):
+                        if fault_property in hdr and pd.notna(row[fault_property]):
+                            if fault_property == 'r_fault':
+                                obj.r_fault = float(row[fault_property])
+                            elif fault_property == 'x_fault':
+                                obj.x_fault = float(row[fault_property])
+                            else:
+                                obj.fault_pos = float(row[fault_property])
+                            hdr.remove(fault_property)
+                        else:
+                            pass
+                else:
+                    pass
+                _set_object_attributes(obj, hdr, row[hdr].values, logger)
 
-            _set_object_attributes(obj, hdr, vals[i, :], logger)
+                # set the branch
+                transformer_count: int = len(circuit.transformers2w)
+                circuit.add_branch(obj)
+                if (isinstance(obj, dev.Line) and len(circuit.transformers2w) > transformer_count
+                        and 'vset' in row and pd.notna(row['vset'])):
+                    circuit.transformers2w[-1].vset = float(row['vset'])
+                else:
+                    pass
+                if len(circuit.transformers2w) > transformer_count:
+                    if 'bus_to_regulated' in row and pd.notna(row['bus_to_regulated']) and bool(row['bus_to_regulated']):
+                        circuit.transformers2w[-1].regulation_bus = to_bus
+                    else:
+                        pass
+                else:
+                    pass
 
-            # set the branch
-            circuit.add_branch(obj)
+                if 'branch_active_prof' in data.keys():
+                    val = data['branch_active_prof'].values[:, i]
+                    idx = data['branch_active_prof'].index
+                    obj.set_profile_array(magnitude='active', arr=val)
 
-            if 'branch_active_prof' in data.keys():
-                val = data['branch_active_prof'].values[:, i]
-                idx = data['branch_active_prof'].index
-                obj.set_profile_array(magnitude='active', arr=val)
+                if 'branch_Cost_prof' in data.keys():
+                    val = data['branch_Cost_prof'].values[:, i]
+                    idx = data['branch_Cost_prof'].index
+                    obj.set_profile_array(magnitude='Cost', arr=val)
 
-            if 'branch_Cost_prof' in data.keys():
-                val = data['branch_Cost_prof'].values[:, i]
-                idx = data['branch_Cost_prof'].index
-                obj.set_profile_array(magnitude='Cost', arr=val)
+                if 'branch_temp_oper_prof' in data.keys():
+                    val = data['branch_temp_oper_prof'].values[:, i]
+                    idx = data['branch_temp_oper_prof'].index
+                    obj.set_profile_array(magnitude='temp_oper', arr=val)
 
-            if 'branch_temp_oper_prof' in data.keys():
-                val = data['branch_temp_oper_prof'].values[:, i]
-                idx = data['branch_temp_oper_prof'].index
-                obj.set_profile_array(magnitude='temp_oper', arr=val)
-
-            # correct the branch template object
-            template_name = str(obj.template)
-            if template_name in branch_types.keys():
-                obj.template = branch_types[template_name]
-                circuit.logger.add_info('Updated template', template_name)
+                # correct the branch template object
+                template_name = str(obj.template)
+                if template_name in branch_types.keys():
+                    obj.template = branch_types[template_name]
+                    circuit.logger.add_info('Updated template', template_name)
 
     else:
         logger.add_warning('No Branches in the file!')
