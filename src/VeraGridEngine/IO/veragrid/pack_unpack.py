@@ -8,7 +8,6 @@ import json
 import math
 import os
 from pathlib import Path
-from collections.abc import MutableMapping
 from typing import Dict, Union, List, Tuple, Any, Callable, Set, Optional
 import pandas as pd
 import numpy as np
@@ -27,7 +26,8 @@ from VeraGridEngine.Devices.Parents.editable_device import GCProp, EditableDevic
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Profiles import AnyProfile
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, BlockParser, Block
-from VeraGridEngine.IO.veragrid.symbolic_block_store import SymbolicBlockStore, StoredBlockInfo
+from VeraGridEngine.Utils.Symbolic.block_record_store import (SymbolicBlockStore, StoredBlockInfo,
+                                                              build_symbolic_block_store)
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
 from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType, TapModuleControl,
@@ -2139,31 +2139,14 @@ def handle_legacy_jsons(model_data: Dict[str, List],
 
 
 
-def _get_block_links(blocks: MutableMapping[int, Dict[str, Any]], uid: int) -> StoredBlockInfo | None:
-    """Get a block's children and parameter UIDs from either table kind.
+def _descendant_parameter_uids(blocks: SymbolicBlockStore, children: List[int]) -> set[int]:
+    """Find the parameters declared anywhere below a wrapper block.
 
-    The streamed store already indexed them; a plain dict record is indexed on
-    the spot with the same rules, so callers walk both tables the same way.
+    The walk reads only the indexed links of each block, not its equations. It
+    is iterative because historical templates nest several levels and nested
+    functions are forbidden.
 
-    :param blocks: Persisted block lookup, possibly backed by a temporary file.
-    :param uid: Block identity.
-    :return: Children and parameter UIDs, or None for an absent block.
-    """
-    if isinstance(blocks, SymbolicBlockStore):
-        return blocks.get_info(uid)
-    else:
-        record: Dict[str, Any] | None = blocks.get(uid, None)
-        if record is None:
-            return None
-        else:
-            return StoredBlockInfo(offset=0, length=0, record=record)
-
-
-def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
-                               children: List[int]) -> set[int]:
-    """Find descendant parameter owners without decoding indexed equations.
-
-    :param blocks: Persisted block lookup, possibly backed by a temporary file.
+    :param blocks: Persisted block records.
     :param children: First descendants of the wrapper being migrated.
     :return: Parameter identities declared below that wrapper.
     """
@@ -2173,7 +2156,7 @@ def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
     while len(pending) > 0:
         uid: int = pending.pop()
         # A block reached twice (shared child or cycle) is walked only once.
-        links: StoredBlockInfo | None = None if uid in visited else _get_block_links(blocks, uid)
+        links: StoredBlockInfo | None = None if uid in visited else blocks.get_info(uid)
         visited.add(uid)
         if links is not None:
             parameters.update(links.parameter_uids)
@@ -2183,212 +2166,178 @@ def _descendant_parameter_uids(blocks: MutableMapping[int, Dict[str, Any]],
     return parameters
 
 
-def _get_mapping_migration_uids(blocks: MutableMapping[int, Dict[str, Any]],
-                                mapping_names: List[str]) -> List[int]:
+def _get_mapping_migration_uids(blocks: SymbolicBlockStore, mapping_names: List[str]) -> List[int]:
     """List the blocks a static-mapping migration has to decode.
 
-    The streamed store indexed each record's mapping names, so only records
-    using one of ``mapping_names``, or with a malformed mapping container, are
-    returned. A plain dict is already decoded, so every block is returned.
+    Only records using one of ``mapping_names``, or with a malformed mapping
+    container (reported by the migration), can change, so only those are
+    decoded.
 
-    :param blocks: Persisted block lookup, possibly backed by a temporary file.
+    :param blocks: Persisted block records.
     :param mapping_names: Static mapping names the migration acts on.
     :return: Block identities to decode and migrate.
     """
     uids: List[int] = list()
-    if isinstance(blocks, SymbolicBlockStore):
-        uid: int
-        for uid in blocks:
-            info: StoredBlockInfo | None = blocks.get_info(uid)
-            if info is not None and (info.mapping_names is None
-                                     or not info.mapping_names.isdisjoint(mapping_names)):
-                uids.append(uid)
-            else:
-                pass
-    else:
-        uids.extend(blocks)
+    uid: int
+    for uid in blocks.get_uids():
+        info: StoredBlockInfo | None = blocks.get_info(uid)
+        if info is not None and (info.mapping_names is None or not info.mapping_names.isdisjoint(mapping_names)):
+            uids.append(uid)
+        else:
+            pass
     return uids
 
 
-def normalize_dynamic_legacy(data: VERAGRID_FILE_TYPE,
-                             logger: Logger) -> Dict[str, Any] | None:
+def normalize_dynamic_legacy(blocks: SymbolicBlockStore, logger: Logger) -> None:
     """
     Normalize previous VeraGrid versions which used different mappings in the dynamic symbolism:
     - Some static mapping ParamPowerFlowReferenceType are now named differently.
     - Duplicated mapping of some parameters both in the parent block and the child block.
 
-    :param data: veragrid file data
+    Migrated records are stored back into ``blocks``.
+
+    :param blocks: Persisted block records keyed by UID.
     :param logger: logger object used
-    :return symbolic_data: symbolic dictionary or None, if there's no symbolic data.
+    :return: None.
     """
+    # Transformer static mappings written by the first dynamic editor used
+    # transformer-specific names. Those enum members were later replaced by
+    # the generic branch names. Rename the persisted keys while preserving
+    # their symbolic target UID so the current enum can rebuild the mapping.
+    legacy_mapping_names: List[Tuple[str, str]] = list()
+    legacy_mapping_names.append(("transformer_tap_module", "tap_module"))
+    legacy_mapping_names.append(("transformer_tap_phase", "tap_phase"))
+    converted_mapping_count: int = 0
+    legacy_names: List[str] = [legacy_name for legacy_name, _current_name in legacy_mapping_names]
 
-    symbolic_data: Dict[str, Any] | None = data.get('symbolic_data', None)
-
-    if symbolic_data is not None:
-        if len(symbolic_data) > 0:
-            # The record UID is the persistent identity. Build the local lookup
-            # required by the semantic migrations without rewriting the original
-            # JSON-keyed table consumed later by BlockParser.
-            persisted_blocks_data: Dict[int | str, Dict[str, Any]] | SymbolicBlockStore = symbolic_data.get(
-                "blocks",
-                dict(),
-            )
-            blocks_data: MutableMapping[int, Dict[str, Any]]
-            block_data: Dict[str, Any]
-            if isinstance(persisted_blocks_data, SymbolicBlockStore):
-                blocks_data = persisted_blocks_data
-            else:
-                blocks_data = dict()
-                for block_data in persisted_blocks_data.values():
-                    block_uid: int = block_data["uid"]
-                    blocks_data[block_uid] = block_data
-
-            # Transformer static mappings written by the first dynamic editor used
-            # transformer-specific names. Those enum members were later replaced by
-            # the generic branch names. Rename the persisted keys while preserving
-            # their symbolic target UID so the current enum can rebuild the mapping.
-            legacy_mapping_names: List[Tuple[str, str]] = list()
-            legacy_mapping_names.append(("transformer_tap_module", "tap_module"))
-            legacy_mapping_names.append(("transformer_tap_phase", "tap_phase"))
-            converted_mapping_count: int = 0
-            legacy_names: List[str] = [legacy_name for legacy_name, _current_name in legacy_mapping_names]
-
-            for block_uid in _get_mapping_migration_uids(blocks_data, legacy_names):
-                block_data = blocks_data[block_uid]
-                record_conversion_count: int = converted_mapping_count
-                raw_api_obj_mapping: Any = block_data.get("api_obj_mapping", dict())
-                if isinstance(raw_api_obj_mapping, dict):
-                    api_obj_mapping: Dict[str, Any] = raw_api_obj_mapping
-                    legacy_mapping_name: str
-                    current_mapping_name: str
-                    for legacy_mapping_name, current_mapping_name in legacy_mapping_names:
-                        if legacy_mapping_name in api_obj_mapping:
-                            legacy_target_uid: Any = api_obj_mapping[legacy_mapping_name]
-                            if current_mapping_name in api_obj_mapping:
-                                current_target_uid: Any = api_obj_mapping[current_mapping_name]
-                                if current_target_uid != legacy_target_uid:
-                                    logger.add_warning(
-                                        msg="Conflicting legacy dynamic static mapping",
-                                        device=block_data.get("name", ""),
-                                        value=legacy_target_uid,
-                                        expected_value=current_target_uid,
-                                        device_property=legacy_mapping_name,
-                                        device_class=f"Block:{block_uid}",
-                                    )
-                                else:
-                                    pass
-                            else:
-                                api_obj_mapping[current_mapping_name] = legacy_target_uid
-
-                            # The legacy key must not reach ParamPowerFlowReferenceType,
-                            # even when both representations were present in the file.
-                            del api_obj_mapping[legacy_mapping_name]
-                            converted_mapping_count += 1
+    block_uid: int
+    block_data: Dict[str, Any]
+    for block_uid in _get_mapping_migration_uids(blocks, legacy_names):
+        block_data = blocks.get_record(block_uid)
+        record_conversion_count: int = converted_mapping_count
+        raw_api_obj_mapping: Any = block_data.get("api_obj_mapping", dict())
+        if isinstance(raw_api_obj_mapping, dict):
+            api_obj_mapping: Dict[str, Any] = raw_api_obj_mapping
+            legacy_mapping_name: str
+            current_mapping_name: str
+            for legacy_mapping_name, current_mapping_name in legacy_mapping_names:
+                if legacy_mapping_name in api_obj_mapping:
+                    legacy_target_uid: Any = api_obj_mapping[legacy_mapping_name]
+                    if current_mapping_name in api_obj_mapping:
+                        current_target_uid: Any = api_obj_mapping[current_mapping_name]
+                        if current_target_uid != legacy_target_uid:
+                            logger.add_warning(
+                                msg="Conflicting legacy dynamic static mapping",
+                                device=block_data.get("name", ""),
+                                value=legacy_target_uid,
+                                expected_value=current_target_uid,
+                                device_property=legacy_mapping_name,
+                                device_class=f"Block:{block_uid}",
+                            )
                         else:
                             pass
-                else:
-                    logger.add_warning(
-                        msg="Invalid dynamic static mapping container",
-                        device=block_data.get("name", ""),
-                        value=str(type(raw_api_obj_mapping)),
-                        expected_value="dictionary",
-                        device_property="api_obj_mapping",
-                        device_class=f"Block:{block_uid}",
-                    )
+                    else:
+                        api_obj_mapping[current_mapping_name] = legacy_target_uid
 
-                if converted_mapping_count != record_conversion_count:
-                    # Streamed records are independent reads, so migrations are
-                    # written back; for a plain dict this stores the same object.
-                    blocks_data[block_uid] = block_data
+                    # The legacy key must not reach ParamPowerFlowReferenceType,
+                    # even when both representations were present in the file.
+                    del api_obj_mapping[legacy_mapping_name]
+                    converted_mapping_count += 1
                 else:
                     pass
+        else:
+            logger.add_warning(
+                msg="Invalid dynamic static mapping container",
+                device=block_data.get("name", ""),
+                value=str(type(raw_api_obj_mapping)),
+                expected_value="dictionary",
+                device_property="api_obj_mapping",
+                device_class=f"Block:{block_uid}",
+            )
 
-            if converted_mapping_count > 0:
-                logger.add_info(
-                    msg="Converted legacy transformer dynamic static mappings",
-                    value=converted_mapping_count,
-                )
-            else:
-                pass
+        if converted_mapping_count != record_conversion_count:
+            # Every read is an independent copy, so a migrated record is stored again.
+            blocks.set_record(uid=block_uid, record=block_data)
+        else:
+            pass
 
-            # Dynamic-editor files from the affected releases persisted the line
-            # admittance constants both on the device wrapper and on its template
-            # child. The wrapper owns the static-device mapping, while the child is
-            # the semantic owner of the parameter declaration. Removing only the
-            # duplicate wrapper declaration reproduces the current persisted form
-            # without losing the authoritative static mapping.
-            legacy_static_mapping_names: List[str] = list()
-            legacy_static_mapping_names.append("g")
-            legacy_static_mapping_names.append("b")
-            legacy_static_mapping_names.append("bsh")
-            removed_wrapper_parameter_count: int = 0
+    if converted_mapping_count > 0:
+        logger.add_info(
+            msg="Converted legacy transformer dynamic static mappings",
+            value=converted_mapping_count,
+        )
+    else:
+        pass
 
-            # Listed after the renames above, which may have changed mapping names.
-            for block_uid in _get_mapping_migration_uids(blocks_data, legacy_static_mapping_names):
-                block_data = blocks_data[block_uid]
-                raw_api_obj_mapping = block_data.get("api_obj_mapping", dict())
-                raw_root_parameters: Any = block_data.get("parameters", list())
-                if (isinstance(raw_api_obj_mapping, dict) and isinstance(raw_root_parameters, list)
-                        and any(name in raw_api_obj_mapping for name in legacy_static_mapping_names)):
-                    api_obj_mapping = raw_api_obj_mapping
-                    root_parameters: List[Any] = raw_root_parameters
+    # Dynamic-editor files from the affected releases persisted the line
+    # admittance constants both on the device wrapper and on its template
+    # child. The wrapper owns the static-device mapping, while the child is
+    # the semantic owner of the parameter declaration. Removing only the
+    # duplicate wrapper declaration reproduces the current persisted form
+    # without losing the authoritative static mapping.
+    legacy_static_mapping_names: List[str] = list()
+    legacy_static_mapping_names.append("g")
+    legacy_static_mapping_names.append("b")
+    legacy_static_mapping_names.append("bsh")
+    removed_wrapper_parameter_count: int = 0
 
-                    # Gather parameter ownership from the complete descendant tree.
-                    # This is intentionally iterative because nested functions are
-                    # forbidden and historical templates can contain several levels.
-                    descendant_parameter_uids: set[int] = _descendant_parameter_uids(
-                        blocks_data, block_data.get("children", list()))
+    # Listed after the renames above, which may have changed mapping names.
+    for block_uid in _get_mapping_migration_uids(blocks, legacy_static_mapping_names):
+        block_data = blocks.get_record(block_uid)
+        raw_api_obj_mapping = block_data.get("api_obj_mapping", dict())
+        raw_root_parameters: Any = block_data.get("parameters", list())
+        if (isinstance(raw_api_obj_mapping, dict) and isinstance(raw_root_parameters, list)
+                and any(name in raw_api_obj_mapping for name in legacy_static_mapping_names)):
+            api_obj_mapping = raw_api_obj_mapping
+            root_parameters: List[Any] = raw_root_parameters
 
-                    duplicate_wrapper_parameter_uids: set[int] = set()
-                    static_mapping_name: str
-                    for static_mapping_name in legacy_static_mapping_names:
-                        if static_mapping_name in api_obj_mapping:
-                            mapped_parameter_uid: int | None = api_obj_mapping[static_mapping_name]
-                            if mapped_parameter_uid is not None:
-                                if mapped_parameter_uid in descendant_parameter_uids:
-                                    duplicate_wrapper_parameter_uids.add(mapped_parameter_uid)
-                                else:
-                                    pass
-                            else:
-                                pass
+            # Gather parameter ownership from the complete descendant tree.
+            descendant_parameter_uids: set[int] = _descendant_parameter_uids(
+                blocks=blocks, children=block_data.get("children", list()))
+
+            duplicate_wrapper_parameter_uids: set[int] = set()
+            static_mapping_name: str
+            for static_mapping_name in legacy_static_mapping_names:
+                if static_mapping_name in api_obj_mapping:
+                    mapped_parameter_uid: int | None = api_obj_mapping[static_mapping_name]
+                    if mapped_parameter_uid is not None:
+                        if mapped_parameter_uid in descendant_parameter_uids:
+                            duplicate_wrapper_parameter_uids.add(mapped_parameter_uid)
                         else:
                             pass
-
-                    if len(duplicate_wrapper_parameter_uids) > 0:
-                        filtered_root_parameters: List[Any] = list()
-                        root_parameter_entry: Any
-                        for root_parameter_entry in root_parameters:
-                            if isinstance(root_parameter_entry, dict):
-                                root_parameter_uid: int | None = root_parameter_entry.get("var", None)
-                                if root_parameter_uid in duplicate_wrapper_parameter_uids:
-                                    removed_wrapper_parameter_count += 1
-                                else:
-                                    filtered_root_parameters.append(root_parameter_entry)
-                            else:
-                                filtered_root_parameters.append(root_parameter_entry)
-
-                        block_data["parameters"] = filtered_root_parameters
-                        # Write back for the streamed store; a no-op for a plain dict.
-                        blocks_data[block_uid] = block_data
                     else:
                         pass
                 else:
                     pass
 
-            if removed_wrapper_parameter_count > 0:
-                logger.add_info(
-                    msg="Removed duplicate legacy wrapper static parameters",
-                    value=removed_wrapper_parameter_count,
-                    device_property="g, b, bsh",
-                )
+            if len(duplicate_wrapper_parameter_uids) > 0:
+                filtered_root_parameters: List[Any] = list()
+                root_parameter_entry: Any
+                for root_parameter_entry in root_parameters:
+                    if isinstance(root_parameter_entry, dict):
+                        root_parameter_uid: int | None = root_parameter_entry.get("var", None)
+                        if root_parameter_uid in duplicate_wrapper_parameter_uids:
+                            removed_wrapper_parameter_count += 1
+                        else:
+                            filtered_root_parameters.append(root_parameter_entry)
+                    else:
+                        filtered_root_parameters.append(root_parameter_entry)
+
+                block_data["parameters"] = filtered_root_parameters
+                blocks.set_record(uid=block_uid, record=block_data)
             else:
                 pass
         else:
             pass
+
+    if removed_wrapper_parameter_count > 0:
+        logger.add_info(
+            msg="Removed duplicate legacy wrapper static parameters",
+            value=removed_wrapper_parameter_count,
+            device_property="g, b, bsh",
+        )
     else:
         pass
-
-    return symbolic_data
 
 
 def _convert_legacy_dc_cable_record(record: dict, omega: float) -> dict:
@@ -2643,8 +2592,7 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
 
     model_data: Dict[str, Any] | None = data.get('model_data', None)
 
-    # Allow compatibility with old VeraGrid versions
-    symbolic_data = normalize_dynamic_legacy(data=data, logger=logger)
+    symbolic_data: Dict[str, Any] | None = data.get('symbolic_data', None)
 
     block_parser = BlockParser(
         var_factory=circuit.var_factory,
@@ -2652,12 +2600,23 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     )
     if symbolic_data is not None:
         if len(symbolic_data) > 0:
-            # BlockParser owns symbolic dependency ordering and compatibility
-            # with historical dynamics containers. A streamed table is already
-            # keyed by UID, so its records are decoded only while parsing.
-            streamed_blocks: Any = symbolic_data.get("blocks", None)
-            block_parser.parse(data=symbolic_data,
-                               blocks_keyed_by_uid=isinstance(streamed_blocks, SymbolicBlockStore))
+            # Archives give the block table as a streamed store; a table held in
+            # memory (other loaders) is wrapped into one so both read the same way.
+            symbolic_blocks: SymbolicBlockStore = build_symbolic_block_store(
+                blocks=symbolic_data.get("blocks", dict()), logger=logger)
+
+            try:
+                # Allow compatibility with old VeraGrid versions
+                normalize_dynamic_legacy(blocks=symbolic_blocks, logger=logger)
+
+                # BlockParser owns symbolic dependency ordering and compatibility
+                # with historical dynamics containers. Each record is decoded once
+                # more here, while its block is built.
+                block_parser.parse_store(data=symbolic_data, blocks=symbolic_blocks)
+            finally:
+                # The store keeps its records in a temporary file; every block is
+                # built now, so the file is released instead of waiting for the GC.
+                symbolic_blocks.close()
         else:
             pass  # the symbolic data is empty
     else:

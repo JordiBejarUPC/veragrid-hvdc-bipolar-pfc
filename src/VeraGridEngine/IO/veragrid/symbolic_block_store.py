@@ -18,7 +18,7 @@ Other layouts (indented tables from older archives, single-line tables) are
 read by the C JSON decoder, which finds the end of each record while decoding
 it. Line breaks and the indentation after them are removed from each chunk as
 it is read, so indented records are decoded once, at about the cost of compact
-ones. Records are stored as read in a temporary file indexed by block UID.
+ones. Records are stored as read in a SymbolicBlockStore.
 """
 
 from __future__ import annotations
@@ -28,182 +28,12 @@ import re
 import shutil
 import time
 import zipfile
-from collections.abc import Iterator, MutableMapping
-from io import SEEK_END, TextIOWrapper
+from io import TextIOWrapper
 from tempfile import TemporaryFile
 from typing import Any, BinaryIO, Dict
 
 from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
-
-
-class StoredBlockInfo:
-    """Keep the record position and, once indexed, its hierarchy links."""
-
-    __slots__ = ("offset", "length", "links_indexed", "children", "parameter_uids", "mapping_names")
-
-    def __init__(self, offset: int, length: int, record: dict[str, Any] | None) -> None:
-        """Locate a record, indexing its links when it was already decoded.
-
-        :param offset: Record position in the temporary backing file.
-        :param length: Encoded record length in bytes.
-        :param record: Decoded block record, or None when it was framed
-            without decoding; its links are then indexed on first request.
-        :return: None.
-        """
-        self.offset: int = offset
-        self.length: int = length
-        self.links_indexed: bool = False
-        self.children: tuple[int, ...] = tuple()
-        self.parameter_uids: frozenset[int] = frozenset()
-        self.mapping_names: frozenset[str] | None = frozenset()
-        if record is not None:
-            self.index_links(record=record)
-        else:
-            pass
-
-    def index_links(self, record: dict[str, Any]) -> None:
-        """Index the hierarchy links without retaining expression dictionaries.
-
-        :param record: Decoded block record.
-        :return: None.
-        """
-        self.children = tuple(record.get("children", tuple()))
-        # Malformed parameter containers are ignored, as the legacy migrations did.
-        raw_parameters: Any = record.get("parameters", list())
-        parameter_items: list[Any] = raw_parameters if isinstance(raw_parameters, list) else list()
-        self.parameter_uids = frozenset(
-            item["var"] for item in parameter_items
-            if isinstance(item, dict) and isinstance(item.get("var", None), int))
-        # Static mapping names let the legacy migrations decode only the records
-        # they could change; None marks a malformed mapping container.
-        raw_mapping: Any = record.get("api_obj_mapping", dict())
-        self.mapping_names = frozenset(raw_mapping) if isinstance(raw_mapping, dict) else None
-        self.links_indexed = True
-
-
-class SymbolicBlockStore(MutableMapping[int, dict[str, Any]]):
-    """Own compact records on disk while the archive is being parsed."""
-
-    __slots__ = ("_file", "_index")
-
-    def __init__(self) -> None:
-        """Create an automatically cleaned temporary record file.
-
-        :return: None.
-        """
-        self._file: BinaryIO = TemporaryFile(mode="w+b")
-        self._index: dict[int, StoredBlockInfo] = dict()
-
-    def __getitem__(self, uid: int) -> dict[str, Any]:
-        """Decode only the requested block.
-
-        :param uid: Persisted block identity.
-        :return: One independently decoded record.
-        """
-        info: StoredBlockInfo | None = self._index.get(uid, None)
-        if info is None:
-            raise KeyError(uid)
-        else:
-            self._file.seek(info.offset)
-            encoded: bytes = self._file.read(info.length)
-        record: dict[str, Any] = json.loads(encoded)
-        # Framed records were indexed by their table key; the record UID is
-        # authoritative, so a hand-edited key that disagrees is rejected.
-        if _get_record_uid(record) == uid:
-            return record
-        else:
-            raise ValueError(f"Symbolic block table key {uid} does not match its record uid")
-
-    def __setitem__(self, uid: int, record: dict[str, Any]) -> None:
-        """Re-encode a record changed after reading (compatibility migrations).
-
-        :param uid: Authoritative persisted block identity.
-        :param record: Current record, including compatibility migrations.
-        :return: None.
-        """
-        encoded: bytes = json.dumps(record, separators=(",", ":")).encode("utf-8")
-        self.add_encoded(uid=uid, record=record, encoded=encoded)
-
-    def __delitem__(self, uid: int) -> None:
-        """Remove a record from the live index.
-
-        :param uid: Persisted block identity.
-        :return: None.
-        """
-        del self._index[uid]
-
-    def __iter__(self) -> Iterator[int]:
-        """Iterate persisted identities without decoding equations.
-
-        :return: Iterator over the record index.
-        """
-        return iter(self._index)
-
-    def __len__(self) -> int:
-        """Return the number of indexed records.
-
-        :return: Record count.
-        """
-        return len(self._index)
-
-    def __contains__(self, uid: object) -> bool:
-        """Check identity without reading the corresponding record.
-
-        :param uid: Candidate persisted identity.
-        :return: Whether the record exists.
-        """
-        return uid in self._index
-
-    def add_encoded(self, uid: int, record: dict[str, Any] | None, encoded: bytes) -> None:
-        """Append the bytes a record was read from, without encoding it again.
-
-        :param uid: Authoritative persisted block identity.
-        :param record: Decoded record, used only to index its links, or None
-            when it was framed without decoding.
-        :param encoded: Valid JSON for exactly this record.
-        :return: None.
-        """
-        self._file.seek(0, SEEK_END)
-        offset: int = self._file.tell()
-        self._file.write(encoded)
-        self._index[uid] = StoredBlockInfo(offset, len(encoded), record)
-
-    def get_info(self, uid: int) -> StoredBlockInfo | None:
-        """Read ownership metadata, decoding a framed record the first time.
-
-        Only the legacy migrations ask for it, so files that skip them never
-        decode a record outside the parser.
-
-        :param uid: Persisted block identity.
-        :return: Lightweight metadata, or None for an absent record.
-        """
-        info: StoredBlockInfo | None = self._index.get(uid, None)
-        if info is not None and not info.links_indexed:
-            info.index_links(record=self[uid])
-        else:
-            pass
-        return info
-
-    def close(self) -> None:
-        """Release backing storage after a failed or abandoned read.
-
-        :return: None.
-        """
-        self._file.close()
-        self._index.clear()
-
-
-def _get_record_uid(record: Any) -> int:
-    """Validate a decoded record and return its authoritative UID.
-
-    :param record: Decoded JSON value.
-    :return: Block UID.
-    """
-    uid: Any = record.get("uid", None) if isinstance(record, dict) else None
-    if isinstance(uid, int) and not isinstance(uid, bool):
-        return uid
-    else:
-        raise ValueError("Symbolic block records must be JSON objects with an integer uid")
+from VeraGridEngine.Utils.Symbolic.block_record_store import SymbolicBlockStore, get_record_uid
 
 
 class _BlockTableReader:
@@ -457,7 +287,7 @@ def read_symbolic_block_store(source: BinaryIO, chunk_size: int = 1 << 22) -> Sy
             record: Any
             record_text: str
             record, record_text = reader.decode_value()
-            uid: int = _get_record_uid(record)
+            uid: int = get_record_uid(record)
             # The text is already free of line breaks, so it is stored as read.
             store.add_encoded(uid=uid, record=record, encoded=record_text.encode("utf-8"))
             # After a comma the next key is decoded; a trailing comma leaves "}"

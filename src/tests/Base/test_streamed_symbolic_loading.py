@@ -13,8 +13,8 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.IO.veragrid.symbolic_block_store import (read_symbolic_block_store, write_symbolic_block_table,
-                                                             SymbolicBlockStore, StoredBlockInfo)
+from VeraGridEngine.IO.veragrid.symbolic_block_store import read_symbolic_block_store, write_symbolic_block_table
+from VeraGridEngine.Utils.Symbolic.block_record_store import SymbolicBlockStore, StoredBlockInfo
 from VeraGridEngine.IO.veragrid.pack_unpack import normalize_dynamic_legacy
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.basic_structures import Logger
@@ -115,8 +115,8 @@ def test_symbolic_records_preserve_chunk_boundaries_and_strings(indent: int | No
     # Small reads force records, escapes and multi-byte characters across chunk ends.
     store: SymbolicBlockStore = read_symbolic_block_store(BytesIO(encoded), chunk_size=1000)
     try:
-        assert store[1] == records["different outer key"]
-        assert store[2] == records["second"]
+        assert store.get_record(1) == records["different outer key"]
+        assert store.get_record(2) == records["second"]
         info: StoredBlockInfo | None = store.get_info(1)
         assert info is not None
         assert info.children == (2,)
@@ -151,10 +151,10 @@ def test_indexed_legacy_mapping_migrations_are_persisted() -> None:
     records["child"] = dict(uid=2, parameters=list((dict(var=7),)))
     store: SymbolicBlockStore = read_symbolic_block_store(BytesIO(json.dumps(records).encode("utf-8")))
     try:
-        normalize_dynamic_legacy(dict(symbolic_data=dict(blocks=store)), Logger())
-        assert store[1]["api_obj_mapping"] == dict(g=7, tap_module=8)
-        assert store[1]["parameters"] == list()
-        assert store[2]["parameters"] == list((dict(var=7),))
+        normalize_dynamic_legacy(blocks=store, logger=Logger())
+        assert store.get_record(1)["api_obj_mapping"] == dict(g=7, tap_module=8)
+        assert store.get_record(1)["parameters"] == list()
+        assert store.get_record(2)["parameters"] == list((dict(var=7),))
     finally:
         store.close()
 
@@ -213,9 +213,9 @@ def test_record_per_line_table_round_trip(tmp_path: Path, record_count: int) -> 
         assert json.loads(content) == dict((str(uid), record) for uid, record in blocks.items())
         store: SymbolicBlockStore = read_symbolic_block_store(archive.open("symbolic_data/blocks.symbolic"))
     try:
-        assert set(store) == set(blocks)
+        assert set(store.get_uids()) == set(blocks)
         for uid in blocks:
-            assert store[uid] == blocks[uid]
+            assert store.get_record(uid) == blocks[uid]
         # Framed records index their links only when a migration asks for them.
         child_uids: set[int] = set()
         for uid in blocks:
