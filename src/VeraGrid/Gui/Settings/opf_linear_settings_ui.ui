@@ -584,25 +584,6 @@
            </property>
           </widget>
          </item>
-         <item row="26" column="0" colspan="3">
-          <widget class="QCheckBox" name="considerTapModuleOpfCheckBox">
-           <property name="font">
-            <font>
-             <pointsize>10</pointsize>
-             <bold>false</bold>
-            </font>
-           </property>
-           <property name="toolTip">
-            <string>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</string>
-           </property>
-           <property name="text">
-            <string>Consider tap magnitude</string>
-           </property>
-           <property name="checked">
-            <bool>true</bool>
-           </property>
-          </widget>
-         </item>
         </layout>
        </widget>
       </item>

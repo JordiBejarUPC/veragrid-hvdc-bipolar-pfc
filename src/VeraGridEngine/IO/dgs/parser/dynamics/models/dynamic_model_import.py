@@ -20,6 +20,10 @@ from VeraGridEngine.IO.dgs.devices.injections.elmvscmono import ElmVscmono
 from VeraGridEngine.IO.dgs.devices.measurements.staimea import StaImea
 from VeraGridEngine.IO.dgs.devices.measurements.stapqmea import StaPqmea
 from VeraGridEngine.IO.dgs.devices.measurements.stavmea import StaVmea
+from VeraGridEngine.IO.dgs.devices.substations.stacubic import StaCubic
+from VeraGridEngine.IO.dgs.devices.branches.staswitch import StaSwitch
+from VeraGridEngine.IO.dgs.devices.branches.elmcoup import ElmCoup
+from VeraGridEngine.Utils.procedural_logic import DelayedSwitchEventLogic, ProceduralLogicBase
 from VeraGridEngine.IO.dgs.devices.types.typsym import TypSym
 
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
@@ -48,7 +52,9 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 
 from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsVariableCategory
-from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsBindingDiagnostic, DgsVariableBindings
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import (
+    DgsBindingDiagnostic, DgsVariableBindings, remove_uncabled_slot_outputs,
+)
 from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventSource
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_rms, connect_bus_variables_emt
@@ -121,6 +127,7 @@ from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_model_partition import (
     copy_partition_diagrams, build_partition_diagram_connections,
 )
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.types import BRANCH_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_dynamic_association import infer_dgs_dynamic_association_role
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import DgsElmSymMachineParameters, build_dgs_elmsym_block
 from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_machine_parameters import build_dgs_elmsym_machine_parameters
@@ -1523,7 +1530,7 @@ class DynamicModelImport:
 
     __slots__ = ("_dgs_circuit", "_circuit", "_target_domain", "_logger", "_conversion_result",
                  "block_metadata", "_import_metadata", "_template_factories", "_source_element_by_id",
-                 "_measurement_sources")
+                 "_measurement_sources", "_unhosted_meter_specs", "_omitted_cubicle_sources")
 
     def __init__(self, dgs_circuit: DgsCircuit, circuit: MultiCircuit,
                  target_domain: DynamicSimulationMode | None, logger: Logger,
@@ -1545,6 +1552,12 @@ class DynamicModelImport:
         self._import_metadata: DgsImportMetadata = DgsImportMetadata(self.block_metadata)
         self._template_factories: Dict[int, VarFactory] = dict()
         self._measurement_sources: Dict[Tuple[str, VarPowerFlowReferenceType], _DgsMeasurementSource] = dict()
+        # Native meters of composites without a physical host (logical actuators),
+        # kept by root FID until the controller is installed on its branches.
+        self._unhosted_meter_specs: Dict[str, List[_DgsRmsMeasurementSpec]] = dict()
+        # Cubicles of omitted valves, resolved to the branch replacing the valve:
+        # (branch, measured rail bus, terminal index of the rail on the branch).
+        self._omitted_cubicle_sources: Dict[str, Tuple[DynamicDevice, Bus, int]] = dict()
         # Root selection queries the same source graph for every composite.
         # Index it once so a large DGS export does not rescan every element
         # for each physical host and each candidate owner.
@@ -1570,9 +1583,18 @@ class DynamicModelImport:
             return
         else:
             pass
-        states: Dict[str, Var] = dict((variable.name, variable) for variable in model.state_vars)
-        angle: Var | None = states.get("phi", None)
-        speed: Var | None = states.get("speed", None)
+        # The machine equations are one block of the model, beside its
+        # controllers: take the rotor states from the block that owns both.
+        angle: Var | None = None
+        speed: Var | None = None
+        block: Block
+        for block in model.get_all_blocks():
+            states: Dict[str, Var] = dict((variable.name, variable) for variable in block.state_vars)
+            if angle is None and "phi" in states and "speed" in states:
+                angle = states["phi"]
+                speed = states["speed"]
+            else:
+                pass
         if angle is None or speed is None:
             return
         else:
@@ -2008,6 +2030,20 @@ class DynamicModelImport:
             source, bus, terminal = resolve_cubicle_source(
                 meter.pcubic, build_dgs_element_index(self._dgs_circuit),
                 build_dynamic_device_index(self._circuit), build_bus_index(self._circuit))
+            omitted: Tuple[DynamicDevice, Bus, int] | None = self._omitted_cubicle_sources.get(
+                str(meter.pcubic).lstrip('#'), None)
+            if omitted is not None:
+                # The cubicle belongs to an omitted valve: the branch replacing it
+                # carries the same series current, entering at the rail terminal.
+                expression = build_current_alias_expressions(
+                    meter, [alias_name], omitted[1], omitted[0], omitted[2],
+                    float(self._circuit.Sbase)).get(alias_name, None)
+                if expression is None:
+                    return None
+                else:
+                    return self._bind_native_meter_network_expression(spec, expression)
+            else:
+                pass
             if source is None or bus is None or terminal is None:
                 return None
             else:
@@ -2237,7 +2273,7 @@ class DynamicModelImport:
                     if variable_bindings is not None:
                         variable_bindings.replace_variables(list(((connection.target_var, output_var),)))
                     connection.target_var = output_var
-                block.children.append(measurement_block)
+                add_child_to_scope(scope=block, child=measurement_block)
                 if variable_bindings is not None:
                     for path in spec.instance_paths or [variable_bindings.assembly_path + (spec.source_fid,)]:
                         variable_bindings.register_named_interface(path, measurement_block, registered_outputs)
@@ -2328,7 +2364,13 @@ class DynamicModelImport:
                 # Disabled native meters retain their receiver fallback; they
                 # do not represent an unresolved active physical source.
                 if isinstance(spec.meter_element, (StaVmea, StaImea, StaPqmea)) and spec.meter_element.outserv != 0:
-                    pass
+                    disabled_block: Block | None = build_disabled_meter_source_block(
+                        host_model=block, name=f"{spec.source_name} (out of service)",
+                        targets=list(connection.target_var for connection in spec.connections))
+                    if disabled_block is None:
+                        pass
+                    else:
+                        add_child_to_scope(scope=block, child=disabled_block)
                 else:
                     self._logger.add_warning(
                         msg="DGS native RMS meter could not be resolved",
@@ -2336,7 +2378,7 @@ class DynamicModelImport:
                         value=spec.source_fid,
                     )
             else:
-                block.children.append(measurement_block)
+                add_child_to_scope(scope=block, child=measurement_block)
                 if variable_bindings is not None:
                     for path in spec.instance_paths or [variable_bindings.assembly_path + (spec.source_fid,)]:
                         variable_bindings.register_named_interface(path, measurement_block, output_by_alias)
@@ -2618,6 +2660,12 @@ class DynamicModelImport:
         else:
             pass
 
+        # Switch slots feed their receivers with the position of their switch.
+        if self._target_domain == DynamicSimulationMode.RMS and direct_result is not None:
+            self.add_dgs_switch_state_sources(block=source_block, direct_result=direct_result)
+        else:
+            pass
+
         # Complete only the public composite ports already owned by the child graph.
         apply_composite_child_interface_if_missing(block=source_block)
         source_block.name = template_name
@@ -2658,6 +2706,10 @@ class DynamicModelImport:
             # Keep the source factory until assignment. Cross-factory copying
             # replays only internal edges, without publishing source variables
             # or stale parser aliases in the circuit's persistent registry.
+            # Every block now holds its final variables: outputs without a
+            # cable in PowerFactory stop being drawn as unconnected ports.
+            remove_uncabled_slot_outputs(model=result.block, bindings=direct_result.variable_bindings,
+                                         logger=self._logger)
             self._template_factories[result.block.uid] = direct_result.variable_bindings.factory
             self._conversion_result.variable_bindings_by_template_uid[result.block.uid] = (
                 direct_result.variable_bindings
@@ -3497,6 +3549,9 @@ class DynamicModelImport:
             template.comment = f"PowerFactory DGS composite {root_element.ID}; device {part.device.idtag}"
             part.template = template
             if direct.variable_bindings is not None:
+                # A candidate output has no cable in the whole composite, so no
+                # other partition reads it either.
+                remove_uncabled_slot_outputs(model=root, bindings=direct.variable_bindings, logger=self._logger)
                 self._template_factories[template.block.uid] = direct.variable_bindings.factory
                 self._conversion_result.variable_bindings_by_template_uid[template.block.uid] = (
                     direct.variable_bindings
@@ -3647,6 +3702,19 @@ class DynamicModelImport:
                 host_device=host_device_for_measurements,
             )
         )
+        if host_device_for_measurements is None:
+            # Without a host the template build skips the meters. A logical
+            # actuator materializes them once its branches carry their models.
+            self._unhosted_meter_specs[root_id] = native_measurement_specs
+        else:
+            pass
+        if host_identity is None:
+            # No native adapter consumes the commands sent to the built-in
+            # elements of this frame, so their slots are drawn as port blocks,
+            # as PowerFactory draws them, ending the cables of the controllers.
+            source_block.children.extend(direct_result.equipment_block_by_slot_id.values())
+        else:
+            pass
         template_obj: RmsModelTemplate | EmtModelTemplate = (
             self._build_dgs_direct_runtime_template(
                 source_block=source_block,
@@ -3807,12 +3875,10 @@ class DynamicModelImport:
                 self._logger.add_warning(msg='Standalone native ElmSym could not be constructed',
                                          device=source.loc_name, value=str(error))
 
-    def report_inputs_without_source(self) -> int:
-        """Warn once per imported device whose final model reads inputs nothing provides.
+    def _get_dgs_root_ids_by_template(self) -> Dict[int, str]:
+        """Index the templates built from DGS composites by the identity of the template object.
 
-        Run after every reference and actuator is bound. Only reports: no variable or default is created.
-
-        :return: Number of devices reported.
+        :return: DGS root FID by ``id`` of every whole or partitioned template.
         """
         root_by_template: Dict[int, str] = dict(
             (id(template), root_id) for root_id, template in self._conversion_result.templates_by_root_dgs_id.items())
@@ -3820,6 +3886,212 @@ class DynamicModelImport:
         parts: List[DgsModelPartition]
         for root_id, parts in self._conversion_result.partitions_by_root_dgs_id.items():
             root_by_template.update((id(part.template), root_id) for part in parts if part.template is not None)
+        return root_by_template
+
+    def add_dgs_switch_state_sources(self, block: Block, direct_result: DgsDirectRootBuildResult) -> int:
+        """Feed the receivers of every switch slot of a frame with the state of its switch.
+
+        A switch slot outputs whether its switch is closed. The switch has no
+        dynamic model of its own: when a controller of the frame operates it,
+        the event logic holds its position as a mode, otherwise it stays as
+        exported. A source block named after the slot computes that state, so
+        the frame cable is drawn and the receiver gets an equation.
+
+        :param block: Imported controller root.
+        :param direct_result: Direct slot lookup of that root.
+        :return: Number of switch slots given a source block.
+        """
+        # The modes holding the position of each operated switch, by switch FID.
+        positions: Dict[str, Var] = dict()
+        owner: Block
+        for owner in block.get_all_blocks():
+            logic: ProceduralLogicBase
+            for logic in owner.procedural_logic:
+                if isinstance(logic, DelayedSwitchEventLogic):
+                    mode: Var
+                    for mode in owner.mode_dict:
+                        if mode.name == logic.output_var_name:
+                            positions.setdefault(str(logic.target_switch_idtag).lstrip('#'), mode)
+                        else:
+                            pass
+                else:
+                    pass
+
+        added: int = 0
+        entry: ElmCompInstanceEntry
+        for entry in direct_result.direct_entries:
+            element: DGSElement | None = (None if entry.element_id is None else
+                                          self._source_element_by_id.get(str(entry.element_id).lstrip('#'), None))
+            if entry.slot_id is not None and isinstance(element, (StaSwitch, ElmCoup)):
+                targets_by_alias: Dict[str, List[Var]] = build_exact_meter_targets(
+                    dgs_circuit=self._dgs_circuit, source_slot_id=entry.slot_id,
+                    child_block_by_slot_id=direct_result.child_block_by_slot_id)
+                position: Var | None = positions.get(str(element.ID).lstrip('#'), None)
+                state: Expr = (Const(1.0 if int(element.on_off) == 1 else 0.0) if position is None
+                               else position)
+                source: Block = Block(name=str(entry.slot_name or element.loc_name))
+                done: Set[int] = set()
+                targets: List[Var]
+                for targets in targets_by_alias.values():
+                    target: Var
+                    for target in targets:
+                        if target.uid in done:
+                            pass
+                        else:
+                            add_source_signal(source=source, host_model=block, target=target, expression=state)
+                            done.add(target.uid)
+                if len(source.out_vars) > 0:
+                    add_child_to_scope(scope=block, child=source)
+                    added += 1
+                else:
+                    pass
+            else:
+                pass
+        return added
+
+    def add_logical_actuator_measurements(self, root_id: str, controller: Block,
+                                          branches: List[Line | SeriesReactance], common_bus: Bus) -> int:
+        """Build the native meters of a logical actuator controller once it is installed.
+
+        A logical actuator (DC chopper) has no physical host, so its template is
+        built without meters. Its voltage meters measure the rails, and its
+        current meters sit on the cubicle of a valve that was not exported: the
+        branch that replaced the valve carries the same series current, entering
+        at the rail. The controller is the installed copy, so the meter outputs
+        replace its inputs of the same name.
+
+        :param root_id: Composite FID of the actuator.
+        :param controller: Controller block installed on the first branch.
+        :param branches: Actuator branches, each already moved onto its rail.
+        :param common_bus: Node shared by the actuator branches.
+        :return: Number of controller inputs now driven by a meter.
+        """
+        specs: List[_DgsRmsMeasurementSpec] | None = self._unhosted_meter_specs.get(root_id, None)
+        replaced: int = 0
+        if specs is None or len(specs) == 0 or len(branches) == 0:
+            pass
+        else:
+            # The rail of each branch is its terminal away from the shared node.
+            rail_branches: Dict[str, Tuple[DynamicDevice, Bus, int]] = dict()
+            branch: Line | SeriesReactance
+            for branch in branches:
+                if branch.bus_from is common_bus:
+                    rail_branches[str(branch.bus_to.idtag).lstrip('#')] = (branch, branch.bus_to, 1)
+                else:
+                    rail_branches[str(branch.bus_from.idtag).lstrip('#')] = (branch, branch.bus_from, 0)
+
+            # The installed controller is a copy: find its inputs by their exported name.
+            inputs_by_name: Dict[str, List[Var]] = dict()
+            block: Block
+            for block in controller.get_all_blocks():
+                variable: Var
+                for variable in block.in_vars:
+                    named: List[Var] = inputs_by_name.setdefault(variable.name, list())
+                    if all(known.uid != variable.uid for known in named):
+                        named.append(variable)
+                    else:
+                        pass
+
+            installed_specs: List[_DgsRmsMeasurementSpec] = list()
+            spec: _DgsRmsMeasurementSpec
+            for spec in specs:
+                if isinstance(spec.meter_element, StaImea):
+                    # Only a cubicle without exported equipment on a rail is the omitted valve.
+                    cubicle_id: str = str(spec.meter_element.pcubic).lstrip('#')
+                    cubicle: DGSElement | None = self._source_element_by_id.get(cubicle_id, None)
+                    if isinstance(cubicle, StaCubic) and (cubicle.obj_id is None
+                                                          or str(cubicle.obj_id).strip() == ""):
+                        rail: Tuple[DynamicDevice, Bus, int] | None = rail_branches.get(
+                            str(cubicle.fold_id).lstrip('#'), None)
+                        if rail is not None:
+                            self._omitted_cubicle_sources[cubicle_id] = rail
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    pass
+                connections: List[_DgsRmsMeasurementConnection] = list()
+                connection: _DgsRmsMeasurementConnection
+                for connection in spec.connections:
+                    targets: List[Var] = inputs_by_name.get(connection.target_var.name, list())
+                    if len(targets) == 1:
+                        connections.append(_DgsRmsMeasurementConnection(connection.alias_name, targets[0]))
+                    else:
+                        self._logger.add_warning(msg="DGS logical actuator meter input is not unique",
+                                                 device=root_id, value=connection.target_var.name,
+                                                 expected_value=1)
+                # The first branch owns the controller, so it hosts the meters too.
+                installed_specs.append(_DgsRmsMeasurementSpec(
+                    source_fid=spec.source_fid, source_name=spec.source_name, meter_kind=spec.meter_kind,
+                    meter_element=spec.meter_element, connections=connections,
+                    use_stationary_reference=spec.use_stationary_reference,
+                    host_device=branches[0]))
+            replaced = len(self._materialize_native_dgs_rms_measurements(
+                block=controller, native_specs=installed_specs, physical_inputs_by_reference=dict(),
+                var_factory=self._circuit.var_factory, variable_bindings=None))
+        return replaced
+
+    def add_network_measurement_blocks_to_devices(self) -> int:
+        """Wire the remote network measurements and cross-device signals of every installed DGS RMS model.
+
+        Run once the models are installed on their devices and bound to their
+        buses: only then do the device's own terminal variables share the UID of
+        the bus, every measured branch has its RMS model, so a measurement of
+        the device itself is told apart from one of another element, and the
+        shared DSL instances already link the controllers of different devices.
+
+        :return: Number of blocks added.
+        """
+        added: int = 0
+        if self._target_domain == DynamicSimulationMode.RMS:
+            root_by_template: Dict[int, str] = self._get_dgs_root_ids_by_template()
+            owner_names: Dict[int, str] = build_network_variable_owner_names(self._circuit)
+            # The imported devices, collected before any block is added so the
+            # signal indexes only see the controllers built by the import.
+            devices: List[DynamicDevice] = list()
+            device: INJECTION_DEVICE_TYPES | BRANCH_TYPES
+            for device in self._circuit.get_injection_devices_iter():
+                if id(device.rms_template) in root_by_template:
+                    devices.append(device)
+                else:
+                    pass
+            for device in self._circuit.get_vsc():
+                if id(device.rms_template) in root_by_template:
+                    devices.append(device)
+                else:
+                    pass
+            # A logical actuator installs its imported controller inside a
+            # passive branch model rather than through the branch template.
+            controller_ids: Set[int] = set(id(block) for block in self._conversion_result.models_by_root_dgs_id.values())
+            branch: BRANCH_TYPES
+            for branch in self._circuit.get_branches_iter(add_vsc=False, add_hvdc=True, add_switch=True):
+                if any(id(child) in controller_ids for child in branch.rms_model.children):
+                    devices.append(branch)
+                else:
+                    pass
+            network_uids: Set[int] = set(owner_names.keys())
+            producers: Dict[int, DynamicDevice] = build_controller_signal_producers(
+                devices=devices, network_uids=network_uids)
+            readers: Dict[int, List[DynamicDevice]] = build_controller_signal_readers(
+                devices=devices, network_uids=network_uids)
+            dynamic_device: DynamicDevice
+            for dynamic_device in devices:
+                added += add_network_measurement_blocks(model=dynamic_device.rms_model, owner_names=owner_names)
+                added += add_remote_signal_blocks(model=dynamic_device.rms_model, device=dynamic_device,
+                                                  producers=producers, readers=readers)
+        else:
+            pass
+        return added
+
+    def report_inputs_without_source(self) -> int:
+        """Warn once per imported device whose final model reads inputs nothing provides.
+
+        Run after every reference and actuator is bound. Only reports: no variable or default is created.
+
+        :return: Number of devices reported.
+        """
+        root_by_template: Dict[int, str] = self._get_dgs_root_ids_by_template()
         network_producers: Set[int] = set()
         for physical_device in self._circuit.get_all_elements_iter():
             if isinstance(physical_device, (DynamicDevice, Bus)):
@@ -3916,6 +4188,337 @@ def get_dgs_driven_interface_inputs(model: Block) -> List[str]:
     """
     produced: Set[int] = _get_dgs_produced_uids(list(block for block in model.get_all_blocks() if block is not model))
     return sorted(set(variable.name for variable in model.in_vars if variable.uid in produced))
+
+
+def build_network_variable_owner_names(circuit: MultiCircuit) -> Dict[int, str]:
+    """Name the network element that owns each physical RMS variable of a circuit.
+
+    A bus owns its voltage, which its branches and injections also map at their
+    terminals; buses are indexed first so a shared voltage keeps the bus name.
+
+    :param circuit: Circuit whose installed RMS models expose physical variables.
+    :return: Element name by effective variable UID.
+    """
+    owner_names: Dict[int, str] = dict()
+    elements: List[List[Bus] | List[BRANCH_TYPES] | List[INJECTION_DEVICE_TYPES]] = list((
+        list(circuit.get_buses()),
+        list(circuit.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True)),
+        list(circuit.get_injection_devices_iter()),
+    ))
+    group: List[Bus] | List[BRANCH_TYPES] | List[INJECTION_DEVICE_TYPES]
+    for group in elements:
+        element: Bus | BRANCH_TYPES | INJECTION_DEVICE_TYPES
+        for element in group:
+            variable: Var | None
+            for variable in element.rms_model.external_mapping.values():
+                if variable is not None and variable.uid not in owner_names:
+                    owner_names[variable.uid] = str(element.name)
+                else:
+                    pass
+    return owner_names
+
+
+def add_network_measurement_blocks(model: Block, owner_names: Dict[int, str]) -> int:
+    """Give the network measurements read inside a model a block the editor can wire.
+
+    A native meter can measure an element other than the device (another bus,
+    a transformer): its inputs are network aliases holding the UID of that
+    element's variable, and no block of the model produces them, so the editor
+    draws them unconnected. In the level where the meter lives, one block per
+    measured element exposes those same variables as outputs, so the cable is
+    drawn by identity. The variables are not exposed on any parent interface,
+    and the block holds no equation, so the simulation is unchanged.
+
+    :param model: Final device model.
+    :param owner_names: Element name by variable UID, from :func:`build_network_variable_owner_names`.
+    :return: Number of measurement blocks added.
+    """
+    # The device interface brings its own terminal variables, but only into the
+    # root level: a nested level receives them only through its own inputs.
+    interface_uids: Set[int] = set(variable.uid for variable in model.in_vars)
+    added: int = 0
+    scope: Block
+    for scope in list(model.get_all_blocks()):
+        excluded_uids: Set[int] = interface_uids if scope is model else set()
+        # A variable is supplied in this level by its interface or by a sibling.
+        supplied: Set[int] = set(variable.uid for variable in scope.in_vars)
+        child: Block
+        for child in scope.children:
+            supplied.update(variable.uid for variable in child.out_vars)
+
+        # Collect, per measured element, the network inputs nobody supplies here.
+        measured: Dict[str, List[Var]] = dict()
+        collected: Set[int] = set()
+        for child in scope.children:
+            variable: Var
+            for variable in child.in_vars:
+                is_unsupplied_network_input: bool = (variable.network_conn
+                                                     and variable.uid not in supplied
+                                                     and variable.uid not in excluded_uids
+                                                     and variable.uid not in collected)
+                if is_unsupplied_network_input:
+                    owner: str = owner_names.get(variable.uid, "network")
+                    measured.setdefault(owner, list()).append(variable)
+                    collected.add(variable.uid)
+                else:
+                    pass
+
+        # The block outputs the very Var objects the meters read, so template
+        # copies keep both ends joined.
+        owner_name: str
+        variables: List[Var]
+        for owner_name, variables in measured.items():
+            add_child_to_scope(scope=scope, child=Block(name=f"Measurements {owner_name}", out_vars=list(variables)))
+            added += 1
+    return added
+
+
+def add_child_to_scope(scope: Block, child: Block) -> None:
+    """Add a block generated by the import to a level, with its diagram node when the level is laid out.
+
+    A level whose diagram already places its children must place every child:
+    the editor reads the node of each one. The new node takes the next cell of
+    the importer grid. A level without a diagram is laid out by the editor.
+
+    :param scope: Receiving level.
+    :param child: Generated block.
+    :return: None.
+    """
+    scope.children.append(child)
+    if len(scope.diagram.node_data) > 0:
+        index: int = len(scope.children) - 1
+        scope.diagram.add_node(name=child.name, x=float((index % 4) * 260), y=float((index // 4) * 180),
+                               tpe="TEMPLATE", device_uid=child.uid)
+    else:
+        pass
+
+
+def is_receiver_held(host_model: Block, target: Var) -> bool:
+    """Whether a receiver input is held as a parameter of the block declaring it.
+
+    :param host_model: Imported controller root containing the receiver.
+    :param target: Receiver input.
+    :return: True when some block holds the input in its event parameters.
+    """
+    held: bool = False
+    block: Block
+    for block in host_model.get_all_blocks():
+        if any(variable.uid == target.uid for variable in block.event_dict):
+            held = True
+        else:
+            pass
+    return held
+
+
+def get_receiver_initial_value(host_model: Block, target: Var) -> Expr | None:
+    """Startup value a block declares for a receiver input with inc() or inc0().
+
+    :param host_model: Imported controller root containing the receiver.
+    :param target: Receiver input.
+    :return: Declared startup expression, or None when no block initializes the input.
+    """
+    initial: Expr | None = None
+    block: Block
+    for block in host_model.get_all_blocks():
+        variable: Var
+        expression: Expr
+        for variable, expression in block.init_eqs.items():
+            if variable.uid == target.uid and initial is None:
+                initial = expression
+            else:
+                pass
+    return initial
+
+
+def add_source_signal(source: Block, host_model: Block, target: Var, expression: Expr) -> None:
+    """Make a source block compute one receiver input of the frame.
+
+    The receiver keeps its variable, now an output of the source. Any wrapper
+    registration of the input as an unknown without equation is removed, so
+    the source owns the only equation of the signal.
+
+    :param source: Block standing for the slot element feeding the signal.
+    :param host_model: Imported controller root containing the receiver.
+    :param target: Receiver input.
+    :param expression: Value of the signal.
+    :return: None.
+    """
+    remove_meter_target_fallback_ownership(host_model=host_model, target_var=target)
+    source.algebraic_vars.append(target)
+    source.out_vars.append(target)
+    source.algebraic_eqs.append(target - expression)
+    source.init_eqs[target] = expression
+
+
+def build_disabled_meter_source_block(host_model: Block, name: str, targets: List[Var]) -> Block | None:
+    """Stand for an out-of-service native meter whose receivers have no value of their own.
+
+    PowerFactory still draws the cable from the meter slot, and the receiver
+    runs at its declared constant startup value, or at zero without one. A
+    receiver held as a parameter already has its value and is not a port, and
+    one whose startup value depends on other signals keeps its previous
+    treatment; neither gets a source.
+
+    :param host_model: Imported controller root containing the receivers.
+    :param name: Block name.
+    :param targets: Receiver inputs cabled to the meter.
+    :return: Source block with one constant output per receiver, or None when no receiver needs one.
+    """
+    source: Block = Block(name=name)
+    done: Set[int] = set()
+    target: Var
+    for target in targets:
+        initial: Expr | None = get_receiver_initial_value(host_model=host_model, target=target)
+        if target.uid in done or is_receiver_held(host_model=host_model, target=target):
+            pass
+        elif initial is None:
+            add_source_signal(source=source, host_model=host_model, target=target, expression=Const(0.0))
+            done.add(target.uid)
+        elif isinstance(initial, Const):
+            add_source_signal(source=source, host_model=host_model, target=target, expression=Const(initial.value))
+            done.add(target.uid)
+        else:
+            pass
+    if len(source.out_vars) == 0:
+        return None
+    else:
+        return source
+
+
+def build_controller_signal_producers(devices: List[DynamicDevice],
+                                      network_uids: Set[int]) -> Dict[int, DynamicDevice]:
+    """Index the device whose controller blocks output each signal.
+
+    Only the blocks inside each model are read: the model root is the device
+    interface, not a producer. Network variables belong to their element, not
+    to a controller, so they are left out.
+
+    :param devices: Imported devices with their installed RMS models.
+    :param network_uids: Effective UIDs of the network variables.
+    :return: Producing device by effective variable UID.
+    """
+    producers: Dict[int, DynamicDevice] = dict()
+    device: DynamicDevice
+    for device in devices:
+        block: Block
+        for block in device.rms_model.get_all_blocks():
+            if block is device.rms_model:
+                pass
+            else:
+                variable: Var
+                for variable in block.out_vars:
+                    if variable.uid in network_uids or variable.uid in producers:
+                        pass
+                    else:
+                        producers[variable.uid] = device
+    return producers
+
+
+def build_controller_signal_readers(devices: List[DynamicDevice],
+                                    network_uids: Set[int]) -> Dict[int, List[DynamicDevice]]:
+    """Index the devices whose controller blocks read each signal.
+
+    :param devices: Imported devices with their installed RMS models.
+    :param network_uids: Effective UIDs of the network variables.
+    :return: Reading devices, without repetition, by effective variable UID.
+    """
+    readers: Dict[int, List[DynamicDevice]] = dict()
+    device: DynamicDevice
+    for device in devices:
+        block: Block
+        for block in device.rms_model.get_all_blocks():
+            if block is device.rms_model:
+                pass
+            else:
+                variable: Var
+                for variable in block.in_vars:
+                    if variable.uid in network_uids:
+                        pass
+                    else:
+                        device_readers: List[DynamicDevice] = readers.setdefault(variable.uid, list())
+                        if any(reader is device for reader in device_readers):
+                            pass
+                        else:
+                            device_readers.append(device)
+    return readers
+
+
+def add_remote_signal_blocks(model: Block, device: DynamicDevice,
+                             producers: Dict[int, DynamicDevice],
+                             readers: Dict[int, List[DynamicDevice]]) -> int:
+    """Give the signals exchanged with other devices a block the editor can wire.
+
+    A PowerFactory slot may hold the controller of another device (the remote
+    signal calculation and protection of the opposite HVDC converter). The
+    import links both models by UID, so the simulation reads the remote value,
+    but no block of this model produces it, or reads what this model sends,
+    so the editor draws those ports unconnected. In the level where the
+    signal is read or produced, one block per remote device exposes the very
+    same variables: a "Signals from" block outputs what this level reads from
+    that device, and a "Signals to" block reads what only that device reads.
+    The blocks hold no equation, so the simulation is unchanged.
+
+    :param model: Final device model.
+    :param device: Device owning the model.
+    :param producers: Producing device by UID, from :func:`build_controller_signal_producers`.
+    :param readers: Reading devices by UID, from :func:`build_controller_signal_readers`.
+    :return: Number of blocks added.
+    """
+    added: int = 0
+    scope: Block
+    for scope in list(model.get_all_blocks()):
+        # What this level supplies (interface or sibling outputs) and reads
+        # (interface outputs or sibling inputs).
+        supplied: Set[int] = set(variable.uid for variable in scope.in_vars)
+        read_here: Set[int] = set(variable.uid for variable in scope.out_vars)
+        child: Block
+        for child in scope.children:
+            supplied.update(variable.uid for variable in child.out_vars)
+            read_here.update(variable.uid for variable in child.in_vars)
+
+        received: Dict[str, List[Var]] = dict()
+        sent: Dict[str, List[Var]] = dict()
+        collected: Set[int] = set()
+        for child in scope.children:
+            variable: Var
+            # Inputs produced by another device and by no block of this level.
+            for variable in child.in_vars:
+                producer: DynamicDevice | None = producers.get(variable.uid, None)
+                if (producer is not None and producer is not device
+                        and variable.uid not in supplied and variable.uid not in collected):
+                    received.setdefault(str(producer.name), list()).append(variable)
+                    collected.add(variable.uid)
+                else:
+                    pass
+            # Outputs read by another device and by no block of this level.
+            for variable in child.out_vars:
+                if variable.uid in read_here or variable.uid in collected:
+                    pass
+                else:
+                    remote_reader: DynamicDevice | None = None
+                    reader: DynamicDevice
+                    for reader in readers.get(variable.uid, list()):
+                        if remote_reader is None and reader is not device:
+                            remote_reader = reader
+                        else:
+                            pass
+                    if remote_reader is not None:
+                        sent.setdefault(str(remote_reader.name), list()).append(variable)
+                        collected.add(variable.uid)
+                    else:
+                        pass
+
+        # The blocks carry the very Var objects of the cables, so they are
+        # joined to both ends by identity.
+        device_name: str
+        variables: List[Var]
+        for device_name, variables in received.items():
+            add_child_to_scope(scope=scope, child=Block(name=f"Signals from {device_name}", out_vars=list(variables)))
+            added += 1
+        for device_name, variables in sent.items():
+            add_child_to_scope(scope=scope, child=Block(name=f"Signals to {device_name}", in_vars=list(variables)))
+            added += 1
+    return added
 
 
 def apply_composite_child_interface_if_missing(block: Block) -> None:

@@ -1120,6 +1120,7 @@ class RoutingConstraintEngine:
                 return self._spatial_index.query_segments(
                     start_position=start_node.get_position(),
                     end_position=end_node.get_position(),
+                    margin=self._geometry.get_visual_alignment_threshold(),
                 )
 
     def _orthogonal_crossing_point_belongs_to_both_segments(

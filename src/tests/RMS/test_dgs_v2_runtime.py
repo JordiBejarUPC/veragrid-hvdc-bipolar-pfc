@@ -94,12 +94,15 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
         "sinphi_Phase meter 266",
     ))
     phase_output_uids: set[int] = set(variable.uid for variable in phase_meters[0].out_vars)
-    # Native converter physics lives on the assembled root; the coordinate
-    # transform remains a controller child. Both must use the same meter outputs.
+    # Native converter physics is the first child of the model root, beside the
+    # controller children such as the coordinate transform. Both must use the
+    # same meter outputs.
+    converter_physics: Block = master_models[0].children[0]
+    assert len(converter_physics.children) == 0
     transforms: list[Block] = list(block for block in master_blocks if block.name == "Vxy_To_dqFrame")
     assert len(transforms) == 1
     consumer: Block
-    for consumer in (transforms[0], master_models[0]):
+    for consumer in (transforms[0], converter_physics):
         consumed_uids: set[int] = set()
         equations: list[Expr]
         equation: Expr

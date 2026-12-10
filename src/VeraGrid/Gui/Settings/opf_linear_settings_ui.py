@@ -249,13 +249,6 @@ class Ui_OpfLinearSettingsWidget(object):
 
         self.gridLayout_18.addWidget(self.considerBranchAngleLimitsOpfCheckBox, 25, 0, 1, 3)
 
-        self.considerTapModuleOpfCheckBox = QCheckBox(self.groupBox)
-        self.considerTapModuleOpfCheckBox.setObjectName(u"considerTapModuleOpfCheckBox")
-        self.considerTapModuleOpfCheckBox.setFont(font2)
-        self.considerTapModuleOpfCheckBox.setChecked(True)
-
-        self.gridLayout_18.addWidget(self.considerTapModuleOpfCheckBox, 26, 0, 1, 3)
-
 
         self.vlayout_OpfLinearSettingsWidget.addWidget(self.groupBox, 0, 0, 1, 1)
 
@@ -346,10 +339,6 @@ class Ui_OpfLinearSettingsWidget(object):
         self.considerBranchAngleLimitsOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"When checked, enforce branch phase angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)", None))
 #endif // QT_CONFIG(tooltip)
         self.considerBranchAngleLimitsOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider branch angle limits", None))
-#if QT_CONFIG(tooltip)
-        self.considerTapModuleOpfCheckBox.setToolTip(QCoreApplication.translate("OpfLinearSettingsWidget", u"Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.", None))
-#endif // QT_CONFIG(tooltip)
-        self.considerTapModuleOpfCheckBox.setText(QCoreApplication.translate("OpfLinearSettingsWidget", u"Consider tap magnitude", None))
         pass
     # retranslateUi
 

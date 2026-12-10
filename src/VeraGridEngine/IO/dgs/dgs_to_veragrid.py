@@ -666,7 +666,9 @@ def dgs_to_circuit(path: str,
                 dgs_dyn_parser.import_events()
             else:
                 pass
-            # Every link is final here: report the device inputs that nothing provides.
+            # Every link is final here: wire the remote network measurements,
+            # then report the device inputs that nothing provides.
+            dgs_dyn_parser.dynamic_model_import.add_network_measurement_blocks_to_devices()
             dgs_dyn_parser.dynamic_model_import.report_inputs_without_source()
 
 

@@ -1520,6 +1520,10 @@ def build_dynamic_library_device_template(
         template = get_line_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_DC_LINE:
         template = build_dc_line_rms_v2(var_factory)
+    elif source == DynamicDeviceTemplateType.RMS_DC_VALVE:
+        # The catalogue valve starts with the builder defaults; the user then
+        # edits the on resistance and off conductance as block parameters.
+        template = build_dc_valve_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_LOAD:
         template = get_load_rms_template(var_factory)
     elif source == DynamicDeviceTemplateType.RMS_TRANSFORMER_2W:
@@ -1682,6 +1686,7 @@ from VeraGridEngine.Templates.Rms.common.basic_devices import get_gfl_converter_
 from VeraGridEngine.Templates.Rms.transformers.cantilever_transformer_rms_template import get_cantilever_transformer_rms_template
 from VeraGridEngine.Templates.Rms.renewable_controls.colib_gfm_rms_templates import get_epri_gfm_rms_template, get_upc_gfm_rms_template
 from VeraGridEngine.Templates.Rms.dc_line.dc_line_rms_template_v2 import build_dc_line_rms_v2
+from VeraGridEngine.Templates.Rms.dc_line.dc_valve_rms_template import build_dc_valve_rms_template
 from VeraGridEngine.Templates.Rms.battery_energy_storage.esd1_rms_template import get_esd1_rms_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.flywheel_rms_template import get_flywheel_rms_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import get_gencls_rms_template

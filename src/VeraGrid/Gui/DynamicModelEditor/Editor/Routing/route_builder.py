@@ -101,15 +101,21 @@ class RouteBuilder:
 
         self._build_stub_topology(routing_graph)
 
+        # The default route has the fewest bends in free space. Like in
+        # Simulink it may cross other wires cleanly: only blocks, touching or
+        # overlapping another wire send it to the automatic search.
         default_graph: RoutingGraph | None = None
-        if self._is_built_graph_valid(routing_graph=routing_graph):
+        if self._is_built_graph_valid(routing_graph=routing_graph,
+                                      routing_policy=AutomaticRoutingPolicy.ALLOW_PROPER_CROSSINGS):
             default_graph = routing_graph
         elif self._connection_geometry is not None:
             automatic_builder: AutomaticRouteBuilder = AutomaticRouteBuilder(
                 graph=routing_graph,
                 connection_geometry=self._connection_geometry,
             )
-            default_graph = automatic_builder.build_alternative()
+            # The default shape was placed by no user, so the search may
+            # replace all of it to reach the fewest bends.
+            default_graph = automatic_builder.build_simplest_alternative()
         else:
             default_graph = None
 
@@ -126,24 +132,49 @@ class RouteBuilder:
             # the caller or exposed to the Qt routing session.
             raise ValueError("RouteBuilder produced an invalid routing graph.")
 
+    def is_default_route_unblocked(self) -> bool:
+        """
+        Return whether the default route respects every hard constraint.
+
+        Wire crossings, contacts and overlaps are all allowed here, as in the
+        most permissive phase of the automatic search: only blocks and the
+        route's own geometry can reject it. A rejected default shape can
+        therefore never be returned by ``build``, and checking it costs no
+        search.
+
+        :return: ``True`` when blocks and the route's own geometry accept the default route.
+        """
+        routing_graph: RoutingGraph = RoutingGraph(source_node_id=1, destination_node_id=2)
+        routing_graph._add_node(RoutingNode(node_id=1, kind=RoutingNodeKind.PORT,
+                                            position=self._source_position.copy(),
+                                            port_side=self._source_port_side))
+        routing_graph._add_node(RoutingNode(node_id=2, kind=RoutingNodeKind.PORT,
+                                            position=self._destination_position.copy(),
+                                            port_side=self._destination_port_side))
+        self._build_stub_topology(routing_graph)
+        return self._is_built_graph_valid(
+            routing_graph=routing_graph,
+            routing_policy=AutomaticRoutingPolicy.ALLOW_WIRE_CROSSINGS,
+        )
+
     def _is_not_worse_route(self, candidate_graph: RoutingGraph, reference_graph: RoutingGraph) -> bool:
         """
-        Return whether one route crosses and bends no more than another one.
+        Return whether one route bends and crosses no more than another one.
 
-        Crossings weigh first: a wire that crosses less reads better even with
-        one more bend.
+        Bends weigh first: an unnecessary bend reads worse than a clean
+        crossing of another wire.
 
         :param candidate_graph: Route to accept.
         :param reference_graph: Route it must not be worse than.
-        :return: ``True`` when the candidate has no more crossings, and no more
-            bends for equal crossings.
+        :return: ``True`` when the candidate has no more bends, and no more
+            crossings for equal bends.
         """
-        candidate_crossings: int = self._count_crossings(candidate_graph)
-        reference_crossings: int = self._count_crossings(reference_graph)
-        if candidate_crossings != reference_crossings:
-            return candidate_crossings < reference_crossings
+        candidate_bends: int = candidate_graph.count_bends()
+        reference_bends: int = reference_graph.count_bends()
+        if candidate_bends != reference_bends:
+            return candidate_bends < reference_bends
         else:
-            return candidate_graph.count_bends() <= reference_graph.count_bends()
+            return self._count_crossings(candidate_graph) <= self._count_crossings(reference_graph)
 
     def _count_crossings(self, routing_graph: RoutingGraph) -> int:
         """

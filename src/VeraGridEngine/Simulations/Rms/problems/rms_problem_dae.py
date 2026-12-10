@@ -36,9 +36,6 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     collect_direct_algebraic_initializers,
     init_explicit_common,
 )
-from VeraGridEngine.Simulations.Rms.initialization import (RelaxedInitializationReport, RelaxedInitializationRules,
-                                                           apply_relaxed_initialization_rules,
-                                                           explicit_initial_point_is_consistent, init_relaxed_settling)
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
@@ -304,7 +301,6 @@ class RmsProblemDae(RmsProblemTemplate):
         "_clock_boundaries",
         "_state_algeb_vars",
         "_manufacturer_native_runtime_session",
-        "_explicit_point_checked",
     )
 
     def __init__(self,
@@ -343,9 +339,6 @@ class RmsProblemDae(RmsProblemTemplate):
         self.Sf = self.power_flow_results.Sf / self.grid.Sbase
         self.St = self.power_flow_results.St / self.grid.Sbase
         self.options: RmsOptions = options
-
-        # The explicit initial point is checked once, when the first events group is compiled.
-        self._explicit_point_checked: bool = False
 
         # this is the general init guess that will contain all the variables init value
         self.init_guess: Dict[int, float | int | complex | None] = dict()
@@ -446,18 +439,6 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_diff: Dict[int, int] = dict()
         self._uid2idx_t: Dict[int, int] = dict()
 
-        # We put algebraic_vars that are actually states first
-        self._algebraic_vars = (
-            [var for var in self._algebraic_vars if var.diff_var is not None]
-            + [var for var in self._algebraic_vars if var.diff_var is None]
-        )
-        diff_vars_from_states = [var.diff_var for var in self._state_vars]
-        for i, var in enumerate(diff_vars_from_states):
-            state_var = self._state_vars[i]
-            if var is None:
-                diff_vars_from_states[i] = self.grid.var_factory.add_diff_var(name='aux', base_var=state_var)
-        diff_vars_from_algebraic = [var.diff_var for var in self._algebraic_vars if var.diff_var is not None]
-        self._diff_vars = diff_vars_from_states + diff_vars_from_algebraic
 
 
         # create time global time variable and add it to the compilation dict
@@ -1758,80 +1739,12 @@ class RmsProblemDae(RmsProblemTemplate):
                 pass
             else:
                 raise RuntimeError("RMS Auto consistent initialization did not converge")
-            relaxed_initialization_used: bool = False
-        elif self.options.initialization_method == RmsInitializationMethod.Explicit and not self._explicit_point_checked:
-            self._explicit_point_checked = True
-            relaxed_initialization_used = self._run_relaxed_initialization_if_needed()
         else:
-            relaxed_initialization_used = False
-
-        if relaxed_initialization_used:
-            # The start values changed: compile this group again from them.
-            self._active_events_group = None
-            self.set_events_group(rms_events_group)
-        else:
-            # A failed new group must remain retryable instead of looking accepted.
-            self._active_events_group = rms_events_group
-            self._refresh_aligned_event_times()
-            self.set_initialize_flag()
-
-    def _run_relaxed_initialization_if_needed(self) -> bool:
-        """
-        Check the explicit initial point and, when it is not at rest, apply the relaxed initialization.
-
-        The relaxed initialization is the last resort: a second problem of the
-        same circuit is built with the relaxed initialization rules, settled
-        without events, and its settled point replaces this problem's start
-        values. The rules change the models only while that problem is built.
-
-        :return: True when the start values were replaced and the events group must be compiled again.
-        """
-        replaced: bool = False
-        settle_tolerance: float = 1e-3
-        if explicit_initial_point_is_consistent(problem=self, tolerance=self.options.tolerance,
-                                                max_iter=max(80, int(self.options.max_iter)),
-                                                time_step=self.options.time_step):
             pass
-        else:
-            if self.logger is not None:
-                self.logger.add_warning("Simulation bad initialized, check model consistency",
-                                        comment="The relaxed initialization is applied as a last resort")
-            else:
-                pass
-            rules: RelaxedInitializationRules = apply_relaxed_initialization_rules(self.grid)
-            try:
-                settling_problem: RmsProblemDae = RmsProblemDae(grid=self.grid,
-                                                                options=self.options,
-                                                                pf_results=self.power_flow_results,
-                                                                logger=self.logger,
-                                                                t_idx=self.t_idx,
-                                                                scn_idx=self.scn_idx)
-            finally:
-                rules.restore()
-            # The settling problem is the relaxed one: it is not checked again.
-            settling_problem._explicit_point_checked = True
-            settling_problem.set_sparse_solver_backend_provider(self.get_sparse_solver_backend_provider())
-            report: RelaxedInitializationReport = init_relaxed_settling(
-                problem=self,
-                settling_problem=settling_problem,
-                lags=rules.lags,
-                max_step=self.options.time_step,
-                tolerance=self.options.tolerance,
-                max_iter=max(80, int(self.options.max_iter)),
-                settle_tolerance=settle_tolerance)
-            replaced = report.written
-            if self.logger is None:
-                pass
-            elif report.written:
-                self.logger.add_info("Relaxed RMS initialization settled",
-                                     value=report.max_state_rate, expected_value=settle_tolerance,
-                                     comment=f"{report.settle_time:g} s simulated, {report.accepted_steps} steps "
-                                             f"accepted, {report.rejected_steps} rejected")
-            else:
-                self.logger.add_error("Relaxed RMS initialization failed; the explicit point is kept",
-                                      value=report.max_state_rate, expected_value=settle_tolerance,
-                                      comment=report.message)
-        return replaced
+        # A failed new group must remain retryable instead of looking accepted.
+        self._active_events_group = rms_events_group
+        self._refresh_aligned_event_times()
+        self.set_initialize_flag()
 
     def _set_manufacturer_native_runtime_session(
             self,

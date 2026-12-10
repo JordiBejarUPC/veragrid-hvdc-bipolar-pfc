@@ -9,31 +9,24 @@ from tests.LinearOPF.test_opf_tap_module import build_tap_dispatch_grid
 
 @pytest.mark.skipif(not GSLV_AVAILABLE, reason="Licensed pygslv is required")
 @pytest.mark.parametrize("tap", (0.9, 1.0, 1.1))
-@pytest.mark.parametrize("consider", (None, True, False))
 @pytest.mark.parametrize("update", (False, True))
-def test_transformer_tap_linear_opf(tap: float, consider: bool | None, update: bool) -> None:
+def test_transformer_tap_linear_opf(tap: float, update: bool) -> None:
     """Pair the exact reference tap-dispatch fixture and its analytical optimum.
 
     :param tap: Stored transformer ratio.
-    :param consider: Default or explicit tap-magnitude option.
     :param update: Reference incremental-compilation option.
     :return: None.
     """
     grid: vg.MultiCircuit = build_tap_dispatch_grid(tap)
     options: vg.OptimalPowerFlowOptions = vg.OptimalPowerFlowOptions(use_numerical_circuit_update=update)
-    if consider is None:
-        pass
-    else:
-        options.consider_tap_module = consider
-    effective: float = tap if options.consider_tap_module else 1.0
-    cheap: float = 40.0 * (effective + 2.0) / (effective + 1.0)
+    cheap: float = 40.0 * (tap + 2.0) / (tap + 1.0)
     driver: vg.OptimalPowerFlowDriver = vg.OptimalPowerFlowDriver(grid, options, engine=vg.EngineType.GSLV)
     driver.run()
     assert driver.engine == vg.EngineType.GSLV and driver.results.converged
     np.testing.assert_allclose(driver.results.generator_power, [cheap, 100.0 - cheap], atol=1e-6)
     np.testing.assert_allclose(driver.results.Sf.real, [40.0, cheap - 40.0, cheap - 40.0], atol=1e-6)
     angles: np.ndarray = np.angle(driver.results.voltage)
-    np.testing.assert_allclose(angles[0] - angles[1], (cheap - 40.0) * .001 * effective, atol=1e-8)
+    np.testing.assert_allclose(angles[0] - angles[1], (cheap - 40.0) * .001 * tap, atol=1e-8)
     series: vg.OptimalPowerFlowTimeSeriesDriver = vg.OptimalPowerFlowTimeSeriesDriver(
         grid=grid, options=options, engine=vg.EngineType.GSLV)
     series.run()
@@ -80,13 +73,11 @@ def test_transformer_phase_linear_opf(mode: vg.TapPhaseControl, phase: float, ta
 @pytest.mark.skipif(not GSLV_AVAILABLE, reason="Licensed pygslv is required")
 @pytest.mark.parametrize("mode", (vg.TapPhaseControl.fixed, vg.TapPhaseControl.Pf, vg.TapPhaseControl.Pt))
 @pytest.mark.parametrize("scenario", (0, 1))
-@pytest.mark.parametrize("consider", (False, True))
-def test_transformer_phase_selected_profiles(mode: vg.TapPhaseControl, scenario: int, consider: bool) -> None:
+def test_transformer_phase_selected_profiles(mode: vg.TapPhaseControl, scenario: int) -> None:
     """Keep selected magnitude/phase profiles consistent in flow and result rows.
 
     :param mode: Fixed or optimized phase.
     :param scenario: Selected profile column.
-    :param consider: Whether fixed tap magnitudes enter the formulation.
     :return: None.
     """
     grid: vg.MultiCircuit = build_tap_dispatch_grid(1.0)
@@ -104,9 +95,9 @@ def test_transformer_phase_selected_profiles(mode: vg.TapPhaseControl, scenario:
     grid.loads[0].P_prof = np.full((3, 2), 100.0)
     selected: np.ndarray = np.array([2, 0, 2], dtype=int)
     chosen: np.ndarray = phases[selected, scenario] if mode == vg.TapPhaseControl.fixed else np.full(3, -.02)
-    effective: np.ndarray = taps[selected, scenario] if consider else np.ones(3)
+    effective: np.ndarray = taps[selected, scenario]
     transfer: np.ndarray = (40.0 - 1000.0 * chosen) / (effective + 1.0)
-    options: vg.OptimalPowerFlowOptions = vg.OptimalPowerFlowOptions(consider_tap_module=consider)
+    options: vg.OptimalPowerFlowOptions = vg.OptimalPowerFlowOptions()
     engine: vg.EngineType
     for engine in (vg.EngineType.VeraGrid, vg.EngineType.GSLV):
         driver: vg.OptimalPowerFlowTimeSeriesDriver = vg.OptimalPowerFlowTimeSeriesDriver(
