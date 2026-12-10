@@ -88,6 +88,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_procedural_l
     parse_model_code_module,
 )
 from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
+from VeraGridEngine.Devices.Dynamic.model_interconnections import InterconnectionUsage
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import ProceduralBlockTemplateDescriptor
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
@@ -6312,6 +6313,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         "_read_only",
         "_dae_read_only",
         "_dae_read_only_block_uids",
+        "_interconnection_usages",
+        "_interconnections_model",
     )
 
     def __init__(self,
@@ -6323,7 +6326,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
                  structural_builder: TemplateDefinition | None = None,
                  dark_theme: bool = False,
                  dae_read_only: bool = False,
-                 dae_read_only_block_uids: set[int] | None = None) -> None:
+                 dae_read_only_block_uids: set[int] | None = None,
+                 interconnection_usages: list[InterconnectionUsage] | None = None) -> None:
         """
         Create a property editor around detached property and equation drafts.
 
@@ -6339,6 +6343,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
         :param dark_theme: Whether the Python editor uses the dark palette.
         :param dae_read_only: Whether direct editing of the DAE source is forbidden.
         :param dae_read_only_block_uids: Equation-owner UIDs whose DAE source is read-only.
+        :param interconnection_usages: Receivers of the variables published by an
+            interconnection input block, or ``None`` for any other block (no tab).
         :return: None.
         """
         super().__init__(parent)
@@ -6364,6 +6370,11 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             if dae_read_only_block_uids is None
             else set(dae_read_only_block_uids)
         )
+        # The Interconnections tab is read-only information computed by the
+        # editor, which is the only owner of the circuit. It is not part of the
+        # edit transaction, so it never contributes to Apply or dirty state.
+        self._interconnection_usages: list[InterconnectionUsage] | None = interconnection_usages
+        self._interconnections_model: QtGui.QStandardItemModel = QtGui.QStandardItemModel(self)
 
         # Provider-owned bindings cannot be reconstructed by the catalogue
         # editor, so the complete dialogue becomes observational for this Block.
@@ -6531,6 +6542,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             # the main UI only until the final form cleanup in implementation
             # point 16, while the selected tab owns its own Designer form.
             self.ui.special_settings_table.setModel(None)
+            self.ui.interconnections_table.setModel(None)
+            self._interconnections_model.deleteLater()
             self.ui.latex_selection_tree.clear()
             self.ui.latex_source_preview.clear()
             self.ui.equation_owner_combo.clear()
@@ -6539,6 +6552,37 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             self._symbol_model.deleteLater()
             self._parameter_model.deleteLater()
             self._general_structural_model.deleteLater()
+
+    def _populate_interconnections_tab(self) -> None:
+        """Fill the Interconnections tab, or remove it when the block publishes nothing.
+
+        :return: None.
+        """
+        if self._interconnection_usages is None:
+            # Only interconnection input blocks publish variables to other devices.
+            interconnections_index: int = self.ui.tab_widget.indexOf(self.ui.interconnections_page)
+            if interconnections_index >= 0:
+                self.ui.tab_widget.removeTab(interconnections_index)
+            else:
+                pass
+        else:
+            self._interconnections_model.setColumnCount(2)
+            self._interconnections_model.setHorizontalHeaderLabels(
+                list((self.tr("Published variable"), self.tr("Device")))
+            )
+            # One row per (published variable, receiving device). Unused outputs
+            # keep one row so the user sees that nobody receives them yet.
+            usage: InterconnectionUsage
+            for usage in self._interconnection_usages:
+                published_item: QtGui.QStandardItem = QtGui.QStandardItem(usage.get_published_name())
+                if usage.is_used():
+                    device_item: QtGui.QStandardItem = QtGui.QStandardItem(usage.get_device_name())
+                else:
+                    device_item = QtGui.QStandardItem(self.tr("Not received by any device"))
+                    device_item.setEnabled(False)
+                self._interconnections_model.appendRow(list((published_item, device_item)))
+            self.ui.interconnections_table.setModel(self._interconnections_model)
+            self.ui.interconnections_table.resizeColumnsToContents()
 
     def _disconnect_child_signals(self) -> None:
         """Disconnect child signals targeting this dialog before deletion.
@@ -6797,6 +6841,8 @@ class DynamicBlockPropertiesDialog(QtWidgets.QDialog):
             )
         else:
             pass
+
+        self._populate_interconnections_tab()
 
         self.ui.tab_widget.setCurrentWidget(self.ui.general_page)
 

@@ -94,7 +94,9 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dia
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     add_interconnection_block,
     get_interconnection_input_blocks,
+    get_interconnection_usages,
     get_interconnection_variables,
+    InterconnectionUsage,
     get_published_output_names,
 )
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import DynamicBusDevice
@@ -4092,6 +4094,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 return
             else:
                 pass
+            # Interconnection inputs get a read-only tab listing which devices
+            # receive their published variables. Only the editor owns the
+            # circuit, so the receivers are resolved here.
+            interconnection_usages: List[InterconnectionUsage] | None = None
+            if (get_node_block_type(block_type_name) == BlockType.INTERCONNECTION_IN
+                    and isinstance(self.api_object, DynamicDevice)):
+                circuit_devices: List[DynamicDevice] = list()
+                candidate_device: ALL_DEV_TYPES
+                for candidate_device in self.circuit.get_all_elements_dict()[0].values():
+                    if isinstance(candidate_device, DynamicDevice):
+                        circuit_devices.append(candidate_device)
+                    else:
+                        pass
+                interconnection_usages = get_interconnection_usages(publisher=block,
+                                                                    publisher_device=self.api_object,
+                                                                    devices=circuit_devices,
+                                                                    var_factory=self.circuit.var_factory)
+            else:
+                pass
+
             dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
                 block=block,
                 block_type_name=block_type_name,
@@ -4102,6 +4124,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 dark_theme=self.current_theme == DynEditorGraphicsModes.DARK,
                 dae_read_only=dae_read_only,
                 dae_read_only_block_uids=dae_read_only_block_uids,
+                interconnection_usages=interconnection_usages,
             )
             dialogue.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
             dialogue.blockApplied.connect(self.on_block_properties_applied)

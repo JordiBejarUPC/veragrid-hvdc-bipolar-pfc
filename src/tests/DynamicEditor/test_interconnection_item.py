@@ -10,21 +10,33 @@ import sys
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.DynamicModelEditor.Editor import dynamic_editor_graphics as graph
+from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_properties import (
+    DynamicBlockPropertiesDialog,
+)
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
 from VeraGrid.Gui.DynamicModelEditor.Editor.interface_port_roles import get_node_block_type
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
+from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import (
+    DynamicEditorEntry,
+    build_dynamic_editor_entry,
+)
+from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
+from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorTab
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     add_interconnection_block,
     build_interconnection_input_block,
+    get_interconnection_input_blocks,
     get_published_output_names,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, VarPowerFlowReferenceType
+from tests.DynamicEditor._dynamic_runtime_equivalence import _dispose_page, _find_root_wrapper
 
 
 def get_qt_application() -> QtWidgets.QApplication:
@@ -343,3 +355,142 @@ def test_received_variables_follow_the_current_publisher_name() -> None:
                                                  if isinstance(item, graph.InterconnectionItem))
     assert items[0].output_labels[0].toPlainText() == "vd_out"
     close_editor(editor, application)
+
+
+def test_interconnection_input_properties_list_receiving_devices() -> None:
+    """Show, in the publisher's Block Properties, which devices receive each output.
+
+    One published output is received by another device of the circuit and the
+    other is not received at all; both must appear in the Interconnections tab.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit = MultiCircuit()
+    bus: Bus = Bus(name="Bus")
+    circuit.add_bus(bus)
+    source: Generator = Generator(name="Source")
+    receiver: Generator = Generator(name="Receiver")
+    bystander: Generator = Generator(name="Bystander")
+    circuit.add_generator(bus, source)
+    circuit.add_generator(bus, receiver)
+    circuit.add_generator(bus, bystander)
+
+    # The source publishes two signals through one interconnection input.
+    source_factory: VarFactory = VarFactory()
+    publisher: Block = build_interconnection_input_block(var_factory=source_factory, input_count=2)
+    source_root: Block = Block(name="Source model")
+    source_root.add(publisher)
+    source_root.diagram.add_node(name=publisher.name, x=0.0, y=0.0,
+                                 tpe=BlockType.INTERCONNECTION_IN.name, device_uid=publisher.uid)
+    source.rms_model = source_root
+
+    # Only the receiver reads the first published signal.
+    receiver_root: Block = Block(name="Receiver model")
+    add_interconnection_block(receiver_root, circuit.var_factory, source,
+                              list((publisher.out_vars[0],)))
+    receiver.rms_model = receiver_root
+
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=source_factory, current_block=source_root, api_object=source, current_theme="Light",
+        mode=DynamicSimulationMode.RMS, templates_list=list(), circuit=circuit,
+        is_root_editor=False, modal=False)
+    editor.rebuild_scene_from_diagram()
+    editor.request_open_block_properties(publisher)
+    dialogue: DynamicBlockPropertiesDialog | None = editor._block_properties_dialogue
+    assert dialogue is not None
+    assert dialogue.ui.tab_widget.indexOf(dialogue.ui.interconnections_page) >= 0
+
+    # Rows follow the publisher port order: the received output, then the unused one.
+    model: QtCore.QAbstractItemModel = dialogue.ui.interconnections_table.model()
+    assert model.rowCount() == 2
+    assert model.index(0, 0).data() == publisher.out_vars[0].name
+    assert model.index(0, 1).data() == receiver.name
+    assert model.index(1, 0).data() == publisher.out_vars[1].name
+    assert model.index(1, 1).data() == "Not received by any device"
+
+    editor.close_block_properties_dialogue()
+    editor.close()
+    application.processEvents()
+
+
+def _open_rms_page(application: QtWidgets.QApplication, session: DynamicEditorWorkspaceSession,
+                   circuit: MultiCircuit, device: Load | Generator) -> DynamicEditorTab:
+    """Open one device's RMS model in a workspace tab, as the GUI does.
+
+    :param application: Shared Qt application.
+    :param session: Workspace session creating the tab.
+    :param circuit: Circuit owning the device.
+    :param device: Device whose RMS model is edited.
+    :return: Shown editor tab with its root editor alive.
+    """
+    entry: DynamicEditorEntry | None = build_dynamic_editor_entry(api_object=device, circuit=circuit)
+    assert entry is not None
+    page: DynamicEditorTab = session.create_page(entry=entry, mode=DynamicSimulationMode.RMS)
+    page.set_dynamic_editor_entry(entry)
+    page.show()
+    application.processEvents()
+    assert page.editor is not None
+    return page
+
+
+def test_interconnection_tab_finds_receiver_wired_to_a_network_output() -> None:
+    """Find a receiver whose received copy was wired to the device ``P`` output.
+
+    Reproduces the user workflow through real workspace tabs: publish a signal
+    from the load and save, receive it in the generator, wire it to the
+    generator's ``P`` output and save, then reopen the load. Wiring to a network
+    port replaces the received copy's ``uid``, so the receiver must still be
+    found through the persisted connection record.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = get_qt_application()
+    circuit: MultiCircuit = MultiCircuit(Sbase=100.0, fbase=50.0)
+    bus: Bus = Bus(name="Bus0", Vnom=10.0, is_slack=True)
+    circuit.add_bus(bus)
+    load: Load = Load(name="Load0", P=10.0, Q=1.0)
+    generator: Generator = Generator(name="Gen0", P=10.0, vset=1.0)
+    circuit.add_load(bus, load)
+    circuit.add_generator(bus, generator)
+    session: DynamicEditorWorkspaceSession = DynamicEditorWorkspaceSession()
+
+    # The load publishes its voltage magnitude through an interconnection input.
+    page: DynamicEditorTab = _open_rms_page(application, session, circuit, load)
+    publisher_item: object = page.editor.create_library_payload_item(payload=BlockType.INTERCONNECTION_IN,
+                                                                     x_pos=100.0, y_pos=100.0)
+    assert isinstance(publisher_item, graph.GenericBlockItem)
+    page.editor.scene.connect_ports(
+        _find_root_wrapper(page.editor, VarPowerFlowReferenceType.Vm, BlockType.INPUT_CONN),
+        publisher_item.inputs[0],
+    )
+    page.editor.apply_changes()
+    application.processEvents()
+    _dispose_page(page=page, application=application)
+    published: Var = get_interconnection_input_blocks(root=load.rms_model)[0].out_vars[0]
+
+    # The generator receives it and drives its P output with it.
+    page = _open_rms_page(application, session, circuit, generator)
+    receiver_item: graph.InterconnectionItem = page.editor.create_interconnection_item(
+        50.0, 300.0, device=load, variables=list((published,)))
+    page.editor.scene.connect_ports(
+        receiver_item.outputs[0],
+        _find_root_wrapper(page.editor, VarPowerFlowReferenceType.P, BlockType.OUTPUT_CONN),
+    )
+    page.editor.apply_changes()
+    application.processEvents()
+    _dispose_page(page=page, application=application)
+
+    # Reopen the load and open the publisher's Block Properties.
+    page = _open_rms_page(application, session, circuit, load)
+    publisher: Block = get_interconnection_input_blocks(root=page.editor.root_block)[0]
+    page.editor.request_open_block_properties(publisher)
+    dialogue: DynamicBlockPropertiesDialog | None = page.editor._block_properties_dialogue
+    assert dialogue is not None
+    model: QtCore.QAbstractItemModel = dialogue.ui.interconnections_table.model()
+    assert model.rowCount() == 1
+    # The reopened editor renames the published output after its wired input.
+    assert model.index(0, 0).data() == publisher.out_vars[0].name
+    assert model.index(0, 1).data() == generator.name
+    page.editor.close_block_properties_dialogue()
+    _dispose_page(page=page, application=application)
