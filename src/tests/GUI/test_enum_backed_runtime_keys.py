@@ -5,13 +5,15 @@
 from __future__ import annotations
 
 from PySide6 import QtCore, QtGui
+import numpy as np
 
 from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, SIMULATION_ICONS_DICT, CATEGORY_ICONS_DICT
-from VeraGrid.Gui.Main.VeraGridMain import get_session_tree_icon_map
+from VeraGrid.Gui.Main.VeraGridMain import get_session_tree_icon_map, VeraGridMainGUI
 from VeraGrid.Session.session import SimulationSession
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.results_template import ResultsTemplate
+from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_results import ShortCircuitResults
 from VeraGridEngine.enumerations import DeviceType, ResultTypes, SimulationTypes, StudyResultsType
 
 
@@ -77,6 +79,40 @@ def test_results_template_runtime_result_keys_are_enums() -> None:
     assert results_tree == {ResultTypes.BusResults: [ResultTypes.BusVoltageModule]}
     assert results_dict[ResultTypes.BusVoltageModule] == ResultTypes.BusVoltageModule
     assert ResultTypes.BusVoltageModule.value not in results_dict
+
+
+def test_short_circuit_result_groups_keep_selectable_leaves(qt_app: object) -> None:
+    """Keep bus and branch groups with selectable sequence and phase leaves.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    empty_names: np.ndarray = np.array([], dtype=str)
+    results: ShortCircuitResults = ShortCircuitResults(n=0, m=0, nsc=0, n_hvdc=0, n_vsc=0,
+        sc_names=empty_names, bus_names=empty_names, branch_names=empty_names, hvdc_names=empty_names,
+        vsc_names=empty_names, bus_types=np.array([], dtype=int))
+    groups = results.get_results_type_tree()
+    assert set(groups) == {ResultTypes.BusResults, ResultTypes.BranchResults}
+    for subgroups in groups.values():
+        assert set(subgroups) == {ResultTypes.SequenceResults, ResultTypes.PhaseResults}
+    assert ResultTypes.BusShortCircuitCurrentModule in groups[ResultTypes.BusResults][ResultTypes.SequenceResults]
+    assert ResultTypes.BusShortCircuitCurrentModule in groups[ResultTypes.BusResults][ResultTypes.PhaseResults]
+    assert ResultTypes.BusVoltageModule0 in groups[ResultTypes.BusResults][ResultTypes.SequenceResults]
+    assert ResultTypes.BusVoltageModuleABC in groups[ResultTypes.BusResults][ResultTypes.PhaseResults]
+    assert ResultTypes.BranchActivePowerFrom1 in groups[ResultTypes.BranchResults][ResultTypes.SequenceResults]
+    assert ResultTypes.BranchActivePowerFromA in groups[ResultTypes.BranchResults][ResultTypes.PhaseResults]
+    leaves: list[ResultTypes] = [item for subgroups in groups.values() for group in subgroups.values() for item in group]
+    assert len(set(leaves)) == 91
+    assert set(results.get_results_type_dict()) == set(leaves)
+    assert set(results.get_name_to_results_type_dict().values()) == set(leaves)
+    assert results.get_name_tree()['Bus']['Sequences'][0] == ResultTypes.BusVoltageModule0.value
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    root: QtGui.QStandardItem = QtGui.QStandardItem()
+    gui.fill_results_tree_model_item(root, groups)
+    assert [root.child(i).text() for i in range(root.rowCount())] == ['Bus', 'Branch']
+    assert [root.child(0).child(i).text() for i in range(2)] == ['Sequences', 'Phases']
+    assert root.child(0).child(0).child(0).data(QtCore.Qt.ItemDataRole.UserRole) == ResultTypes.BusVoltageModule0
+    gui.close()
 
 
 def test_session_keeps_typed_driver_lookup_and_legacy_name_lookup() -> None:

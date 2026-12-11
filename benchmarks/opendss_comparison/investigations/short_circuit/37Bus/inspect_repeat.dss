@@ -1,0 +1,9 @@
+redirect "ieee37_fixed_taps.dss"
+set mode=snapshot
+set controlmode=off
+solve
+set mode=faultstudy
+solve
+export faultstudy repeat_first.csv
+solve
+export faultstudy repeat_second.csv

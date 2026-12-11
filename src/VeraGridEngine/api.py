@@ -159,6 +159,7 @@ def power_flow(grid: MultiCircuit,
                scn_idx: int = 0, apply_snapshot_reference_policy: bool = True) -> PowerFlowResults:
     """
     Run power flow on the snapshot
+
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance
@@ -378,13 +379,14 @@ def continuation_power_flow(grid: MultiCircuit,
                             stop_at=CpfStopAt.Full) -> ShortCircuitResults:
     """
     Run continuation power flow circuit
+
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param options: ContinuationPowerFlowOptions instance (optional)
     :param pf_options: Power Flow Options instance (optional)
     :param pf_results: PowerFlowResults (optional, if none, a power flow is run)
     :param factor: number or vector to multiply the base power injection to provide the loading direction.
-                    If a vector, it must be the same size as Sbus  (optional)
+        If a vector, it must be the same size as Sbus (optional).
     :param stop_at: Where to stop [CpfStopAt.Full, Nose, ExtraOverloads] (optional)
     :return: Short circuit results
     """

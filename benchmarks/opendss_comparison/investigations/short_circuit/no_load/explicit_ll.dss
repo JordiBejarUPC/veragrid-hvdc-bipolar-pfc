@@ -1,0 +1,8 @@
+redirect master.dss
+set mode=snapshot
+set controlmode=off
+solve
+new fault.check phases=1 bus1=n4.2 bus2=n4.3 r=0.0001
+solve
+export currents explicit_ll_currents.csv
+export voltages explicit_ll_voltages.csv

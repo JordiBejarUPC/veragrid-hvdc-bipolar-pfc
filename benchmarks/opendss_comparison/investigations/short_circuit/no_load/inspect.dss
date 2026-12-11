@@ -1,0 +1,9 @@
+redirect master.dss
+set mode=snapshot
+set controlmode=off
+solve
+export voltages pf.csv
+set mode=faultstudy
+solve
+export voltages faultprefault.csv
+export faultstudy fault.csv

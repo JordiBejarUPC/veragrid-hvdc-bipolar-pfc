@@ -27,6 +27,16 @@ from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_d
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceDriver
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import ShortCircuitDriver
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_options import ShortCircuitOptions
+from VeraGridEngine.Devices import Shunt, RmsEvent, RmsEventsGroup
+from VeraGridEngine.enumerations import DynamicIntegrationMethod, ParamPowerFlowReferenceType, VarPowerFlowReferenceType
+from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
+from VeraGridEngine.Simulations.Rms.rms_driver import RmsSimulationDriver
+from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import GenclsRmsParameters, configure_gencls_block, get_gencls_rms_template
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 
 def write_table(path: Path, header: list[str], rows: list[list[object]]) -> None:
@@ -87,14 +97,29 @@ def read_events(path: Path) -> list[tuple[str, str, float]]:
     return events
 
 
-def protection_reference(executable: Path, master: Path, disabled: str) -> list[tuple[str, str, float]]:
+def protection_reference(executable: Path | None, master: Path, disabled: str, reference_dir: Path | None = None) -> list[tuple[str, str, float]]:
     """Run one protection scenario in a fresh OpenDSS process.
 
-    :param executable: OpenDSS-C executable.
+    :param executable: OpenDSS-C executable, or None when using saved references.
     :param master: Feeder file.
     :param disabled: Optional relay to disable.
+    :param reference_dir: Optional saved OpenDSS reference directory.
     :return: Exported control events.
     """
+    if reference_dir is not None:
+        if disabled:
+            with (reference_dir / 'coordination.csv').open(newline='', encoding='utf-8') as stream:
+                rows: list[dict[str, str]] = list(csv.DictReader(stream))
+            target: str = 'backup' if disabled == 'primary' else 'primary'
+            time: float = float(next(row['opendss_seconds'] for row in rows if row['quantity'] == target + ' clearing'))
+            return [(f'relay.{target}', 'OPENED', time)]
+        else:
+            with (reference_dir / 'opendss_events.csv').open(newline='', encoding='utf-8') as stream:
+                return [(row['device'], row['action'], float(row['seconds'])) for row in csv.DictReader(stream)]
+    elif executable is None:
+        raise ValueError('OpenDSS executable or reference data is required')
+    else:
+        pass
     with tempfile.TemporaryDirectory(prefix='veragrid-protection-') as name:
         directory: Path = Path(name)
         shutil.copyfile(master, directory / 'master.dss')
@@ -117,11 +142,12 @@ def event_time(events: list[tuple[str, str, float]], device: str) -> float | Non
     return min(matches) if matches else None
 
 
-def run_protection(master: Path, executable: Path) -> list[list[object]]:
+def run_protection(master: Path, executable: Path | None, reference_dir: Path | None = None) -> list[list[object]]:
     """Compare coordination and event sequencing on a small DSS feeder.
 
     :param master: DSS feeder.
-    :param executable: OpenDSS-C executable.
+    :param executable: OpenDSS-C executable, or None when using saved references.
+    :param reference_dir: Optional saved OpenDSS reference directory.
     :return: Summary rows.
     """
     logger: Logger = Logger()
@@ -156,8 +182,8 @@ def run_protection(master: Path, executable: Path) -> list[list[object]]:
     else:
         pass
     compared = coordination.coordination_results[0]
-    primary_reference: float | None = event_time(protection_reference(executable, master, 'backup'), 'primary')
-    backup_reference: float | None = event_time(protection_reference(executable, master, 'primary'), 'backup')
+    primary_reference: float | None = event_time(protection_reference(executable, master, 'backup', reference_dir), 'primary')
+    backup_reference: float | None = event_time(protection_reference(executable, master, 'primary', reference_dir), 'backup')
     if primary_reference is None or backup_reference is None:
         raise ValueError('OpenDSS did not report both isolated relay openings')
     else:
@@ -173,7 +199,7 @@ def run_protection(master: Path, executable: Path) -> list[list[object]]:
         raise ValueError('Protection sequence failed: ' + str(sequence.logger))
     else:
         pass
-    reference_events: list[tuple[str, str, float]] = protection_reference(executable, master, '')
+    reference_events: list[tuple[str, str, float]] = protection_reference(executable, master, '', reference_dir)
     reference_open: list[tuple[str, float]] = [(name.removeprefix('relay.'), time) for name, action, time in reference_events
                                                if name.startswith('relay.') and 'OPENED' in action.upper()]
     actual_open: list[tuple[str, float]] = [(event.relay.name, event.time) for event in sequence.sequence.events
@@ -220,19 +246,26 @@ def run_protection(master: Path, executable: Path) -> list[list[object]]:
     return [['protection coordination', 'compared', len(coordination_rows)], ['protection sequence', 'compared', len(sequence_rows)]]
 
 
-def run_harmonics(master: Path, executable: Path) -> list[list[object]]:
+def run_harmonics(master: Path, executable: Path | None, reference_dir: Path | None = None) -> list[list[object]]:
     """Compare load-bus harmonic voltage and line current with OpenDSS.
 
     :param master: DSS harmonic feeder.
-    :param executable: OpenDSS-C executable.
+    :param executable: OpenDSS-C executable, or None when using saved references.
+    :param reference_dir: Optional saved OpenDSS reference directory.
     :return: Summary rows.
     """
-    with tempfile.TemporaryDirectory(prefix='veragrid-harmonics-') as name:
-        directory: Path = Path(name)
-        shutil.copyfile(master, directory / 'master.dss')
-        run_opendss(executable, directory, 'redirect master.dss\n')
-        with (directory / 'harmonicload_Mon_loadvolt_1.csv').open(newline='', encoding='utf-8-sig') as stream:
+    if reference_dir is not None:
+        with (reference_dir / 'harmonicload_Mon_loadvolt_1.csv').open(newline='', encoding='utf-8-sig') as stream:
             reference_rows = list(csv.DictReader(stream, skipinitialspace=True))
+    elif executable is not None:
+        with tempfile.TemporaryDirectory(prefix='veragrid-harmonics-') as name:
+            directory: Path = Path(name)
+            shutil.copyfile(master, directory / 'master.dss')
+            run_opendss(executable, directory, 'redirect master.dss\n')
+            with (directory / 'harmonicload_Mon_loadvolt_1.csv').open(newline='', encoding='utf-8-sig') as stream:
+                reference_rows = list(csv.DictReader(stream, skipinitialspace=True))
+    else:
+        raise ValueError('OpenDSS executable or reference data is required')
     grid = native_opendss_to_veragrid(str(master))
     if grid is None:
         raise ValueError('Harmonic feeder import failed')
@@ -288,19 +321,26 @@ def run_harmonics(master: Path, executable: Path) -> list[list[object]]:
     return [['harmonics', 'compared', len(rows)]]
 
 
-def run_recloser(master: Path, executable: Path) -> list[list[object]]:
+def run_recloser(master: Path, executable: Path | None, reference_dir: Path | None = None) -> list[list[object]]:
     """Compare a two-shot recloser operating against a permanent fault.
 
     :param master: DSS feeder.
-    :param executable: OpenDSS-C executable.
+    :param executable: OpenDSS-C executable, or None when using saved references.
+    :param reference_dir: Optional saved OpenDSS reference directory.
     :return: Summary rows.
     """
-    with tempfile.TemporaryDirectory(prefix='veragrid-recloser-') as name:
-        directory: Path = Path(name)
-        shutil.copyfile(master, directory / 'master.dss')
-        run_opendss(executable, directory, 'redirect master.dss\nset voltagebases=[12.47]\ncalcvoltagebases\n'
-                    'set mode=duty stepsize=0.01s number=200 controlmode=time\nsolve\nexport eventlog\n')
-        reference = read_events(directory / 'protection_EXP_EventLog.csv')
+    if reference_dir is not None:
+        with (reference_dir / 'opendss_events.csv').open(newline='', encoding='utf-8') as stream:
+            reference = [(row['device'], row['action'], float(row['seconds'])) for row in csv.DictReader(stream)]
+    elif executable is not None:
+        with tempfile.TemporaryDirectory(prefix='veragrid-recloser-') as name:
+            directory: Path = Path(name)
+            shutil.copyfile(master, directory / 'master.dss')
+            run_opendss(executable, directory, 'redirect master.dss\nset voltagebases=[12.47]\ncalcvoltagebases\n'
+                        'set mode=duty stepsize=0.01s number=200 controlmode=time\nsolve\nexport eventlog\n')
+            reference = read_events(directory / 'protection_EXP_EventLog.csv')
+    else:
+        raise ValueError('OpenDSS executable or reference data is required')
     grid = native_opendss_to_veragrid(str(master))
     if grid is None:
         raise ValueError('Recloser feeder import failed')
@@ -380,19 +420,149 @@ def run_recloser(master: Path, executable: Path) -> list[list[object]]:
     return [['recloser sequence', 'compared', len(rows)]]
 
 
-def run_case(case: Path, executable: Path) -> list[list[object]]:
+def read_rms_reference(directory: Path) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, str]]]:
+    """Read the three OpenDSS monitor exports.
+
+    :param directory: Directory containing the reference CSV files.
+    :return: Machine state, terminal voltage and power samples.
+    """
+    with (directory / 'rmscase_Mon_states_1.csv').open(newline='', encoding='utf-8-sig') as stream:
+        states: list[dict[str, str]] = list(csv.DictReader(stream, skipinitialspace=True))
+    with (directory / 'rmscase_Mon_voltage_1.csv').open(newline='', encoding='utf-8-sig') as stream:
+        volts: list[dict[str, str]] = list(csv.DictReader(stream, skipinitialspace=True))
+    with (directory / 'rmscase_Mon_power_1.csv').open(newline='', encoding='utf-8-sig') as stream:
+        powers: list[dict[str, str]] = list(csv.DictReader(stream, skipinitialspace=True))
+    return states, volts, powers
+
+
+def run_rms(master: Path, executable: Path | None, reference_dir: Path | None = None) -> list[list[object]]:
+    """Compare a classical generator during a three-phase resistive fault.
+
+    :param master: OpenDSS input.
+    :param executable: OpenDSS executable, or None when using saved references.
+    :param reference_dir: Optional saved OpenDSS reference directory.
+    :return: Summary rows.
+    """
+    if reference_dir is not None:
+        states, volts, powers = read_rms_reference(reference_dir)
+    elif executable is not None:
+        with tempfile.TemporaryDirectory(prefix='veragrid-rms-') as name:
+            directory: Path = Path(name)
+            shutil.copyfile(master, directory / 'master.dss')
+            run_opendss(executable, directory, 'redirect master.dss\n')
+            states, volts, powers = read_rms_reference(directory)
+    else:
+        raise ValueError('OpenDSS executable or reference data is required')
+    logger: Logger = Logger()
+    grid = native_opendss_to_veragrid(str(master), logger)
+    if grid is None or logger.has_errors():
+        raise ValueError('RMS feeder import failed: ' + str(logger))
+    else:
+        pass
+    generator = next(item for item in grid.generators if item.name == 'g1')
+    source = next(item for item in grid.generators if item.name == 'OpenDSS ideal source')
+    bus = generator.bus
+    fault: Shunt = Shunt(name='benchmark fault', G=0.0, B=0.0)
+    grid.add_shunt(bus=bus, api_obj=fault)
+    for network_bus in grid.buses:
+        if network_bus.rms_model.empty():
+            initialize_bus_rms(network_bus, vf=grid.var_factory)
+        else:
+            pass
+    for line in grid.lines:
+        set_rms_model(line, get_line_rms_template(grid.var_factory).block, grid.var_factory)
+    source_template = get_gencls_rms_template(grid.var_factory)
+    configure_gencls_block(source_template.block.children[0], GenclsRmsParameters(grid.fBase, 0.0, 0.0, 0.0, 1e-6), grid.var_factory)
+    set_rms_model(source, source_template.block, grid.var_factory)
+    fault_model = get_shunt_template(grid.var_factory, phasor=False).block
+    g = fault_model.api_obj_mapping[ParamPowerFlowReferenceType.g]
+    b = fault_model.api_obj_mapping[ParamPowerFlowReferenceType.b]
+    vm = fault_model.E(VarPowerFlowReferenceType.Vm)
+    fault_model.event_dict[g] = grid.var_factory.add_const(value=0.0, name='g')
+    fault_model.event_dict[b] = grid.var_factory.add_const(value=0.0, name='b')
+    fault_model.init_eqs[fault_model.E(VarPowerFlowReferenceType.P)] = -g * vm ** 2
+    fault_model.init_eqs[fault_model.E(VarPowerFlowReferenceType.Q)] = b * vm ** 2
+    set_rms_model(fault, fault_model, grid.var_factory)
+    group: RmsEventsGroup = RmsEventsGroup(name='three-phase fault')
+    grid.add_rms_events_group(group)
+    grid.add_rms_event(RmsEvent(device=fault, parameter=g, time=0.1, value=12.47 ** 2 / (5.0 * grid.Sbase), group=group))
+    grid.add_rms_event(RmsEvent(device=fault, parameter=g, time=0.2, value=0.0, group=group))
+    flow: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions())
+    flow.run()
+    if not flow.results.converged:
+        raise ValueError('RMS prefault power flow did not converge')
+    else:
+        pass
+    rms: RmsSimulationDriver = RmsSimulationDriver(grid, RmsOptions(time_step=0.005, simulation_time=1.0,
+        integration_method=DynamicIntegrationMethod.DaeTrapezoidal, use_block_string_cache=False), flow.results)
+    rms.run()
+    if rms.results is None or not rms.results.converged[0] or not rms.results.well_initialized[0]:
+        raise ValueError('VeraGrid RMS simulation failed: ' + str(rms.logger))
+    else:
+        pass
+    result = rms.results
+    time: np.ndarray = np.asarray(result.time_array.astype('int64'), dtype=float) / 1e9
+    variables: list[str] = ['Vmmachine', 'Pgg1', 'deltag1', 'omegag1']
+    traces: list[np.ndarray] = list()
+    for label in variables:
+        uid: int = result.vars_glob_name2uid[label]
+        traces.append(result.values[:, result.uid2idx[uid], 0])
+    rows: list[list[object]] = list()
+    for state, voltage, power in zip(states, volts, powers):
+        t: float = float(state['t(sec)'])
+        reference: list[float] = [float(voltage['V1']) / (12.47e3 / math.sqrt(3.0)),
+            -sum(float(power[f'P{i} (kW)']) for i in (1, 2, 3)) / 1000.0,
+            float(state['Theta (Deg)']), float(state['Frequency'])]
+        actual: list[float] = [float(np.interp(t, time, trace)) for trace in traces]
+        actual[1] *= grid.Sbase
+        actual[2] = math.degrees(actual[2])
+        actual[3] *= grid.fBase
+        rows.append([t, reference[0], actual[0], actual[0] - reference[0], reference[1], actual[1], actual[1] - reference[1],
+                     reference[2], actual[2], actual[2] - reference[2], reference[3], actual[3], actual[3] - reference[3]])
+    write_table(master.parent / 'rms_comparison.csv', ['time_s', 'opendss_voltage_pu', 'veragrid_voltage_pu', 'voltage_difference_pu',
+        'opendss_power_mw', 'veragrid_power_mw', 'power_difference_mw', 'opendss_angle_deg', 'veragrid_angle_deg', 'angle_difference_deg',
+        'opendss_frequency_hz', 'veragrid_frequency_hz', 'frequency_difference_hz'], rows)
+    fig: Figure = Figure(figsize=(9, 8))
+    FigureCanvasAgg(fig)
+    axes = fig.subplots(4, 1, sharex=True)
+    array: np.ndarray = np.asarray(rows, dtype=float)
+    labels: list[str] = ['Voltage (pu)', 'Power (MW)', 'Angle (deg)', 'Frequency (Hz)']
+    for index, axis in enumerate(axes):
+        axis.plot(array[:, 0], array[:, 1 + 3 * index], label='OpenDSS')
+        axis.plot(array[:, 0], array[:, 2 + 3 * index], label='VeraGrid', linestyle='--')
+        axis.set_ylabel(labels[index])
+    axes[0].legend()
+    axes[-1].set_xlabel('Time (s)')
+    fig.tight_layout()
+    fig.savefig(master.parent / 'rms_comparison.png', dpi=120)
+    maxima: list[float] = [float(np.max(np.abs(array[:, index]))) for index in (3, 6, 9, 12)]
+    (master.parent / 'report.md').write_text('# Classical generator RMS comparison\n\n'
+        'A balanced 5 MVA generator feeds a source through an impedance. A 5 ohm three-phase fault is applied '
+        'at 0.1 s and cleared at 0.2 s. OpenDSS uses predictor-corrector steps; VeraGrid uses implicit trapezoidal '
+        'steps, both 5 ms. The benchmark constructs the fault events explicitly because OpenDSS scripting events '
+        'are not imported. The source is approximated by a fixed-rotor classical machine behind 1e-6 pu.\n\n'
+        f'Maximum absolute differences: voltage {maxima[0]:.6g} pu, power {maxima[1]:.6g} MW, '
+        f'rotor angle {maxima[2]:.6g} degrees, frequency {maxima[3]:.6g} Hz.\n\n'
+        '[Input](master.dss) · [Comparison](rms_comparison.csv) · [Plot](rms_comparison.png)\n', encoding='utf-8')
+    return [['RMS generator', 'compared', len(states)]]
+
+
+def run_case(case: Path, executable: Path | None, reference_dir: Path | None = None) -> list[list[object]]:
     """Run the selected case and save its local summary.
 
     :param case: Case directory.
-    :param executable: OpenDSS-C executable.
+    :param executable: OpenDSS-C executable, or None when using saved references.
+    :param reference_dir: Optional saved OpenDSS reference directory.
     :return: Comparison summary.
     """
     if case.name == 'harmonic_load':
-        rows: list[list[object]] = run_harmonics(case / 'master.dss', executable)
+        rows: list[list[object]] = run_harmonics(case / 'master.dss', executable, reference_dir)
     elif case.name == 'protection_sequence':
-        rows = run_protection(case / 'master.dss', executable)
+        rows = run_protection(case / 'master.dss', executable, reference_dir)
     elif case.name == 'recloser_sequence':
-        rows = run_recloser(case / 'master.dss', executable)
+        rows = run_recloser(case / 'master.dss', executable, reference_dir)
+    elif case.name == 'rms_generator':
+        rows = run_rms(case / 'master.dss', executable, reference_dir)
     else:
         raise ValueError('Unknown feature benchmark: ' + case.name)
     write_table(case / 'feature_summary.csv', ['feature', 'status', 'compared_rows'], rows)
@@ -408,7 +578,7 @@ def run_feature_suite(base: Path, executable: Path) -> None:
     """
     root: Path = base / 'data' / 'feature_benchmarks'
     summary: list[list[object]] = list()
-    for name in ('harmonic_load', 'protection_sequence', 'recloser_sequence'):
+    for name in ('harmonic_load', 'protection_sequence', 'recloser_sequence', 'rms_generator'):
         case: Path = root / name
         try:
             rows: list[list[object]] = run_case(case, executable)

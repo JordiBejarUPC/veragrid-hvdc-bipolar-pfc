@@ -1,0 +1,7 @@
+redirect ieee37_fixed_taps.dss
+set mode=snapshot
+set controlmode=off
+solve
+new fault.check phases=1 bus1=799r.3 r=0.0001
+solve
+export currents explicit_lg3.csv

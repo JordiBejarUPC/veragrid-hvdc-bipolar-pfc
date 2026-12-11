@@ -242,127 +242,115 @@ class ShortCircuitResults(ResultsTemplate):
         ResultsTemplate.__init__(self,
                                  name='Short circuit',
                                  available_results={
-                                     ResultTypes.BusResults: [ResultTypes.BusVoltageModule0,
-                                                              ResultTypes.BusVoltageModule1,
-                                                              ResultTypes.BusVoltageModule2,
-
-                                                              ResultTypes.BusVoltageModuleABC,
-                                                              ResultTypes.BusVoltageModuleA,
-                                                              ResultTypes.BusVoltageModuleB,
-                                                              ResultTypes.BusVoltageModuleC,
-
-                                                              ResultTypes.BusVoltageAngle0,
-                                                              ResultTypes.BusVoltageAngle1,
-                                                              ResultTypes.BusVoltageAngle2,
-
-                                                              ResultTypes.BusVoltageAngleA,
-                                                              ResultTypes.BusVoltageAngleB,
-                                                              ResultTypes.BusVoltageAngleC,
-
-                                                              ResultTypes.BusShortCircuitActivePower,
-                                                              ResultTypes.BusShortCircuitActivePowerA,
-                                                              ResultTypes.BusShortCircuitActivePowerB,
-                                                              ResultTypes.BusShortCircuitActivePowerC,
-
-                                                              ResultTypes.BusShortCircuitReactivePower,
-                                                              ResultTypes.BusShortCircuitReactivePowerA,
-                                                              ResultTypes.BusShortCircuitReactivePowerB,
-                                                              ResultTypes.BusShortCircuitReactivePowerC,
-
-                                                              ResultTypes.BusShortCircuitActiveCurrent,
-                                                              ResultTypes.BusShortCircuitActiveCurrentA,
-                                                              ResultTypes.BusShortCircuitActiveCurrentB,
-                                                              ResultTypes.BusShortCircuitActiveCurrentC,
-
-                                                              ResultTypes.BusShortCircuitReactiveCurrent,
-                                                              ResultTypes.BusShortCircuitReactiveCurrentA,
-                                                              ResultTypes.BusShortCircuitReactiveCurrentB,
-                                                              ResultTypes.BusShortCircuitReactiveCurrentC,
-
-                                                              ResultTypes.BusShortCircuitCurrentModule,
-                                                              ResultTypes.BusShortCircuitCurrentModuleA,
-                                                              ResultTypes.BusShortCircuitCurrentModuleB,
-                                                              ResultTypes.BusShortCircuitCurrentModuleC,
-
-                                                              ResultTypes.BusShortCircuitCurrentAngle,
-                                                              ResultTypes.BusShortCircuitCurrentAngleA,
-                                                              ResultTypes.BusShortCircuitCurrentAngleB,
-                                                              ResultTypes.BusShortCircuitCurrentAngleC
-                                                              ],
-
-                                     ResultTypes.BranchResults: [ResultTypes.BranchActivePowerFrom0,
-                                                                 ResultTypes.BranchActivePowerFrom1,
-                                                                 ResultTypes.BranchActivePowerFrom2,
-
-                                                                 ResultTypes.BranchActivePowerFromA,
-                                                                 ResultTypes.BranchActivePowerFromB,
-                                                                 ResultTypes.BranchActivePowerFromC,
-
-                                                                 ResultTypes.BranchReactivePowerFrom0,
-                                                                 ResultTypes.BranchReactivePowerFrom1,
-                                                                 ResultTypes.BranchReactivePowerFrom2,
-
-                                                                 ResultTypes.BranchReactivePowerFromA,
-                                                                 ResultTypes.BranchReactivePowerFromB,
-                                                                 ResultTypes.BranchReactivePowerFromC,
-
-                                                                 ResultTypes.BranchActiveCurrentFrom0,
-                                                                 ResultTypes.BranchActiveCurrentFrom1,
-                                                                 ResultTypes.BranchActiveCurrentFrom2,
-
-                                                                 ResultTypes.BranchActiveCurrentFromA,
-                                                                 ResultTypes.BranchActiveCurrentFromB,
-                                                                 ResultTypes.BranchActiveCurrentFromC,
-
-                                                                 ResultTypes.BranchReactiveCurrentFrom0,
-                                                                 ResultTypes.BranchReactiveCurrentFrom1,
-                                                                 ResultTypes.BranchReactiveCurrentFrom2,
-
-                                                                 ResultTypes.BranchReactiveCurrentFromA,
-                                                                 ResultTypes.BranchReactiveCurrentFromB,
-                                                                 ResultTypes.BranchReactiveCurrentFromC,
-
-                                                                 ResultTypes.BranchCurrentModuleFrom0,
-                                                                 ResultTypes.BranchCurrentModuleFrom1,
-                                                                 ResultTypes.BranchCurrentModuleFrom2,
-
-                                                                 ResultTypes.BranchCurrentModuleFromA,
-                                                                 ResultTypes.BranchCurrentModuleFromB,
-                                                                 ResultTypes.BranchCurrentModuleFromC,
-
-                                                                 ResultTypes.BranchCurrentAngleFrom0,
-                                                                 ResultTypes.BranchCurrentAngleFrom1,
-                                                                 ResultTypes.BranchCurrentAngleFrom2,
-
-                                                                 ResultTypes.BranchCurrentAngleFromA,
-                                                                 ResultTypes.BranchCurrentAngleFromB,
-                                                                 ResultTypes.BranchCurrentAngleFromC,
-
-                                                                 ResultTypes.BranchLoading0,
-                                                                 ResultTypes.BranchLoading1,
-                                                                 ResultTypes.BranchLoading2,
-
-                                                                 ResultTypes.BranchLoadingA,
-                                                                 ResultTypes.BranchLoadingB,
-                                                                 ResultTypes.BranchLoadingC,
-
-                                                                 ResultTypes.BranchActiveLosses0,
-                                                                 ResultTypes.BranchActiveLosses1,
-                                                                 ResultTypes.BranchActiveLosses2,
-
-                                                                 ResultTypes.BranchActiveLossesA,
-                                                                 ResultTypes.BranchActiveLossesB,
-                                                                 ResultTypes.BranchActiveLossesC,
-
-                                                                 ResultTypes.BranchReactiveLosses0,
-                                                                 ResultTypes.BranchReactiveLosses1,
-                                                                 ResultTypes.BranchReactiveLosses2,
-
-                                                                 ResultTypes.BranchReactiveLossesA,
-                                                                 ResultTypes.BranchReactiveLossesB,
-                                                                 ResultTypes.BranchReactiveLossesC],
-
-                                     # ResultTypes.InfoResults: [ResultTypes.ShortCircuitInfo],
+                                     ResultTypes.BusResults: {
+                                         ResultTypes.SequenceResults: [
+                                             ResultTypes.BusVoltageModule0,
+                                             ResultTypes.BusVoltageModule1,
+                                             ResultTypes.BusVoltageModule2,
+                                             ResultTypes.BusVoltageAngle0,
+                                             ResultTypes.BusVoltageAngle1,
+                                             ResultTypes.BusVoltageAngle2,
+                                             ResultTypes.BusShortCircuitActivePower,
+                                             ResultTypes.BusShortCircuitReactivePower,
+                                             ResultTypes.BusShortCircuitActiveCurrent,
+                                             ResultTypes.BusShortCircuitReactiveCurrent,
+                                             ResultTypes.BusShortCircuitCurrentModule,
+                                             ResultTypes.BusShortCircuitCurrentAngle,
+                                         ],
+                                         ResultTypes.PhaseResults: [
+                                             ResultTypes.BusVoltageModuleABC,
+                                             ResultTypes.BusVoltageModuleA,
+                                             ResultTypes.BusVoltageModuleB,
+                                             ResultTypes.BusVoltageModuleC,
+                                             ResultTypes.BusVoltageAngleA,
+                                             ResultTypes.BusVoltageAngleB,
+                                             ResultTypes.BusVoltageAngleC,
+                                             ResultTypes.BusShortCircuitActivePowerA,
+                                             ResultTypes.BusShortCircuitActivePowerB,
+                                             ResultTypes.BusShortCircuitActivePowerC,
+                                             ResultTypes.BusShortCircuitReactivePowerA,
+                                             ResultTypes.BusShortCircuitReactivePowerB,
+                                             ResultTypes.BusShortCircuitReactivePowerC,
+                                             ResultTypes.BusShortCircuitActiveCurrentA,
+                                             ResultTypes.BusShortCircuitActiveCurrentB,
+                                             ResultTypes.BusShortCircuitActiveCurrentC,
+                                             ResultTypes.BusShortCircuitReactiveCurrentA,
+                                             ResultTypes.BusShortCircuitReactiveCurrentB,
+                                             ResultTypes.BusShortCircuitReactiveCurrentC,
+                                             ResultTypes.BusShortCircuitCurrentModuleA,
+                                             ResultTypes.BusShortCircuitCurrentModuleB,
+                                             ResultTypes.BusShortCircuitCurrentModuleC,
+                                             ResultTypes.BusShortCircuitCurrentAngleA,
+                                             ResultTypes.BusShortCircuitCurrentAngleB,
+                                             ResultTypes.BusShortCircuitCurrentAngleC,
+                                             ResultTypes.BusShortCircuitActivePower,
+                                             ResultTypes.BusShortCircuitReactivePower,
+                                             ResultTypes.BusShortCircuitActiveCurrent,
+                                             ResultTypes.BusShortCircuitReactiveCurrent,
+                                             ResultTypes.BusShortCircuitCurrentModule,
+                                             ResultTypes.BusShortCircuitCurrentAngle,
+                                         ],
+                                     },
+                                     ResultTypes.BranchResults: {
+                                         ResultTypes.SequenceResults: [
+                                             ResultTypes.BranchActivePowerFrom0,
+                                             ResultTypes.BranchActivePowerFrom1,
+                                             ResultTypes.BranchActivePowerFrom2,
+                                             ResultTypes.BranchReactivePowerFrom0,
+                                             ResultTypes.BranchReactivePowerFrom1,
+                                             ResultTypes.BranchReactivePowerFrom2,
+                                             ResultTypes.BranchActiveCurrentFrom0,
+                                             ResultTypes.BranchActiveCurrentFrom1,
+                                             ResultTypes.BranchActiveCurrentFrom2,
+                                             ResultTypes.BranchReactiveCurrentFrom0,
+                                             ResultTypes.BranchReactiveCurrentFrom1,
+                                             ResultTypes.BranchReactiveCurrentFrom2,
+                                             ResultTypes.BranchCurrentModuleFrom0,
+                                             ResultTypes.BranchCurrentModuleFrom1,
+                                             ResultTypes.BranchCurrentModuleFrom2,
+                                             ResultTypes.BranchCurrentAngleFrom0,
+                                             ResultTypes.BranchCurrentAngleFrom1,
+                                             ResultTypes.BranchCurrentAngleFrom2,
+                                             ResultTypes.BranchLoading0,
+                                             ResultTypes.BranchLoading1,
+                                             ResultTypes.BranchLoading2,
+                                             ResultTypes.BranchActiveLosses0,
+                                             ResultTypes.BranchActiveLosses1,
+                                             ResultTypes.BranchActiveLosses2,
+                                             ResultTypes.BranchReactiveLosses0,
+                                             ResultTypes.BranchReactiveLosses1,
+                                             ResultTypes.BranchReactiveLosses2,
+                                         ],
+                                         ResultTypes.PhaseResults: [
+                                             ResultTypes.BranchActivePowerFromA,
+                                             ResultTypes.BranchActivePowerFromB,
+                                             ResultTypes.BranchActivePowerFromC,
+                                             ResultTypes.BranchReactivePowerFromA,
+                                             ResultTypes.BranchReactivePowerFromB,
+                                             ResultTypes.BranchReactivePowerFromC,
+                                             ResultTypes.BranchActiveCurrentFromA,
+                                             ResultTypes.BranchActiveCurrentFromB,
+                                             ResultTypes.BranchActiveCurrentFromC,
+                                             ResultTypes.BranchReactiveCurrentFromA,
+                                             ResultTypes.BranchReactiveCurrentFromB,
+                                             ResultTypes.BranchReactiveCurrentFromC,
+                                             ResultTypes.BranchCurrentModuleFromA,
+                                             ResultTypes.BranchCurrentModuleFromB,
+                                             ResultTypes.BranchCurrentModuleFromC,
+                                             ResultTypes.BranchCurrentAngleFromA,
+                                             ResultTypes.BranchCurrentAngleFromB,
+                                             ResultTypes.BranchCurrentAngleFromC,
+                                             ResultTypes.BranchLoadingA,
+                                             ResultTypes.BranchLoadingB,
+                                             ResultTypes.BranchLoadingC,
+                                             ResultTypes.BranchActiveLossesA,
+                                             ResultTypes.BranchActiveLossesB,
+                                             ResultTypes.BranchActiveLossesC,
+                                             ResultTypes.BranchReactiveLossesA,
+                                             ResultTypes.BranchReactiveLossesB,
+                                             ResultTypes.BranchReactiveLossesC,
+                                         ],
+                                     },
                                  },
                                  time_array=None,
                                  clustering_results=None,
@@ -511,6 +499,12 @@ class ShortCircuitResults(ResultsTemplate):
         """
         self.SCpower[b_idx, sc_idx] = results.SCpower[:, 0]
         self.ICurrent[b_idx, sc_idx] = results.ICurrent[:, 0]
+        self.SCpowerA[b_idx, sc_idx] = results.SCpowerA[:, 0]
+        self.SCpowerB[b_idx, sc_idx] = results.SCpowerB[:, 0]
+        self.SCpowerC[b_idx, sc_idx] = results.SCpowerC[:, 0]
+        self.ICurrentA[b_idx, sc_idx] = results.ICurrentA[:, 0]
+        self.ICurrentB[b_idx, sc_idx] = results.ICurrentB[:, 0]
+        self.ICurrentC[b_idx, sc_idx] = results.ICurrentC[:, 0]
 
         self.Sbus1[b_idx, sc_idx] = results.Sbus1[:, 0]
         self.voltage1[b_idx, sc_idx] = results.voltage1[:, 0]

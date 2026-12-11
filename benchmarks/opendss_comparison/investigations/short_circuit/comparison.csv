@@ -1,0 +1,12 @@
+case,bus,fault,phase,opendss_first_faultstudy_ka,opendss_second_faultstudy_ka,opendss_explicit_fault_ka,veragrid_ka
+constant_pq,n4,three-phase,maximum,4.638,4.841,4.8403599999999996,4.840856552124023
+constant_pq,n4,line-ground,A,,,3.33033,3.4286134243011475
+constant_impedance,n4,three-phase,maximum,4.841,,4.8403599999999996,4.840856552124023
+constant_impedance,n4,line-ground,A,,,3.33951,3.337974786758423
+no_load,n4,three-phase,maximum,4.841,,4.84051,4.840856552124023
+no_load,n4,line-ground,A,,,3.09648,3.094728946685791
+13_original,680,three-phase,maximum,4.498,4.51,,4.270209312438965
+13_fixed_controls,680,three-phase,maximum,4.253,4.282,,4.270209312438965
+13_fixed_controls,680,line-ground,B,,,2.33298,2.3685591220855713
+37Bus,799r,three-phase,maximum,3.445,3.459,,3.4594125747680664
+37Bus,799r,line-ground,B,,,0.00226952,0.0022556916810572147

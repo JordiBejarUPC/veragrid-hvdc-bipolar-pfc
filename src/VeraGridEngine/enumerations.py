@@ -4927,6 +4927,8 @@ class ResultTypes(Enum):
     SystemResults = 'System'
     BusResults = 'Bus'
     BranchResults = 'Branch'
+    SequenceResults = 'Sequences'
+    PhaseResults = 'Phases'
     HvdcResults = 'Hvdc'
     VscResults = 'Vsc'
     LccResults = 'LCC'

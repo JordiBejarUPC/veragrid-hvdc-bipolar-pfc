@@ -10,10 +10,12 @@ Import warnings: 32; errors: 0. Compared phases: 117/117.
 
 Maximum absolute voltage error: 0.015474592773400908 pu. Summary fault bus: 799r.
 
-Time (seconds): reference 0.017, import 0.051, power flow 1.778, short circuit 0.593.
+Time (seconds): reference 0.018, import 0.096, power flow 2.195, short circuit 0.762.
 
-[Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv) · [Power-flow plot](power_flow.png) · [Short-circuit plot](short_circuit.png)
+[Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv) · [Phase currents and power](short_circuit_phases.csv) · [Power-flow plot](power_flow.png) · [Short-circuit plot](short_circuit.png)
 
-Fault comparisons sample up to three common three-phase buses. VeraGrid uses its three-phase prefault solution and phase-domain faults; OpenDSS fault-study uses an admittance-load solution. Single-phase and line-line currents are maxima over phase choices. Fault resistances are 0.0001 ohm for those faults and 1e-8 ohm for the three-phase approximation.
+Fault comparisons sample up to three common three-phase buses. VeraGrid uses its three-phase prefault solution and phase-domain faults; OpenDSS fault-study uses an admittance-load solution. Single-phase and line-line currents are maxima over phase choices. Fault resistances are 0.0001 ohm for those faults and 1e-8 ohm for the three-phase approximation; the phase solver bounds impedances below 1e-8 pu.
 
-Reference controls are disabled; imported taps remain fixed. OpenDSS fault study uses an admittance load solution; VeraGrid uses the three-phase power-flow solution and phase-domain faults. 32 import warnings; 29 unsupported/skipped findings. 13:30:10 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS subxf | 13:30:10 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS xfm1 | 13:30:10 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS reg1a
+Phase currents and complex power are VeraGrid results; power uses prefault voltage. The OpenDSS fault-study export supplies current magnitudes only, so it does not independently verify phase power.
+
+Reference controls are disabled; imported taps remain fixed. OpenDSS fault study uses an admittance load solution; VeraGrid uses the three-phase power-flow solution and phase-domain faults. 32 import warnings; 29 unsupported/skipped findings. 14:54:04 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS subxf | 14:54:04 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS xfm1 | 14:54:04 Warning: Transformer phase shift, grounding details and regulator controls may differ from OpenDSS reg1a

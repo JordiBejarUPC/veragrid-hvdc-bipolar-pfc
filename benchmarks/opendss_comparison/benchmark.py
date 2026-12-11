@@ -41,7 +41,7 @@ class BenchmarkResult:
                  'reference_seconds', 'import_seconds', 'power_flow_seconds', 'fault_seconds',
                  'compared_phases', 'reference_phases', 'max_voltage_error_pu', 'fault_bus', 'fault_3ph_ref_ka',
                  'fault_3ph_vg_ka', 'fault_lg_ref_ka', 'fault_lg_vg_ka', 'fault_ll_ref_ka',
-                 'fault_ll_vg_ka', 'details', 'voltage_rows', 'fault_rows')
+                 'fault_ll_vg_ka', 'details', 'voltage_rows', 'fault_rows', 'fault_detail_rows')
 
     def __init__(self, case: str) -> None:
         """Initialize an unsuccessful case until all steps finish.
@@ -73,6 +73,7 @@ class BenchmarkResult:
         self.details: str = ''
         self.voltage_rows: list[tuple[str, int, float, float | None]] = list()
         self.fault_rows: list[tuple[str, str, float, float | None]] = list()
+        self.fault_detail_rows: list[tuple[str, str, str, str, float, float, float, float]] = list()
 
     def row(self) -> list[str | int | float | None]:
         """Return fields in the documented CSV order.
@@ -339,7 +340,6 @@ def run_case(master: Path, executable: Path, max_objects: int) -> BenchmarkResul
                                     for bus_name in selected_fault_buses:
                                         bus_index: int = indices[bus_name]
                                         bus = grid.buses[bus_index]
-                                        ibase: float = grid.Sbase / (math.sqrt(3.0) * bus.Vnom)
                                         fault_values: list[float | None] = list()
                                         for fault_index, (fault_name, fault_type, phase_options) in enumerate(comparisons):
                                             # OpenDSS uses a bolted three-phase fault and 10,000 S for the other faults.
@@ -357,18 +357,17 @@ def run_case(master: Path, executable: Path, max_objects: int) -> BenchmarkResul
                                                         result.status = 'partial_import_and_faults' if result.status in ('partial_import', 'partial_import_and_faults') else 'partial_faults'
                                                         result.details += f' {bus_name} {fault_type} {phases}: {str(study.logger)[:200]}'
                                                     else:
-                                                        voltages: tuple[complex, complex, complex] = (
-                                                            complex(study.results.voltageA[bus_index, 0]),
-                                                            complex(study.results.voltageB[bus_index, 0]),
-                                                            complex(study.results.voltageC[bus_index, 0]))
-                                                        if fault_type == vg.FaultType.LLLG:
-                                                            current: float = max(abs(value) for value in voltages) * ibase / resistance
-                                                        elif fault_type == vg.FaultType.LG:
-                                                            phase_index: int = (vg.PhasesShortCircuit.a, vg.PhasesShortCircuit.b, vg.PhasesShortCircuit.c).index(phases)
-                                                            current = abs(voltages[phase_index]) * ibase / resistance
-                                                        else:
-                                                            phase_pair: tuple[int, int] = {vg.PhasesShortCircuit.ab: (0, 1), vg.PhasesShortCircuit.bc: (1, 2), vg.PhasesShortCircuit.ca: (2, 0)}[phases]
-                                                            current = abs(voltages[phase_pair[0]] - voltages[phase_pair[1]]) * ibase / resistance
+                                                        current: float = max(abs(study.results.ICurrentA[bus_index, 0]),
+                                                                             abs(study.results.ICurrentB[bus_index, 0]),
+                                                                             abs(study.results.ICurrentC[bus_index, 0]))
+                                                        phase_currents: tuple[complex, ...] = (study.results.ICurrentA[bus_index, 0],
+                                                            study.results.ICurrentB[bus_index, 0], study.results.ICurrentC[bus_index, 0])
+                                                        phase_powers: tuple[complex, ...] = (study.results.SCpowerA[bus_index, 0],
+                                                            study.results.SCpowerB[bus_index, 0], study.results.SCpowerC[bus_index, 0])
+                                                        for phase_name, phase_current, phase_power in zip(('A', 'B', 'C'), phase_currents, phase_powers):
+                                                            result.fault_detail_rows.append((bus_name, fault_name, phases.name, phase_name,
+                                                                float(abs(phase_current)), float(np.angle(phase_current, deg=True)),
+                                                                float(phase_power.real), float(phase_power.imag)))
                                                         if math.isfinite(current):
                                                             currents.append(current)
                                                         else:
@@ -407,7 +406,7 @@ def run_worker(master: Path, executable: Path, max_objects: int, output: multipr
     """
     os.setsid()
     result: BenchmarkResult = run_case(master, executable, max_objects)
-    output.put((result.row(), result.voltage_rows, result.fault_rows))
+    output.put((result.row(), result.voltage_rows, result.fault_rows, result.fault_detail_rows))
 
 
 def run_isolated(master: Path, executable: Path, max_objects: int, timeout: float) -> BenchmarkResult:
@@ -424,7 +423,7 @@ def run_isolated(master: Path, executable: Path, max_objects: int, timeout: floa
     process = context.Process(target=run_worker, args=(master, executable, max_objects, output))
     process.start()
     try:
-        row, voltage_rows, fault_rows = output.get(timeout=timeout)
+        row, voltage_rows, fault_rows, fault_detail_rows = output.get(timeout=timeout)
         result: BenchmarkResult = BenchmarkResult(str(master))
         (result.case, result.status, result.objects, result.buses, result.lines, result.loads,
          result.warnings, result.errors, result.reference_seconds, result.import_seconds,
@@ -434,6 +433,7 @@ def run_isolated(master: Path, executable: Path, max_objects: int, timeout: floa
          _error3, _error_lg, _error_ll, result.details) = row
         result.voltage_rows = voltage_rows
         result.fault_rows = fault_rows
+        result.fault_detail_rows = fault_detail_rows
         process.join(1.0)
         if process.is_alive():
             os.killpg(process.pid, signal.SIGTERM)
@@ -479,6 +479,11 @@ def write_case_results(result: BenchmarkResult, directory: Path, master: Path) -
         writer.writerow(['fault_bus', 'fault_type', 'opendss_ka', 'veragrid_ka', 'relative_error'])
         for bus_name, name, expected, actual in result.fault_rows:
             writer.writerow([bus_name, name, expected, actual, relative_error(actual, expected)])
+    with (directory / 'short_circuit_phases.csv').open('w', newline='', encoding='utf-8') as stream:
+        writer = csv.writer(stream)
+        writer.writerow(['fault_bus', 'fault_type', 'faulted_phases', 'phase', 'current_ka', 'current_angle_deg',
+                         'prefault_voltage_power_mw', 'prefault_voltage_power_mvar'])
+        writer.writerows(result.fault_detail_rows)
     master_path: str = os.path.relpath(master.resolve(), directory.resolve())
     with (directory / 'report.md').open('w', encoding='utf-8') as stream:
         stream.write(f'# {result.case}\n\n[DSS entry file]({master_path}) · [Run this case](run.py)\n\nStatus: **{result.status}**\n\n')
@@ -490,7 +495,7 @@ def write_case_results(result: BenchmarkResult, directory: Path, master: Path) -
                      f'Summary fault bus: {result.fault_bus or "unavailable"}.\n\n')
         stream.write(f'Time (seconds): reference {result.reference_seconds:.3f}, import {result.import_seconds:.3f}, '
                      f'power flow {result.power_flow_seconds:.3f}, short circuit {result.fault_seconds:.3f}.\n\n')
-        stream.write('[Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv)')
+        stream.write('[Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv) · [Phase currents and power](short_circuit_phases.csv)')
         if result.compared_phases:
             stream.write(' · [Power-flow plot](power_flow.png)')
         else:
@@ -503,8 +508,10 @@ def write_case_results(result: BenchmarkResult, directory: Path, master: Path) -
         stream.write('Fault comparisons sample up to three common three-phase buses. VeraGrid uses '
                      'its three-phase prefault solution and phase-domain faults; OpenDSS fault-study uses '
                      'an admittance-load solution. Single-phase and line-line currents are maxima over '
-                     'phase choices. Fault resistances are 0.0001 ohm for those faults and 1e-8 ohm '
-                     'for the three-phase approximation.\n\n')
+                     'phase choices. Requested fault resistances are 0.0001 ohm for those faults and 1e-8 ohm '
+                     'for the three-phase approximation; the phase solver bounds impedances below 1e-8 pu.\n\n')
+        stream.write('Phase currents and complex power are VeraGrid results; power uses prefault voltage. '
+                     'The OpenDSS fault-study export supplies current magnitudes only, so it does not independently verify phase power.\n\n')
         stream.write(f'{result.details}\n')
     matched: list[tuple[str, int, float, float | None]] = [row for row in result.voltage_rows if row[3] is not None]
     voltage_plot: Path = directory / 'power_flow.png'

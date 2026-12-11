@@ -87,6 +87,76 @@ def _build_opendss_benchmark_grid() -> tuple[vg.MultiCircuit, vg.Bus, float]:
 
 
 @pytest.mark.parametrize(
+    'fault_type,phases,phase_index,reference_ka,reference_angle,fault_resistance_ohm',
+    [(vg.FaultType.LLLG, vg.PhasesShortCircuit.abc, 0, 7.54854, -113.54, 0.0),
+     (vg.FaultType.LLLG, vg.PhasesShortCircuit.abc, 0, 7.54854, -113.54, 0.0001),
+     (vg.FaultType.LLLG, vg.PhasesShortCircuit.abc, 0, 4.35566, -64.98, 2.0),
+     (vg.FaultType.LG, vg.PhasesShortCircuit.a, 0, 6.66604, -113.19, 0.0),
+     (vg.FaultType.LG, vg.PhasesShortCircuit.a, 0, 6.66604, -113.19, 0.0001),
+     (vg.FaultType.LG, vg.PhasesShortCircuit.b, 1, 6.66604, 126.81, 0.0),
+     (vg.FaultType.LG, vg.PhasesShortCircuit.c, 2, 6.66604, 6.81, 0.0),
+     (vg.FaultType.LL, vg.PhasesShortCircuit.bc, 1, 6.53723, 156.46, 0.0),
+     (vg.FaultType.LL, vg.PhasesShortCircuit.bc, 1, 6.53723, 156.46, 0.0001),
+     (vg.FaultType.LL, vg.PhasesShortCircuit.ca, 2, 6.53723, 36.46, 0.0),
+     (vg.FaultType.LL, vg.PhasesShortCircuit.ab, 0, 6.53723, -83.54, 0.0),
+     (vg.FaultType.LLG, vg.PhasesShortCircuit.bc, 1, 7.21587, 132.03, 0.0),
+     (vg.FaultType.LLG, vg.PhasesShortCircuit.bc, 1, 7.21587, 132.03, 0.0001),
+     (vg.FaultType.LLG, vg.PhasesShortCircuit.ca, 2, 7.21587, 12.03, 0.0),
+     (vg.FaultType.LLG, vg.PhasesShortCircuit.ab, 0, 7.21587, -107.97, 0.0)],
+)
+def test_phase_fault_current_and_power_against_opendss(fault_type: vg.FaultType,
+                                                        phases: vg.PhasesShortCircuit,
+                                                        phase_index: int,
+                                                        reference_ka: float,
+                                                        reference_angle: float,
+                                                        fault_resistance_ohm: float) -> None:
+    """Compare phase currents and prefault-voltage-based power with OpenDSS.
+
+    :param fault_type: Fault configuration.
+    :param phases: Faulted conductors.
+    :param phase_index: Phase of the published OpenDSS reference current.
+    :param reference_ka: Reference current magnitude in kA.
+    :param reference_angle: Reference current angle in degrees.
+    :param fault_resistance_ohm: Bolted or near-bolted fault resistance.
+    :return: None.
+    """
+    grid, bus, zbase = _build_opendss_benchmark_grid()
+    options: vg.PowerFlowOptions = vg.PowerFlowOptions(control_q=False)
+    prefault = vg.power_flow3ph(grid, options)
+    assert prefault.converged
+    grid.add_short_circuit_event(vg.ShortCircuitEvent(device=bus, fault_type=fault_type,
+        method=vg.MethodShortCircuit.phases, phases=phases, r_fault=fault_resistance_ohm / zbase))
+    study: vg.ShortCircuitDriver = vg.ShortCircuitDriver(grid, vg.ShortCircuitOptions(), options, None, prefault)
+    study.run()
+    assert not study.logger.has_errors(), str(study.logger)
+    assert study.results.fault_solved[0] == 1
+    currents: np.ndarray = np.array([study.results.ICurrentA[3, 0], study.results.ICurrentB[3, 0],
+                                    study.results.ICurrentC[3, 0]])
+    powers: np.ndarray = np.array([study.results.SCpowerA[3, 0], study.results.SCpowerB[3, 0],
+                                  study.results.SCpowerC[3, 0]])
+    reference_current: complex = reference_ka * np.exp(1j * np.deg2rad(reference_angle))
+    assert currents[phase_index] == pytest.approx(reference_current, rel=0.001)
+    voltage: np.ndarray = np.array([prefault.voltage_A[3], prefault.voltage_B[3], prefault.voltage_C[3]])
+    reference_power: complex = (20.0 / np.sqrt(3.0)) * voltage[phase_index] * np.conj(reference_current)
+    assert powers[phase_index] == pytest.approx(reference_power, rel=0.001)
+    np.testing.assert_allclose(powers, (20.0 / np.sqrt(3.0)) * voltage * np.conj(currents), rtol=1e-6, atol=1e-5)
+    assert study.results.SCpower[3, 0] == pytest.approx(sum(powers), rel=1e-6)
+    assert abs(study.results.ICurrent[3, 0]) == pytest.approx(max(abs(currents)), rel=1e-6)
+    assert np.all(study.results.ICurrentA[:3, 0] == 0)
+    # Each phase uses one third of the three-phase power base.
+    assert study.results.SfA[1, 0] == pytest.approx(
+        study.results.voltageA[2, 0] * np.conj(study.results.IfA[1, 0]) * grid.Sbase / 3.0, rel=1e-6)
+    if fault_type == vg.FaultType.LL:
+        assert currents[phase_index] == pytest.approx(-currents[(phase_index + 1) % 3], rel=1e-6)
+    else:
+        pass
+    if fault_type == vg.FaultType.LLLG:
+        assert abs(study.results.SCpower[3, 0]) == pytest.approx(np.sqrt(3.0) * 20.0 * reference_ka, rel=0.001)
+    else:
+        pass
+
+
+@pytest.mark.parametrize(
     "fault_type,phases,rf_ohm,opendss_mag_ka,opendss_ang_deg",
     [
         (vg.FaultType.LLL, vg.PhasesShortCircuit.abc, 0.0, 7.54854, -113.54),

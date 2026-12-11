@@ -14,8 +14,11 @@ import numpy as np
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Protection.time_current_curve import TimeCurrentCurve
-from VeraGridEngine.enumerations import ExternalGridMode, ShuntConnectionType, WindingType, LoadModelType, ShuntControlMode, ProtectionTimeMode
+from VeraGridEngine.enumerations import ExternalGridMode, ShuntConnectionType, WindingType, LoadModelType, ShuntControlMode, ProtectionTimeMode, GeneratorControlMode
 from VeraGridEngine.IO.opendss.native_parser import DSSCircuit, DSSObject, parse_opendss
+from VeraGridEngine.Templates.Rms.synchronous_machines.gencls_rms_template import GenclsRmsParameters, configure_gencls_block, get_gencls_rms_template
+from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 
 
@@ -834,7 +837,7 @@ def native_opendss_to_veragrid(path: str, logger: Logger | None = None) -> dev.M
     for obj in circuit.objects.values():
         values: dict[str, str] = _values(obj)
         terminals: list[str] = list()
-        if obj.class_name in ('line', 'load', 'capacitor'):
+        if obj.class_name in ('line', 'load', 'capacitor', 'generator'):
             terminals = [values.get('bus1', ''), values.get('bus2', '')]
         elif obj.class_name == 'transformer':
             terminals = [winding.get('bus', '') for winding in _windings(obj)]
@@ -925,6 +928,8 @@ def native_opendss_to_veragrid(path: str, logger: Logger | None = None) -> dev.M
                 _convert_line(circuit, obj, buses, grid, import_logger, geometries)
             elif obj.class_name == 'load':
                 _convert_load(obj, buses, grid, import_logger, spectra)
+            elif obj.class_name == 'generator':
+                _convert_generator(obj, buses, grid, import_logger)
             elif obj.class_name == 'transformer':
                 _convert_transformer(obj, buses, grid, import_logger)
             elif obj.class_name == 'capacitor':
@@ -1237,6 +1242,56 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
             grid.add_line(obj=branch)
         else:
             logger.add_warning(msg='Line skipped: missing supported impedance definition', device=obj.name, device_class='OpenDSS import')
+
+
+def _convert_generator(obj: DSSObject, buses: dict[str, dev.Bus], grid: dev.MultiCircuit, logger: Logger) -> None:
+    """Convert a balanced constant-PQ generator and its classical RMS model.
+
+    :param obj: OpenDSS generator.
+    :param buses: Destination bus lookup.
+    :param grid: Destination circuit.
+    :param logger: Diagnostic destination.
+    :return: None.
+    """
+    values: dict[str, str] = _values(obj)
+    bus: dev.Bus | None = buses.get(_bus_name(values.get('bus1', '')), None)
+    phases: int = int(values.get('phases', '3'))
+    model: int = int(values.get('model', '1'))
+    if bus is None or bus.Vnom <= 0 or phases != 3 or model != 1 or values.get('conn', 'wye').lower() not in ('wye', 'y', 'ln'):
+        logger.add_warning(msg='Generator connection or model is not supported', device=obj.name, value=model, device_class='OpenDSS import')
+    else:
+        p: float = _number(values.get('kw', '1000')) / 1000.0
+        pf: float = _number(values.get('pf', '0.88'))
+        q: float = _number(values['kvar']) / 1000.0 if 'kvar' in values else p * math.tan(math.acos(min(1.0, abs(pf)))) * (1 if pf >= 0 else -1)
+        sn: float = _number(values.get('kva', str(abs(p) * 1200.0))) / 1000.0
+        kv: float = _number(values.get('kv', str(bus.Vnom)))
+        xd: float = _number(values.get('xdp', '0.28'))
+        xr: float = _number(values.get('xrdp', '20'))
+        inertia: float = _number(values.get('h', '1'))
+        damping: float = _number(values.get('d', '0'))
+        if sn <= 0 or kv <= 0 or xd <= 0 or xr <= 0 or inertia <= 0:
+            logger.add_warning(msg='Generator has invalid dynamic parameters', device=obj.name, device_class='OpenDSS import')
+        else:
+            scale: float = grid.Sbase / sn * (kv / bus.Vnom) ** 2
+            x_fault: float = _number(values.get('xdpp', '0.20')) * scale
+            generator: dev.Generator = dev.Generator(name=obj.name, P=p, Q=q, Snom=sn, control_mode=GeneratorControlMode.Q,
+                active=values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0'),
+                r1=xd * scale / xr, x1=xd * scale, r2=0.0, x2=x_fault, r0=0.0, x0=x_fault)
+            grid.add_generator(bus=bus, api_obj=generator)
+            if bus.rms_model.empty():
+                initialize_bus_rms(bus, vf=grid.var_factory)
+            else:
+                pass
+            template = get_gencls_rms_template(grid.var_factory)
+            configure_gencls_block(template.block.children[0], GenclsRmsParameters(grid.fBase, damping * sn / grid.Sbase,
+                2.0 * inertia * sn / grid.Sbase, xd * scale / xr, xd * scale), grid.var_factory)
+            set_rms_model(generator, template.block, grid.var_factory)
+            logger.add_warning(msg='Generator voltage limits, custom dynamics and fault sequence impedances may differ', device=obj.name, device_class='OpenDSS import')
+            unsupported: set[str] = set(values) - {'bus1', 'phases', 'kv', 'kw', 'kvar', 'pf', 'kva', 'model', 'h', 'd', 'xdp', 'xdpp', 'xrdp', 'conn', 'enabled'}
+            if unsupported:
+                logger.add_warning(msg='Generator properties not mapped', device=obj.name, value=sorted(unsupported), device_class='OpenDSS import')
+            else:
+                pass
 
 
 def _convert_load(obj: DSSObject, buses: dict[str, dev.Bus], grid: dev.MultiCircuit, logger: Logger,
