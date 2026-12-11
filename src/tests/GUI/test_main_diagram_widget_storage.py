@@ -38,6 +38,7 @@ def _run_gui_scenario(tmp_path: Path, scenario: str) -> None:
         env=env,
         capture_output=True,
         text=True,
+        timeout=120,
     )
 
     if result.returncode != 0:

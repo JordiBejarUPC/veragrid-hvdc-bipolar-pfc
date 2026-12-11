@@ -64,6 +64,18 @@ class PickerSelection(QtCore.QObject):
         else:
             pass
 
+    @QtCore.Slot()
+    def confirm_clear(self) -> None:
+        """Confirm removal of all selected CGMES files.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = self.app.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QMessageBox):
+            dialog.button(QtWidgets.QMessageBox.StandardButton.Yes).click()
+        else:
+            pass
+
 
 @pytest.mark.parametrize("is_cgmes", [True, False])
 def test_select_files_from_multiple_folders(
@@ -96,6 +108,10 @@ def test_select_files_from_multiple_folders(
         QtCore.QTimer.singleShot(100, selection.select)
         browse.click()
     assert dialogue.selected_files == [str(first), str(second)]
+    if is_cgmes:
+        QtCore.QTimer.singleShot(0, selection.confirm_clear)
+    else:
+        pass
     clear.click()
     assert not dialogue.selected_files
 
