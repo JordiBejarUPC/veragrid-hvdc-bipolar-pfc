@@ -7,11 +7,11 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
-from matplotlib import colormaps
 import pandas as pd
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.wrappable_table_model import WrappableTableModel
+from VeraGrid.Gui.Visualization.visualization import NativeColorMap, get_results_color_map
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Utils.Filtering.results_table_filtering import FilterResultsTable
 
@@ -83,7 +83,7 @@ class ResultsModel(WrappableTableModel):
         self.units = table.units
 
         self.max_to_min = np.ones(self.table.c, dtype=bool)
-        self.colour_map = None
+        self.colour_map: NativeColorMap | None = None
         self.colour_palette: str | None = None
         self.colour_min: float = 0.0
         self.colour_max: float = 0.0
@@ -91,11 +91,11 @@ class ResultsModel(WrappableTableModel):
     def set_colouring(self, palette: str | None) -> None:
         """Set the palette and normalize finite numeric values across the table.
 
-        :param palette: Matplotlib palette name, or None to disable colouring.
+        :param palette: Palette name, or None to disable colouring.
         :return: None.
         """
         self.colour_palette = palette
-        self.colour_map = colormaps[palette] if palette is not None else None
+        self.colour_map = get_results_color_map(palette) if palette is not None else None
         values: np.ndarray = self.table.data_c
         if self.colour_map is not None and np.issubdtype(values.dtype, np.number):
             magnitudes: np.ndarray = np.abs(values) if np.iscomplexobj(values) else values

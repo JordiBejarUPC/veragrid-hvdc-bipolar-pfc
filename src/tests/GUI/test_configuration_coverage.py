@@ -141,7 +141,7 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
                                    QtWidgets.QCheckBox, QtWidgets.QRadioButton, QtWidgets.QLineEdit,
                                    QtWidgets.QDateTimeEdit, QtWidgets.QSlider, QtWidgets.QTextEdit,
                                    QtWidgets.QPlainTextEdit)) or (
-                    isinstance(widget, QtWidgets.QGroupBox) and widget.isCheckable()):
+                    isinstance(widget, (QtWidgets.QGroupBox, QtWidgets.QPushButton)) and widget.isCheckable()):
                 # Spin boxes and editable combos contain private line-edit children.
                 if widget.objectName() and not widget.objectName().startswith("qt_"):
                     editable[widget.objectName()] = widget
@@ -179,7 +179,7 @@ def test_all_mapped_preferences_round_trip_through_json(qt_app: QtWidgets.QAppli
         elif isinstance(widget, QtWidgets.QRadioButton):
             widget.setAutoExclusive(False)
             widget.setChecked(True)
-        elif isinstance(widget, QtWidgets.QCheckBox):
+        elif isinstance(widget, (QtWidgets.QCheckBox, QtWidgets.QPushButton)):
             widget.setChecked(True)
         else:
             raise AssertionError(widget.objectName())
@@ -191,7 +191,7 @@ def test_all_mapped_preferences_round_trip_through_json(qt_app: QtWidgets.QAppli
             widget.setCurrentIndex(0)
         elif isinstance(widget, (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox)):
             widget.setValue(widget.minimum())
-        elif isinstance(widget, (QtWidgets.QCheckBox, QtWidgets.QRadioButton)):
+        elif isinstance(widget, (QtWidgets.QCheckBox, QtWidgets.QRadioButton, QtWidgets.QPushButton)):
             widget.setChecked(False)
         else:
             raise AssertionError(widget.objectName())

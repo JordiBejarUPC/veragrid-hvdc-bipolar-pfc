@@ -401,6 +401,7 @@ class ConfigurationMain(QtCore.QObject):
         struct["results"] = {
             "transpose": self.main.results_tab.ui.results_transpose_button,
             "as_abs": self.main.results_tab.ui.results_as_abs_button,
+            "colouring": self.main.results_tab.ui.colouringComboBox,
         }
         struct["profiles"] = {
             "scale_factor": self.main.database_tab.ui.profile_factor_doubleSpinBox,

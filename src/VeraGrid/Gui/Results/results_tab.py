@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Dict, TYPE_CHECKING, Union
 
 import numpy as np
-from matplotlib import colormaps
 from PySide6 import QtCore, QtWidgets, QtGui
 
 from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import DynamicsResultsHandler
@@ -17,6 +16,7 @@ from VeraGrid.Gui.table_view_header_wrap import HeaderViewWithWordWrap
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
 from VeraGrid.Gui.results_model import ResultsModel
+from VeraGrid.Gui.Visualization.visualization import NativeColorMap, get_results_color_map
 from VeraGrid.Gui.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import ProtectionCoordinationResults
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
@@ -83,9 +83,10 @@ class ResultsTabWidget(QtWidgets.QWidget):
         self.ui.colouringComboBox.addItem(self.tr('No colouring'))
         self.ui.colouringComboBox.setToolTip(self.tr('No colouring'))
         for palette in ('viridis', 'plasma', 'inferno', 'magma', 'cividis', 'coolwarm'):
+            colour_map: NativeColorMap = get_results_color_map(palette)
             gradient: QtGui.QLinearGradient = QtGui.QLinearGradient(0, 0, 64, 0)
             for i in range(65):
-                rgba = colormaps[palette](i / 64)
+                rgba = colour_map(i / 64)
                 gradient.setColorAt(i / 64, QtGui.QColor.fromRgbF(*rgba))
             pixmap: QtGui.QPixmap = QtGui.QPixmap(64, 16)
             pixmap.fill(QtCore.Qt.GlobalColor.transparent)
