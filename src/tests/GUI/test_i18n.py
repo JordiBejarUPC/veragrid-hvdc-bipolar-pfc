@@ -392,10 +392,11 @@ def test_hindi_main_window_menu_titles_render_in_ui(qt_app: object) -> None:
     ui.setupUi(window)
 
     assert ui.menuProject.title() == "फ़ाइल"
-    assert ui.menuActions.title() == "क्रियाएँ"
     assert ui.menuSimulations.title() == "सिमुलेशन"
     assert ui.menuModel.title() == "मॉडल"
+    assert ui.menuplugins.title() == "प्लगइन्स"
     assert ui.menuEvents.title() == "घटनाएँ"
+    assert ui.menuUtils.title() == "यूटिलिटीज"
     assert ui.menuAbout.title() == "मदद"
 
 

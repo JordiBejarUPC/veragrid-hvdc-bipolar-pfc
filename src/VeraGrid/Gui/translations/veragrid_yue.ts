@@ -954,67 +954,75 @@ li.checked::標記 { content: &quot;\2612&quot;; }
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="239"/>
         <source>CheckModel</source>
-        <translation>CheckModel</translation>
+        <translation type="vanished">CheckModel</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="242"/>
         <source>Inspect model</source>
-        <translation>檢查模型</translation>
+        <translation type="vanished">檢查模型</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="254"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="238"/>
         <source>Center</source>
         <translation>中心</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="266"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="250"/>
         <source>Zoom in</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="278"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="262"/>
         <source>Zoom out</source>
         <translation>縮小</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="293"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="277"/>
         <source>Grid and snapping</source>
-        <translation type="unfinished"></translation>
+        <translation>電網與吸附</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="308"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="292"/>
         <source>Delete all</source>
         <translation>全部刪除</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="311"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="295"/>
         <source>Delete all blocks to start from scratch.</source>
         <translation>刪除所有塊以從頭開始。</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="323"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="307"/>
         <source>Validate</source>
         <translation>驗證</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="335"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="310"/>
+        <source>Validate and inspect the model</source>
+        <translation>驗證和檢查模型</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="322"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="338"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="325"/>
+        <source>Accept and save the model changes</source>
+        <translation>接受並儲存模型更改</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="328"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="350"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="340"/>
         <source>Export selected models</source>
         <translation>匯出選定模型</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="353"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="343"/>
         <source>Export the selected block models as a user symbolic VeraGrid archive.</source>
         <translation>將選定的區塊模型匯出為用戶符號 VeraGrid 存檔。</translation>
     </message>
@@ -1318,7 +1326,7 @@ li.checked::標記 { content: &quot;\2612&quot;; }
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_export_gui.ui" line="283"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_export_gui.ui" line="296"/>
         <source>Export</source>
         <translation>出口</translation>
     </message>
@@ -1338,41 +1346,57 @@ li.checked::標記 { content: &quot;\2612&quot;; }
     <name>CgmesImportDialog</name>
     <message>
         <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="14"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="45"/>
         <source>CGMES Import</source>
         <translation>CGMES 進口</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="26"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="70"/>
+        <source>Select CGMES files...</source>
+        <translation>選擇 CGMES 文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="81"/>
+        <source>Add files...</source>
+        <translation>添加文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="92"/>
+        <source>Clear</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="108"/>
         <source>CGMES Version</source>
         <translation>CGMES版本</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="36"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="118"/>
         <source>Topology Mode</source>
         <translation>拓撲模式</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="46"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="128"/>
         <source>Recovery Mode</source>
         <translation>恢復模式</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="56"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="138"/>
         <source>Map areas like RAW (Region→Area, SubRegion→Zone)</source>
         <translation>繪製 RAW 等區域（區域→區域，SubRegion→區域）</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="63"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="145"/>
         <source>Try mapping DC network to HVDC line devices</source>
         <translation>嘗試將 DC 網絡映射到 HVDC 線路設備</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="70"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="152"/>
         <source>Create one busbar section per connectivity node</source>
         <translation>每個連接節點創建一個母線部分</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="90"/>
+        <location filename="../FileDialogues/CGMESDialogue/cgmes_import_gui.ui" line="194"/>
         <source>Import</source>
         <translation>進口</translation>
     </message>
@@ -1382,6 +1406,26 @@ li.checked::標記 { content: &quot;\2612&quot;; }
     <message>
         <source>CGMES import</source>
         <translation>CGMES 匯入</translation>
+    </message>
+    <message>
+        <source>1. Import Options</source>
+        <translation>1. 匯入選項</translation>
+    </message>
+    <message>
+        <source>2. CGMES Explorer</source>
+        <translation>2. CGMES 瀏覽器</translation>
+    </message>
+    <message>
+        <source>CGMES files (*.zip *.xml *.rdf);;All files (*)</source>
+        <translation>CGMES 文件 (*.zip *.xml *.rdf);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Select CGMES files</source>
+        <translation>選擇 CGMES 文件</translation>
+    </message>
+    <message>
+        <source>Select CGMES files first.</source>
+        <translation>請先選擇 CGMES 文件。</translation>
     </message>
 </context>
 <context>
@@ -1759,6 +1803,30 @@ li.checked::標記 { content: &quot;\2612&quot;; }
         <source>The file type {file_extension} is not accepted :(</source>
         <translation>檔案類型 {file_extension} 不受支援 :(</translation>
     </message>
+    <message>
+        <source>Could not read coordinates: {error}</source>
+        <translation>無法讀取坐標：{error}</translation>
+    </message>
+    <message>
+        <source>Invalid coordinate for {name}. Enter finite numbers in the selected columns.</source>
+        <translation>{name} 的坐標無效。請在選定的欄位輸入有限數字。</translation>
+    </message>
+    <message>
+        <source>No grid objects match the selected names or codes.</source>
+        <translation>沒有電網物件符合所選名稱或代碼。</translation>
+    </message>
+    <message>
+        <source>Select a CSV or Excel coordinates file.</source>
+        <translation>請選擇 CSV 或 Excel 坐標文件。</translation>
+    </message>
+    <message>
+        <source>Select a coordinates file first.</source>
+        <translation>請先選擇坐標文件。</translation>
+    </message>
+    <message>
+        <source>Select at least one coordinate field to import.</source>
+        <translation>請選擇至少一個坐標欄位進行匯入。</translation>
+    </message>
 </context>
 <context>
     <name>CorrectInconsistenciesDialogue</name>
@@ -2039,94 +2107,8 @@ li.checked::標記 { content: &quot;\2612&quot;; }
         <translation>請在此輸入關於模型的評論</translation>
     </message>
     <message>
-        <source>A circuit must retain at least one deterministic scenario.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Add</source>
         <translation>添加</translation>
-    </message>
-    <message>
-        <source>Add selected DB objects to current diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add to current diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to crop the profiles to the clustered results?
-This cannot be undone.
-Also, the clustering will be removed after this.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete the selected elements?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to duplicate the selected elements?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to merge the selected substations?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Assign to profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cannot crop buses referenced by protection devices: {names}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose an element from the table</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Colour branches like this</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy idtag</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy table</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Count</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Crop model to buses selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Crop model to buses selection?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>DB clean</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>DB clean logger</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Delete</source>
@@ -2137,10 +2119,6 @@ Also, the clustering will be removed after this.</source>
         <translation>刪除不一致的地方</translation>
     </message>
     <message>
-        <source>Delete profiles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Detect facilities</source>
         <translation>檢測設施</translation>
     </message>
@@ -2149,76 +2127,20 @@ Also, the clustering will be removed after this.</source>
         <translation>檢測變電站</translation>
     </message>
     <message>
-        <source>Do you want to correct the loads active profile based on the active power profile?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to try to detect facilities in the grid model?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Duplicate</source>
         <translation>複製</translation>
-    </message>
-    <message>
-        <source>Duplicate object</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <source>Edit coordination pairs and plots</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Element in use</source>
         <translation>元素正在使用</translation>
     </message>
     <message>
-        <source>Generate PAR(p) inflow scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generate PAR(p) scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Generated {} PAR(1) hydro inflow scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Grid reduction</source>
         <translation>網格縮減</translation>
-    </message>
-    <message>
-        <source>Highlight</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Highlight based on property</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Highlight buses selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>How do you want to represent the merged grid?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Index column width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Island connections and repairs</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Match</source>
@@ -2233,113 +2155,8 @@ Also, the clustering will be removed after this.</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <source>New diagram from selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New map from selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New substation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New vicinity diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No editor available.
-The values can be changed from the table or via context menus in the graphical interface.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No object found :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing to paste</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste column</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste data</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste profile to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pasted!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Profiles plot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Restore investments</source>
         <translation>恢復投資</translation>
-    </message>
-    <message>
-        <source>Select a catalogue element and then a catalogue object</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a cell or a column first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a data structure</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a time series step to copy to the snapshot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some element to serve as source to copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some elements to highlight</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected profile values are not numeric</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected profiles cannot be charted</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Series reactance layout</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set index width</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set snapshot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set value to column</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The element is still referenced by: {names}</source>
@@ -2354,102 +2171,360 @@ The values can be changed from the table or via context menus in the graphical i
         <translation>電網沒有時間序列來擬合 PAR(p) 情景</translation>
     </message>
     <message>
-        <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The maximum value is 0, so the coloring cannot be applied</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The number of clusters in the stored results is different from the specified :(
 Run another clustering analysis.</source>
         <translation>儲存結果嘅叢集數量同指定嘅唔一樣 :(
 請運行另一次叢集分析。</translation>
     </message>
     <message>
+        <source>A circuit must retain at least one deterministic scenario.</source>
+        <translation>電路必須保留至少一個確定性情景。</translation>
+    </message>
+    <message>
+        <source>Add selected DB objects to current diagram</source>
+        <translation>將選定的資料庫物件添加到當前圖表</translation>
+    </message>
+    <message>
+        <source>Add to current diagram</source>
+        <translation>添加到當前圖表</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to crop the profiles to the clustered results?
+This cannot be undone.
+Also, the clustering will be removed after this.</source>
+        <translation>您確定要將曲線裁剪到叢集結果嗎？
+此操作無法撤銷。
+此外，叢集結果也會在之後移除。</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the selected elements?</source>
+        <translation>您確定要刪除選定的元素嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to duplicate the selected elements?</source>
+        <translation>您確定要複製選定的元素嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to merge the selected substations?</source>
+        <translation>您確定要合併選定的變電站嗎？</translation>
+    </message>
+    <message>
+        <source>Assign to profile</source>
+        <translation>分配至曲線</translation>
+    </message>
+    <message>
+        <source>Cannot crop buses referenced by protection devices: {names}</source>
+        <translation>無法裁剪被保護設備引用的母線：{names}</translation>
+    </message>
+    <message>
+        <source>Choose an element from the table</source>
+        <translation>從表格中選擇一個元素</translation>
+    </message>
+    <message>
+        <source>Colour branches like this</source>
+        <translation>繪製類似此樣的支路顏色</translation>
+    </message>
+    <message>
+        <source>Converters need one AC bus, one DC bus, and an optional DC bus.</source>
+        <translation>轉換器需要一個交流母線、一個直流母線和一個可選的直流母線。</translation>
+    </message>
+    <message>
+        <source>Copy idtag</source>
+        <translation>複製 ID 標籤</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation>將曲線複製到剪貼簿</translation>
+    </message>
+    <message>
+        <source>Copy table</source>
+        <translation>複製表格</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>數量</translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation>創建新圖表</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection</source>
+        <translation>將模型裁剪到母線選擇</translation>
+    </message>
+    <message>
+        <source>Crop model to buses selection?</source>
+        <translation>將模型裁剪到母線選擇？</translation>
+    </message>
+    <message>
+        <source>DB clean</source>
+        <translation>資料庫清理</translation>
+    </message>
+    <message>
+        <source>DB clean logger</source>
+        <translation>資料庫清理日誌</translation>
+    </message>
+    <message>
+        <source>Delete profiles</source>
+        <translation>刪除曲線</translation>
+    </message>
+    <message>
+        <source>Do you want to correct the loads active profile based on the active power profile?</source>
+        <translation>您是否要根據有功功率曲線修正負載的活躍曲線？</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect facilities in the grid model?</source>
+        <translation>您是否要嘗試在電網模型中檢測設施？</translation>
+    </message>
+    <message>
+        <source>Do you want to try to detect substations and voltage levels in the grid model?</source>
+        <translation>您是否要嘗試在電網模型中檢測變電站和電壓級別？</translation>
+    </message>
+    <message>
+        <source>Duplicate object</source>
+        <translation>複製物件</translation>
+    </message>
+    <message>
+        <source>Edit coordination pairs and plots</source>
+        <translation>編輯協調對和圖表</translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) inflow scenarios</source>
+        <translation>生成 PAR(p) 潮流情景</translation>
+    </message>
+    <message>
+        <source>Generate PAR(p) scenarios</source>
+        <translation>生成 PAR(p) 情景</translation>
+    </message>
+    <message>
+        <source>Generated {} PAR(1) hydro inflow scenarios</source>
+        <translation>已生成 {} PAR(1) 水力潮流情景</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>突出顯示</translation>
+    </message>
+    <message>
+        <source>Highlight based on property</source>
+        <translation>根據屬性突出顯示</translation>
+    </message>
+    <message>
+        <source>Highlight buses selection</source>
+        <translation>突出顯示母線選擇</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation>您希望如何表示合併後的電網？</translation>
+    </message>
+    <message>
+        <source>Index column width</source>
+        <translation>索引欄位闊度</translation>
+    </message>
+    <message>
+        <source>Island connections and repairs</source>
+        <translation>島嶼連接和修復</translation>
+    </message>
+    <message>
+        <source>New diagram from selection</source>
+        <translation>從選取項目創建新圖表</translation>
+    </message>
+    <message>
+        <source>New map from selection</source>
+        <translation>從選取項目創建新地圖</translation>
+    </message>
+    <message>
+        <source>New substation</source>
+        <translation>新變電站</translation>
+    </message>
+    <message>
+        <source>New vicinity diagram</source>
+        <translation>新鄰近圖表</translation>
+    </message>
+    <message>
+        <source>No editor available.
+The values can be changed from the table or via context menus in the graphical interface.</source>
+        <translation>無可用編輯器。
+數值可從表格或圖形介面中的右鍵選單更改。</translation>
+    </message>
+    <message>
+        <source>No object found :(</source>
+        <translation>未找到物件 :(</translation>
+    </message>
+    <message>
+        <source>Nothing to paste</source>
+        <translation>無內容可貼上</translation>
+    </message>
+    <message>
+        <source>Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced.</source>
+        <translation>場景數量。現有的場景、轉移和場景配置將被取代。</translation>
+    </message>
+    <message>
+        <source>Paste column</source>
+        <translation>貼上欄位</translation>
+    </message>
+    <message>
+        <source>Paste data</source>
+        <translation>貼上數據</translation>
+    </message>
+    <message>
+        <source>Paste profile to clipboard</source>
+        <translation>將配置貼到剪貼簿</translation>
+    </message>
+    <message>
+        <source>Pasted!</source>
+        <translation>貼上成功！</translation>
+    </message>
+    <message>
+        <source>Profiles plot</source>
+        <translation>配置圖表</translation>
+    </message>
+    <message>
+        <source>Select a catalogue element and then a catalogue object</source>
+        <translation>選取一個目錄元素，然後選取一個目錄物件</translation>
+    </message>
+    <message>
+        <source>Select a cell or a column first</source>
+        <translation>請先選取一個單元格或一個欄位</translation>
+    </message>
+    <message>
+        <source>Select a data structure</source>
+        <translation>選取一個數據結構</translation>
+    </message>
+    <message>
+        <source>Select a time series step to copy to the snapshot</source>
+        <translation>選取一個時間序列步進，以複製到快照</translation>
+    </message>
+    <message>
+        <source>Select some element to serve as source to copy</source>
+        <translation>選取一些元素作為來源進行複製</translation>
+    </message>
+    <message>
+        <source>Select some elements to highlight</source>
+        <translation>選取一些元素以高亮顯示</translation>
+    </message>
+    <message>
+        <source>Selected profile values are not numeric</source>
+        <translation>選取的配置值不是數值</translation>
+    </message>
+    <message>
+        <source>Selected profiles cannot be charted</source>
+        <translation>選取的配置無法繪圖</translation>
+    </message>
+    <message>
+        <source>Series reactance layout</source>
+        <translation>電路阻抗佈局</translation>
+    </message>
+    <message>
+        <source>Set index width</source>
+        <translation>設定索引闊度</translation>
+    </message>
+    <message>
+        <source>Set snapshot</source>
+        <translation>設定快照</translation>
+    </message>
+    <message>
+        <source>Set value to column</source>
+        <translation>將值設定到欄位</translation>
+    </message>
+    <message>
+        <source>Setting the database buses x,y position from their latitude and longitude values will change the buses values but not the current diagrams. New diagrams will use the new values</source>
+        <translation>從經緯度值設定資料庫母線的 x,y 位置將更改母線的值，但不會更改當前圖表。新圖表將使用新值。</translation>
+    </message>
+    <message>
+        <source>The import of profiles from many grid models can only be done if the grid has not profiles :/</source>
+        <translation>只有當電網沒有配置時，才能從許多電網模型導入配置 :/</translation>
+    </message>
+    <message>
+        <source>The maximum value is 0, so the coloring cannot be applied</source>
+        <translation>最大值為 0，因此無法應用著色</translation>
+    </message>
+    <message>
         <source>The proprty {property_name} cannot be found :(</source>
-        <translation type="unfinished"></translation>
+        <translation>無法找到屬性 {property_name} :(</translation>
     </message>
     <message>
         <source>The selected property must be of a numeric type</source>
-        <translation type="unfinished"></translation>
+        <translation>選取的屬性必須是數值類型</translation>
     </message>
     <message>
         <source>There are no branches to monitor.</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有分支可監測。</translation>
     </message>
     <message>
         <source>There are no buses to connect this device.</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有母線可連接此設備。</translation>
     </message>
     <message>
         <source>There are no devices to target.</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有目標設備。</translation>
     </message>
     <message>
         <source>There are no objects to which to assign a profile. 
 You need to load or create a grid!</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有可分配配置的物件。
+您需要載入或創建一個電網！</translation>
     </message>
     <message>
         <source>There are no profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有配置</translation>
     </message>
     <message>
         <source>There are no supported devices to target.</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有支援的目標設備。</translation>
     </message>
     <message>
         <source>There is no data displayed, please display one</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有顯示數據，請顯示一個</translation>
     </message>
     <message>
         <source>There is no profile displayed, please display one</source>
-        <translation type="unfinished"></translation>
+        <translation>沒有顯示配置，請顯示一個</translation>
     </message>
     <message>
         <source>This action may delete_with_dialogue unused objects and references, 
 Are you sure?</source>
-        <translation type="unfinished"></translation>
+        <translation>此操作可能會刪除未使用的物件和參考，
+您確定嗎？</translation>
     </message>
     <message>
         <source>This action removes all disconnected devices with no active profile and delete all small islands</source>
-        <translation type="unfinished"></translation>
+        <translation>此操作將移除所有沒有活動配置的斷開設備並刪除所有小型島嶼</translation>
     </message>
     <message>
         <source>This action will restore the circuit to the state before the last investment modification. Do you want to proceed?</source>
-        <translation type="unfinished"></translation>
+        <translation>此操作將將電路恢復到上次投資修改之前的狀態。您是否要繼續？</translation>
     </message>
     <message>
         <source>This device type has no numeric histogram data.</source>
-        <translation type="unfinished"></translation>
+        <translation>此設備類型沒有數值直方圖數據。</translation>
     </message>
     <message>
         <source>This object does not support table-like addition.
 Use the schematic instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>此物件不支援表格式添加。
+請使用原理圖。</translation>
     </message>
     <message>
         <source>This will delete all buses and their connected elements that were not selected.This cannot be undone and it is dangerous if you don't knowwhat you are doing. 
 Are you sure?</source>
-        <translation type="unfinished"></translation>
+        <translation>這將刪除所有未選取的母線及其連接元素。此操作無法撤銷，如果您不知道自己在做什麼，這是危險的。
+您確定嗎？</translation>
     </message>
     <message>
         <source>Type the object name or a smart filter expression ...</source>
-        <translation type="unfinished"></translation>
+        <translation>輸入物件名稱或智能過濾表達式...</translation>
     </message>
     <message>
         <source>Width in pixels</source>
-        <translation type="unfinished"></translation>
+        <translation>像素寬度</translation>
     </message>
     <message>
         <source>{device_type} distributions</source>
-        <translation type="unfinished"></translation>
+        <translation>{device_type} 分佈</translation>
     </message>
     <message>
         <source>{device_type} {property_name} distribution</source>
-        <translation type="unfinished"></translation>
+        <translation>{device_type} {property_name} 分佈</translation>
     </message>
 </context>
 <context>
@@ -2870,7 +2945,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No template selected</source>
-        <translation type="unfinished"></translation>
+        <translation>未選擇模板</translation>
     </message>
 </context>
 <context>
@@ -2984,22 +3059,37 @@ Are you sure?</source>
         <translation>DGS 進口</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="26"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="39"/>
+        <source>PowerFactory DGS Import</source>
+        <translation>PowerFactory DGS 匯入</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="64"/>
+        <source>Select a DGS file...</source>
+        <translation>請選擇一個 DGS 文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="75"/>
+        <source>Select file...</source>
+        <translation>選擇文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="91"/>
         <source>Use VSC model for controllable injections</source>
         <translation>使用VSC模型進行可控注射</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="33"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="98"/>
         <source>Use dynamic information (when available)</source>
         <translation>使用動態信息（如果可用）</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="40"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="105"/>
         <source>Dynamic simulation mode</source>
         <translation>動態模擬模式</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="63"/>
+        <location filename="../FileDialogues/DgsDialogue/dgs_import_gui.ui" line="150"/>
         <source>Import</source>
         <translation>進口</translation>
     </message>
@@ -3017,6 +3107,18 @@ Are you sure?</source>
     <message>
         <source>RMS</source>
         <translation>RMS</translation>
+    </message>
+    <message>
+        <source>PowerFactory DGS (*.dgs *.DGS)</source>
+        <translation>PowerFactory DGS (*.dgs *.DGS)</translation>
+    </message>
+    <message>
+        <source>Select DGS file</source>
+        <translation>選擇 DGS 文件</translation>
+    </message>
+    <message>
+        <source>Select a DGS file first.</source>
+        <translation>請先選擇一個 DGS 文件。</translation>
     </message>
 </context>
 <context>
@@ -3549,218 +3651,32 @@ Are you sure?</source>
         <translation>結果變化</translation>
     </message>
     <message>
-        <source>Add Child Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add child scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add selected to contingency</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add selected to investment</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add selected to remedial action</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>All buses will be positioned to a 2D plane projection of their latitude and longitude. This updates the current diagram and the stored bus x, y, so diagrams created afterwards use the new positions. Are you sure of this?</source>
         <translation>所有母線將會根據其經緯度投影到二維平面。這會更新當前圖表和儲存的母線 x, y，因此之後創建的圖表將使用新的位置。您確定嗎？</translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cannot group: no buses have the selected association.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cannot group: the selected category has no database entries.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Choose some elements from the schematic</source>
         <translation>從原理圖中選擇一些元素</translation>
     </message>
     <message>
-        <source>Commit Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Commit scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Consolidate diagram coordinates into the DB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Duplicate</source>
         <translation>複製</translation>
-    </message>
-    <message>
-        <source>Duplicate diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enter scenario name:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to merge child scenarios</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Failed to remove scenario</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Fix buses locations</source>
         <translation>固定母線位置</translation>
     </message>
     <message>
-        <source>Folder name:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Group buses by:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grouped schematic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid parent scenario selected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invalid scenario selected</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge Children</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge children into scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
-
-This will remove the direct child scenarios after their changes are applied.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New Folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New map</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>New schematic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>New schematic from selection</source>
         <translation>選擇的新原理圖</translation>
-    </message>
-    <message>
-        <source>New schematic from substation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses have the selected grouping association.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses were found associated with the substation {substation_name}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No buses were found associated with the substations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No grouping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No substations selected. Please select some substations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only the current scenario can be committed. Activate it first.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a parent scenario first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to commit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to merge into</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to remove</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to rename</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Please select a scenario to set as current</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <source>Remove Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Remove scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rename</source>
         <translation>重命名</translation>
-    </message>
-    <message>
-        <source>Rename Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Rename scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reset diagram coordinates using the DB</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rotate diagram</source>
@@ -3771,84 +3687,272 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>旋轉角度 (度)</translation>
     </message>
     <message>
-        <source>Save image file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save video file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Scenario name cannot be empty</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a time series simulation to record a video.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select a valid diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some cells</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select some elements in the schematic first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select the expansion level</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set Current Scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set as current scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Set the expansion level from {bus_name}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Substations schematic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The current diagram cannot be automatically layed out</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>There are no time series.</source>
         <translation>沒有時間序列。</translation>
     </message>
     <message>
+        <source>Add Child Scenario</source>
+        <translation>添加子場景</translation>
+    </message>
+    <message>
+        <source>Add child scenario</source>
+        <translation>添加子場景</translation>
+    </message>
+    <message>
+        <source>Add selected to contingency</source>
+        <translation>將選定的項目添加到應變</translation>
+    </message>
+    <message>
+        <source>Add selected to investment</source>
+        <translation>將選定的項目添加到投資</translation>
+    </message>
+    <message>
+        <source>Add selected to remedial action</source>
+        <translation>將選定的項目添加到補救措施</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete folder '{0}' and all its contents?</source>
+        <translation>您確定要刪除資料夾 '{0}' 及其所有內容嗎？</translation>
+    </message>
+    <message>
+        <source>Cannot group: no buses have the selected association.</source>
+        <translation>無法分組：沒有匯流箱具有選定的關聯。</translation>
+    </message>
+    <message>
+        <source>Cannot group: the selected category has no database entries.</source>
+        <translation>無法分組：選定的類別沒有資料庫條目。</translation>
+    </message>
+    <message>
+        <source>Commit Scenario</source>
+        <translation>提交場景</translation>
+    </message>
+    <message>
+        <source>Commit scenario</source>
+        <translation>提交場景</translation>
+    </message>
+    <message>
+        <source>Consolidate diagram coordinates into the DB</source>
+        <translation>將圖表坐標整合到資料庫</translation>
+    </message>
+    <message>
+        <source>Duplicate diagram</source>
+        <translation>複製圖表</translation>
+    </message>
+    <message>
+        <source>Enter scenario name:</source>
+        <translation>輸入場景名稱：</translation>
+    </message>
+    <message>
+        <source>Failed to merge child scenarios</source>
+        <translation>失敗：無法合併子場景</translation>
+    </message>
+    <message>
+        <source>Failed to remove scenario</source>
+        <translation>失敗：無法移除場景</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation>資料夾名稱：</translation>
+    </message>
+    <message>
+        <source>Group buses by:</source>
+        <translation>根據匯流箱分組：</translation>
+    </message>
+    <message>
+        <source>Grouped schematic</source>
+        <translation>分組圖表</translation>
+    </message>
+    <message>
+        <source>Invalid parent scenario selected</source>
+        <translation>選擇了無效的父場景</translation>
+    </message>
+    <message>
+        <source>Invalid scenario selected</source>
+        <translation>選擇了無效的場景</translation>
+    </message>
+    <message>
+        <source>Merge Children</source>
+        <translation>合併子場景</translation>
+    </message>
+    <message>
+        <source>Merge children into scenario</source>
+        <translation>將子場景合併到場景</translation>
+    </message>
+    <message>
+        <source>Merge {child_count} child scenario(s) into '{scenario_name}'?
+
+This will remove the direct child scenarios after their changes are applied.</source>
+        <translation>您要將 {child_count} 個子場景合併到 '{scenario_name}' 中嗎？
+
+這將在應用更改後移除直接的子場景。</translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>新資料夾</translation>
+    </message>
+    <message>
+        <source>New folder</source>
+        <translation>新資料夾</translation>
+    </message>
+    <message>
+        <source>New map</source>
+        <translation>新地圖</translation>
+    </message>
+    <message>
+        <source>New schematic</source>
+        <translation>新圖表</translation>
+    </message>
+    <message>
+        <source>New schematic from substation</source>
+        <translation>從變電站創建新圖表</translation>
+    </message>
+    <message>
+        <source>No buses have the selected grouping association.</source>
+        <translation>沒有匯流箱具有選定的分組關聯。</translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substation {substation_name}</source>
+        <translation>未找到與變電站 {substation_name} 相關的匯流箱。</translation>
+    </message>
+    <message>
+        <source>No buses were found associated with the substations</source>
+        <translation>未找到與變電站相關的匯流箱。</translation>
+    </message>
+    <message>
+        <source>No grouping</source>
+        <translation>無分組</translation>
+    </message>
+    <message>
+        <source>No substations selected. Please select some substations</source>
+        <translation>未選擇變電站。請選擇一些變電站。</translation>
+    </message>
+    <message>
+        <source>Only the current scenario can be committed. Activate it first.</source>
+        <translation>只能提交當前場景。請先激活它。</translation>
+    </message>
+    <message>
+        <source>Please select a parent scenario first</source>
+        <translation>請先選擇一個父場景</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to commit</source>
+        <translation>請選擇一個要提交的場景</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to merge into</source>
+        <translation>請選擇一個要合併到的場景</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to remove</source>
+        <translation>請選擇一個要移除的場景</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to rename</source>
+        <translation>請選擇一個要重新命名的場景</translation>
+    </message>
+    <message>
+        <source>Please select a scenario to set as current</source>
+        <translation>請選擇一個要設為當前場景的場景</translation>
+    </message>
+    <message>
+        <source>Remove Scenario</source>
+        <translation>移除場景</translation>
+    </message>
+    <message>
+        <source>Remove diagram</source>
+        <translation>移除圖表</translation>
+    </message>
+    <message>
+        <source>Remove scenario</source>
+        <translation>移除場景</translation>
+    </message>
+    <message>
+        <source>Rename Scenario</source>
+        <translation>重新命名場景</translation>
+    </message>
+    <message>
+        <source>Rename scenario</source>
+        <translation>重新命名場景</translation>
+    </message>
+    <message>
+        <source>Reset diagram coordinates using the DB</source>
+        <translation>使用資料庫重設圖表坐標</translation>
+    </message>
+    <message>
+        <source>Save image file</source>
+        <translation>儲存圖像檔案</translation>
+    </message>
+    <message>
+        <source>Save video file</source>
+        <translation>儲存影片檔案</translation>
+    </message>
+    <message>
+        <source>Scenario name cannot be empty</source>
+        <translation>場景名稱不能為空</translation>
+    </message>
+    <message>
+        <source>Select a time series simulation to record a video.</source>
+        <translation>請選擇一個時間序列模擬來錄製影片。</translation>
+    </message>
+    <message>
+        <source>Select a valid diagram</source>
+        <translation>請選擇一個有效的圖表</translation>
+    </message>
+    <message>
+        <source>Select some cells</source>
+        <translation>選擇一些單元格</translation>
+    </message>
+    <message>
+        <source>Select some elements in the schematic first</source>
+        <translation>請先選擇電路圖中的一些元件</translation>
+    </message>
+    <message>
+        <source>Select the expansion level</source>
+        <translation>選擇擴展級別</translation>
+    </message>
+    <message>
+        <source>Set Current Scenario</source>
+        <translation>設定當前場景</translation>
+    </message>
+    <message>
+        <source>Set as current scenario</source>
+        <translation>設定為當前場景</translation>
+    </message>
+    <message>
+        <source>Set the expansion level from {bus_name}</source>
+        <translation>從 {bus_name} 設定擴展級別</translation>
+    </message>
+    <message>
+        <source>Substations schematic</source>
+        <translation>變電站電路圖</translation>
+    </message>
+    <message>
+        <source>The current diagram cannot be automatically layed out</source>
+        <translation>當前圖表無法自動佈局</translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be reset to its database values. Do you want to do this?</source>
+        <translation>圖表坐標將重設為資料庫值。是否執行此操作？</translation>
+    </message>
+    <message>
+        <source>The diagram coordinates will be saved into the corresponding properties of the database, overwriting the existing ones. Do you want to do this?</source>
+        <translation>圖表坐標將儲存到資料庫的相應屬性中，覆蓋現有值。是否執行此操作？</translation>
+    </message>
+    <message>
         <source>Type to search in the current diagram</source>
-        <translation type="unfinished"></translation>
+        <translation>在當前圖表輸入文字進行搜尋</translation>
     </message>
     <message>
         <source>Unrecognized option {option_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>未識別的選項 {option_name}</translation>
     </message>
     <message>
         <source>Vicinity diagram</source>
-        <translation type="unfinished"></translation>
+        <translation>周邊圖表</translation>
     </message>
     <message>
         <source>Wait until the running operations finish before changing scenario.</source>
-        <translation type="unfinished"></translation>
+        <translation>請等待正在運行的操作完成後再更改場景。</translation>
     </message>
 </context>
 <context>
@@ -3904,89 +4008,97 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>通過數據點定義</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="131"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="166"/>
         <source>Bus longitude</source>
         <translation>公交車經度</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="206"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="245"/>
         <source>Load file</source>
         <translation>載入檔案</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="115"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="150"/>
         <location filename="../SubstationDesigner/substation_designer_gui.ui" line="133"/>
         <source>Name</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="165"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="200"/>
         <source>Bus y position</source>
         <translation>匯流排位置</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="98"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="133"/>
         <location filename="../SubstationDesigner/substation_designer_gui.ui" line="40"/>
         <source>Code</source>
         <translation>代碼</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="70"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="39"/>
+        <source>Bus Coordinates Import</source>
+        <translation>母線坐標匯入</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="105"/>
         <source>Buses</source>
         <translation>母線</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="75"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="110"/>
         <source>Substations</source>
         <translation>變電站</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="80"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="115"/>
         <source>Injections</source>
         <translation>注入功率</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="108"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="143"/>
         <source>Target</source>
         <translation>目標</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="141"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="176"/>
         <source>Also update associated buses latitude and longitude</source>
         <translation>同時更新相關母線的緯度和經度</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="155"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="190"/>
         <source>Match method:</source>
         <translation>匹配方法：</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="179"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="214"/>
         <source>Bus latitude</source>
         <translation>巴士緯度</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="186"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="221"/>
         <source>Bus x position</source>
         <translation>匯流排 x 位置</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="367"/>
+        <source>Import</source>
+        <translation>進口</translation>
     </message>
     <message>
         <source>Match mathod:</source>
         <translation type="vanished">匹配方法：</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="172"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="207"/>
         <source>Assigning magnitudes</source>
         <translation>分配幅度</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="282"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="390"/>
         <source>Do it!</source>
         <translation>做吧！</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="288"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="396"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_models_gui.ui" line="180"/>
         <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="276"/>
@@ -3994,7 +4106,7 @@ This will remove the direct child scenarios after their changes are applied.</so
         <translation>接受</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="299"/>
+        <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="317"/>
         <source>Match</source>
         <translation>比賽</translation>
     </message>
@@ -4549,15 +4661,15 @@ Reference: {status}</source>
     </message>
     <message>
         <source>Input and output ports can only be added inside a block</source>
-        <translation type="unfinished"></translation>
+        <translation>輸入和輸出端口只能添加到一個方塊內部</translation>
     </message>
     <message>
         <source>The ports of this block are defined by its network terminals</source>
-        <translation type="unfinished"></translation>
+        <translation>此方塊的端口由其網絡端子定義</translation>
     </message>
     <message>
         <source>{port_name} is used by the equations of this block. Remove it from the equations first.</source>
-        <translation type="unfinished"></translation>
+        <translation>{port_name} 被此方塊的方程式使用。請先將其從方程式中移除。</translation>
     </message>
 </context>
 <context>
@@ -4711,7 +4823,17 @@ Reference: {status}</source>
         <translation>LaTeX 原始碼</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="529"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="455"/>
+        <source>Interconnections</source>
+        <translation>互連</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="461"/>
+        <source>Devices whose Interconnection out blocks receive the variables published by this block. Read from the models stored in the grid.</source>
+        <translation>互連輸出方塊接收此方塊發布的變數的設備。從電網中儲存的模型讀取。</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="572"/>
         <source>Accept changes</source>
         <translation>接受更改</translation>
     </message>
@@ -4893,7 +5015,7 @@ Reference: {status}</source>
         <translation type="vanished">無法在系統瀏覽器中打開線上區塊文檔。</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="457"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="500"/>
         <source>These settings contain structured data used to regenerate the block. Edit sequences with valid Python tuple/list syntax.</source>
         <translation>這些設定包含用於重新生成區塊的結構化數據。請使用有效的 Python 元組/列表語法編輯序列。</translation>
     </message>
@@ -4968,7 +5090,7 @@ Reference: {status}</source>
         <translation type="vanished">顯示或隱藏 Python 代碼和 LaTeX 渲染工具</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="451"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="494"/>
         <source>Special configuration</source>
         <translation>特殊配置</translation>
     </message>
@@ -4981,7 +5103,7 @@ Reference: {status}</source>
         <translation>所選的擁有者沒有 Python 代碼緩衝區。</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="502"/>
+        <location filename="../DynamicModelEditor/Editor/BlockProperties/dynamic_block_properties.ui" line="545"/>
         <source>Validate model</source>
         <translation>驗證模型</translation>
     </message>
@@ -5032,6 +5154,18 @@ Reference: {status}</source>
     <message>
         <source>This block has predefined behavior. Its DAE equations can be inspected but not edited because changing them would alter the meaning of the block.</source>
         <translation>此方塊具有預定義行為。其 DAE 方程可以檢查但不能編輯，因為更改它們會改變方塊的含義。</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>設備</translation>
+    </message>
+    <message>
+        <source>Not received by any device</source>
+        <translation>未被任何設備接收</translation>
+    </message>
+    <message>
+        <source>Published variable</source>
+        <translation>已發布變數</translation>
     </message>
 </context>
 <context>
@@ -6322,6 +6456,14 @@ Do you want to continue?</source>
     </message>
 </context>
 <context>
+    <name>ExportShell</name>
+    <message>
+        <location filename="../FileDialogues/export_shell_ui.ui" line="14"/>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+</context>
+<context>
     <name>FileTypeSelector</name>
     <message>
         <source>Accept</source>
@@ -6492,6 +6634,173 @@ select the expected processing format</source>
     <message>
         <source>Initial numeric value</source>
         <translation type="vanished">初始數值</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="123"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/JsonDialogue/json_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="123"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/ScenarioDialogue/scenario_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_export_gui.ui" line="56"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="92"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="92"/>
+        <source>Browse...</source>
+        <translation>瀏覽...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/JsonDialogue/json_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/ScenarioDialogue/scenario_export_gui.ui" line="93"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_export_gui.ui" line="93"/>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="96"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="96"/>
+        <source>Add files...</source>
+        <translation>添加文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="107"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="137"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="107"/>
+        <source>Clear</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="133"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="147"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="117"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="102"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="102"/>
+        <source>Merge into current circuit instead of replacing it</source>
+        <translation>合併到當前電路中，而非替換</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/CimDialogue/cim_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/ComponentCatalogueImportDialogue/component_catalogue_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/ContingenciesImportDialogue/contingencies_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/DeltaDialogue/delta_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/DpxDialogue/dpx_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/EpcDialogue/epc_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="172"/>
+        <location filename="../FileDialogues/ExcelDialogue/excel_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/FmuImportDialogue/fmu_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/H5Dialogue/h5_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/IidmDialogue/iidm_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/JsonDialogue/json_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/MatpowerDialogue/matpower_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/NativeDllImportDialogue/native_dll_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/OpenDssDialogue/opendss_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PandapowerDialogue/pandapower_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="186"/>
+        <location filename="../FileDialogues/PwfDialogue/pwf_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/PypsaDialogue/pypsa_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/SqliteDialogue/sqlite_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/SymbolicBlocksImportDialogue/symbolic_blocks_import_gui.ui" line="156"/>
+        <location filename="../FileDialogues/UcteDialogue/ucte_import_gui.ui" line="141"/>
+        <location filename="../FileDialogues/VeraGridDialogue/veragrid_import_gui.ui" line="141"/>
+        <source>Import</source>
+        <translation>進口</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="85"/>
+        <source>Network file (.ech)</source>
+        <translation>網絡檔案 (.ech)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/EurostagDialogue/eurostag_import_gui.ui" line="112"/>
+        <source>Dynamic file (.dta)</source>
+        <translation>動態檔案 (.dta)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="103"/>
+        <source>Base power (MVA)</source>
+        <translation>基電容量 (MVA)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="105"/>
+        <source>Frequency (Hz)</source>
+        <translation>頻率 (Hz)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="107"/>
+        <source>Profile start time</source>
+        <translation>剖面開始時間</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="108"/>
+        <source>yyyy-MM-dd HH:mm:ss</source>
+        <translation>yyyy-MM-dd HH:mm:ss</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PgmDialogue/pgm_import_gui.ui" line="109"/>
+        <source>Profile interval (minutes)</source>
+        <translation>剖面間隔 (分鐘)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="85"/>
+        <source>PLEXOS project (.xml, .zip, .xlsx)</source>
+        <translation>PLEXOS 專案 (.xml, .zip, .xlsx)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="112"/>
+        <source>PLEXOS results folder (optional)</source>
+        <translation>PLEXOS 結果資料夾 (可選)</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PlexosDialogue/plexos_import_gui.ui" line="130"/>
+        <source>Remove the optional results folder</source>
+        <translation>移除可選結果資料夾</translation>
     </message>
 </context>
 <context>
@@ -7117,7 +7426,7 @@ IMPORTANT: This will take into account every movement of substation and line loc
     <message>
         <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="373"/>
         <source>Color palette</source>
-        <translation type="unfinished"></translation>
+        <translation>色盤</translation>
     </message>
     <message>
         <location filename="../Diagrams/MapWidget/grid_map_widget.ui" line="380"/>
@@ -7414,7 +7723,7 @@ East: {2:.4f}  North: {3:.4f}</source>
     <message>
         <location filename="../Settings/harmonics_settings_ui.ui" line="156"/>
         <source>If selected the harmonic orders will be taken from the harmonic spectra objects assigned to the devices</source>
-        <translation type="unfinished"></translation>
+        <translation>如果選擇，諧波階數將從分配給設備的諧波譜物件中獲取。</translation>
     </message>
     <message>
         <location filename="../Settings/harmonics_settings_ui.ui" line="159"/>
@@ -7446,6 +7755,14 @@ East: {2:.4f}  North: {3:.4f}</source>
     <message>
         <source>Do you want to change the HvdcLine by 2 VSC converters + 1 DC Line?</source>
         <translation>您是否要用 2 個 VSC 轉換器 + 1 條直流線來更改 HvdcLine？</translation>
+    </message>
+</context>
+<context>
+    <name>ImportShell</name>
+    <message>
+        <location filename="../FileDialogues/import_shell_ui.ui" line="14"/>
+        <source>Import</source>
+        <translation>進口</translation>
     </message>
 </context>
 <context>
@@ -7977,12 +8294,12 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="26"/>
         <source>Connect geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>連接地理孤島</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="50"/>
         <source>Repair snapshot data, merge nearby fragments, and optionally remove unmerged small garbage islands while keeping compact independent systems.</source>
-        <translation type="unfinished"></translation>
+        <translation>修復快照資料，合併附近的碎片，並可選擇移除未合併的小垃圾孤島，同時保留緊湊的獨立系統。</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="60"/>
@@ -7997,7 +8314,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="89"/>
         <source>Line / cable template:</source>
-        <translation type="unfinished"></translation>
+        <translation>線路 / 電纜模板：</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="99"/>
@@ -8007,32 +8324,32 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="106"/>
         <source>After merging nearby fragments, delete remaining tiny disconnected fragments while keeping compact independent power systems and the largest grid.</source>
-        <translation type="unfinished"></translation>
+        <translation>合併附近的碎片後，刪除剩餘的微小斷開碎片，同時保留緊湊的獨立電網和最大的電網。</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="109"/>
         <source>Remove remaining small islands (OSM garbage)</source>
-        <translation type="unfinished"></translation>
+        <translation>移除剩餘的小孤島 (OSM 垃圾)</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="119"/>
         <source>Minimum buses to keep an island:</source>
-        <translation type="unfinished"></translation>
+        <translation>維持一個孤島所需的最小母線數：</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="129"/>
         <source>Disconnected components with fewer buses than this threshold are removed when pruning is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>當啟用修剪時，母線數少於此閾值的斷開組件將被移除。</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="145"/>
         <source>Prevent separate power systems with at least the minimum bus count from being merged with each other.</source>
-        <translation type="unfinished"></translation>
+        <translation>防止具有至少最小母線數的獨立電網相互合併。</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="148"/>
         <source>Keep compact power systems independent</source>
-        <translation type="unfinished"></translation>
+        <translation>保持小型電網獨立</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="158"/>
@@ -8042,7 +8359,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="161"/>
         <source>Include inactive lines and substations</source>
-        <translation type="unfinished"></translation>
+        <translation>包含非活躍線路和變電站</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="171"/>
@@ -8052,7 +8369,7 @@ Cancel and retry?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="174"/>
         <source>Treat controllable links as connected</source>
-        <translation type="unfinished"></translation>
+        <translation>將可控連結視為連接</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/island_repair_dialog.ui" line="184"/>
@@ -8518,7 +8835,7 @@ Controlled switch: {breaker}{inactive}</source>
     <message>
         <location filename="../Settings/linear_settings_ui.ui" line="97"/>
         <source>Linear / PTDF</source>
-        <translation type="unfinished"></translation>
+        <translation>線性 / PTDF</translation>
     </message>
     <message>
         <location filename="../Settings/linear_settings_ui.ui" line="173"/>
@@ -10860,7 +11177,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/ntc_linear_settings_ui.ui" line="97"/>
         <source>Linear NTC</source>
-        <translation type="unfinished"></translation>
+        <translation>線性 NTC</translation>
     </message>
     <message>
         <location filename="../Settings/ntc_linear_settings_ui.ui" line="179"/>
@@ -10893,7 +11210,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/ntc_optimization_settings_ui.ui" line="130"/>
         <source>NTC Optimization</source>
-        <translation type="unfinished"></translation>
+        <translation>NTC 優化</translation>
     </message>
     <message>
         <location filename="../Settings/ntc_optimization_settings_ui.ui" line="242"/>
@@ -11152,7 +11469,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_general_settings_ui.ui" line="97"/>
         <source>OPF General</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 通用</translation>
     </message>
     <message>
         <location filename="../Settings/opf_general_settings_ui.ui" line="181"/>
@@ -11195,7 +11512,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_linear_settings_ui.ui" line="117"/>
         <source>OPF Linear</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 線性</translation>
     </message>
     <message>
         <location filename="../Settings/opf_linear_settings_ui.ui" line="231"/>
@@ -11363,14 +11680,12 @@ Cancel it and close the window?</source>
         <translation>考慮分支相角限制</translation>
     </message>
     <message>
-        <location filename="../Settings/opf_linear_settings_ui.ui" line="596"/>
         <source>Include fixed transformer tap magnitudes in linear OPF power flows. This does not optimize tap positions.</source>
-        <translation>在線性 OPF 功率流中包含固定變壓器抽頭幅值。這不優化抽頭位置。</translation>
+        <translation type="vanished">在線性 OPF 功率流中包含固定變壓器抽頭幅值。這不優化抽頭位置。</translation>
     </message>
     <message>
-        <location filename="../Settings/opf_linear_settings_ui.ui" line="599"/>
         <source>Consider tap magnitude</source>
-        <translation>考慮抽頭幅值</translation>
+        <translation type="vanished">考慮抽頭幅值</translation>
     </message>
 </context>
 <context>
@@ -11378,7 +11693,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="97"/>
         <source>OPF Nonlinear</source>
-        <translation type="unfinished"></translation>
+        <translation>OPF 非線性</translation>
     </message>
     <message>
         <location filename="../Settings/opf_nonlinear_settings_ui.ui" line="194"/>
@@ -11923,7 +12238,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="50"/>
         <source>Import OSM power infrastructure into the current circuit.</source>
-        <translation type="unfinished"></translation>
+        <translation>將 OSM 電網基礎設施匯入當前電路。</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="70"/>
@@ -11933,7 +12248,7 @@ Cancel it and close the window?</source>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="73"/>
         <source>Select area</source>
-        <translation type="unfinished"></translation>
+        <translation>選擇區域</translation>
     </message>
     <message>
         <location filename="../Diagrams/PowerInfrastructure/power_import_dialog.ui" line="84"/>
@@ -12756,41 +13071,52 @@ Consider loading a valid source of data.</source>
     <name>PsseImportDialog</name>
     <message>
         <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="14"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="39"/>
         <source>PSS/e Import</source>
         <translation>PSS/e 進口</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="35"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="64"/>
+        <source>Select a RAW or RAWX file...</source>
+        <translation>選擇一個 RAW 或 RAWX 文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="75"/>
+        <source>Select file...</source>
+        <translation>選擇文件...</translation>
+    </message>
+    <message>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use &amp;quot;I_J_ckt&amp;quot; insetad of &lt;/p&gt;&lt;p&gt;&amp;quot;I_Iname_VI_J_Jname_VJ_ckt&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;使用“I_J_ckt”插入 &lt;/p&gt;&lt;p&gt;“I_Iname_VI_J_Jname_VJ_ckt”&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="38"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="103"/>
         <source>Use short branch names</source>
         <translation>使用短分支名稱</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="45"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="110"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e taps might not come adjusted &lt;/p&gt;&lt;p&gt;to the specified tap positions, &lt;/p&gt;&lt;p&gt;Do you want to adjust them?&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e 水龍頭可能無法調整 &lt;/p&gt;&lt;p&gt;到指定的抽頭位置， &lt;/p&gt;&lt;p&gt;你想調整它們嗎？&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="48"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="113"/>
         <source>Adjust taps to integer positions</source>
         <translation>將抽頭調整至整數位置</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="55"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="165"/>
         <source>Import</source>
         <translation>進口</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="75"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="120"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e does not handle the difference of nominal &lt;/p&gt;&lt;p&gt;voltage between the bus and the transformer (the vitual tap) &lt;/p&gt;&lt;p&gt;If checked, this will make the transformer nominal voltages &lt;/p&gt;&lt;p&gt;equal to the buses nominal voltage to behave like PSS/e&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;PSS/e不處理名義差異 &lt;/p&gt;&lt;p&gt;匯流排和變壓器之間的電壓（虛擬分接頭） &lt;/p&gt;&lt;p&gt;如果選中，這將使變壓器標稱電壓 &lt;/p&gt;&lt;p&gt;等於匯流排標稱電壓，表現類似於 PSS/e&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="78"/>
+        <location filename="../FileDialogues/PsseDialogue/psse_import_gui.ui" line="123"/>
         <source>Flatten virtual taps</source>
         <translation>展平虛擬水龍頭</translation>
     </message>
@@ -12800,6 +13126,18 @@ Consider loading a valid source of data.</source>
     <message>
         <source>PSS/e import</source>
         <translation>PSS/e 匯入</translation>
+    </message>
+    <message>
+        <source>PSS/e files (*.raw *.RAW *.rawx *.RAWX)</source>
+        <translation>PSS/e 文件 (*.raw *.RAW *.rawx *.RAWX)</translation>
+    </message>
+    <message>
+        <source>Select PSS/e file</source>
+        <translation>選擇 PSS/e 文件</translation>
+    </message>
+    <message>
+        <source>Select a PSS/e file first.</source>
+        <translation>請先選擇一個 PSS/e 文件。</translation>
     </message>
 </context>
 <context>
@@ -13437,44 +13775,8 @@ Are you ok with potentially waiting a lot?</source>
         <translation>報告</translation>
     </message>
     <message>
-        <source>5% damping ratio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>CSV (*.csv);;Excel files (*.xlsx)</source>
         <translation>CSV (*.csv);;Excel 檔案 (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Copied!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy profile to clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Could not save the protection plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete driver</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Do you want to delete the results driver {study_name}?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dynamic parameter unavailable</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Export logs</source>
@@ -13483,14 +13785,6 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>Export results</source>
         <translation>匯出結果</translation>
-    </message>
-    <message>
-        <source>Filter parse</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Imaginary</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Message</source>
@@ -13505,22 +13799,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>新動態圖表</translation>
     </message>
     <message>
-        <source>Overwrite profiles with OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>P profiles set from the OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>P snapshot set from the OPF results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>PNG image (*.png);;SVG image (*.svg)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Plot</source>
         <translation>情節</translation>
     </message>
@@ -13531,18 +13809,6 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>Plot name</source>
         <translation>圖表名稱</translation>
-    </message>
-    <message>
-        <source>Plot results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Plotting error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Real</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rename dynamic plot</source>
@@ -13561,14 +13827,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>重命名變數</translation>
     </message>
     <message>
-        <source>Results plot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save protection plot</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Select a plot group first.</source>
         <translation>請先選擇一個圖表組別。</translation>
     </message>
@@ -13581,34 +13839,6 @@ Are you ok with potentially waiting a lot?</source>
         <translation>請先選擇一個變數。</translation>
     </message>
     <message>
-        <source>Select at least one valid X and Y column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select at least one valid mode column and state row.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select at least one valid result row and column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select the Real column and one configured Imaginary column.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select valid mode rows to plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select valid rows and a complete magnitude-angle table.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The OPF time series has no results :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The plot group name is empty or already exists.</source>
         <translation>圖表組別名稱為空或已存在。</translation>
     </message>
@@ -13617,65 +13847,12 @@ Are you ok with potentially waiting a lot?</source>
         <translation>無法刪除所選動態圖表項目。</translation>
     </message>
     <message>
-        <source>The selected dynamic plot entry could not be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected modes have no finite complex coordinates.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected parameter has no numerical value in these dynamic results.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected polar values cannot be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected results no longer contain a complex coordinate pair.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The selected values cannot be plotted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The variable name is empty or could not be changed.</source>
         <translation>變數名稱為空或無法更改。</translation>
     </message>
     <message>
-        <source>There are no RMS dynamics results loaded.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are no results available to plot.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are {columns} columns, the plot might take a lot to render.
-Are you ok with potentially waiting a lot?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is no profile displayed, please display one</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This results table has no supported native plot mode.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Time Series (Y vs Time)</source>
         <translation>時序 (Y vs 時間)</translation>
-    </message>
-    <message>
-        <source>Unit circle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unstable modes</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Variable name</source>
@@ -13688,6 +13865,168 @@ Are you ok with potentially waiting a lot?</source>
     <message>
         <source>{file_name} is not valid :(</source>
         <translation>{file_name} is not valid :(</translation>
+    </message>
+    <message>
+        <source>5% damping ratio</source>
+        <translation>5% 阻尼比</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load profiles with the OPF time series results?</source>
+        <translation>您確定要用 OPF 時間序列結果覆蓋發電、電池和負載曲線嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to overwrite the generation, batteries and load snapshot values with the OPF results?</source>
+        <translation>您確定要用 OPF 結果覆蓋發電、電池和負載快照值嗎？</translation>
+    </message>
+    <message>
+        <source>Copied!</source>
+        <translation>已複製！</translation>
+    </message>
+    <message>
+        <source>Copy profile to clipboard</source>
+        <translation>將曲線複製到剪貼簿</translation>
+    </message>
+    <message>
+        <source>Could not save the protection plot.</source>
+        <translation>無法儲存保護圖。</translation>
+    </message>
+    <message>
+        <source>Delete driver</source>
+        <translation>刪除驅動程式</translation>
+    </message>
+    <message>
+        <source>Do you want to delete the results driver {study_name}?</source>
+        <translation>Do you want to delete the results driver {study_name}?</translation>
+    </message>
+    <message>
+        <source>Dynamic parameter unavailable</source>
+        <translation>Dynamic parameter unavailable</translation>
+    </message>
+    <message>
+        <source>Filter parse</source>
+        <translation>Filter parse</translation>
+    </message>
+    <message>
+        <source>Imaginary</source>
+        <translation>虛部</translation>
+    </message>
+    <message>
+        <source>Overwrite profiles with OPF results</source>
+        <translation>用最佳潮流計算 (OPF) 結果覆蓋曲線資料</translation>
+    </message>
+    <message>
+        <source>P profiles set from the OPF results</source>
+        <translation>P 曲線資料已從 OPF 結果設定</translation>
+    </message>
+    <message>
+        <source>P snapshot set from the OPF results</source>
+        <translation>P 快照已從 OPF 結果設定</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png);;SVG image (*.svg)</source>
+        <translation>PNG 圖像 (*.png);;SVG 圖像 (*.svg)</translation>
+    </message>
+    <message>
+        <source>Plot results</source>
+        <translation>繪圖結果</translation>
+    </message>
+    <message>
+        <source>Plotting error</source>
+        <translation>繪圖錯誤</translation>
+    </message>
+    <message>
+        <source>Real</source>
+        <translation>實部</translation>
+    </message>
+    <message>
+        <source>Results plot</source>
+        <translation>結果繪圖</translation>
+    </message>
+    <message>
+        <source>Save protection plot</source>
+        <translation>儲存保護繪圖</translation>
+    </message>
+    <message>
+        <source>Select at least one valid X and Y column.</source>
+        <translation>請選擇至少一個有效的 X 和 Y 欄位。</translation>
+    </message>
+    <message>
+        <source>Select at least one valid mode column and state row.</source>
+        <translation>請選擇至少一個有效的模式欄位和狀態列。</translation>
+    </message>
+    <message>
+        <source>Select at least one valid result row and column.</source>
+        <translation>請選擇至少一個有效的結果列和欄位。</translation>
+    </message>
+    <message>
+        <source>Select the Real column and one configured Imaginary column.</source>
+        <translation>請選擇實部欄位和一個已配置的虛部欄位。</translation>
+    </message>
+    <message>
+        <source>Select valid mode rows to plot.</source>
+        <translation>請選擇有效的模式列進行繪圖。</translation>
+    </message>
+    <message>
+        <source>Select valid rows and a complete magnitude-angle table.</source>
+        <translation>請選擇有效的列和一個完整的幅值-角度表。</translation>
+    </message>
+    <message>
+        <source>The OPF time series has no results :(</source>
+        <translation>OPF 時間序列沒有結果 :(</translation>
+    </message>
+    <message>
+        <source>The selected dynamic plot entry could not be plotted.</source>
+        <translation>選擇的動態繪圖項目無法繪製。</translation>
+    </message>
+    <message>
+        <source>The selected modes have no finite complex coordinates.</source>
+        <translation>選擇的模式沒有有限的複數座標。</translation>
+    </message>
+    <message>
+        <source>The selected parameter has no numerical value in these dynamic results.</source>
+        <translation>選擇的參數在這些動態結果中沒有數值。</translation>
+    </message>
+    <message>
+        <source>The selected polar values cannot be plotted.</source>
+        <translation>無法繪製所選的極座標值。</translation>
+    </message>
+    <message>
+        <source>The selected results no longer contain a complex coordinate pair.</source>
+        <translation>選擇的結果不再包含複數座標對。</translation>
+    </message>
+    <message>
+        <source>The selected values cannot be plotted.</source>
+        <translation>無法繪製所選的值。</translation>
+    </message>
+    <message>
+        <source>There are no RMS dynamics results loaded.</source>
+        <translation>未載入均方根 (RMS) 動態結果。</translation>
+    </message>
+    <message>
+        <source>There are no results available to plot.</source>
+        <translation>沒有可供繪圖的結果。</translation>
+    </message>
+    <message>
+        <source>There are {columns} columns, the plot might take a lot to render.
+Are you ok with potentially waiting a lot?</source>
+        <translation>有 {columns} 個欄位，繪圖可能需要較長時間渲染。
+您是否可以接受可能需要等候較長時間？</translation>
+    </message>
+    <message>
+        <source>There is no profile displayed, please display one</source>
+        <translation>沒有顯示配置，請顯示一個</translation>
+    </message>
+    <message>
+        <source>This results table has no supported native plot mode.</source>
+        <translation>此結果表格沒有支援本地繪圖模式。</translation>
+    </message>
+    <message>
+        <source>Unit circle</source>
+        <translation>單位圓</translation>
+    </message>
+    <message>
+        <source>Unstable modes</source>
+        <translation>不穩定模式</translation>
     </message>
 </context>
 <context>
@@ -14706,7 +15045,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     <message>
         <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="433"/>
         <source>Color palette</source>
-        <translation type="unfinished"></translation>
+        <translation>色盤</translation>
     </message>
     <message>
         <location filename="../Diagrams/SchematicWidget/schematic_widget.ui" line="440"/>
@@ -15216,7 +15555,7 @@ clc():	clear the console.</translation>
     <message>
         <location filename="../Settings/sddp_settings_ui.ui" line="97"/>
         <source>SDDP</source>
-        <translation type="unfinished"></translation>
+        <translation>SDDP</translation>
     </message>
     <message>
         <location filename="../Settings/sddp_settings_ui.ui" line="181"/>
@@ -15743,15 +16082,15 @@ clc():	clear the console.</translation>
         <translation>語言</translation>
     </message>
     <message>
-        <source>The "from" aggregation has no buses!</source>
+        <source>The &quot;from&quot; aggregation has no buses!</source>
         <translation>「自」區域冇母線！</translation>
     </message>
     <message>
-        <source>The area "from" has no buses!</source>
+        <source>The area &quot;from&quot; has no buses!</source>
         <translation>「自」區域冇母線！</translation>
     </message>
     <message>
-        <source>The area "to" has no buses!</source>
+        <source>The area &quot;to&quot; has no buses!</source>
         <translation>「至」區域冇母線！</translation>
     </message>
     <message>
@@ -15761,14 +16100,6 @@ clc():	clear the console.</translation>
     <message>
         <source>There are no inter-area Branches!</source>
         <translation>冇區域間分支！</translation>
-    </message>
-    <message>
-        <source>Area / Zone Transfer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Branch Rating</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Cascading</source>
@@ -15783,28 +16114,12 @@ clc():	clear the console.</translation>
         <translation>意外事件</translation>
     </message>
     <message>
-        <source>Continuation PF</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Dynamics</source>
         <translation>動態</translation>
     </message>
     <message>
-        <source>EMT Dynamics</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>EMT Small-Signal</source>
         <translation>EMT 小信號</translation>
-    </message>
-    <message>
-        <source>General</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grid Reduction</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Harmonics</source>
@@ -15815,44 +16130,12 @@ clc():	clear the console.</translation>
         <translation>投資項目</translation>
     </message>
     <message>
-        <source>Linear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Linear / PTDF</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Net Transfer Capacity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nodal Hosting Capacity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Node Grouping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nonlinear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Optimal Power Flow</source>
         <translation>最佳潮流</translation>
     </message>
     <message>
-        <source>Optimization</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Power Flow</source>
         <translation>潮流</translation>
-    </message>
-    <message>
-        <source>RMS Dynamics</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>RMS Small-Signal</source>
@@ -15863,20 +16146,76 @@ clc():	clear the console.</translation>
         <translation>可靠性</translation>
     </message>
     <message>
+        <source>Area / Zone Transfer</source>
+        <translation>區域/電區轉移</translation>
+    </message>
+    <message>
+        <source>Branch Rating</source>
+        <translation>支路定額</translation>
+    </message>
+    <message>
+        <source>Continuation PF</source>
+        <translation>延續 PF</translation>
+    </message>
+    <message>
+        <source>EMT Dynamics</source>
+        <translation>EMT 動態</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>一般</translation>
+    </message>
+    <message>
+        <source>Grid Reduction</source>
+        <translation>電網縮減</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>線性</translation>
+    </message>
+    <message>
+        <source>Linear / PTDF</source>
+        <translation>線性 / PTDF</translation>
+    </message>
+    <message>
+        <source>Net Transfer Capacity</source>
+        <translation>淨傳輸容量</translation>
+    </message>
+    <message>
+        <source>Nodal Hosting Capacity</source>
+        <translation>節點承載能力</translation>
+    </message>
+    <message>
+        <source>Node Grouping</source>
+        <translation>節點分組</translation>
+    </message>
+    <message>
+        <source>Nonlinear</source>
+        <translation>非線性</translation>
+    </message>
+    <message>
+        <source>Optimization</source>
+        <translation>優化</translation>
+    </message>
+    <message>
+        <source>RMS Dynamics</source>
+        <translation>RMS 動態</translation>
+    </message>
+    <message>
         <source>SDDP</source>
-        <translation type="unfinished"></translation>
+        <translation>SDDP</translation>
     </message>
     <message>
         <source>State Estimation</source>
-        <translation type="unfinished"></translation>
+        <translation>狀態估計</translation>
     </message>
     <message>
         <source>Stochastic PF</source>
-        <translation type="unfinished"></translation>
+        <translation>隨機 PF</translation>
     </message>
     <message>
         <source>Topology</source>
-        <translation type="unfinished"></translation>
+        <translation>拓撲結構</translation>
     </message>
 </context>
 <context>
@@ -18533,39 +18872,53 @@ You need to load or create a grid!</source>
         <translation type="vanished">此區段發現問題</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="20"/>
         <source>Model Consistency Validation</source>
-        <translation>模型一致性驗證</translation>
+        <translation type="vanished">模型一致性驗證</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="31"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="20"/>
+        <source>Model Validation and Inspection</source>
+        <translation>模型驗證與檢查</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="32"/>
+        <source>Validate</source>
+        <translation>驗證</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="42"/>
         <source>Check the edited model&apos;s equation counts, variable names, parameter mappings, and variable initialization. This report is informational and does not block saving the model.</source>
         <translation>請檢查編輯模型嘅方程式數量、變數名稱、參數映射和變數初始化。此報告僅供參考，不會阻止儲存模型。</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="53"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="64"/>
         <source>Show:</source>
         <translation>顯示：</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="60"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="71"/>
         <source>Filter validation results by check</source>
         <translation>按檢查篩選驗證結果</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="85"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="96"/>
         <source>No validation results match this filter.</source>
         <translation>無驗證結果符合此篩選條件。</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="95"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="106"/>
         <source>Show issues in the model</source>
         <translation>顯示模型中的問題</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="96"/>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="107"/>
         <source>Show Issues</source>
         <translation>顯示問題</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/dynamic_editor_validation_dialog.ui" line="121"/>
+        <source>Inspect model</source>
+        <translation>檢查模型</translation>
     </message>
     <message>
         <source>Run an informational validation of the edited model structure, mappings, initialization, and port connectivity. This check reports issues but does not block saving the model.</source>
@@ -18651,20 +19004,12 @@ You need to load or create a grid!</source>
         <translation>有啲操作仲未停完。等佢哋停完再試。</translation>
     </message>
     <message>
-        <source>A file is already being opened. Wait until it finishes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>A protection coordination study is already running.</source>
         <translation>保護協調研究正在運行中。</translation>
     </message>
     <message>
         <source>A protection sequence is already running.</source>
         <translation>保護序列正在運行中。</translation>
-    </message>
-    <message>
-        <source>A results export is already running.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add at least one active protection coordination pair in the database.</source>
@@ -18677,10 +19022,6 @@ You need to load or create a grid!</source>
     <message>
         <source>Add at least one short-circuit event in the database.</source>
         <translation>請在數據庫中添加至少一個短路事件。</translation>
-    </message>
-    <message>
-        <source>Add to current diagram</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Adequacy studies need time data...</source>
@@ -18799,49 +19140,8 @@ You need to load or create a grid!</source>
         <translation>Another voltage collapse simulation is running...</translation>
     </message>
     <message>
-        <source>Are you sure that you want to cancel the simulation?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to delete the current grid and replace it?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to quit the current grid and create a new one?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure that you want to quit the current grid and open a new one?
- If the process is cancelled the grid will remain.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>CIM (*.xml)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>CSV (*.csv)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Cannot colour because the PTDF results have zero time steps :/</source>
         <translation>Cannot colour because the PTDF results have zero time steps :/</translation>
-    </message>
-    <message>
-        <source>Catalogue Excel file (*.xlsx)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue added!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue file (*.xlsx)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Catalogue loaded!</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Catalogue optimization</source>
@@ -18850,10 +19150,6 @@ You need to load or create a grid!</source>
     <message>
         <source>Catalogue optimization requires an active schematic diagram with a selection.</source>
         <translation>目錄優化需要一個帶有選取物嘅活躍電路圖。</translation>
-    </message>
-    <message>
-        <source>Catalogue saved!</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check the selected start and finnish time series indices.</source>
@@ -18868,56 +19164,16 @@ You need to load or create a grid!</source>
         <translation>正在編譯電網...</translation>
     </message>
     <message>
-        <source>Contingencies import</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Continuation Power Flow</source>
         <translation>延續潮流計算</translation>
-    </message>
-    <message>
-        <source>Could not convert referenced lines: {names}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Create new diagram</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Current: {circuit_name}</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Data</source>
         <translation>數據</translation>
     </message>
     <message>
-        <source>Do you want to open the Rosetta CGMES browser?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Does not seem to be a plugin :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Driver load from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Dynamic Editor</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Electrical Json V3 (*.ejson3)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Emt simulation</source>
         <translation>EMT 模擬</translation>
-    </message>
-    <message>
-        <source>Error while loading the file(s)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Excel (*.xlsx)</source>
@@ -18926,46 +19182,6 @@ You need to load or create a grid!</source>
     <message>
         <source>Excel file (*.xlsx)</source>
         <translation>Excel 文件 (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Export VeraGrid scenario</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export all</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export object profiles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to CIM</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to JSON</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Microsoft Excel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Power Grid Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to Sqlite</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Export to VeraGrid HDF5</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>File opening</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Fluid nodes are ignored for nonlinear OPF</source>
@@ -18980,28 +19196,12 @@ You need to load or create a grid!</source>
         <translation>進行呢個模擬，你需要喺介面選擇部分母線。</translation>
     </message>
     <message>
-        <source>Formats (*.json)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Formats ({files_types})</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fuse devices</source>
         <translation>保險絲裝置</translation>
     </message>
     <message>
         <source>Grid</source>
         <translation>網格</translation>
-    </message>
-    <message>
-        <source>Grid generated randomly using the RPGM algorithm.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Grid merge</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Harmonics 3ph</source>
@@ -19012,20 +19212,12 @@ You need to load or create a grid!</source>
         <translation>三相諧波失敗</translation>
     </message>
     <message>
-        <source>How do you want to represent the merged grid?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Investments evaluation failed. Check the logs for details.</source>
         <translation>投資評估失敗。請檢查日誌了解詳情。</translation>
     </message>
     <message>
         <source>Investments evaluation finished without results.</source>
         <translation>投資評估完成，但無結果。</translation>
-    </message>
-    <message>
-        <source>JSON file (*.json)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Linear OPF and power flow investment studies need time data...</source>
@@ -19036,18 +19228,6 @@ You need to load or create a grid!</source>
         <translation>Linear OPF investment studies need time data...</translation>
     </message>
     <message>
-        <source>Load catalogue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Load results from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Loaded '{study_name}' results from disk</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Message</source>
         <translation>訊息</translation>
     </message>
@@ -19056,16 +19236,8 @@ You need to load or create a grid!</source>
         <translation>模型 v. {model_version}</translation>
     </message>
     <message>
-        <source>No file driver declared :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>No from areas!</source>
         <translation>No from areas!</translation>
-    </message>
-    <message>
-        <source>No grid to load :(</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No harmonic results are available.</source>
@@ -19082,10 +19254,6 @@ You need to load or create a grid!</source>
     <message>
         <source>No results for the time series simulation.</source>
         <translation>No results for the time series simulation.</translation>
-    </message>
-    <message>
-        <source>No schematic diagram was selected...</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No to areas!</source>
@@ -19132,20 +19300,8 @@ You need to load or create a grid!</source>
         <translation>Objective not supported yet :/</translation>
     </message>
     <message>
-        <source>Open CGMES file logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open catalogue logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Open file</source>
         <translation>開啟檔案</translation>
-    </message>
-    <message>
-        <source>Open file logger</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Optimal power flow converged :)</source>
@@ -19168,18 +19324,6 @@ You may also use the diagnostic tool (F8)</source>
 Check that all Branches have rating and 
 that the generator bounds are ok.
 You may also use the diagnostic tool (F8)</translation>
-    </message>
-    <message>
-        <source>Plugin install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Power Grid Model unavailable: {reason}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Power Grid Models (*.pgm)</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Power flow</source>
@@ -19234,10 +19378,6 @@ You may also use the diagnostic tool (F8)</translation>
         <translation>RMS 預模擬檢查</translation>
     </message>
     <message>
-        <source>Random grid {bus_count} buses</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Reliability studies need time data...</source>
         <translation>Reliability studies need time data...</translation>
     </message>
@@ -19248,14 +19388,6 @@ You may also use the diagnostic tool (F8)</translation>
     <message>
         <source>Results</source>
         <translation>結果</translation>
-    </message>
-    <message>
-        <source>Results of </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Results parsing</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Results to set into the power flow:</source>
@@ -19300,24 +19432,12 @@ The results are needed to initialize this simulation.</source>
         <translation>SDDP 日誌</translation>
     </message>
     <message>
-        <source>Save catalogue</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Save file</source>
         <translation>儲存檔案</translation>
     </message>
     <message>
-        <source>Save file logger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Scripting</source>
         <translation>腳本</translation>
-    </message>
-    <message>
-        <source>Select a driver inside a session</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select at least one AC line or two-winding transformer in the schematic before running the catalogue optimization.</source>
@@ -19328,26 +19448,6 @@ The results are needed to initialize this simulation.</source>
         <translation>請至少選擇一個諧波次數。</translation>
     </message>
     <message>
-        <source>Server file deleted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server file saved.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server model deleted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Server save cancelled.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Sessions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -19355,10 +19455,6 @@ The results are needed to initialize this simulation.</source>
         <source>Short circuit failed:
 </source>
         <translation>短路失敗：</translation>
-    </message>
-    <message>
-        <source>Show Rosetta</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Simulation converged for all active simulation groups :)</source>
@@ -19453,10 +19549,6 @@ The results are needed to initialize this simulation.</source>
         <translation>發生錯誤，無節點容量時間序列結果。</translation>
     </message>
     <message>
-        <source>Sqlite (*.sqlite)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>State estimation</source>
         <translation>狀態估計</translation>
     </message>
@@ -19477,37 +19569,20 @@ The results are needed to initialize this simulation.</source>
         <translation>儲存位置</translation>
     </message>
     <message>
-        <source>The area "from" has no buses!</source>
+        <source>The area &quot;from&quot; has no buses!</source>
         <translation>「自」區域冇母線！</translation>
     </message>
     <message>
-        <source>The area "to" has no buses!</source>
+        <source>The area &quot;to&quot; has no buses!</source>
         <translation>「至」區域冇母線！</translation>
-    </message>
-    <message>
-        <source>The current save is still finishing. Please retry when it is done.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The file does not exist :( 
- {file_name}</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The file type {file_extension} is not accepted :(</source>
         <translation>檔案類型 {file_extension} 不受支援 :(</translation>
     </message>
     <message>
-        <source>The file was loaded but the current project was kept.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The grid doesn't have time series :/</source>
+        <source>The grid doesn&apos;t have time series :/</source>
         <translation>電網沒有時間序列 :/</translation>
-    </message>
-    <message>
-        <source>The grid is quite big, no diagram is automatically created</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The number of clusters in the stored results is different from the specified :(
@@ -19582,14 +19657,6 @@ Is there any slack bus or generator?</source>
 有冇任何虛母線或發電機？</translation>
     </message>
     <message>
-        <source>There are no profiles!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There are no results available :/</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>There are no rms simulation results.</source>
         <translation>冇RMS模擬結果。</translation>
     </message>
@@ -19612,22 +19679,6 @@ Is there any slack bus or generator?</source>
         <translation>沒有時間序列...</translation>
     </message>
     <message>
-        <source>There is a file being processed now.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is a file being processed..</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>There is no manifest :(</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>There is no time series simulation.
  It is needed for this functionality.</source>
         <translation>冇時間序列模擬。
@@ -19642,36 +19693,12 @@ Is there any slack bus or generator?</source>
         <translation>此操作將會將每個節點和每個類別的設備熔合。你確定嗎？</translation>
     </message>
     <message>
-        <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid (*.veragrid)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid HDF5 (*.gch5)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>VeraGrid zip (*.veragrid)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Voltage stability failed to start</source>
         <translation>電壓穩定性啟動失敗</translation>
     </message>
     <message>
         <source>Voltage stability logs</source>
         <translation>電壓穩定性日誌</translation>
-    </message>
-    <message>
-        <source>Wait until file operations finish before replacing the project.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Wait until the AI operation finishes before replacing the project.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Wait until the running simulations finish before clearing results.</source>
@@ -19695,16 +19722,8 @@ Add them by right click on a bus and selecting on the context menu.</source>
         <translation>你需要在資料庫中定義短路。右鍵點擊母線並從上下文選單中選擇添加。</translation>
     </message>
     <message>
-        <source>Zip file (*.zip)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>idtag. {idtag}</source>
         <translation>idtag. {idtag}</translation>
-    </message>
-    <message>
-        <source>profiles of </source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{missing_results}
@@ -19713,12 +19732,362 @@ The results are needed to initialize this simulation.</source>
 需要呢啲結果先可以初始化呢個模擬。</translation>
     </message>
     <message>
+        <source>A file is already being opened. Wait until it finishes.</source>
+        <translation>文件正在開啟中。請等候完成。</translation>
+    </message>
+    <message>
+        <source>A results export is already running.</source>
+        <translation>結果匯出正在運行中。</translation>
+    </message>
+    <message>
+        <source>Add to current diagram</source>
+        <translation>添加到當前圖表</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to cancel the simulation?</source>
+        <translation>您確定要取消模擬嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to delete the current grid and replace it?</source>
+        <translation>您確定要刪除當前電網並替換嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and create a new one?</source>
+        <translation>您確定要退出當前電網並建立新的電網嗎？</translation>
+    </message>
+    <message>
+        <source>Are you sure that you want to quit the current grid and open a new one?
+ If the process is cancelled the grid will remain.</source>
+        <translation>您確定要退出當前電網並開啟新的電網嗎？
+ 如果取消此過程，電網將保持不變。</translation>
+    </message>
+    <message>
+        <source>CGMES import logger</source>
+        <translation>CGMES 匯入日誌</translation>
+    </message>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation>CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Catalogue Excel file (*.xlsx)</source>
+        <translation>目錄 Excel 文件 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Catalogue added!</source>
+        <translation>目錄已添加！</translation>
+    </message>
+    <message>
+        <source>Catalogue file (*.xlsx)</source>
+        <translation>目錄文件 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Catalogue loaded!</source>
+        <translation>目錄已載入！</translation>
+    </message>
+    <message>
+        <source>Catalogue saved!</source>
+        <translation>目錄已儲存！</translation>
+    </message>
+    <message>
+        <source>Contingencies import</source>
+        <translation>異常匯入</translation>
+    </message>
+    <message>
+        <source>Contingencies imported.</source>
+        <translation>異常已匯入。</translation>
+    </message>
+    <message>
+        <source>Could not convert referenced lines: {names}</source>
+        <translation>無法轉換參考線路：{names}</translation>
+    </message>
+    <message>
+        <source>Could not import contingencies: {error}</source>
+        <translation>無法匯入異常：{error}</translation>
+    </message>
+    <message>
+        <source>Create new diagram</source>
+        <translation>創建新圖表</translation>
+    </message>
+    <message>
+        <source>Current: {circuit_name}</source>
+        <translation>當前：{circuit_name}</translation>
+    </message>
+    <message>
+        <source>Do you want to open the Rosetta CGMES browser?</source>
+        <translation>您是否要開啟 Rosetta CGMES 瀏覽器？</translation>
+    </message>
+    <message>
+        <source>Does not seem to be a plugin :/</source>
+        <translation>似乎不是一個外掛程式 :/</translation>
+    </message>
+    <message>
+        <source>Driver load from disk</source>
+        <translation>從磁碟載入驅動程式</translation>
+    </message>
+    <message>
+        <source>Dynamic Editor</source>
+        <translation>動態編輯器</translation>
+    </message>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>電氣 Json V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Error while loading the file(s)</source>
+        <translation>載入文件時發生錯誤</translation>
+    </message>
+    <message>
+        <source>Export VeraGrid scenario</source>
+        <translation>匯出 VeraGrid 場景</translation>
+    </message>
+    <message>
+        <source>Export all</source>
+        <translation>匯出所有</translation>
+    </message>
+    <message>
+        <source>Export object profiles</source>
+        <translation>匯出物件配置</translation>
+    </message>
+    <message>
+        <source>Export to CIM</source>
+        <translation>匯出至 CIM</translation>
+    </message>
+    <message>
+        <source>Export to JSON</source>
+        <translation>匯出至 JSON</translation>
+    </message>
+    <message>
+        <source>Export to Microsoft Excel</source>
+        <translation>匯出至 Microsoft Excel</translation>
+    </message>
+    <message>
+        <source>Export to Power Grid Models</source>
+        <translation>匯出至電網模型</translation>
+    </message>
+    <message>
+        <source>Export to Sqlite</source>
+        <translation>匯出至 Sqlite</translation>
+    </message>
+    <message>
+        <source>Export to VeraGrid HDF5</source>
+        <translation>匯出至 VeraGrid HDF5</translation>
+    </message>
+    <message>
+        <source>File import cancelled.</source>
+        <translation>檔案匯入已取消。</translation>
+    </message>
+    <message>
+        <source>Formats (*.json)</source>
+        <translation>格式 (*.json)</translation>
+    </message>
+    <message>
+        <source>Formats ({files_types})</source>
+        <translation>格式 ({files_types})</translation>
+    </message>
+    <message>
+        <source>Grid generated randomly using the RPGM algorithm.</source>
+        <translation>電網使用 RPGM 演算法隨機生成。</translation>
+    </message>
+    <message>
+        <source>Grid imported.</source>
+        <translation>電網已匯入。</translation>
+    </message>
+    <message>
+        <source>Grid merge</source>
+        <translation>電網合併</translation>
+    </message>
+    <message>
+        <source>How do you want to represent the merged grid?</source>
+        <translation>您希望如何表示合併後的電網？</translation>
+    </message>
+    <message>
+        <source>JSON file (*.json)</source>
+        <translation>JSON 檔案 (*.json)</translation>
+    </message>
+    <message>
+        <source>Load catalogue</source>
+        <translation>載入目錄</translation>
+    </message>
+    <message>
+        <source>Load results from disk</source>
+        <translation>從磁碟載入結果</translation>
+    </message>
+    <message>
+        <source>Loaded '{study_name}' results from disk</source>
+        <translation>已從磁碟載入 '{study_name}' 的結果</translation>
+    </message>
+    <message>
+        <source>No file driver declared :/</source>
+        <translation>未宣告檔案驅動程式 :/</translation>
+    </message>
+    <message>
+        <source>No grid to load :(</source>
+        <translation>無電網可載入 :(</translation>
+    </message>
+    <message>
+        <source>No schematic diagram was selected...</source>
+        <translation>未選擇電路圖...</translation>
+    </message>
+    <message>
+        <source>Open catalogue logger</source>
+        <translation>開啟目錄記錄器</translation>
+    </message>
+    <message>
+        <source>Open file logger</source>
+        <translation>開啟檔案記錄器</translation>
+    </message>
+    <message>
+        <source>Plugin install</source>
+        <translation>外掛程式安裝</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>電網模型不可用：{reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>電網模型 (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Random grid {bus_count} buses</source>
+        <translation>隨機電網 {bus_count} 個母線</translation>
+    </message>
+    <message>
+        <source>Results of </source>
+        <translation>...的結果</translation>
+    </message>
+    <message>
+        <source>Results parsing</source>
+        <translation>結果解析</translation>
+    </message>
+    <message>
+        <source>Save catalogue</source>
+        <translation>儲存目錄</translation>
+    </message>
+    <message>
+        <source>Save file logger</source>
+        <translation>儲存檔案記錄器</translation>
+    </message>
+    <message>
+        <source>Select a driver inside a session</source>
+        <translation>在會話中選擇一個驅動程式</translation>
+    </message>
+    <message>
+        <source>Server file deleted.</source>
+        <translation>伺服器檔案已刪除。</translation>
+    </message>
+    <message>
+        <source>Server file saved.</source>
+        <translation>伺服器檔案已儲存。</translation>
+    </message>
+    <message>
+        <source>Server model deleted.</source>
+        <translation>伺服器模型已刪除。</translation>
+    </message>
+    <message>
+        <source>Server save cancelled.</source>
+        <translation>伺服器儲存已取消。</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>會話</translation>
+    </message>
+    <message>
+        <source>Show Rosetta</source>
+        <translation>顯示 Rosetta</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+    <message>
+        <source>The current save is still finishing. Please retry when it is done.</source>
+        <translation>當前儲存仍在完成。請在完成後重試。</translation>
+    </message>
+    <message>
+        <source>The file does not exist: {file_name}</source>
+        <translation>檔案不存在：{file_name}</translation>
+    </message>
+    <message>
+        <source>The file was loaded but the current project was kept.</source>
+        <translation>檔案已載入，但保留了當前專案。</translation>
+    </message>
+    <message>
+        <source>The grid is quite big, no diagram is automatically created</source>
+        <translation>電網非常大，不會自動建立圖表</translation>
+    </message>
+    <message>
+        <source>There are no profiles!</source>
+        <translation>沒有電氣檔！</translation>
+    </message>
+    <message>
+        <source>There are no results available :/</source>
+        <translation>沒有可用的結果 :/</translation>
+    </message>
+    <message>
+        <source>There is a file being processed now.</source>
+        <translation>正在處理檔案。</translation>
+    </message>
+    <message>
+        <source>There is a file being processed..</source>
+        <translation>正在處理檔案..</translation>
+    </message>
+    <message>
+        <source>There is already a plugin: {plugin_name} {plugin_version}. The new plugin is {new_version}. Install?</source>
+        <translation>已存在外掛程式：{plugin_name} {plugin_version}。新外掛程式為 {new_version}。是否安裝？</translation>
+    </message>
+    <message>
+        <source>There is no manifest :(</source>
+        <translation>沒有清單：(</translation>
+    </message>
+    <message>
+        <source>Unlocking the UI may cause crash depending on the conditions. Are you sure?</source>
+        <translation>解鎖使用者介面可能根據條件導致崩潰。您確定嗎？</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+    <message>
+        <source>VeraGrid zip (*.veragrid)</source>
+        <translation>VeraGrid 壓縮檔 (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid {version} - {file_name}</source>
+        <translation>VeraGrid {version} - {file_name}</translation>
+    </message>
+    <message>
+        <source>Wait until file operations finish before replacing the project.</source>
+        <translation>喺替換項目前，請等檔案操作完成。</translation>
+    </message>
+    <message>
+        <source>Wait until the AI operation finishes before replacing the project.</source>
+        <translation>喺替換項目前，請等AI操作完成。</translation>
+    </message>
+    <message>
+        <source>Zip file (*.zip)</source>
+        <translation>壓縮檔 (*.zip)</translation>
+    </message>
+    <message>
+        <source>profiles of </source>
+        <translation>嘅配置檔：</translation>
+    </message>
+    <message>
         <source>{name} {version} installed!</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} {version} 已安裝！</translation>
     </message>
     <message>
         <source>{name} {version} requires VeraGrid {veragrid_version}</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} {version} 需要 VeraGrid {veragrid_version}</translation>
     </message>
 </context>
 <context>
@@ -22465,99 +22834,99 @@ The results are needed to initialize this simulation.</source>
     </message>
     <message>
         <source>Branch current angle "from" (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流角度「自」 (0)</translation>
     </message>
     <message>
         <source>Branch current angle "from" (1)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流角度「自」 (1)</translation>
     </message>
     <message>
         <source>Branch current angle "from" (2)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流角度「自」 (2)</translation>
     </message>
     <message>
         <source>Branch current module "from" (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流模組「自」 (0)</translation>
     </message>
     <message>
         <source>Branch current module "from" (1)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流模組「自」 (1)</translation>
     </message>
     <message>
         <source>Branch current module "from" (2)</source>
-        <translation type="unfinished"></translation>
+        <translation>分支電流模組「自」 (2)</translation>
     </message>
     <message>
         <source>Imf: Current module "from"</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf：電流模組「自」</translation>
     </message>
     <message>
         <source>Imf: Current module "from" A</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf：電流模組「自」 A</translation>
     </message>
     <message>
         <source>Imf: Current module "from" B</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf：電流模組「自」 B</translation>
     </message>
     <message>
         <source>Imf: Current module "from" C</source>
-        <translation type="unfinished"></translation>
+        <translation>Imf：電流模組「自」 C</translation>
     </message>
     <message>
         <source>Imt: Current module "to"</source>
-        <translation type="unfinished"></translation>
+        <translation>Imt：電流模組「至」</translation>
     </message>
     <message>
         <source>Short circuit current angle</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流角度</translation>
     </message>
     <message>
         <source>Short circuit current angle A</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流角度 A</translation>
     </message>
     <message>
         <source>Short circuit current angle B</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流角度 B</translation>
     </message>
     <message>
         <source>Short circuit current angle C</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流角度 C</translation>
     </message>
     <message>
         <source>Short circuit current module</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流模組</translation>
     </message>
     <message>
         <source>Short circuit current module A</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流模組 A</translation>
     </message>
     <message>
         <source>Short circuit current module B</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流模組 B</translation>
     </message>
     <message>
         <source>Short circuit current module C</source>
-        <translation type="unfinished"></translation>
+        <translation>短路電流模組 C</translation>
     </message>
     <message>
         <source>θIf: Current angle "from"</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf：電流角度「自」</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" A</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf：電流角度「自」 A</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" B</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf：電流角度「自」 B</translation>
     </message>
     <message>
         <source>θIf: Current angle "from" C</source>
-        <translation type="unfinished"></translation>
+        <translation>θIf：電流角度「自」 C</translation>
     </message>
     <message>
         <source>θIt: Current angle "to"</source>
-        <translation type="unfinished"></translation>
+        <translation>θIt：電流角度「至」</translation>
     </message>
 </context>
 <context>
@@ -22813,7 +23182,7 @@ The results are needed to initialize this simulation.</source>
         <translation>VeraGrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="340"/>
+        <location filename="../Main/MainWindow.ui" line="286"/>
         <source>Model</source>
         <translation>模型</translation>
     </message>
@@ -23212,7 +23581,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">開啟腳本窗口</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="729"/>
+        <location filename="../Main/MainWindow.ui" line="674"/>
         <source>Compiled arrays</source>
         <translation>編譯數組</translation>
     </message>
@@ -23249,7 +23618,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">請在此輸入關於模型的評論</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1803"/>
+        <location filename="../Main/MainWindow.ui" line="1667"/>
         <source>Results</source>
         <translation>結果</translation>
     </message>
@@ -23298,9 +23667,8 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">將 numpy 格式的數據複製到剪貼板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="231"/>
         <source>Export data</source>
-        <translation>匯出數據</translation>
+        <translation type="vanished">匯出數據</translation>
     </message>
     <message>
         <source>Plot the data in a separated window</source>
@@ -23327,37 +23695,37 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">解鎖介面</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1641"/>
+        <location filename="../Main/MainWindow.ui" line="1586"/>
         <source>Add RMS event</source>
         <translation>添加 RMS 事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1644"/>
+        <location filename="../Main/MainWindow.ui" line="1589"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加 RMS 事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;開啟偏好 RMS 事件的動態事件編輯器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1854"/>
+        <location filename="../Main/MainWindow.ui" line="1718"/>
         <source>Candidate investment generator</source>
         <translation>候選投資生成器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1857"/>
+        <location filename="../Main/MainWindow.ui" line="1721"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;候選投資生成器&lt;/span&gt;&lt;/p&gt;&lt;p&gt;透過 LODF/PTDF 篩選，為 N-1 違規生成候選加強（新線和升級）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1917"/>
+        <location filename="../Main/MainWindow.ui" line="1781"/>
         <source>AI Chat</source>
         <translation>AI 聊天</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1950"/>
+        <location filename="../Main/MainWindow.ui" line="1814"/>
         <source>Add EMT event</source>
         <translation>添加 EMT 事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1953"/>
+        <location filename="../Main/MainWindow.ui" line="1817"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加 EMT 事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;開啟偏好 EMT 事件的動態事件編輯器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -23366,7 +23734,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">動態模型編輯器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2001"/>
+        <location filename="../Main/MainWindow.ui" line="1856"/>
         <source>Community chat</source>
         <translation>社區聊天</translation>
     </message>
@@ -23783,7 +24151,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">目標</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="567"/>
+        <location filename="../Main/MainWindow.ui" line="512"/>
         <source>Continuation power flow</source>
         <translation>持續潮流</translation>
     </message>
@@ -23808,7 +24176,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">固定鬆弛</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1659"/>
+        <location filename="../Main/MainWindow.ui" line="1604"/>
         <source>State estimation</source>
         <translation>狀態估計</translation>
     </message>
@@ -24045,7 +24413,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2028"/>
+        <location filename="../Main/MainWindow.ui" line="1883"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>隨機雙動態規劃 (SDDP)</translation>
     </message>
@@ -24326,8 +24694,8 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">分支機構監控選擇標準</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1794"/>
-        <location filename="../Main/MainWindow.ui" line="1821"/>
+        <location filename="../Main/MainWindow.ui" line="1658"/>
+        <location filename="../Main/MainWindow.ui" line="1685"/>
         <source>Contingencies</source>
         <translation>意外事件</translation>
     </message>
@@ -24568,57 +24936,67 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">評估時間</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="732"/>
+        <location filename="../Main/MainWindow.ui" line="677"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>檢查編譯後的電路陣列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="837"/>
+        <location filename="../Main/MainWindow.ui" line="782"/>
         <source>Add circuit</source>
         <translation>添加電路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="867"/>
+        <location filename="../Main/MainWindow.ui" line="812"/>
         <source>Symbolic blocks...</source>
         <translation>符號區塊...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="870"/>
+        <location filename="../Main/MainWindow.ui" line="815"/>
         <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
         <translation>從 .vgblock 或 .veragrid 檔案匯入符號區塊模板</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="975"/>
+        <location filename="../Main/MainWindow.ui" line="920"/>
         <source>Grid generator</source>
         <translation>電網發電機</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1449"/>
+        <location filename="../Main/MainWindow.ui" line="1394"/>
         <source>Scale wizard</source>
         <translation>縮放嚮導</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1575"/>
+        <location filename="../Main/MainWindow.ui" line="1520"/>
         <source>Connect geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>連接地理孤島</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1578"/>
+        <location filename="../Main/MainWindow.ui" line="1523"/>
         <source>Repair snapshot data and connect nearby geographic islands</source>
-        <translation type="unfinished"></translation>
+        <translation>修復快照數據並連接附近地理島嶼</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2013"/>
+        <location filename="../Main/MainWindow.ui" line="1631"/>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="1640"/>
+        <source>Import</source>
+        <translation>進口</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="1868"/>
         <source>Operator View</source>
         <translation>操作員視圖</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2016"/>
+        <location filename="../Main/MainWindow.ui" line="1871"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>供電網操作員熟悉的資訊視窗</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2031"/>
+        <location filename="../Main/MainWindow.ui" line="1886"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;隨機雙動態規劃 (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行多階段 SDDP 以計算水值、電池電能值和最佳水熱儲能調度&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -24747,7 +25125,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">x 投資數量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1299"/>
+        <location filename="../Main/MainWindow.ui" line="1244"/>
         <source>Clustering</source>
         <translation>聚類</translation>
     </message>
@@ -24824,7 +25202,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">級聯</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="552"/>
+        <location filename="../Main/MainWindow.ui" line="497"/>
         <source>Stochastic power flow</source>
         <translation>隨機潮流</translation>
     </message>
@@ -24861,7 +25239,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">拓撲相關設定</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1563"/>
+        <location filename="../Main/MainWindow.ui" line="1508"/>
         <source>Grid reduction</source>
         <translation>網格縮減</translation>
     </message>
@@ -24923,7 +25301,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">檔案信息</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2047"/>
+        <location filename="../Main/MainWindow.ui" line="1901"/>
         <source>Server</source>
         <translation>服務器</translation>
     </message>
@@ -24965,27 +25343,24 @@ The results are needed to initialize this simulation.</source>
         <translation>取消流程</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="210"/>
         <source>Export grid</source>
-        <translation>匯出網格</translation>
+        <translation type="vanished">匯出網格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="244"/>
         <source>Import data</source>
-        <translation>匯入數據</translation>
+        <translation type="vanished">匯入數據</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="271"/>
+        <location filename="../Main/MainWindow.ui" line="221"/>
         <source>Help</source>
         <translation>說明</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="280"/>
         <source>Actions</source>
-        <translation>行動</translation>
+        <translation type="vanished">行動</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="292"/>
+        <location filename="../Main/MainWindow.ui" line="238"/>
         <source>Simulations</source>
         <translation>模擬</translation>
     </message>
@@ -24998,42 +25373,42 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">樹枝繪圖風格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="363"/>
+        <location filename="../Main/MainWindow.ui" line="309"/>
         <source>plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="368"/>
+        <location filename="../Main/MainWindow.ui" line="314"/>
         <source>Events</source>
         <translation>活動</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="380"/>
+        <location filename="../Main/MainWindow.ui" line="326"/>
         <source>Utils</source>
         <translation>工具</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="407"/>
+        <location filename="../Main/MainWindow.ui" line="352"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="468"/>
+        <location filename="../Main/MainWindow.ui" line="413"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="474"/>
+        <location filename="../Main/MainWindow.ui" line="419"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="483"/>
+        <location filename="../Main/MainWindow.ui" line="428"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="489"/>
+        <location filename="../Main/MainWindow.ui" line="434"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -25042,42 +25417,42 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">拍照</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="498"/>
+        <location filename="../Main/MainWindow.ui" line="443"/>
         <source>New project</source>
         <translation>新項目</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="504"/>
+        <location filename="../Main/MainWindow.ui" line="449"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="513"/>
+        <location filename="../Main/MainWindow.ui" line="458"/>
         <source>Power Flow</source>
         <translation>潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="516"/>
+        <location filename="../Main/MainWindow.ui" line="461"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行潮流分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="522"/>
+        <location filename="../Main/MainWindow.ui" line="467"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="534"/>
+        <location filename="../Main/MainWindow.ui" line="479"/>
         <source>Power flow time series</source>
         <translation>潮流時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="537"/>
+        <location filename="../Main/MainWindow.ui" line="482"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用時間序列數據運行潮流研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="543"/>
+        <location filename="../Main/MainWindow.ui" line="488"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -25114,17 +25489,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="555"/>
+        <location filename="../Main/MainWindow.ui" line="500"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;隨機潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對時間序列數據執行隨機功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="570"/>
+        <location filename="../Main/MainWindow.ui" line="515"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;持續潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對快照數據運行連續潮流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="582"/>
+        <location filename="../Main/MainWindow.ui" line="527"/>
         <source>About</source>
         <translation>關於</translation>
     </message>
@@ -25141,12 +25516,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="594"/>
+        <location filename="../Main/MainWindow.ui" line="539"/>
         <source>Short Circuit</source>
         <translation>短路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="597"/>
+        <location filename="../Main/MainWindow.ui" line="542"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;短路&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對快照數據進行短路研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25159,102 +25534,102 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">自動佈局網格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="612"/>
+        <location filename="../Main/MainWindow.ui" line="557"/>
         <source>Blackout cascade</source>
         <translation>停電級聯</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="615"/>
+        <location filename="../Main/MainWindow.ui" line="560"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>運行模擬或逐步停電級聯</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="627"/>
+        <location filename="../Main/MainWindow.ui" line="572"/>
         <source>Optimal power flow</source>
         <translation>最佳潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="630"/>
+        <location filename="../Main/MainWindow.ui" line="575"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;這會運行最佳功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="636"/>
+        <location filename="../Main/MainWindow.ui" line="581"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="645"/>
+        <location filename="../Main/MainWindow.ui" line="590"/>
         <source>Optimal power flow time series</source>
         <translation>最優潮流時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="648"/>
+        <location filename="../Main/MainWindow.ui" line="593"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳潮流&lt;/span&gt;&lt;/p&gt;&lt;p&gt;這會為時間序列數據運行最佳功率流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="654"/>
+        <location filename="../Main/MainWindow.ui" line="599"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="663"/>
+        <location filename="../Main/MainWindow.ui" line="608"/>
         <source>Detect transformers</source>
         <translation>檢測變壓器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="666"/>
+        <location filename="../Main/MainWindow.ui" line="611"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;檢測變壓器。&lt;/p&gt;&lt;p&gt;使用節點標稱電壓來確定哪些分支應該是變壓器。&lt;/p&gt;&lt;p&gt;如果支路連接兩個不同電壓等級的節點，則該支路應該是變壓器。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="678"/>
+        <location filename="../Main/MainWindow.ui" line="623"/>
         <source>Auto rate branches</source>
         <translation>自動評級分支機構</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="681"/>
+        <location filename="../Main/MainWindow.ui" line="626"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;自動對分支機構進行評級。&lt;/p&gt;&lt;p&gt;如果分支速率未知，則使用分支計算功率來建立速率。設定中可以使用一個因素。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="696"/>
+        <location filename="../Main/MainWindow.ui" line="641"/>
         <source>Storage location suggestion</source>
         <translation>存儲位置建議</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="699"/>
+        <location filename="../Main/MainWindow.ui" line="644"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>建議存儲設備有用的地方</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="711"/>
+        <location filename="../Main/MainWindow.ui" line="656"/>
         <source>Launch data analysis tool</source>
         <translation>啓動數據分析工具</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="714"/>
+        <location filename="../Main/MainWindow.ui" line="659"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;數據分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;啓動數據分析工具來查找並嘗試修復常見的網格建模問題&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="720"/>
+        <location filename="../Main/MainWindow.ui" line="665"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="741"/>
+        <location filename="../Main/MainWindow.ui" line="686"/>
         <source>Online documentation</source>
         <translation>在線文檔</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="747"/>
+        <location filename="../Main/MainWindow.ui" line="692"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="756"/>
+        <location filename="../Main/MainWindow.ui" line="701"/>
         <source>Save as</source>
         <translation>另存為</translation>
     </message>
@@ -25271,17 +25646,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">德爾</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="768"/>
+        <location filename="../Main/MainWindow.ui" line="713"/>
         <source>Linear analysis</source>
         <translation>線性分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="771"/>
+        <location filename="../Main/MainWindow.ui" line="716"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;線性分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用分佈因子（PTDF、LODF）執行線性分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="777"/>
+        <location filename="../Main/MainWindow.ui" line="722"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
@@ -25290,12 +25665,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">重置控制枱</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="789"/>
+        <location filename="../Main/MainWindow.ui" line="734"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>將 OPF 結果設定為潮流（非破壞性）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="792"/>
+        <location filename="../Main/MainWindow.ui" line="737"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;複製OPF數據&lt;/span&gt;&lt;/p&gt;&lt;p&gt;將 OPF 結果設定為潮流或時間序列模擬（非破壞性）&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25308,27 +25683,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">將選定的公交車位置設定為更靠近鄰居</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="804"/>
+        <location filename="../Main/MainWindow.ui" line="749"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>將 OPF 生成複製到數據庫（破壞性）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="807"/>
+        <location filename="../Main/MainWindow.ui" line="752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;複製OPF數據&lt;/span&gt;&lt;/p&gt;&lt;p&gt;將 OPF 生成結果破壞性複製到輸入配置檔案&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="819"/>
+        <location filename="../Main/MainWindow.ui" line="764"/>
         <source>Linear analysis time series power flow</source>
         <translation>線性分析時間序列潮流</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="822"/>
+        <location filename="../Main/MainWindow.ui" line="767"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;線性分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;基於PTDF的時間序列潮流&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="828"/>
+        <location filename="../Main/MainWindow.ui" line="773"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -25337,57 +25712,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">進口電路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="840"/>
+        <location filename="../Main/MainWindow.ui" line="785"/>
         <source>Add circuit to the current circuit</source>
         <translation>將電路添加到當前電路</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="846"/>
+        <location filename="../Main/MainWindow.ui" line="791"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N、Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="855"/>
+        <location filename="../Main/MainWindow.ui" line="800"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="858"/>
+        <location filename="../Main/MainWindow.ui" line="803"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>匯入製造商 FMU 作為可重用動態模型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="879"/>
+        <location filename="../Main/MainWindow.ui" line="824"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>原生函式庫 (IEEE/CIGRE 或 IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="882"/>
+        <location filename="../Main/MainWindow.ui" line="827"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>匯入製造商提供的原生模型函式庫</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="894"/>
+        <location filename="../Main/MainWindow.ui" line="839"/>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="897"/>
+        <location filename="../Main/MainWindow.ui" line="842"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>與檔案同步以協作編輯網格</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="906"/>
+        <location filename="../Main/MainWindow.ui" line="851"/>
         <source>Draw schematic</source>
         <translation>畫原理圖</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="915"/>
+        <location filename="../Main/MainWindow.ui" line="860"/>
         <source>Sigma analysis</source>
         <translation>西格瑪分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="918"/>
+        <location filename="../Main/MainWindow.ui" line="863"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;西格瑪分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對快照數據執行 HELM-Sigma 分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25396,17 +25771,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">清除“現在正在運行的內容”</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="945"/>
+        <location filename="../Main/MainWindow.ui" line="890"/>
         <source>Add default catalogue</source>
         <translation>添加默認目錄</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="960"/>
+        <location filename="../Main/MainWindow.ui" line="905"/>
         <source>Find node groups</source>
         <translation>查找節點組</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="963"/>
+        <location filename="../Main/MainWindow.ui" line="908"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;利用電氣距離和 DBSCAN 聚類方法查找電氣相關節點&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25415,52 +25790,52 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">網格生成器</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="981"/>
+        <location filename="../Main/MainWindow.ui" line="926"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="990"/>
+        <location filename="../Main/MainWindow.ui" line="935"/>
         <source>Node load</source>
         <translation>節點負載</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="999"/>
+        <location filename="../Main/MainWindow.ui" line="944"/>
         <source>Generator generation</source>
         <translation>發電機發電</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1008"/>
+        <location filename="../Main/MainWindow.ui" line="953"/>
         <source>Contingency analysis time series</source>
         <translation>偶然事件分析時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1011"/>
+        <location filename="../Main/MainWindow.ui" line="956"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;應急分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所選方法對時間序列數據執行應急分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1017"/>
+        <location filename="../Main/MainWindow.ui" line="962"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1026"/>
+        <location filename="../Main/MainWindow.ui" line="971"/>
         <source>Branch rates</source>
         <translation>分行費率</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1035"/>
+        <location filename="../Main/MainWindow.ui" line="980"/>
         <source>Set selected buses&apos; Area</source>
         <translation>設定所選公交車的區域</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1047"/>
+        <location filename="../Main/MainWindow.ui" line="992"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>設定所選公交車的區域</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1059"/>
+        <location filename="../Main/MainWindow.ui" line="1004"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>設定所選巴士的國家/地區</translation>
     </message>
@@ -25469,58 +25844,58 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">匯入公交車座標</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="930"/>
-        <location filename="../Main/MainWindow.ui" line="933"/>
+        <location filename="../Main/MainWindow.ui" line="875"/>
+        <location filename="../Main/MainWindow.ui" line="878"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>停止「正在運行的內容」</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1071"/>
+        <location filename="../Main/MainWindow.ui" line="1016"/>
         <source>Coordinates</source>
         <translation>座標</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1083"/>
+        <location filename="../Main/MainWindow.ui" line="1028"/>
         <source>Available Transfer Capacity</source>
         <translation>可用傳輸容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1086"/>
+        <location filename="../Main/MainWindow.ui" line="1031"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;淨傳輸容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對快照數據執行線性淨傳輸容量評估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1098"/>
+        <location filename="../Main/MainWindow.ui" line="1043"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>可用傳輸容量時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1101"/>
+        <location filename="../Main/MainWindow.ui" line="1046"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;淨傳輸容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對時間序列數據執行線性淨傳輸容量評估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1113"/>
+        <location filename="../Main/MainWindow.ui" line="1058"/>
         <source>Contingency analysis</source>
         <translation>應急分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1116"/>
+        <location filename="../Main/MainWindow.ui" line="1061"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;應急分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所選方法執行應急分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1122"/>
+        <location filename="../Main/MainWindow.ui" line="1067"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1131"/>
+        <location filename="../Main/MainWindow.ui" line="1076"/>
         <source>Optimal net transfer capacity</source>
         <translation>最佳淨傳輸能力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1134"/>
+        <location filename="../Main/MainWindow.ui" line="1079"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;最佳淨傳輸容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;執行最佳的淨傳輸容量優化&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25529,99 +25904,99 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">從（緯度，經度）設定示意圖（x，y）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1146"/>
+        <location filename="../Main/MainWindow.ui" line="1091"/>
         <source>Inputs analysis</source>
         <translation>輸入分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1149"/>
+        <location filename="../Main/MainWindow.ui" line="1094"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;輸入分析&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對快照和時間序列數據的輸入進行分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1155"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1164"/>
+        <location filename="../Main/MainWindow.ui" line="1109"/>
         <source>Fuse devices</source>
         <translation>保險絲裝置</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1167"/>
+        <location filename="../Main/MainWindow.ui" line="1112"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>將設備融合到每個節點的每個類別的單個設備中</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1179"/>
-        <location filename="../Main/MainWindow.ui" line="1182"/>
+        <location filename="../Main/MainWindow.ui" line="1124"/>
+        <location filename="../Main/MainWindow.ui" line="1127"/>
         <source>Delete inconsistencies</source>
         <translation>刪除不一致的地方</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1194"/>
+        <location filename="../Main/MainWindow.ui" line="1139"/>
         <source>Optimal NTC time series</source>
         <translation>最佳 NTC 時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1197"/>
+        <location filename="../Main/MainWindow.ui" line="1142"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;淨傳輸容量&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對時間序列數據執行淨傳輸容量優化&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1209"/>
+        <location filename="../Main/MainWindow.ui" line="1154"/>
         <source>re-index time</source>
         <translation>重新索引時間</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1221"/>
+        <location filename="../Main/MainWindow.ui" line="1166"/>
         <source>Fix generators active based on the power</source>
         <translation>根據功率修復發電機處於活動狀態</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1233"/>
-        <location filename="../Main/MainWindow.ui" line="1236"/>
+        <location filename="../Main/MainWindow.ui" line="1178"/>
+        <location filename="../Main/MainWindow.ui" line="1181"/>
         <source>Fix loads active based on the power</source>
         <translation>根據功率固定負載活動</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1248"/>
+        <location filename="../Main/MainWindow.ui" line="1193"/>
         <source>Initialize contingencies</source>
         <translation>初始化意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1251"/>
+        <location filename="../Main/MainWindow.ui" line="1196"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;意外事件嚮導&lt;/span&gt;&lt;/p&gt;&lt;p&gt;啓動意外事件嚮導以自動設定意外事件物件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1263"/>
+        <location filename="../Main/MainWindow.ui" line="1208"/>
         <source>Add selected as new contingency</source>
         <translation>添加所選內容作為新的意外事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1266"/>
+        <location filename="../Main/MainWindow.ui" line="1211"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加應急措施&lt;/span&gt;&lt;/p&gt;&lt;p&gt;從原理圖選擇中創建新的意外事件&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1272"/>
+        <location filename="../Main/MainWindow.ui" line="1217"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A、Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1281"/>
+        <location filename="../Main/MainWindow.ui" line="1226"/>
         <source>Add selected as new investment</source>
         <translation>添加選擇作為新投資</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1284"/>
+        <location filename="../Main/MainWindow.ui" line="1229"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;投資&lt;/span&gt;&lt;/p&gt;&lt;p&gt;通過原理圖選擇創建新的投資&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1290"/>
+        <location filename="../Main/MainWindow.ui" line="1235"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A、Ctrl+I</translation>
     </message>
@@ -25642,32 +26017,32 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1302"/>
+        <location filename="../Main/MainWindow.ui" line="1247"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;聚類&lt;/span&gt;&lt;/p&gt;&lt;p&gt;對時間序列數據進行聚類研究&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1320"/>
+        <location filename="../Main/MainWindow.ui" line="1265"/>
         <source>Use clustering</source>
         <translation>使用聚類</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1323"/>
+        <location filename="../Main/MainWindow.ui" line="1268"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;聚類&lt;/span&gt;&lt;/p&gt;&lt;p&gt;如果處於活動狀態，則可用的聚類結果將用於所有非破壞性處理時間序列數據的模擬中&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1335"/>
+        <location filename="../Main/MainWindow.ui" line="1280"/>
         <source>Investments evaluation</source>
         <translation>投資評估</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1338"/>
+        <location filename="../Main/MainWindow.ui" line="1283"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;投資&lt;/span&gt;&lt;/p&gt;&lt;p&gt;進行投資評估&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1344"/>
+        <location filename="../Main/MainWindow.ui" line="1289"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I、Ctrl+E</translation>
     </message>
@@ -25684,57 +26059,57 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">新地圖</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1353"/>
+        <location filename="../Main/MainWindow.ui" line="1298"/>
         <source>Remove selected diagram</source>
         <translation>刪除選定的圖表</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1362"/>
+        <location filename="../Main/MainWindow.ui" line="1307"/>
         <source>Report a bug or feature</source>
         <translation>報告錯誤或功能</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1374"/>
+        <location filename="../Main/MainWindow.ui" line="1319"/>
         <source>Search</source>
         <translation>搜尋</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1386"/>
+        <location filename="../Main/MainWindow.ui" line="1331"/>
         <source>Process topology</source>
         <translation>流程拓撲</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1398"/>
+        <location filename="../Main/MainWindow.ui" line="1343"/>
         <source>Edit simulation time limits</source>
         <translation>編輯模擬時間限制</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1401"/>
+        <location filename="../Main/MainWindow.ui" line="1346"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;時間序列&lt;/span&gt;&lt;/p&gt;&lt;p&gt;編輯模擬時間限制&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1416"/>
+        <location filename="../Main/MainWindow.ui" line="1361"/>
         <source>activate time series</source>
         <translation>激活時間序列</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1419"/>
+        <location filename="../Main/MainWindow.ui" line="1364"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;時間序列模式&lt;/span&gt;&lt;/p&gt;&lt;p&gt;激活後，模擬運行其時間序列版本&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1425"/>
+        <location filename="../Main/MainWindow.ui" line="1370"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1434"/>
+        <location filename="../Main/MainWindow.ui" line="1379"/>
         <source>Clean database</source>
         <translation>清理數據庫</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1440"/>
+        <location filename="../Main/MainWindow.ui" line="1385"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C、Ctrl+D</translation>
     </message>
@@ -25743,7 +26118,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">規模</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1452"/>
+        <location filename="../Main/MainWindow.ui" line="1397"/>
         <source>Scale the system load and or generation</source>
         <translation>擴展系統負載和/或發電量</translation>
     </message>
@@ -25756,22 +26131,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">啓用所有結果標籤</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1464"/>
+        <location filename="../Main/MainWindow.ui" line="1409"/>
         <source>Detect substations</source>
         <translation>檢測變電站</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1476"/>
+        <location filename="../Main/MainWindow.ui" line="1421"/>
         <source>Optimal hosting capacity</source>
         <translation>最佳託管容量</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1479"/>
+        <location filename="../Main/MainWindow.ui" line="1424"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;節點承載能力&lt;/span&gt;&lt;/p&gt;&lt;p&gt;使用所選的優化方法運行節點託管容量計算&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1494"/>
+        <location filename="../Main/MainWindow.ui" line="1439"/>
         <source>Enable server mode</source>
         <translation>啓用服務器模式</translation>
     </message>
@@ -25784,7 +26159,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">錄製原理圖視頻</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1506"/>
+        <location filename="../Main/MainWindow.ui" line="1451"/>
         <source>Save  differential</source>
         <translation>儲存差異</translation>
     </message>
@@ -25793,22 +26168,22 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">合併座標</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1518"/>
+        <location filename="../Main/MainWindow.ui" line="1463"/>
         <source>Add selected as new remedial action</source>
         <translation>添加所選內容作為新的補救措施</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1521"/>
+        <location filename="../Main/MainWindow.ui" line="1466"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加補救措施&lt;/span&gt;&lt;/p&gt;&lt;p&gt;從原理圖選擇中創建新的補救措施&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1527"/>
+        <location filename="../Main/MainWindow.ui" line="1472"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A、Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1536"/>
+        <location filename="../Main/MainWindow.ui" line="1481"/>
         <source>Detect facilities</source>
         <translation>檢測設施</translation>
     </message>
@@ -25821,12 +26196,12 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">將圖表座標重置為數據庫值</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1545"/>
+        <location filename="../Main/MainWindow.ui" line="1490"/>
         <source>Reliability analysis</source>
         <translation>可靠性分析</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1548"/>
+        <location filename="../Main/MainWindow.ui" line="1493"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;可靠性研究&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行可靠性計算&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25843,27 +26218,27 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">選擇巴士...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1590"/>
+        <location filename="../Main/MainWindow.ui" line="1535"/>
         <source>Substation wizard</source>
         <translation>變電站嚮導</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1593"/>
+        <location filename="../Main/MainWindow.ui" line="1538"/>
         <source>Add substation with a wizard form</source>
         <translation>使用嚮導形式添加變電站</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1596"/>
+        <location filename="../Main/MainWindow.ui" line="1541"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A、Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1608"/>
+        <location filename="../Main/MainWindow.ui" line="1553"/>
         <source>Dynamic RMS Simulation</source>
         <translation>動態RMS模擬</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1611"/>
+        <location filename="../Main/MainWindow.ui" line="1556"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS 模擬&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行動態 RMS 模擬&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25876,13 +26251,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;準備 RMS 動態圖&lt;/span&gt;&lt;/p&gt;&lt;p&gt;在運行仿真之前開啟 RMS 動態繪圖編輯器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1623"/>
-        <location filename="../Main/MainWindow.ui" line="1626"/>
+        <location filename="../Main/MainWindow.ui" line="1568"/>
+        <location filename="../Main/MainWindow.ui" line="1571"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>小信號 RMS 仿真</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1629"/>
+        <location filename="../Main/MainWindow.ui" line="1574"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;小信號仿真（RMS）&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行 RMS 小信號穩定性分析模擬&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -25899,115 +26274,104 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">清晰的亮點</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1662"/>
+        <location filename="../Main/MainWindow.ui" line="1607"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;狀態估計&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行狀態估計分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1674"/>
+        <location filename="../Main/MainWindow.ui" line="1619"/>
         <source>Add short circuit events</source>
         <translation>添加短路事件</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1686"/>
         <source>PSS/e Raw / Rawx</source>
-        <translation>PSS/e 原始 / 原始</translation>
+        <translation type="vanished">PSS/e 原始 / 原始</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1695"/>
         <source>Power Factory DGS</source>
-        <translation>動力廠DGS</translation>
+        <translation type="vanished">動力廠DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
         <source>Matpower</source>
-        <translation>瑪特動力</translation>
+        <translation type="vanished">瑪特動力</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1713"/>
         <source>UCTE</source>
-        <translation>UCTE</translation>
+        <translation type="vanished">UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1722"/>
         <source>CGMES</source>
-        <translation>CGMES</translation>
+        <translation type="vanished">CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1731"/>
         <source>Power Grid Models</source>
-        <translation>電網模型</translation>
+        <translation type="vanished">電網模型</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1740"/>
         <source>CIM</source>
-        <translation>CIM</translation>
+        <translation type="vanished">CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1749"/>
         <source>H5</source>
-        <translation>H5</translation>
+        <translation type="vanished">H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1758"/>
         <source>JSON</source>
-        <translation>JSON</translation>
+        <translation type="vanished">JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1767"/>
         <source>Microsoft Excel</source>
-        <translation>微軟Excel</translation>
+        <translation type="vanished">微軟Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1776"/>
         <source>SQLite</source>
-        <translation>SQLite</translation>
+        <translation type="vanished">SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1785"/>
+        <location filename="../Main/MainWindow.ui" line="1649"/>
         <source>Profiles</source>
         <translation>型材</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1812"/>
-        <location filename="../Main/MainWindow.ui" line="1830"/>
+        <location filename="../Main/MainWindow.ui" line="1676"/>
+        <location filename="../Main/MainWindow.ui" line="1694"/>
         <source>Catalogue</source>
         <translation>目錄</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1839"/>
+        <location filename="../Main/MainWindow.ui" line="1703"/>
         <source>Clean Room</source>
         <translation>無塵室</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1842"/>
+        <location filename="../Main/MainWindow.ui" line="1706"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>用於生成靜態時間序列的機器學習統計表示的 Clean Room 實用程式</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1866"/>
+        <location filename="../Main/MainWindow.ui" line="1730"/>
         <source>Procedural grid expansion</source>
         <translation>程式網格擴展</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1875"/>
+        <location filename="../Main/MainWindow.ui" line="1739"/>
         <source>Catalogue element optimization</source>
         <translation>目錄元素優化</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1884"/>
+        <location filename="../Main/MainWindow.ui" line="1748"/>
         <source>Dynamic EMT Simulation</source>
         <translation>動態EMT模擬</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1887"/>
+        <location filename="../Main/MainWindow.ui" line="1751"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT 模擬&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行動態 EMT 模擬&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2050"/>
+        <location filename="../Main/MainWindow.ui" line="1904"/>
         <source>Show or hide server window</source>
-        <translation type="unfinished"></translation>
+        <translation>顯示或隱藏伺服器視窗</translation>
     </message>
     <message>
         <source>Prepare EMT dynamic plots</source>
@@ -26018,13 +26382,13 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;準備 EMT 動態圖&lt;/span&gt;&lt;/p&gt;&lt;p&gt;在運行仿真之前開啟 EMT 動態繪圖編輯器&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1899"/>
-        <location filename="../Main/MainWindow.ui" line="1902"/>
+        <location filename="../Main/MainWindow.ui" line="1763"/>
+        <location filename="../Main/MainWindow.ui" line="1766"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>小信號 EMT 仿真</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1905"/>
+        <location filename="../Main/MainWindow.ui" line="1769"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;小信號仿真（EMT）&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行 EMT 小信號穩定性分析模擬&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26041,17 +26405,17 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">艾聊天</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1920"/>
+        <location filename="../Main/MainWindow.ui" line="1784"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;顯示 VeraGrid AI 聊天記錄&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1932"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Power Flow 3-phase</source>
         <translation>潮流三相</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1935"/>
+        <location filename="../Main/MainWindow.ui" line="1799"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;潮流三相&lt;/span&gt;&lt;/p&gt;&lt;p&gt;運行不平衡三相潮流分析&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -26064,19 +26428,18 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;添加EMT事件&lt;/span&gt;&lt;/p&gt;&lt;p&gt;創建一個新的 EMT 事件到原理圖選擇&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1962"/>
+        <location filename="../Main/MainWindow.ui" line="1826"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>根據（緯度，經度）設定模型（x，y）</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1971"/>
+        <location filename="../Main/MainWindow.ui" line="1835"/>
         <source>Restore investments</source>
         <translation>恢復投資</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1983"/>
         <source>Veragrid Scenario</source>
-        <translation>Veragrid場景</translation>
+        <translation type="vanished">Veragrid場景</translation>
     </message>
     <message>
         <source>Show dynamic models editor</source>
@@ -26087,7 +26450,7 @@ The results are needed to initialize this simulation.</source>
         <translation type="vanished">維修圖</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1992"/>
+        <location filename="../Main/MainWindow.ui" line="1847"/>
         <source>Clear cache</source>
         <translation>清除快取</translation>
     </message>
@@ -26112,10 +26475,759 @@ The results are needed to initialize this simulation.</source>
     </message>
 </context>
 <context>
+    <name>CatalogueExportDialogue</name>
+    <message>
+        <source>Custom Catalogue Export</source>
+        <translation>自定義目錄匯出</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <source>Save the circuit equipment catalogue to a reusable custom catalogue file.</source>
+        <translation>將電路設備目錄儲存為可重複使用的自定義目錄檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>CimExportDialogue</name>
+    <message>
+        <source>CIM (*.xml)</source>
+        <translation>CIM (*.xml)</translation>
+    </message>
+    <message>
+        <source>CIM Export</source>
+        <translation>CIM 匯出</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a CIM XML file (.xml).</source>
+        <translation>將活動電路匯出為 CIM XML 檔案（.xml）。</translation>
+    </message>
+</context>
+<context>
+    <name>CimImportDialogue</name>
+    <message>
+        <source>CIM (*.xml *.zip)</source>
+        <translation>CIM (*.xml *.zip)</translation>
+    </message>
+    <message>
+        <source>CIM Import</source>
+        <translation>CIM 匯入</translation>
+    </message>
+    <message>
+        <source>CIM XML files must have different names, even when selected from different folders.</source>
+        <translation>CIM XML 檔案必須有不同的名稱，即使從不同資料夾選擇也是如此。</translation>
+    </message>
+    <message>
+        <source>CIM ZIP archives must use the lowercase .xml extension for every XML file.</source>
+        <translation>CIM ZIP 壓縮檔中的每個 XML 檔案必須使用小寫的 .xml 副檔名。</translation>
+    </message>
+    <message>
+        <source>Import CIM XML files (.xml) or ZIP archives (.zip) into VeraGrid.</source>
+        <translation>將 CIM XML 檔案（.xml）或 ZIP 壓縮檔（.zip）匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>No CIM XML files found in {file_name}.</source>
+        <translation>在 {file_name} 中找不到 CIM XML 檔案。</translation>
+    </message>
+    <message>
+        <source>Select CIM files first.</source>
+        <translation>請先選擇 CIM 檔案。</translation>
+    </message>
+    <message>
+        <source>Selected CIM files contain XML entries with the same path. Choose files with distinct XML paths.</source>
+        <translation>所選 CIM 檔案包含路徑相同的 XML 條目。請選擇具有不同 XML 路徑的檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>ComponentCatalogueImportDialogue</name>
+    <message>
+        <source>Catalogue (*.xlsx)</source>
+        <translation>目錄 (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Component Catalogue Import</source>
+        <translation>組件目錄匯入</translation>
+    </message>
+    <message>
+        <source>Could not import catalogue: {error}</source>
+        <translation>無法匯入目錄：{error}</translation>
+    </message>
+    <message>
+        <source>Import a custom component catalogue from an Excel workbook.</source>
+        <translation>從 Excel 工作簿匯入自定義組件目錄。</translation>
+    </message>
+    <message>
+        <source>Select a catalogue workbook first.</source>
+        <translation>請先選擇一個目錄工作簿。</translation>
+    </message>
+    <message>
+        <source>Select component catalogue</source>
+        <translation>選擇元件目錄</translation>
+    </message>
+    <message>
+        <source>The catalogue file does not exist.</source>
+        <translation>目錄檔案不存在。</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesExportDialogue</name>
+    <message>
+        <source>Contingencies Export</source>
+        <translation>突發事件匯出</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <source>Export the circuit contingencies and contingency groups to a JSON file (.json).</source>
+        <translation>將電路突發事件和突發事件組匯出到 JSON 檔案（.json）。</translation>
+    </message>
+</context>
+<context>
+    <name>ContingenciesImportDialogue</name>
+    <message>
+        <source>Contingencies Import</source>
+        <translation>突發事件匯入</translation>
+    </message>
+    <message>
+        <source>Import contingencies and contingency groups from a JSON file.</source>
+        <translation>從 JSON 檔案匯入突發事件和突發事件組。</translation>
+    </message>
+    <message>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>Select a contingencies file first.</source>
+        <translation>請先選擇一個突發事件檔案。</translation>
+    </message>
+    <message>
+        <source>Select contingencies</source>
+        <translation>選擇突發事件</translation>
+    </message>
+</context>
+<context>
+    <name>DeltaImportDialogue</name>
+    <message>
+        <source>Select a differential file first.</source>
+        <translation>請先選擇一個差分檔案。</translation>
+    </message>
+    <message>
+        <source>Select changes to merge into the current base circuit.</source>
+        <translation>選擇要合併到當前基礎電路中的變更。</translation>
+    </message>
+    <message>
+        <source>VeraGrid Differential Import</source>
+        <translation>VeraGrid 差分匯入</translation>
+    </message>
+    <message>
+        <source>VeraGrid differential (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</source>
+        <translation>VeraGrid 差分 (*.dveragrid *.DVERAGRID *.dgridcal *.DGRIDCAL)</translation>
+    </message>
+</context>
+<context>
+    <name>DpxImportDialogue</name>
+    <message>
+        <source>DPX (*.dpx *.DPX)</source>
+        <translation>DPX (*.dpx *.DPX)</translation>
+    </message>
+    <message>
+        <source>DPX Import</source>
+        <translation>DPX 匯入</translation>
+    </message>
+    <message>
+        <source>Import a DPX file into VeraGrid.</source>
+        <translation>將 DPX 檔案匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Select a DPX file first.</source>
+        <translation>請先選擇一個 DPX 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>EpcImportDialogue</name>
+    <message>
+        <source>GE PSLF EPC (*.epc *.EPC)</source>
+        <translation>GE PSLF EPC (*.epc *.EPC)</translation>
+    </message>
+    <message>
+        <source>GE PSLF EPC Import</source>
+        <translation>GE PSLF EPC 匯入</translation>
+    </message>
+    <message>
+        <source>Import a General Electric PSLF EPC file into VeraGrid.</source>
+        <translation>將 General Electric PSLF EPC 檔案匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Select a GE PSLF EPC file first.</source>
+        <translation>請先選擇一個 GE PSLF EPC 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>EurostagImportDialogue</name>
+    <message>
+        <source>Eurostag Import</source>
+        <translation>Eurostag 匯入</translation>
+    </message>
+    <message>
+        <source>Eurostag dynamic data (*.dta *.DTA)</source>
+        <translation>Eurostag 動態數據 (*.dta *.DTA)</translation>
+    </message>
+    <message>
+        <source>Eurostag network (*.ech *.ECH)</source>
+        <translation>Eurostag 網絡 (*.ech *.ECH)</translation>
+    </message>
+    <message>
+        <source>Select Eurostag dynamic data</source>
+        <translation>選擇 Eurostag 動態數據</translation>
+    </message>
+    <message>
+        <source>Select Eurostag network</source>
+        <translation>選擇 Eurostag 網絡</translation>
+    </message>
+    <message>
+        <source>Select one .ech file and one .dta file.</source>
+        <translation>選擇一個 .ech 檔案和一個 .dta 檔案。</translation>
+    </message>
+    <message>
+        <source>Select the Eurostag network (.ech) and dynamic (.dta) files.</source>
+        <translation>選擇 Eurostag 網絡（.ech）和動態（.dta）檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelExportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx)</source>
+        <translation>Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to a VeraGrid Excel workbook (.xlsx).</source>
+        <translation>將活躍電路匯出到 VeraGrid Excel 工作簿（.xlsx）。</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Export</source>
+        <translation>Microsoft Excel 匯出</translation>
+    </message>
+</context>
+<context>
+    <name>ExcelImportDialogue</name>
+    <message>
+        <source>Excel (*.xlsx *.xls)</source>
+        <translation>Excel (*.xlsx *.xls)</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid Excel workbook (.xlsx, .xls) into VeraGrid.</source>
+        <translation>將 VeraGrid Excel 工作簿（.xlsx, .xls）匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Microsoft Excel Import</source>
+        <translation>Microsoft Excel 匯入</translation>
+    </message>
+    <message>
+        <source>Select an Excel file first.</source>
+        <translation>請先選擇一個 Excel 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>FmuImportDialogue</name>
+    <message>
+        <source>Could not import {file}: {error}</source>
+        <translation>無法匯入 {file}: {error}</translation>
+    </message>
+    <message>
+        <source>Could not inspect FMU: {error}</source>
+        <translation>無法檢查 FMU: {error}</translation>
+    </message>
+    <message>
+        <source>FMU Model Import</source>
+        <translation>FMU 模型匯入</translation>
+    </message>
+    <message>
+        <source>FMUs and libraries (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</source>
+        <translation>FMU 和函式庫 (*.fmu *.FMU *.so *.SO *.dll *.DLL *.dylib *.DYLIB)</translation>
+    </message>
+    <message>
+        <source>More than one library matches the same FMU platform.</source>
+        <translation>有多個函式庫匹配相同的 FMU 平台。</translation>
+    </message>
+    <message>
+        <source>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</source>
+        <translation>Select FMU archives and optional matching libraries (.so, .dll, .dylib). Paired archives are stored in VeraGrid's data folder and referenced by the project.</translation>
+    </message>
+    <message>
+        <source>Select FMUs and libraries</source>
+        <translation>選擇 FMU 和函式庫</translation>
+    </message>
+    <message>
+        <source>Select an FMU file first.</source>
+        <translation>請先選擇一個 FMU 檔案。</translation>
+    </message>
+    <message>
+        <source>Select an FMU for each library.</source>
+        <translation>為每個函式庫選擇一個 FMU。</translation>
+    </message>
+    <message>
+        <source>The FMU model identifier is invalid.</source>
+        <translation>FMU 模型識別符無效。</translation>
+    </message>
+    <message>
+        <source>The library name must identify one FMU interface.</source>
+        <translation>函式庫名稱必須識別一個 FMU 介面。</translation>
+    </message>
+    <message>
+        <source>The selected Linux library is not a valid ELF file.</source>
+        <translation>所選的 Linux 函式庫不是有效的 ELF 檔案。</translation>
+    </message>
+    <message>
+        <source>The selected macOS library has an invalid Mach-O header.</source>
+        <translation>所選的 macOS 函式庫具有無效的 Mach-O 標頭。</translation>
+    </message>
+    <message>
+        <source>The universal macOS library has an invalid architecture table.</source>
+        <translation>通用 macOS 函式庫具有無效的架構表。</translation>
+    </message>
+    <message>
+        <source>Unsupported Linux library architecture.</source>
+        <translation>不支援的 Linux 函式庫架構。</translation>
+    </message>
+    <message>
+        <source>Unsupported Windows library architecture.</source>
+        <translation>Windows 函式庫架構不支援。</translation>
+    </message>
+    <message>
+        <source>Unsupported library type.</source>
+        <translation>函式庫類型不支援。</translation>
+    </message>
+    <message>
+        <source>Unsupported macOS library architecture.</source>
+        <translation>macOS 函式庫架構不支援。</translation>
+    </message>
+    <message>
+        <source>{file} must match exactly one FMU name or model identifier.</source>
+        <translation>{file} 必須與一個 FMU 名稱或模型識別符號完全匹配。</translation>
+    </message>
+</context>
+<context>
+    <name>H5ExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid HDF5 file (.gch5).</source>
+        <translation>將活動電路匯出為 VeraGrid HDF5 檔案 (.gch5)。</translation>
+    </message>
+    <message>
+        <source>HDF5 Export</source>
+        <translation>HDF5 匯出</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5)</source>
+        <translation>VeraGrid HDF5 (*.gch5)</translation>
+    </message>
+</context>
+<context>
+    <name>H5ImportDialogue</name>
+    <message>
+        <source>HDF5 Import</source>
+        <translation>HDF5 匯入</translation>
+    </message>
+    <message>
+        <source>Import a VeraGrid HDF5 file (.gch5, .h5) into VeraGrid. Requires PyTables.</source>
+        <translation>將 VeraGrid HDF5 檔案 (.gch5, .h5) 匯入 VeraGrid。需要 PyTables。</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid HDF5 file first.</source>
+        <translation>請先選擇一個 VeraGrid HDF5 檔案。</translation>
+    </message>
+    <message>
+        <source>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</source>
+        <translation>VeraGrid HDF5 (*.gch5 *.GCH5 *.h5 *.H5)</translation>
+    </message>
+</context>
+<context>
+    <name>IidmImportDialogue</name>
+    <message>
+        <source>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</source>
+        <translation>IIDM (*.xiidm *.xiidm.bz2 *.iidm *.xml)</translation>
+    </message>
+    <message>
+        <source>IIDM Import</source>
+        <translation>IIDM 匯入</translation>
+    </message>
+    <message>
+        <source>Import a PowSyBl grid file (.xiidm, .xiidm.bz2, .iidm, .xml) into VeraGrid.</source>
+        <translation>將 PowSyBl 電網檔案 (.xiidm, .xiidm.bz2, .iidm, .xml) 匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Select an IIDM file first.</source>
+        <translation>請先選擇一個 IIDM 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>JsonExportDialogue</name>
+    <message>
+        <source>Electrical Json V3 (*.ejson3)</source>
+        <translation>電氣 Json V3 (*.ejson3)</translation>
+    </message>
+    <message>
+        <source>Export the active circuit to an Electrical Json V3 file (.ejson3).</source>
+        <translation>將活動電路匯出為 Electrical Json V3 檔案 (.ejson3)。</translation>
+    </message>
+    <message>
+        <source>JSON Export</source>
+        <translation>JSON 匯出</translation>
+    </message>
+</context>
+<context>
+    <name>JsonImportDialogue</name>
+    <message>
+        <source>Electrical Json (*.ejson3 *.json)</source>
+        <translation>Electrical Json (*.ejson3 *.json)</translation>
+    </message>
+    <message>
+        <source>Import an Electrical JSON v3 (.ejson3) or legacy JSON (.json) file.</source>
+        <translation>匯入 Electrical JSON v3 (.ejson3) 或舊版 JSON (.json) 檔案。</translation>
+    </message>
+    <message>
+        <source>JSON Import</source>
+        <translation>JSON 匯入</translation>
+    </message>
+    <message>
+        <source>Select a JSON file first.</source>
+        <translation>請先選擇一個 JSON 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>MatpowerImportDialogue</name>
+    <message>
+        <source>Import a MATPOWER case file (.m) into VeraGrid.</source>
+        <translation>將 MATPOWER 案例檔案 (.m) 匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>MATPOWER (*.m *.M *.matpower *.MATPOWER)</source>
+        <translation>MATPOWER (*.m *.M *.matpower *.MATPOWER)</translation>
+    </message>
+    <message>
+        <source>MATPOWER Import</source>
+        <translation>MATPOWER 匯入</translation>
+    </message>
+    <message>
+        <source>Select a MATPOWER file first.</source>
+        <translation>請先選擇一個 MATPOWER 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>NativeDllImportDialogue</name>
+    <message>
+        <source>IEEE / CIGRE DLL Import</source>
+        <translation>IEEE / CIGRE DLL 匯入</translation>
+    </message>
+    <message>
+        <source>Import manufacturer dynamic models for Windows (.dll) or Linux (.so).</source>
+        <translation>匯入用於 Windows (.dll) 或 Linux (.so) 的製造商動態模型。</translation>
+    </message>
+    <message>
+        <source>Native libraries (*.dll *.DLL *.so *.SO)</source>
+        <translation>原生函式庫 (*.dll *.DLL *.so *.SO)</translation>
+    </message>
+    <message>
+        <source>Select a native library first.</source>
+        <translation>請先選擇一個原生函式庫。</translation>
+    </message>
+    <message>
+        <source>Select manufacturer library</source>
+        <translation>選擇製造商庫</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDssImportDialogue</name>
+    <message>
+        <source>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</source>
+        <translation>將 OpenDSS 主檔案匯入 VeraGrid。需要 OpenDSSDirect.py。</translation>
+    </message>
+    <message>
+        <source>OpenDSS (*.dss)</source>
+        <translation>OpenDSS (*.dss)</translation>
+    </message>
+    <message>
+        <source>OpenDSS Import</source>
+        <translation>OpenDSS 匯入</translation>
+    </message>
+    <message>
+        <source>Select an OpenDSS master file first.</source>
+        <translation>請先選擇一個 OpenDSS 主檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>PandapowerImportDialogue</name>
+    <message>
+        <source>Import a pandapower network file (.json, .p, .sqlite, .xlsx) into VeraGrid.</source>
+        <translation>將 pandapower 電網檔案 (.json, .p, .sqlite, .xlsx) 匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Pandapower (*.json *.p *.sqlite *.xlsx)</source>
+        <translation>Pandapower (*.json *.p *.sqlite *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Pandapower Import</source>
+        <translation>Pandapower 匯入</translation>
+    </message>
+    <message>
+        <source>Select a pandapower file first.</source>
+        <translation>請先選擇一個 pandapower 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>PgmExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a Power Grid Model file (.pgm).</source>
+        <translation>將活動電路匯出為電網模型檔案 (.pgm)。</translation>
+    </message>
+    <message>
+        <source>Power Grid Model unavailable: {reason}</source>
+        <translation>電網模型不可用：{reason}</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm)</source>
+        <translation>電網模型 (*.pgm)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Export</source>
+        <translation>電網模型匯出</translation>
+    </message>
+</context>
+<context>
+    <name>PgmImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid-exported Power Grid Model file (.pgm). The file does not contain base power, frequency or profile timestamps; enter those values below.</source>
+        <translation>匯入由 VeraGrid 匯出的電網模型檔案 (.pgm)。該檔案不包含基礎電力、頻率或輪廓時間戳記；請在下方輸入這些值。</translation>
+    </message>
+    <message>
+        <source>Power Grid Models (*.pgm *.PGM)</source>
+        <translation>電網模型 (*.pgm *.PGM)</translation>
+    </message>
+    <message>
+        <source>Power Grid Models Import</source>
+        <translation>電網模型匯入</translation>
+    </message>
+    <message>
+        <source>Select a Power Grid Model file first.</source>
+        <translation>請先選擇一個電網模型檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>PlexosImportDialogue</name>
+    <message>
+        <source>PLEXOS Import</source>
+        <translation>PLEXOS 匯入</translation>
+    </message>
+    <message>
+        <source>PLEXOS project (*.xml *.zip *.xlsx)</source>
+        <translation>PLEXOS 專案 (*.xml *.zip *.xlsx)</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS project</source>
+        <translation>選擇 PLEXOS 專案</translation>
+    </message>
+    <message>
+        <source>Select PLEXOS results folder</source>
+        <translation>選擇 PLEXOS 結果資料夾</translation>
+    </message>
+    <message>
+        <source>Select a PLEXOS project. An exported results folder is optional; if provided, it must contain interval generation and node-load CSV files.</source>
+        <translation>選擇一個 PLEXOS 專案。匯出的結果資料夾是可選的；如果提供，它必須包含區間發電和節點負載的 CSV 檔案。</translation>
+    </message>
+    <message>
+        <source>Select an existing PLEXOS project file.</source>
+        <translation>選擇一個現有的 PLEXOS 專案檔案。</translation>
+    </message>
+    <message>
+        <source>The results folder must contain the generation and node-load CSV files.</source>
+        <translation>結果資料夾必須包含發電和節點負載的 CSV 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilesExportDialogue</name>
+    <message>
+        <source>Device Profiles Export</source>
+        <translation>設備輪廓匯出</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <source>Export all device time-series profiles to an Excel workbook (.xlsx).</source>
+        <translation>將所有設備的時間序列剖面匯出至 Excel 工作簿 (.xlsx)。</translation>
+    </message>
+</context>
+<context>
+    <name>PwfImportDialogue</name>
+    <message>
+        <source>ANAREDE PWF (*.pwf *.PWF)</source>
+        <translation>ANAREDE PWF (*.pwf *.PWF)</translation>
+    </message>
+    <message>
+        <source>ANAREDE PWF Import</source>
+        <translation>ANAREDE PWF 匯入</translation>
+    </message>
+    <message>
+        <source>Import a ANAREDE PWF file into VeraGrid.</source>
+        <translation>將 ANAREDE PWF 檔案匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Select an ANAREDE PWF file first.</source>
+        <translation>請先選擇一個 ANAREDE PWF 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>PypsaImportDialogue</name>
+    <message>
+        <source>Import a PyPSA NetCDF or HDF5 network. HDF5 requires PyTables.</source>
+        <translation>匯入 PyPSA NetCDF 或 HDF5 網路。HDF5 需要 PyTables。</translation>
+    </message>
+    <message>
+        <source>PyPSA Import</source>
+        <translation>PyPSA 匯入</translation>
+    </message>
+    <message>
+        <source>PyPSA networks (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</source>
+        <translation>PyPSA 網路 (*.nc *.NC *.hdf5 *.HDF5 *.h5 *.H5 *.hdf *.HDF)</translation>
+    </message>
+    <message>
+        <source>Select a PyPSA NetCDF or HDF5 file.</source>
+        <translation>請選擇一個 PyPSA NetCDF 或 HDF5 檔案。</translation>
+    </message>
+</context>
+<context>
+    <name>ResultsExportDialogue</name>
+    <message>
+        <source>Export</source>
+        <translation>出口</translation>
+    </message>
+    <message>
+        <source>Export all available simulation results into a single ZIP archive (.zip).</source>
+        <translation>將所有可用的模擬結果匯出至單一 ZIP 壓縮檔 (.zip)。</translation>
+    </message>
+    <message>
+        <source>Simulation Results Export</source>
+        <translation>模擬結果匯出</translation>
+    </message>
+</context>
+<context>
+    <name>ScenarioExportDialogue</name>
+    <message>
+        <source>Export the selected stochastic scenario to a standalone .veragrid file.</source>
+        <translation>將所選的隨機情景匯出為獨立的 .veragrid 檔案。</translation>
+    </message>
+    <message>
+        <source>VeraGrid (*.veragrid)</source>
+        <translation>VeraGrid (*.veragrid)</translation>
+    </message>
+    <message>
+        <source>VeraGrid Scenario Export</source>
+        <translation>VeraGrid 情景匯出</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteExportDialogue</name>
+    <message>
+        <source>Export the active circuit to a VeraGrid SQLite database (.sqlite).</source>
+        <translation>將活動電路匯出為 VeraGrid SQLite 資料庫 (.sqlite)。</translation>
+    </message>
+    <message>
+        <source>SQLite Export</source>
+        <translation>SQLite 匯出</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid SQLite database (.sqlite) into VeraGrid.</source>
+        <translation>將 VeraGrid SQLite 資料庫 (.sqlite) 匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>SQLite Import</source>
+        <translation>SQLite 匯入</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid SQLite file first.</source>
+        <translation>請先選擇一個 VeraGrid SQLite 檔案。</translation>
+    </message>
+    <message>
+        <source>Sqlite (*.sqlite)</source>
+        <translation>Sqlite (*.sqlite)</translation>
+    </message>
+</context>
+<context>
+    <name>SymbolicBlocksImportDialogue</name>
+    <message>
+        <source>Import symbolic templates from .vgblock or .veragrid files.</source>
+        <translation>從 .vgblock 或 .veragrid 檔案匯入符號模板。</translation>
+    </message>
+    <message>
+        <source>Select a symbolic source first.</source>
+        <translation>請先選擇一個符號來源。</translation>
+    </message>
+    <message>
+        <source>Select symbolic templates</source>
+        <translation>選擇符號模板</translation>
+    </message>
+    <message>
+        <source>Symbolic Blocks Import</source>
+        <translation>符號區塊匯入</translation>
+    </message>
+    <message>
+        <source>Symbolic sources (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</source>
+        <translation>符號來源 (*.vgblock *.VGBLOCK *.veragrid *.VERAGRID)</translation>
+    </message>
+</context>
+<context>
+    <name>UcteImportDialogue</name>
+    <message>
+        <source>Import a UCTE grid exchange file (.uct) into VeraGrid.</source>
+        <translation>將 UCTE 電網交換檔案 (.uct) 匯入 VeraGrid。</translation>
+    </message>
+    <message>
+        <source>Select a UCTE file first.</source>
+        <translation>請先選擇一個 UCTE 檔案。</translation>
+    </message>
+    <message>
+        <source>UCTE (*.uct *.UCT *.ucte *.UCTE)</source>
+        <translation>UCTE (*.uct *.UCT *.ucte *.UCTE)</translation>
+    </message>
+    <message>
+        <source>UCTE Import</source>
+        <translation>UCTE 匯入</translation>
+    </message>
+</context>
+<context>
+    <name>VeraGridImportDialogue</name>
+    <message>
+        <source>Import a VeraGrid or legacy GridCal project.</source>
+        <translation>匯入 VeraGrid 或舊版 GridCal 專案。</translation>
+    </message>
+    <message>
+        <source>Select a VeraGrid project first.</source>
+        <translation>請先選擇一個 VeraGrid 專案。</translation>
+    </message>
+    <message>
+        <source>VeraGrid Project Import</source>
+        <translation>VeraGrid 專案匯入</translation>
+    </message>
+    <message>
+        <source>VeraGrid projects (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</source>
+        <translation>VeraGrid 專案 (*.veragrid *.VERAGRID *.gridcal *.GRIDCAL)</translation>
+    </message>
+</context>
+<context>
     <name>WindowManager</name>
     <message>
         <source>Detach tab</source>
-        <translation type="unfinished"></translation>
+        <translation>分離標籤</translation>
     </message>
 </context>
 </TS>

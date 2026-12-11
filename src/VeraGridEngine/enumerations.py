@@ -3978,6 +3978,7 @@ class FileType(Enum):
     DPX = "DPX"
     PWF = "PWF"
     EPC = "EPC"
+    Plexos = "PLEXOS"
     PyPsa_h5 = "PyPSA H5"
     PyPsa = "PyPsa"
     PandaPower = "Pandapower"

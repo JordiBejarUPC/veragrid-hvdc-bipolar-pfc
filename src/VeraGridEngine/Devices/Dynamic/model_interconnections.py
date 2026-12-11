@@ -7,7 +7,24 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_var_uid
-from VeraGridEngine.enumerations import BlockType
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode
+
+
+def get_device_model(device: DynamicDevice, mode: DynamicSimulationMode) -> Block:
+    """Return the saved model of one device in the requested dynamic domain.
+
+    Interconnections never cross domains: an RMS model only receives signals
+    published by RMS models and an EMT model only those published by EMT
+    models, because each simulation runs the models of one domain only.
+
+    :param device: Device owning one model per domain.
+    :param mode: Dynamic domain whose model is returned.
+    :return: The device's RMS or EMT model.
+    """
+    if mode == DynamicSimulationMode.EMT:
+        return device.emt_model
+    else:
+        return device.rms_model
 
 
 def get_interconnection_input_blocks(root: Block) -> list[Block]:
@@ -17,7 +34,7 @@ def get_interconnection_input_blocks(root: Block) -> list[Block]:
     owning diagram therefore remains the authoritative place where an ordinary
     symbolic child is identified as an interconnection input.
 
-    :param root: RMS model hierarchy to inspect.
+    :param root: RMS or EMT model hierarchy to inspect.
     :return: Unique interconnection input blocks in hierarchy and diagram order.
     """
     all_blocks: list[Block] = list(root.get_all_blocks())
@@ -44,17 +61,18 @@ def get_interconnection_input_blocks(root: Block) -> list[Block]:
     return publishers
 
 
-def get_interconnection_variables(device: DynamicDevice) -> list[Var]:
-    """Collect outputs published by interconnection inputs of one RMS model.
+def get_interconnection_variables(device: DynamicDevice, mode: DynamicSimulationMode) -> list[Var]:
+    """Collect outputs published by interconnection inputs of one device model.
 
     :param device: Static device supplying its dynamic variables.
+    :param mode: Dynamic domain whose model publishes the variables.
     :return: Unique published variables in block and port order.
     """
     variables: list[Var] = list()
     seen: set[int] = set()
     publisher: Block
     variable: Var
-    for publisher in get_interconnection_input_blocks(root=device.rms_model):
+    for publisher in get_interconnection_input_blocks(root=get_device_model(device=device, mode=mode)):
         for variable in publisher.out_vars:
             if variable.non_mutable_uid not in seen:
                 seen.add(variable.non_mutable_uid)
@@ -155,3 +173,144 @@ def add_interconnection_block(root: Block, var_factory: VarFactory, device: Dyna
     root.diagram.add_node(name=block.name, x=x, y=y, tpe=BlockType.INTERCONNECTION.name,
                           device_uid=block.uid, api_object_name="" if device is None else device.idtag)
     return block
+
+
+class InterconnectionUsage:
+    """One published interconnection variable and one device receiving it.
+
+    A published variable that no other device receives is represented by one
+    usage whose device fields are empty, so the user still sees it listed.
+    """
+
+    __slots__ = ("_published_name", "_device_name", "_device_idtag")
+
+    def __init__(self, published_name: str, device_name: str, device_idtag: str) -> None:
+        """Create one read-only usage record.
+
+        :param published_name: Name of the output published by the interconnection input.
+        :param device_name: Name of the receiving device, empty when nobody receives it.
+        :param device_idtag: Identifier tag of the receiving device, empty when nobody receives it.
+        :return: None.
+        """
+        self._published_name: str = published_name
+        self._device_name: str = device_name
+        self._device_idtag: str = device_idtag
+
+    def get_published_name(self) -> str:
+        """Return the name of the published output.
+
+        :return: Published variable name.
+        """
+        return self._published_name
+
+    def get_device_name(self) -> str:
+        """Return the receiving device name.
+
+        :return: Device name, or an empty string when the variable is unused.
+        """
+        return self._device_name
+
+    def is_used(self) -> bool:
+        """Return whether some device receives this published variable.
+
+        :return: Whether the usage names a receiving device.
+        """
+        return self._device_idtag != ""
+
+
+def get_interconnection_receivers(root: Block, source_idtag: str) -> list[Block]:
+    """Collect the interconnection output blocks of one model that read one source device.
+
+    Interconnection outputs are ordinary children identified by their owner's
+    diagram node, which also stores the source device idtag.
+
+    :param root: Receiving RMS or EMT model hierarchy to inspect.
+    :param source_idtag: Identifier tag of the publishing device.
+    :return: Interconnection output blocks reading ``source_idtag``, in hierarchy order.
+    """
+    receivers: list[Block] = list()
+    owner: Block
+    node: BlockDiagramNode
+    child: Block
+    for owner in root.get_all_blocks():
+        for node in owner.diagram.node_data.values():
+            # Nodes persist the BlockType member name; compare the enum, not the text.
+            node_type: BlockType | None = BlockType.__members__.get(node.tpe, None)
+            if node_type == BlockType.INTERCONNECTION and node.api_object_name == source_idtag:
+                # The node only stores the child uid, so the child is resolved
+                # among the owner's direct children.
+                for child in owner.children:
+                    if child.uid == node.device_uid:
+                        receivers.append(child)
+                    else:
+                        pass
+            else:
+                pass
+    return receivers
+
+
+def get_interconnection_usages(publisher: Block,
+                               publisher_device: DynamicDevice,
+                               devices: list[DynamicDevice],
+                               var_factory: VarFactory,
+                               mode: DynamicSimulationMode) -> list[InterconnectionUsage]:
+    """List which devices receive each output published by one interconnection input.
+
+    :func:`add_interconnection_block` records a network connection from each
+    published variable to its received copy. That record is the identity used
+    here, keyed by ``non_mutable_uid``. The ``uid`` cannot be used: wiring the
+    received copy to a network port of the receiving device (for example its
+    ``P`` output) gives the copy the identity of that port.
+
+    :param publisher: Interconnection input block whose outputs are inspected.
+    :param publisher_device: Device owning ``publisher``; it is not scanned as a receiver.
+    :param devices: Candidate receiving devices, typically every dynamic device of the circuit.
+    :param var_factory: Persistent circuit factory holding the receivers' connection records.
+    :param mode: Dynamic domain of the publisher; receivers are read from the same domain.
+    :return: One usage per (published variable, receiving device), plus one empty usage per unused variable.
+    """
+    # Received copies of this publisher, grouped by the published stable identity.
+    received_by_source: dict[int, list[InterconnectionUsage]] = dict()
+    published_names: dict[int, str] = dict()
+    published_variable: Var
+    for published_variable in publisher.out_vars:
+        received_by_source[published_variable.non_mutable_uid] = list()
+        published_names[published_variable.non_mutable_uid] = published_variable.name
+
+    device: DynamicDevice
+    receiver: Block
+    received_variable: Var
+    edge: tuple[int, int]
+    for device in devices:
+        if device is not publisher_device:
+            for receiver in get_interconnection_receivers(root=get_device_model(device=device, mode=mode),
+                                                          source_idtag=publisher_device.idtag):
+                for received_variable in receiver.out_vars:
+                    # A received copy may also be wired to other variables, so
+                    # every registered source is checked against the publisher.
+                    substituted_vars: dict[int, Var] = dict()
+                    substituted_vars[received_variable.non_mutable_uid] = received_variable
+                    incoming_edges: list[tuple[int, int]] = var_factory.get_incoming_connections(
+                        substituted_vars=substituted_vars
+                    )
+                    for edge in incoming_edges:
+                        matches: list[InterconnectionUsage] | None = received_by_source.get(edge[0], None)
+                        if matches is not None:
+                            matches.append(InterconnectionUsage(published_name=published_names[edge[0]],
+                                                                device_name=device.name,
+                                                                device_idtag=device.idtag))
+                        else:
+                            pass
+        else:
+            pass
+
+    # Emit in the publisher's port order, keeping unused outputs visible.
+    usages: list[InterconnectionUsage] = list()
+    for published_variable in publisher.out_vars:
+        found: list[InterconnectionUsage] = received_by_source[published_variable.non_mutable_uid]
+        if len(found) == 0:
+            usages.append(InterconnectionUsage(published_name=published_variable.name,
+                                               device_name="", device_idtag=""))
+        else:
+            usages.extend(found)
+    return usages

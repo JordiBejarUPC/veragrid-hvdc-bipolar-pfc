@@ -18,7 +18,8 @@ from VeraGridEngine.Utils.Symbolic.block import (Block,
 from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConnectionIntent,
                                                                      DynamicConnectionIntentDirection,
                                                                      DynamicConnectionIntentOrigin)
-from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.enumerations import BlockType, DeviceType
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import EmtBusConnectionSide
 
 if TYPE_CHECKING:
@@ -1687,6 +1688,43 @@ def register_saved_emt_model_vars_for_device(device: "DynamicDevice",
                 registered_diff_uids.add(model_var.non_mutable_uid)
 
 
+def collect_interconnection_var_uids(model: Block) -> tuple[set[int], set[int]]:
+    """
+    Collect the stable identities of the interconnection variables of one model.
+
+    Interconnection blocks are ordinary children identified by their owner's
+    diagram node type: ``INTERCONNECTION_IN`` blocks publish their outputs to
+    other devices and ``INTERCONNECTION`` blocks receive outputs published by
+    another device.
+
+    :param model: Device model hierarchy to inspect.
+    :return: Published output identities and received output identities.
+    """
+    published_uids: set[int] = set()
+    received_uids: set[int] = set()
+    owner: Block
+    node: BlockDiagramNode
+    child: Block
+    variable: Var
+    for owner in model.get_all_blocks():
+        for node in owner.diagram.node_data.values():
+            # Nodes persist the BlockType member name; compare the enum.
+            node_type: BlockType | None = BlockType.__members__.get(node.tpe, None)
+            if node_type == BlockType.INTERCONNECTION_IN or node_type == BlockType.INTERCONNECTION:
+                for child in owner.children:
+                    if child.uid == node.device_uid:
+                        for variable in child.out_vars:
+                            if node_type == BlockType.INTERCONNECTION_IN:
+                                published_uids.add(variable.non_mutable_uid)
+                            else:
+                                received_uids.add(variable.non_mutable_uid)
+                    else:
+                        pass
+            else:
+                pass
+    return published_uids, received_uids
+
+
 def unregister_saved_emt_model_var_connections_for_device(device: "DynamicDevice",
                                                           var_factory: VarFactory) -> None:
     """
@@ -1697,6 +1735,10 @@ def unregister_saved_emt_model_var_connections_for_device(device: "DynamicDevice
     previous device-owned vars are detached explicitly. Those stale edges can
     later alias old and new root contract vars together and create symbolic
     cycles during bus reconnection.
+
+    Interconnection edges between this device and another device are kept: they
+    link a published output to its received copy, are not rebuilt by the bus
+    reconnection and belong to both devices.
 
     :param device: Device whose saved EMT graph edges must be removed.
     :param var_factory: Shared variable factory that owns the connection graph.
@@ -1718,12 +1760,21 @@ def unregister_saved_emt_model_var_connections_for_device(device: "DynamicDevice
     for connection_var in previous_device_vars:
         previous_device_var_uids.add(connection_var.non_mutable_uid)
 
+    # Interconnection variables of this device, whose cross-device edges survive.
+    interconnection_uids: tuple[set[int], set[int]] = collect_interconnection_var_uids(model=device.emt_model)
+    published_uids: set[int] = interconnection_uids[0]
+    received_uids: set[int] = interconnection_uids[1]
+
     for outgoing_uid, existing_connections in list(var_factory.get_connections_dict().items()):
         kept_connections = list()
 
         for connection in existing_connections:
             if connection.non_mutable_uid in previous_device_var_uids:
-                pass
+                if connection.non_mutable_uid in received_uids and outgoing_uid not in previous_device_var_uids:
+                    # Output published by another device into this device's receiver.
+                    kept_connections.append(connection)
+                else:
+                    pass
             else:
                 kept_connections.append(connection)
 
@@ -1733,7 +1784,11 @@ def unregister_saved_emt_model_var_connections_for_device(device: "DynamicDevice
             var_factory.get_connections_dict()[outgoing_uid] = kept_connections
 
     for connected_uid in previous_device_var_uids:
-        if connected_uid in var_factory.get_connections_dict():
+        if connected_uid in published_uids:
+            # Outputs published by this device keep their edges to the other
+            # devices' receivers; edges into this device were dropped above.
+            pass
+        elif connected_uid in var_factory.get_connections_dict():
             del var_factory.get_connections_dict()[connected_uid]
         else:
             pass

@@ -93,8 +93,11 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
 from VeraGridEngine.Devices.Dynamic.model_interconnections import (
     add_interconnection_block,
+    get_device_model,
     get_interconnection_input_blocks,
+    get_interconnection_usages,
     get_interconnection_variables,
+    InterconnectionUsage,
     get_published_output_names,
 )
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import DynamicBusDevice
@@ -2627,7 +2630,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         items: List[graph.MeasurementsItem] = list()
         scene_item: QtWidgets.QGraphicsItem
         for scene_item in self._scene_items():
-            if isinstance(scene_item, graph.MeasurementsItem):
+            if isinstance(scene_item, graph.InterconnectionItem):
+                # Interconnection outputs reuse the measurement graphics but read
+                # another device, not the bus interface: never rebuild them here.
+                pass
+            elif isinstance(scene_item, graph.MeasurementsItem):
                 if scene_item.subsys in self.main_block.children:
                     items.append(scene_item)
                 else:
@@ -3277,7 +3284,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         # received variables share with them.
                         published_names: Dict[int, str] = dict()
                         published_variable: Var
-                        for published_variable in get_interconnection_variables(source_device):
+                        for published_variable in get_interconnection_variables(source_device, self.mode):
                             published_names[published_variable.uid] = published_variable.name
 
                         received_variable: Var
@@ -3361,11 +3368,17 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             return
         else:
             pass
-        # Only materialized RMS models can expose executable variables.
-        devices: List[DynamicDevice] = list(device for device in self.circuit.get_all_elements_dict()[0].values()
-                                            if isinstance(device, DynamicDevice)
-                                            and device.idtag != self.api_object.idtag
-                                            and not device.rms_model.empty())
+        # Only materialized models of this editor's domain can expose executable
+        # variables: RMS models receive from RMS models and EMT from EMT.
+        devices: List[DynamicDevice] = list()
+        candidate_device: ALL_DEV_TYPES
+        for candidate_device in self.circuit.get_all_elements_dict()[0].values():
+            if (isinstance(candidate_device, DynamicDevice)
+                    and candidate_device.idtag != self.api_object.idtag
+                    and not get_device_model(device=candidate_device, mode=self.mode).empty()):
+                devices.append(candidate_device)
+            else:
+                pass
         initial_device_id: str = ""
         initial_variables: List[Var] = list()
         if source_item.subsys is not None:
@@ -3377,7 +3390,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
         else:
             pass
-        dialogue: InterconnectionDialog = InterconnectionDialog(devices, initial_device_id, initial_variables, self)
+        dialogue: InterconnectionDialog = InterconnectionDialog(devices, self.mode, initial_device_id,
+                                                                     initial_variables, self)
         if exec_dialog_safely(dialogue) == QtWidgets.QDialog.DialogCode.Accepted:
             color: str | None = None
             if source_item.subsys is not None:
@@ -4091,6 +4105,27 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 return
             else:
                 pass
+            # Interconnection inputs get a read-only tab listing which devices
+            # receive their published variables. Only the editor owns the
+            # circuit, so the receivers are resolved here.
+            interconnection_usages: List[InterconnectionUsage] | None = None
+            if (get_node_block_type(block_type_name) == BlockType.INTERCONNECTION_IN
+                    and isinstance(self.api_object, DynamicDevice)):
+                circuit_devices: List[DynamicDevice] = list()
+                candidate_device: ALL_DEV_TYPES
+                for candidate_device in self.circuit.get_all_elements_dict()[0].values():
+                    if isinstance(candidate_device, DynamicDevice):
+                        circuit_devices.append(candidate_device)
+                    else:
+                        pass
+                interconnection_usages = get_interconnection_usages(publisher=block,
+                                                                    publisher_device=self.api_object,
+                                                                    devices=circuit_devices,
+                                                                    var_factory=self.circuit.var_factory,
+                                                                    mode=self.mode)
+            else:
+                pass
+
             dialogue: DynamicBlockPropertiesDialog = DynamicBlockPropertiesDialog(
                 block=block,
                 block_type_name=block_type_name,
@@ -4101,6 +4136,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 dark_theme=self.current_theme == DynEditorGraphicsModes.DARK,
                 dae_read_only=dae_read_only,
                 dae_read_only_block_uids=dae_read_only_block_uids,
+                interconnection_usages=interconnection_usages,
             )
             dialogue.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
             dialogue.blockApplied.connect(self.on_block_properties_applied)

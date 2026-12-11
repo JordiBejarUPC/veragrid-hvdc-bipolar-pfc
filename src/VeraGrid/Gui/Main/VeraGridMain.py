@@ -63,9 +63,11 @@ from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_page import DynamicEv
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorTab
+from VeraGrid.Gui.FileDialogues import ExportShell, ImportShell
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_export import CgmesExportDialogue
 from VeraGrid.Gui.FileDialogues.CGMESDialogue.cgmes_import import CgmesImportDialogue
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
+from VeraGrid.Gui.FileDialogues.ProfilesInput.models_dialogue import ModelsProcessThread
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_export import DgsExportDialogue
 from VeraGrid.Gui.FileDialogues.DgsDialogue.dgs_import import DgsImportDialogue
 from VeraGrid.Gui.FileDialogues.MatpowerDialogue.matpower_export import MatpowerExportDialogue
@@ -257,18 +259,13 @@ def get_session_tree_icon_map(session_data_dict: Dict[str, Dict[str, List[str]]]
 
 
 def open_logger_requires_dialog(logger: Logger) -> bool:
-    """Return whether a successful file-open log needs a modal dialogue.
+    """Report whether a file-open log contains entries to show.
 
-    Informational import diagnostics remain available in the logger but do not
-    interrupt a successful GUI open. Warnings and errors remain visible because
-    they describe states that require review before using the imported circuit.
-
-    :param logger: File-open diagnostic logger to classify.
-    :return: ``True`` when the logger contains at least one warning or error.
+    :param logger: File-open diagnostic logger.
+    :return: Whether the log contains entries.
     """
-    warning_count: int = logger.warning_count()
-    error_count: int = logger.error_count()
-    return warning_count > 0 or error_count > 0
+    return len(logger) > 0
+
 
 def get_crash_log_path() -> str:
     """
@@ -443,18 +440,8 @@ class VeraGridMainGUI(QMainWindow):
         self.ui.actionAdd_custom_catalogue.triggered.connect(self.load_custom_catalogue)
         self.ui.actionExportCatalogue.triggered.connect(self.save_custom_catalogue)
 
-        self.ui.actionPSS_e_Raw_Rawx.triggered.connect(self.export_psse)
-        self.ui.actionPower_Factory_DGS.triggered.connect(self.export_power_factory)
-        self.ui.actionMATPOWER.triggered.connect(self.export_matpower)
-        self.ui.actionUCTE.triggered.connect(self.export_ucte)
-        self.ui.actionCIM.triggered.connect(self.export_cim)
-        self.ui.actionCGMES.triggered.connect(self.export_cgmes)
-        self.ui.actionPower_Grid_Models.triggered.connect(self.export_power_grid_models)
-        self.ui.actionJSON.triggered.connect(self.export_json)
-        self.ui.actionH5.triggered.connect(self.export_h5)
-        self.ui.actionMicrosoft_Excel.triggered.connect(self.export_excel)
-        self.ui.actionSQLite.triggered.connect(self.export_sqlite)
-        self.ui.actionExportVeragridScenario.triggered.connect(self.export_veragrid_scenario)
+        self.ui.actionExport_grid.triggered.connect(self.open_export_grid_shell)
+        self.ui.actionImport_grid.triggered.connect(self.open_import_grid_shell)
         self.ui.actionCompiled_arrays.triggered.connect(self.open_compiled_arrays_window)
 
         # Buttons
@@ -800,7 +787,13 @@ class VeraGridMainGUI(QMainWindow):
         :return: None.
         """
         if self.ui.mainTabWidget.currentWidget() is self.dynamic_editor_workspace:
-            self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
+            if self.dynamic_editor_workspace._current_circuit is self.circuit:
+                # The circuit is edited in place (devices added from the grid
+                # or the database), so rebinding it would be a no-op: rebuild
+                # the tree from the circuit's current devices instead.
+                self.dynamic_editor_workspace._rebuild_tree()
+            else:
+                self.dynamic_editor_workspace._set_workspace_circuit(self.circuit)
         else:
             pass
 
@@ -1301,6 +1294,11 @@ class VeraGridMainGUI(QMainWindow):
                                                     self.server_driver,
                                                     ]
         all_threads += list(self._remote_jobs.values())
+        models_dialogue = self.database_tab.models_input_dialogue
+        if models_dialogue is not None and models_dialogue.process_thread is not None:
+            all_threads.append(models_dialogue.process_thread)
+        else:
+            pass
         return all_threads
 
     def get_all_threads(self) -> List[QtCore.QThread | None]:
@@ -1322,7 +1320,8 @@ class VeraGridMainGUI(QMainWindow):
         for thread in self.get_all_threads():
             if thread is not None:
                 if thread.isRunning():
-                    if isinstance(thread, (GcThread, RemoteJobDriver, ServerDriver, syncdrv.FileSyncThread)):
+                    if isinstance(thread, (GcThread, RemoteJobDriver, ServerDriver, syncdrv.FileSyncThread,
+                                           filedrv.FileOpenThread, ModelsProcessThread)):
                         thread.cancel()
                     else:
                         pass
@@ -2180,7 +2179,7 @@ class VeraGridMainGUI(QMainWindow):
         """
         self.compiled_arrays_window = None
 
-    def import_symbolic_blocks(self) -> None:
+    def import_symbolic_blocks(self, file_name: str | None = None) -> bool:
         """Import reusable symbolic templates into the open circuit.
 
         The editor stages ``.vgblock`` or ``.veragrid`` templates outside the
@@ -2195,6 +2194,10 @@ class VeraGridMainGUI(QMainWindow):
             project_directory=self.project_directory,
             parent=self,
         )
+        if isinstance(file_name, str) and file_name:
+            dialog.load_source_file(file_name)
+        else:
+            pass
         dialog_result: int = exec_dialog_safely(dialog=dialog)
         import_accepted: bool = dialog_result == int(QtWidgets.QDialog.DialogCode.Accepted)
         if import_accepted:
@@ -2206,8 +2209,9 @@ class VeraGridMainGUI(QMainWindow):
             self.database_tab.view_objects_data()
         else:
             pass
+        return import_accepted
 
-    def import_oem_fmu_model(self) -> None:
+    def import_oem_fmu_model(self, file_name: str | None = None) -> bool:
         """
         Import one manufacturer FMU as a reusable dynamic model template.
 
@@ -2220,6 +2224,10 @@ class VeraGridMainGUI(QMainWindow):
         # becomes project data only after the existing FMU editor validates it.
         template_number: int = self.circuit.get_fmu_templates_number() + 1
         candidate: FmuTemplate = FmuTemplate(name=f"FMU template {template_number}")
+        if isinstance(file_name, str) and file_name:
+            candidate.fmu_relative_path = file_name
+        else:
+            pass
         dialog: FmuTemplateEditorDialog = FmuTemplateEditorDialog(
             circuit=self.circuit,
             template=candidate,
@@ -2238,9 +2246,11 @@ class VeraGridMainGUI(QMainWindow):
             self.database_tab.view_objects_data()
         else:
             pass
+        return import_accepted
 
     def import_oem_manufacturer_native_model(
-            self, worker_artifact: ManufacturerNativeWorkerArtifact | None = None) -> None:
+            self, worker_artifact: ManufacturerNativeWorkerArtifact | None = None,
+            file_name: str | None = None) -> bool:
         """
         Import one manufacturer supplied IEEE/CIGRE DLL or shared library.
 
@@ -2255,6 +2265,10 @@ class VeraGridMainGUI(QMainWindow):
             worker_artifact=worker_artifact,
             parent=self,
         )
+        if file_name:
+            dialog.set_source_file(file_name)
+        else:
+            pass
         dialog_result: int = exec_dialog_safely(dialog=dialog)
         import_accepted: bool = dialog_result == int(QtWidgets.QDialog.DialogCode.Accepted)
         if import_accepted:
@@ -2266,6 +2280,7 @@ class VeraGridMainGUI(QMainWindow):
             self.database_tab.view_objects_data()
         else:
             pass
+        return import_accepted
 
     def check_extension(self, path: str) -> bool:
         """
@@ -2864,7 +2879,8 @@ class VeraGridMainGUI(QMainWindow):
 
     def open_file_now(self, filenames: Union[str, List[str]],
                       post_function: Union[None, Callable[[], None]] = None,
-                      bool_prompt_to_ask_if_unclear: bool = True) -> None:
+                      bool_prompt_to_ask_if_unclear: bool = True,
+                      options: filedrv.FileOpenOptions | None = None) -> bool:
         """
         Start loading one or more files without prompting for confirmation first.
 
@@ -2874,12 +2890,13 @@ class VeraGridMainGUI(QMainWindow):
             finishes.
         :param bool_prompt_to_ask_if_unclear: When ``True``, ambiguous file
             extensions such as ``.xml`` or ``.zip`` open one selector dialogue.
-        :return: None.
+        :param options: Optional preselected file format and import settings.
+        :return: Whether a file-opening worker was started.
         """
         if (self._file_open_finishing or SimulationTypes.FileOpen in self.stuff_running_now
                 or (self.open_file_thread_object is not None and self.open_file_thread_object.isRunning())):
             self.show_warning_toast(self.tr("A file is already being opened. Wait until it finishes."))
-            return
+            return False
         else:
             pass
         normalized_filenames: List[str]
@@ -2892,9 +2909,8 @@ class VeraGridMainGUI(QMainWindow):
 
             for f_name in normalized_filenames:
                 if not os.path.exists(f_name):
-                    error_msg(text=self.tr("The file does not exist :( \n {file_name}").format(file_name=f_name),
-                              title=self.tr("File opening"))
-                    return
+                    self.show_warning_toast(self.tr("The file does not exist: {file_name}").format(file_name=f_name))
+                    return False
 
             selected_file_name: str = normalized_filenames[0]
 
@@ -2907,37 +2923,64 @@ class VeraGridMainGUI(QMainWindow):
             # lock the ui
             self.LOCK()
 
-            options = filedrv.FileOpenOptions()
+            options_provided: bool = options is not None
+            if options is None:
+                options = filedrv.FileOpenOptions()
+            else:
+                pass
 
             file_name = normalized_filenames if len(normalized_filenames) > 1 else normalized_filenames[0]
 
             # try to determine the file type
-            options.file_type = determine_file_type(file_name)
+            if options.file_type is None:
+                options.file_type = determine_file_type(file_name)
+            else:
+                pass
 
             if options.file_type is None and bool_prompt_to_ask_if_unclear:
                 file_selector: FileTypeSelector = FileTypeSelector(file_name=file_name)
                 try:
                     exec_dialog_safely(dialog=file_selector)
                     options.file_type = file_selector.file_type
+                    selection_accepted: bool = file_selector.was_accepted
                 finally:
                     delete_dialog_safely(dialog=file_selector)
 
-                if options.file_type == FileType.CGMES:
+                if not selection_accepted or options.file_type is None:
+                    self.UNLOCK()
+                    return False
+                elif options.file_type == FileType.CGMES:
                     cgmes_import_dialogue: CgmesImportDialogue = CgmesImportDialogue(app=self, options=options)
-                    exec_dialog_safely(dialog=cgmes_import_dialogue)
+                    if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                        self.UNLOCK()
+                        return False
+                    else:
+                        pass
                 else:
                     pass
 
-            elif options.file_type == FileType.PSSE_raw or options.file_type == FileType.PSSE_rawx:
+            elif not options_provided and (options.file_type == FileType.PSSE_raw or options.file_type == FileType.PSSE_rawx):
                 psse_import_dialogue: PsseImportDialogue = PsseImportDialogue(app=self, options=options)
-                exec_dialog_safely(dialog=psse_import_dialogue)
+                if exec_dialog_safely(dialog=psse_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
                 # NOTE: options will be modified inside
-            elif options.file_type == FileType.CGMES:
+            elif not options_provided and options.file_type == FileType.CGMES:
                 cgmes_import_dialogue = CgmesImportDialogue(app=self, options=options)
-                exec_dialog_safely(dialog=cgmes_import_dialogue)
-            elif options.file_type == FileType.DGS:
+                if exec_dialog_safely(dialog=cgmes_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
+            elif not options_provided and options.file_type == FileType.DGS:
                 dgs_import_dialogue: DgsImportDialogue = DgsImportDialogue(options=options)
-                exec_dialog_safely(dialog=dgs_import_dialogue)
+                if exec_dialog_safely(dialog=dgs_import_dialogue) != QtWidgets.QDialog.DialogCode.Accepted:
+                    self.UNLOCK()
+                    return False
+                else:
+                    pass
             else:
                 pass
 
@@ -2965,6 +3008,9 @@ class VeraGridMainGUI(QMainWindow):
 
             # register thread
             self.stuff_running_now.append(SimulationTypes.FileOpen)
+            return True
+        else:
+            return False
 
     def finish_file_open(self) -> None:
         """Finish loading without allowing a nested dialog to start another open.
@@ -2997,7 +3043,9 @@ class VeraGridMainGUI(QMainWindow):
 
         if self.open_file_thread_object is not None:
 
-            if self.open_file_thread_object.valid:
+            if self.open_file_thread_object.is_cancelled():
+                self.show_info_toast(self.tr('File import cancelled.'))
+            elif self.open_file_thread_object.valid:
 
                 # A successfully parsed file must not coexist with editors that
                 # retain devices from the previous circuit. If the user keeps
@@ -3111,20 +3159,22 @@ class VeraGridMainGUI(QMainWindow):
                         rosetta_gui.update_combo_boxes()
                         self.show_dialogue(win=rosetta_gui, key="rosseta")
                     else:
-                        # else, show the logger if it is necessary
-                        if open_logger_requires_dialog(self.open_file_thread_object.logger):
-                            dlg = LogsDialogue(self.tr('Open CGMES file logger'), self.open_file_thread_object.logger)
-                            exec_dialog_safely(dialog=dlg)
-                        else:
-                            pass
-
-                else:
-                    # else, show the logger if it is necessary
-                    if open_logger_requires_dialog(self.open_file_thread_object.logger):
-                        dlg = LogsDialogue(self.tr('Open file logger'), self.open_file_thread_object.logger)
-                        exec_dialog_safely(dialog=dlg)
-                    else:
                         pass
+                else:
+                    pass
+
+                if open_logger_requires_dialog(self.open_file_thread_object.logger):
+                    dlg = LogsDialogue(self.tr('Open file logger'), self.open_file_thread_object.logger)
+                    exec_dialog_safely(dialog=dlg)
+                else:
+                    pass
+                if (self.open_file_thread_object.options.file_type == FileType.CGMES
+                        and self.open_file_thread_object.cgmes_logger.has_logs()):
+                    cgmes_log: Logger = self.open_file_thread_object.cgmes_logger.get_logger()
+                    dlg = LogsDialogue(self.tr('CGMES import logger'), cgmes_log)
+                    exec_dialog_safely(dialog=dlg)
+                else:
+                    pass
 
                 if self._pending_remote_database_context is not None:
                     self.remote_database_file_idtag = str(self._pending_remote_database_context["file_idtag"])
@@ -3139,7 +3189,7 @@ class VeraGridMainGUI(QMainWindow):
                     pass
 
             else:
-                warning_msg(text=self.tr('Error while loading the file(s)'))
+                self.show_error_toast(self.tr('Error while loading the file(s)'))
                 # else, show the logger if it is necessary
                 if len(self.open_file_thread_object.logger) > 0:
                     dlg = LogsDialogue(self.tr('Open file logger'), self.open_file_thread_object.logger)
@@ -3243,17 +3293,35 @@ class VeraGridMainGUI(QMainWindow):
 
             new_circuit = self.open_file_thread_object.circuit
 
-            if open_logger_requires_dialog(self.open_file_thread_object.logger):
-                dlg = LogsDialogue(self.tr('Open file logger'),
-                                   self.open_file_thread_object.logger)
-                exec_dialog_safely(dialog=dlg)
+            if self.open_file_thread_object.is_cancelled():
+                self.show_info_toast(self.tr('File import cancelled.'))
             else:
-                pass
+                if not self.open_file_thread_object.valid:
+                    self.show_error_toast(self.tr('Error while loading the file(s)'))
+                else:
+                    pass
+                if open_logger_requires_dialog(self.open_file_thread_object.logger):
+                    dlg = LogsDialogue(self.tr('Open file logger'),
+                                       self.open_file_thread_object.logger)
+                    exec_dialog_safely(dialog=dlg)
+                else:
+                    pass
 
-            if self.open_file_thread_object.valid and new_circuit is not None:
+            if (self.open_file_thread_object.valid and not self.open_file_thread_object.is_cancelled()
+                    and new_circuit is not None):
 
                 merge_dlg = GridMergeDialogue(grid=self.circuit, diff=new_circuit)
+                if self.open_file_thread_object.options.file_type == FileType.VeraGrid_delta:
+                    merge_dlg.ui.addButton.hide()
+                else:
+                    pass
                 exec_dialog_safely(dialog=merge_dlg)
+
+                if merge_dlg.added_grid or merge_dlg.merged_grid:
+                    self.refresh_catalogue_dependent_views()
+                    self.show_info_toast(self.tr("Grid imported."))
+                else:
+                    pass
 
                 if merge_dlg.added_grid:
                     # Create a blank diagram and add to it
@@ -3261,6 +3329,11 @@ class VeraGridMainGUI(QMainWindow):
 
                     # for sure, we want to add to the current schematic
                     diagram_widget = self.diagrams_tab.get_selected_diagram_widget()
+
+                elif (merge_dlg.merged_grid
+                      and self.open_file_thread_object.options.file_type == FileType.VeraGrid_delta):
+                    # A differential also contains removals and changed objects, not a standalone grid.
+                    self.diagrams_tab.remove_dead_graphics_from_all_diagrams()
 
                 elif merge_dlg.merged_grid:
 
@@ -3748,29 +3821,40 @@ class VeraGridMainGUI(QMainWindow):
         else:
             pass
 
-    def import_contingencies(self) -> None:
+    def import_contingencies(self, filename: str | None = None) -> bool:
+        """Import contingencies from a JSON file.
+
+        :param filename: Selected file, or None to open a file picker.
+        :return: Whether a file was imported.
         """
-        Import contingencies from one JSON file.
-
-        :return: None.
-        """
-
-        files_types = self.tr("Formats (*.json)")
-
-        # call dialog to select the file
-
-        filenames, type_selected = QtWidgets.QFileDialog.getOpenFileNames(parent=self,
-                                                                          caption=self.tr('Open file'),
-                                                                          dir=self.project_directory,
-                                                                          filter=files_types)
-
-        if len(filenames) == 1:
-            contingencies = import_contingencies_from_json(filenames[0])
+        if filename is None or isinstance(filename, bool):
+            selected_files: list[str]
+            selected_filter: str
+            selected_files, selected_filter = QtWidgets.QFileDialog.getOpenFileNames(
+                parent=self, caption=self.tr("Open file"), dir=self.project_directory,
+                filter=self.tr("Formats (*.json)"),
+            )
+            filename = selected_files[0] if len(selected_files) == 1 else None
+        else:
+            pass
+        if filename:
+            try:
+                contingencies = import_contingencies_from_json(filename)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+                self.show_warning_toast(self.tr("Could not import contingencies: {error}").format(error=str(error)))
+                return False
+            else:
+                pass
             logger = self.circuit.set_contingencies(contingencies=contingencies)
-
             if len(logger) > 0:
-                dlg = LogsDialogue(self.tr('Contingencies import'), logger)
+                dlg = LogsDialogue(self.tr("Contingencies import"), logger)
                 exec_dialog_safely(dialog=dlg)
+            else:
+                pass
+            self.show_info_toast(self.tr("Contingencies imported."))
+            return True
+        else:
+            return False
 
     def export_contingencies(self) -> None:
         """
@@ -3813,34 +3897,32 @@ class VeraGridMainGUI(QMainWindow):
         self.show_info_toast(self.tr("Catalogue added!"))
         return None
 
-    def load_custom_catalogue(self) -> None:
+    def load_custom_catalogue(self, filename: str | None = None) -> bool:
+        """Load a catalogue workbook and merge it into the circuit.
+
+        :param filename: Selected workbook, or None to choose one.
+        :return: Whether the catalogue was imported.
         """
-        Load one custom catalogue workbook and merge it into the circuit.
-
-        :return: None.
-        """
-
-        files_types = self.tr("Catalogue file (*.xlsx)")
-
-        filename, type_selected = QtWidgets.QFileDialog.getOpenFileName(parent=self,
-                                                                        caption=self.tr("Load catalogue"),
-                                                                        dir=self.project_directory,
-                                                                        filter=files_types)
-
-        if len(filename) > 0:
-            if os.path.exists(filename):
-
-                data, logger = load_catalogue(fname=filename)
-
-                if logger.has_logs():
-                    self.show_logs(name=self.tr('Open catalogue logger'), logger=logger)
-
-                self.circuit.add_catalogue(data)
-                self.refresh_catalogue_dependent_views()
-                self.show_info_toast(self.tr("Catalogue loaded!"))
-            return None
+        if filename is None or isinstance(filename, bool):
+            selected_filter: str
+            filename, selected_filter = QtWidgets.QFileDialog.getOpenFileName(
+                parent=self, caption=self.tr("Load catalogue"), dir=self.project_directory,
+                filter=self.tr("Catalogue file (*.xlsx)"),
+            )
         else:
-            return None
+            pass
+        if filename and os.path.exists(filename):
+            data, logger = load_catalogue(fname=filename)
+            if logger.has_logs():
+                self.show_logs(name=self.tr("Open catalogue logger"), logger=logger)
+            else:
+                pass
+            self.circuit.add_catalogue(data)
+            self.refresh_catalogue_dependent_views()
+            self.show_info_toast(self.tr("Catalogue loaded!"))
+            return True
+        else:
+            return False
 
     def save_custom_catalogue(self) -> None:
         """
@@ -3886,6 +3968,24 @@ class VeraGridMainGUI(QMainWindow):
         self.setup_time_sliders()
         self.database_tab.get_circuit_snapshot_datetime()
         self.configuration_main.change_theme_mode()
+
+    def open_export_grid_shell(self) -> None:
+        """
+        Open the Export Grid shell dialogue.
+
+        :return: None.
+        """
+        export_shell: ExportShell = ExportShell(app=self, parent=self)
+        exec_dialog_safely(dialog=export_shell)
+
+    def open_import_grid_shell(self) -> None:
+        """
+        Open the Import Grid shell dialogue.
+
+        :return: None.
+        """
+        import_shell: ImportShell = ImportShell(app=self, parent=self)
+        exec_dialog_safely(dialog=import_shell)
 
     def export_psse(self) -> None:
         """

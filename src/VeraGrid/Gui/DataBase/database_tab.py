@@ -84,6 +84,7 @@ class DataBaseTabWidget(QtWidgets.QWidget):
         """
         QtWidgets.QWidget.__init__(self, parent)
         self.main_gui: VeraGridMainGUI = main_gui
+        self.models_input_dialogue: ModelsInputGUI | None = None
         self.ui: Ui_DataBaseTabWidget = Ui_DataBaseTabWidget()
         self.ui.setupUi(self)
         self.ui.dataStructuresSplitter.setStretchFactor(0, 3)
@@ -3618,15 +3619,18 @@ class DataBaseTabWidget(QtWidgets.QWidget):
 
         if self.main_gui.circuit.time_profile is None:
             models_input_dialogue: ModelsInputGUI = ModelsInputGUI(parent=self.main_gui, main_grid=self.main_gui.circuit)
+            self.models_input_dialogue = models_input_dialogue
 
             models_input_dialogue.resize(int(1.61 * 600.0), 550)  # golden ratio
             try:
                 result = exec_dialog_safely(dialog=models_input_dialogue)  # exec leaves the parent on hold
                 logger = models_input_dialogue.process_logger
             finally:
+                self.models_input_dialogue = None
                 delete_dialog_safely(dialog=models_input_dialogue)
 
-            if result:
+            if result or (self.main_gui.circuit is models_input_dialogue.main_grid
+                          and self.main_gui.circuit.time_profile is not None):
 
                 # set up sliders
                 self.main_gui.update_date_dependent_combos()
@@ -3636,10 +3640,11 @@ class DataBaseTabWidget(QtWidgets.QWidget):
                 else:
                     pass
 
-                if logger.has_logs():
-                    self.main_gui.show_logs(name="Import profiles", logger=logger)
-                else:
-                    pass
+            else:
+                pass
+
+            if logger.has_logs():
+                self.main_gui.show_logs(name="Import profiles", logger=logger)
             else:
                 pass
 

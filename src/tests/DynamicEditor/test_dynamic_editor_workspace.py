@@ -17,6 +17,7 @@ from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import Dyn
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import build_dynamic_editor_entry
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import get_templates_for_entry
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -672,3 +673,62 @@ def test_entry_templates_are_filtered_only_by_domain() -> None:
             entry=entry,
             mode=DynamicSimulationMode.EMT,
         ) == expected_emt_templates
+
+
+def _collect_tree_device_names(model: QtCore.QAbstractItemModel,
+                               parent: QtCore.QModelIndex) -> list[str]:
+    """
+    Collect the display names of every device leaf below one tree node.
+
+    :param model: Visible dynamic-device tree model.
+    :param parent: Parent index whose descendants are scanned.
+    :return: Display names of the device leaves, in tree order.
+    """
+    names: list[str] = list()
+    row: int
+    for row in range(model.rowCount(parent)):
+        index: QtCore.QModelIndex = model.index(row, 0, parent)
+        if model.rowCount(index) == 0:
+            # Leaves are devices; category rows always own at least one leaf.
+            names.append(str(index.data(QtCore.Qt.ItemDataRole.DisplayRole)))
+        else:
+            names.extend(_collect_tree_device_names(model=model, parent=index))
+    return names
+
+
+def test_main_gui_tree_lists_devices_added_to_new_unsaved_circuit() -> None:
+    """
+    Verify the Dynamic Editor tree lists devices added to the startup circuit.
+
+    The user workflow is: open VeraGrid, build a bus with one load and one
+    generator without saving, then open the Dynamic Editor tab. The workspace
+    is bound to the same circuit object at startup, so the tree must be
+    refreshed from its current contents when the tab is shown.
+
+    :return: None.
+    """
+    _get_app()
+    _reset_dynamic_editor_workspaces()
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    gui.hide()
+
+    try:
+        # Edit the startup circuit in place, as the grid diagram editor does.
+        bus: gce.Bus = gce.Bus(name="Bus 0", Vnom=10.0)
+        gui.circuit.add_bus(bus)
+        gui.circuit.add_load(bus=bus, api_obj=gce.Load(name="Load@Bus 0"))
+        gui.circuit.add_generator(bus=bus, api_obj=gce.Generator(name="gen@Bus 0"))
+
+        # Leave the Dynamic Editor first so showing it emits a tab change.
+        gui.ui.mainTabWidget.setCurrentWidget(gui.diagrams_tab)
+        gui.ui.mainTabWidget.setCurrentWidget(gui.dynamic_editor_workspace)
+
+        tree_model: QtCore.QAbstractItemModel | None = gui.dynamic_editor_workspace.ui.treeView.model()
+        assert tree_model is not None
+        device_names: list[str] = _collect_tree_device_names(model=tree_model, parent=QtCore.QModelIndex())
+        assert "Load@Bus 0" in device_names
+        assert "gen@Bus 0" in device_names
+    finally:
+        # Skip close(): its exit confirmation is modal once the grid has buses.
+        _reset_dynamic_editor_workspaces()
+        gui.deleteLater()

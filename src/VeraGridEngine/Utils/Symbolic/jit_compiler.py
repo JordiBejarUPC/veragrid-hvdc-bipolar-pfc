@@ -48,6 +48,7 @@ from pathlib import Path
 import importlib.util
 import hashlib
 import json
+import re
 import scipy.sparse as sp
 from collections import defaultdict, ChainMap
 
@@ -655,9 +656,30 @@ def _stable_digest(payload: str, length: int | None = None) -> str:
 
 def compile_to_file(full_source: str, func_name: str, use_numba: bool = False) -> Callable:
     """
-    Writes source code to a file in __pycache_jit__ and imports it.
-    This allows Numba's cache=True to work.
+    Write generated source to ``__pycache_jit__`` once and import it, so Numba's ``cache=True`` works.
+
+    Callers often name a kernel after the random UID of the device class it serves
+    (``j22_<uid>``). That name changes on every build although the code does not, and
+    the file name, its hash and Numba's cache all follow the name. The UID is therefore
+    removed from the function name first: identical code maps to one file and one
+    compiled kernel, across equivalence classes and across processes.
+
+    :param full_source: Source of one function definition named ``func_name``.
+    :param func_name: Requested function name; runs of 20 or more digits (UIDs) are dropped.
+    :param use_numba: Whether to decorate the function with ``@njit(cache=True)``.
+    :return: The imported function.
     """
+    # Keep only the kernel kind (j22, rhs_algeb, ...) in the name; the content hash
+    # below distinguishes different kernels of the same kind.
+    kernel_name: str = re.sub(r"_?[0-9]{20,}", "", func_name)
+    if kernel_name == "":
+        kernel_name = "kernel"
+    else:
+        pass
+    if kernel_name != func_name:
+        full_source = full_source.replace(f"def {func_name}(", f"def {kernel_name}(", 1)
+    else:
+        pass
     numba_import: str = "from numba import njit\n" if use_numba else ""
     header = (
         "import numpy as np\n"
@@ -682,10 +704,10 @@ def compile_to_file(full_source: str, func_name: str, use_numba: bool = False) -
     if cache_dir not in sys.path:
         sys.path.append(cache_dir)
 
-    content_hash = _stable_digest(full_content, length=16)
-    mod_name = f"{func_name}_{content_hash}"
-    filename = f"{mod_name}.py"
-    filepath = os.path.join(cache_dir, filename)
+    content_hash: str = _stable_digest(full_content, length=16)
+    mod_name: str = f"{kernel_name}_{content_hash}"
+    filename: str = f"{mod_name}.py"
+    filepath: str = os.path.join(cache_dir, filename)
 
     if not os.path.exists(filepath):
         # Write a private temporary file and rename it, so a concurrent process sharing the cache
@@ -702,15 +724,16 @@ def compile_to_file(full_source: str, func_name: str, use_numba: bool = False) -
             else:
                 raise
 
+    # Identical kernels requested again in this process reuse the module already imported.
     if mod_name in sys.modules:
-        return sys.modules[mod_name].__dict__[func_name]
+        return sys.modules[mod_name].__dict__[kernel_name]
 
     spec = importlib.util.spec_from_file_location(mod_name, filepath)
     module = importlib.util.module_from_spec(spec)
     sys.modules[mod_name] = module
     spec.loader.exec_module(module)
 
-    return module.__dict__[func_name]
+    return module.__dict__[kernel_name]
 
 
 def _build_codegen_cache_key(payload: str) -> str:

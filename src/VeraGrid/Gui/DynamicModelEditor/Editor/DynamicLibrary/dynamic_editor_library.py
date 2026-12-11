@@ -753,15 +753,14 @@ class DynamicEditorLibrary:
         else:
             pass
 
-        if mode == DynamicSimulationMode.RMS:
-            self.tree_structure["Tools"].append(
-                LibraryLeafSpec("Interconnection in", BlockType.INTERCONNECTION_IN)
-            )
-            self.tree_structure["Tools"].append(
-                LibraryLeafSpec("Interconnection out", BlockType.INTERCONNECTION)
-            )
-        else:
-            pass
+        # Both domains exchange signals between device models; each domain
+        # links only models of its own kind.
+        self.tree_structure["Tools"].append(
+            LibraryLeafSpec("Interconnection in", BlockType.INTERCONNECTION_IN)
+        )
+        self.tree_structure["Tools"].append(
+            LibraryLeafSpec("Interconnection out", BlockType.INTERCONNECTION)
+        )
 
         if self.templates_list:
             available_templates: List[LibraryLeafSpec] = list()

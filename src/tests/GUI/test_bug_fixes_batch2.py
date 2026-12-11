@@ -25,7 +25,6 @@ from VeraGrid.Gui.Diagrams.diagrams_tab import DiagramsTabWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionTemplateGraphicItem
 from VeraGrid.Gui.DeviceEditors.TowerBuilder.LineBuilderDialogue import TowerBuilderGUI
 from VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue import CoordinatesInputGUI
-import VeraGrid.Gui.FileDialogues.CoordinatesInput.coordinates_dialogue as coordinates_dialogue_module
 from VeraGrid.Gui.FileDialogues.ProfilesInput.profile_dialogue import ProfileInputGUI, StringSubstitutions
 
 
@@ -140,28 +139,6 @@ class CenterNodesDiagramStub:
         self.groups: List[object] = list()
 
 
-class ErrorMessageRecorder:
-    """
-    Helper to record error messages without blocking UI.
-    """
-    __slots__ = ("messages",)
-
-    def __init__(self) -> None:
-        """
-        Initialize error message recorder.
-        """
-        self.messages: List[str] = list()
-
-    def record(self, msg: str, parent: object = None) -> None:
-        """
-        Record an error message.
-
-        :param msg: Error message text
-        :param parent: Optional Qt parent widget
-        """
-        self.messages.append(msg)
-
-
 def test_bug_07_center_nodes_unmatched_elements() -> None:
     """
     Test that center_nodes falls back to full scene bounds when elements do not match scene items.
@@ -228,7 +205,7 @@ def test_bug_10_type_annotations_runtime_eval() -> None:
     assert "return" in th_injections
 
 
-def test_bug_11_coordinates_input_case_insensitive_and_unsupported(qt_app: object, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bug_11_coordinates_input_case_insensitive_and_unsupported(qt_app: object) -> None:
     """
     Test that CoordinatesInputGUI handles uppercase extensions and unsupported formats properly.
     """
@@ -248,15 +225,14 @@ def test_bug_11_coordinates_input_case_insensitive_and_unsupported(qt_app: objec
         # Unsupported extension
         txt_file: Path = Path(td) / "coords.txt"
         txt_file.write_text("irrelevant content")
-        recorder: ErrorMessageRecorder = ErrorMessageRecorder()
-        monkeypatch.setattr(coordinates_dialogue_module, "error_msg", recorder.record)
-
         dialogue2: CoordinatesInputGUI = CoordinatesInputGUI(grid=grid)
         dialogue2.open_file_now(str(txt_file))
 
         assert dialogue2.original_data_frame is None
-        assert len(recorder.messages) == 1
-        assert "Unsupported file format" in recorder.messages[0]
+        assert len(dialogue2.toast_manager.active_toasts) == 1
+        label: QtWidgets.QLabel | None = dialogue2.toast_manager.active_toasts[0].findChild(QtWidgets.QLabel)
+        assert label is not None
+        assert label.text() == "Select a CSV or Excel coordinates file."
 
 
 def test_bug_14_profile_dialogue_transform_names(qt_app: object) -> None:

@@ -293,18 +293,26 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         )
         del selected_filter
         if len(file_name) > 0:
-            file_suffix: str = Path(file_name).suffix.casefold()
-            if file_suffix == ".vgblock":
-                self._load_user_block_archive(file_name=file_name)
-            elif file_suffix == ".veragrid":
-                self._load_veragrid_project(file_name=file_name)
-            else:
-                error_msg(
-                    text=self.tr("Select a .vgblock or .veragrid file."),
-                    title=self.tr("Unsupported symbolic source"),
-                )
+            self.load_source_file(file_name)
         else:
             pass
+
+    def load_source_file(self, file_name: str) -> None:
+        """Stage a selected symbolic template source.
+
+        :param file_name: Symbolic archive or VeraGrid project.
+        :return: None.
+        """
+        file_suffix: str = Path(file_name).suffix.casefold()
+        if file_suffix == ".vgblock":
+            self._load_user_block_archive(file_name=file_name)
+        elif file_suffix == ".veragrid":
+            self._load_veragrid_project(file_name=file_name)
+        else:
+            error_msg(
+                text=self.tr("Select a .vgblock or .veragrid file."),
+                title=self.tr("Unsupported symbolic source"),
+            )
 
     def _load_user_block_archive(self, file_name: str) -> None:
         """Open one self-describing block archive into a temporary circuit.

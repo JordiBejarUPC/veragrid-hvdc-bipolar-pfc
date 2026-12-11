@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.messages import yes_no_question
 from VeraGrid.Gui.general_dialogues import TimeReIndexDialogue
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import DeviceType
@@ -847,6 +847,7 @@ class ModelsInputGUI(QtWidgets.QDialog):
         :return: None
         """
         thread_to_close: ModelsProcessThread | None = self.process_thread
+        cancelled: bool = thread_to_close is not None and thread_to_close.cancel_requested
 
         self.processing_active = False
         self.ui.progressBar.setValue(100)
@@ -866,7 +867,11 @@ class ModelsInputGUI(QtWidgets.QDialog):
         else:
             pass
 
-        self.accept()
+        if cancelled or self.close_after_processing or self.process_logger.has_errors():
+            self.process_logger.add_warning("The profile import did not complete; the grid may contain partial changes")
+            QtWidgets.QDialog.reject(self)
+        else:
+            self.accept()
 
     def prompt_close_while_processing(self) -> bool:
         """
@@ -902,11 +907,12 @@ class ModelsInputGUI(QtWidgets.QDialog):
         :return: None.
         """
         dlg: TimeReIndexDialogue = TimeReIndexDialogue()
+        dlg.setParent(self, dlg.windowFlags())
         try:
             dlg.setModal(True)
             exec_dialog_safely(dialog=dlg)
 
-            if dlg.is_accepted:
+            if is_dialog_available(self) and is_dialog_available(dlg) and dlg.is_accepted:
                 t0_raw = dlg.date_time_editor.dateTime().toPython()
                 if isinstance(t0_raw, datetime):
                     self.grids_model.re_index_time(t0=t0_raw,
