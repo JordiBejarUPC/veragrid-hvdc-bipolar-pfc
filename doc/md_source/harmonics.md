@@ -1,6 +1,6 @@
 # 🌊 Three-phase harmonics
 
-For a reproducible OpenDSS comparison, see the [harmonic benchmark example](opendss_benchmarks.md#harmonics-three-phase-load-and-line).
+For a reproducible OpenDSS comparison, see the [harmonic benchmark example](#5-opendss-benchmark-three-phase-load-and-line).
 
 The **Harmonics 3ph** study calculates steady-state voltages and branch currents at selected frequencies using the network's three-phase representation. It first runs a three-phase power flow to establish the fundamental operating point, initializes harmonic current sources from the connected devices' spectra, and solves a separate linear network for each requested order. A previous power-flow result is not required.
 
@@ -188,3 +188,25 @@ voltage_thd_a = results.mdl(ResultTypes.HarmonicVoltageTHDA)
 ```
 
 Omit `selected_orders` to use the union of device-spectrum orders. The raw complex arrays are `results.voltage`, `results.current_from` and `results.current_to`, shaped `(number of orders, 4 × number of assets)` with interleaved N, A, B, C conductors. The `fundamental` and `fundamental_current_from/to` arrays retain the references used for THD. `driver.fundamental_results` holds the internally calculated three-phase power-flow result.
+
+## 5. OpenDSS benchmark: three-phase load and line
+
+OpenDSS input: {download}`harmonic_load/master.dss <../../benchmarks/opendss_comparison/data/feature_benchmarks/harmonic_load/master.dss>`. The repository contains the {download}`case runner <../../benchmarks/opendss_comparison/data/feature_benchmarks/harmonic_load/run.py>`, {download}`shared comparison code <../../benchmarks/opendss_comparison/feature_benchmarks.py>` and {download}`comparison table <../../benchmarks/opendss_comparison/data/feature_benchmarks/harmonic_load/harmonics.csv>`. Run the case from the repository root with:
+
+```bash
+.venv/bin/python benchmarks/opendss_comparison/data/feature_benchmarks/harmonic_load/run.py
+```
+
+The runner expects the neighboring `OpenDSS-C/OpenDSSC` build; it needs the repository layout and installed VeraGrid dependencies. To use another executable, run the full suite with `.venv/bin/python benchmarks/opendss_comparison/benchmark.py --opendss /path/to/OpenDSSC`. `compared` means values were produced, not that an accuracy threshold passed.
+
+The `harmonic_load` case uses a 20 kV, 50 Hz source, a 0.04 + j0.2 Ω three-phase line and a 3 MW + 0.3 MVAr wye load. Its spectrum contains orders 3, 5 and 7. Both solvers first calculate the fundamental operating point. OpenDSS is configured with `neglectloady=yes`; the comparison covers load-bus phase voltages and line terminal currents, including magnitudes and angles. The table below shows phase A magnitudes from the checked-in run; the full CSV contains all phases and angles.
+
+| Order | OpenDSS voltage (V) | VeraGrid voltage (V) | OpenDSS current (A) | VeraGrid current (A) |
+| --- | ---: | ---: | ---: | ---: |
+| 3 | 1.77596 | 1.77596 | 3.48295 | 3.48295 |
+| 5 | 17.4288 | 17.4288 | 17.4148 | 17.4148 |
+| 7 | 10.9758 | 10.9758 | 7.83664 | 7.83664 |
+
+![OpenDSS and VeraGrid harmonic voltage magnitudes by phase](figures/opendss_benchmarks/harmonics.png)
+
+The third harmonic is zero sequence in this balanced example and is sensitive to earth return. The importer retains the OpenDSS `Rg`, `Xg` and `rho` values, including line-code values and defaults. VeraGrid applies their frequency correction before inverting the phase impedance matrix. A separate check with `Rg=Xg=0` disables the correction in OpenDSS. The model still does not represent every broadband frequency effect; see the limitations above.

@@ -1204,3 +1204,52 @@ The short-circuit result stores sequence, phase, branch, HVDC, VSC, and fault-cu
 | `ICurrentB` | `CxVec` | Short-circuit current result for phase B. |
 | `ICurrentC` | `CxVec` | Short-circuit current result for phase C. |
 <!-- END RESULTS REGISTERED PROPERTIES -->
+
+## OpenDSS fault-current and power check
+
+The saved OpenDSS-C reference for the 115/20 kV four-bus Dyn1 network is
+checked by {download}`test_opendss_sequence_benchmark.py <../../src/tests/ShortCircuit/test_opendss_sequence_benchmark.py>`.
+It compares three-phase, line-to-ground, line-to-line and double-line-to-ground
+fault currents, including phase angle, against both sequence and phase-domain
+calculations. The phase-domain checks use the three-phase prefault power flow
+and test both zero and 0.0001 Ω fault resistance. For the reference bolted
+faults, the checked current magnitudes are 7.54854, 6.66604, 6.53723 and
+7.21587 kA respectively. The balanced three-phase short-circuit power
+magnitude is approximately 261.5 MVA at 20 kV and 1 pu prefault voltage.
+
+For phase-domain results, `ICurrentA/B/C` are complex fault currents in kA;
+`ICurrent` is the phase current with the largest magnitude. `SCpowerA/B/C`
+are the complex products of each prefault phase voltage and its conjugate
+fault current, in MVA; `SCpower` is their sum. Thus this short-circuit power
+is a prefault-voltage-based quantity, not the power dissipated at the fault.
+The tests derive the power reference from the saved OpenDSS current and the
+prefault voltage; OpenDSS did not independently export that power quantity.
+Sequence-domain `SCpower` follows its existing selected-current convention,
+which differs from the sum of phases for unbalanced faults.
+
+The phase solver approximates impedances below 1e-8 pu by 1e-8 pu to avoid an
+ill-conditioned bolted-fault matrix. The feeder benchmark uses OpenDSS fault
+study exports and samples three buses; its reference and VeraGrid prefault
+load treatments may differ, so those comparisons do not isolate solver error.
+
+For example, the checked-in feeder comparisons at the listed buses give:
+
+| Feeder and fault bus | Three-phase OpenDSS / VeraGrid (kA) | Line-ground OpenDSS / VeraGrid (kA) | Line-line OpenDSS / VeraGrid (kA) |
+| --- | ---: | ---: | ---: |
+| 4-bus, n4 | 4.638 / 4.841 | 3.369 / 3.632 | 3.902 / 4.128 |
+| IEEE 13-bus, 680 | 4.498 / 4.270 | 2.446 / 2.369 | 4.000 / 3.815 |
+| IEEE 37-bus fixed taps, 799r | 3.445 / 3.459 | 0.002 / 0.00226 | 2.943 / 2.961 |
+
+These are partial imports with logged model and control limitations. The
+37-bus OpenDSS fault export rounds the ground current to 1 A, so the 2 A
+reference cannot support a precise percentage comparison. The complete
+tables and per-phase VeraGrid current and power values are beside each
+case's DSS input under `benchmarks/opendss_comparison/data/ieee/IEEETestCases/`.
+
+A [follow-up investigation](../../benchmarks/opendss_comparison/investigations/short_circuit/README.md)
+found that the first and repeated OpenDSS fault-study solves can differ, that
+the 13-bus master moves regulator taps before the comparison disables
+controls, and that explicit 37-bus ground-fault currents are much less
+different than the rounded fault-study export suggests. The original table
+above retains the first-solve results; it should not be read as a measure of
+solver accuracy without those qualifications.
