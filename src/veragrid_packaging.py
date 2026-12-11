@@ -364,7 +364,7 @@ def build_tar_gz_pkg(pkg_name: str,
 
     with tarfile.open(output_filename, "w:gz") as tar:
         for name, file_path in files:
-            if not name.endswith('setup.py'):
+            if Path(name).name != 'setup.py':
                 archive_path: Path = Path(file_path).relative_to(package_root)
                 if flatten_package_root:
                     pass
@@ -477,7 +477,7 @@ def build_wheel(pkg_name: str,
 
     with zipfile.ZipFile(output_filename, "w", zipfile.ZIP_DEFLATED) as tar:
         for name, file_path in files:
-            if not name.endswith('setup.py'):
+            if Path(name).name != 'setup.py':
                 tar.write(file_path, arcname=file_path)
 
         if readme_path is not None:
