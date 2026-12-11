@@ -49,6 +49,9 @@ trunk/tensygrid/precomputed_builds/
 trunk/tensygrid/venv_bash/
 /trunk/hpc_contingencies/results.db
 
+# Sphinx caches are regenerated locally and can exceed repository size limits.
+/doc/build/html/doctrees/
+
 # Local Mosaic system data may contain sensitive network information.
 /trunk/dynamics/mosaic/*.dgs
 /trunk/dynamics/mosaic/*.pfd
