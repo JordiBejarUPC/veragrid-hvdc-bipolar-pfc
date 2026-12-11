@@ -745,6 +745,21 @@ def assemble_native_dgs_model(
     required_commands = (tuple(variable.name for variable in equipment.in_vars if variable.ref is None)
                          if plan.kind in (NativeDgsEquipmentKind.StaticGenerator, NativeDgsEquipmentKind.MonopolarVsc)
                          else required_command_names(plan))
+    if (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
+            and any(variable.name == 'xmdm' for variable in equipment.in_vars)):
+        # A motor block (ElmSym.i_mot = 1) is driven by its load torque xmdm;
+        # its pt port is held at zero by the builder (PF2024 ElmSym, eq. 102).
+        required_commands = ("xmdm", "ve")
+        if signals['pt'].uid in commands:
+            # A motor's mechanics do not use pt, so a real governor output wired to it has no effect.
+            logger.add_warning(
+                msg="Synchronous motor (i_mot = 1) ignores its connected turbine power pt; "
+                    "the shaft is driven by the load torque xmdm",
+                device=plan.entry.element_name, value='pt')
+        else:
+            pass
+    else:
+        pass
     for command_name in required_commands:
         command: Var = signals[command_name]
         if command.uid in commands:
@@ -801,6 +816,15 @@ def assemble_native_dgs_model(
                     and len(sources) == 1 and dgs_machine_can_hold_mechanical_power(sources[0], dgs_circuit)
                     and 'xmdm' not in plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input)
                     and command in equipment.init_eqs):
+                equipment.event_dict[command] = equipment.init_eqs[command]
+                commands.add(command.uid)
+            elif (plan.kind == NativeDgsEquipmentKind.SynchronousMachine
+                    and command_name == 'xmdm'
+                    and _dgs_command_input_is_unwired(plan.entry, {'xmdm'}, dgs_circuit)
+                    and command in equipment.init_eqs):
+                # PF2024 ElmSym reference, section 6.1.2.7: a motor without a
+                # connected load model keeps xmdm at its initial value (eq. 110),
+                # i.e. a constant load torque, like ElmAsm's unconnected inputs.
                 equipment.event_dict[command] = equipment.init_eqs[command]
                 commands.add(command.uid)
             else:

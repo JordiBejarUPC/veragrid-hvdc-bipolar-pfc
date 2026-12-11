@@ -6,7 +6,7 @@
 from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import apply_elmtow_tower_coupling
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmgenstat_devices, add_elmlod_loads, add_elmshnt_devices, add_elmsvs_devices, add_elmsym_generators, bind_dgs_station_voltage_controls, convert_dgs_svs_to_droop_shunt
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import convert_dgs_to_asm_generator, add_elmgenstat_devices, add_elmlod_loads, add_elmshnt_devices, add_elmsvs_devices, add_elmsym_generators, bind_dgs_station_voltage_controls, convert_dgs_svs_to_droop_shunt
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import build_switch_by_cubic_id, convert_dgs_to_line, get_tap_dependent_impedance_factors
 import os
 
@@ -147,15 +147,188 @@ def test_dgs_static_generator_voltage_control_mapping(
                 pass
 
 
+def _single_genstat_grid(category: str, av_mode: str, ddroop: float,
+                         logger: Logger) -> tuple[dev.MultiCircuit, dgs_dev.ElmGenstat]:
+    """Import one ElmGenstat with a solved operating point through the default user path.
+
+    :param category: Exported cCategory text, possibly translated or empty.
+    :param av_mode: Exported local controller selector.
+    :param ddroop: Voltage droop in percent.
+    :param logger: Import diagnostic sink.
+    :return: Imported grid and the source row.
+    """
+    dgs_grid: DgsCircuit = DgsCircuit()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
+    source.ID = "static-source"
+    source.loc_name = "Static source"
+    source.cCategory = category
+    source.av_mode = av_mode
+    source.outserv = 0
+    source.ngnum = 1
+    # Dispatch and the solved PowerFactory operating point differ, as in a real export.
+    source.pgini, source.qgini = 19.2, 2.5
+    source.load_flow_p_mw, source.load_flow_q_mvar = 18.0, 7.0
+    source.sgn = 50.0
+    source.usetp = 1.01
+    source.ddroop, source.usp_min, source.usp_max = ddroop, 0.92, 1.08
+    dgs_grid.elmgenstats.append(source)
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
+    add_elmgenstat_devices(
+        dgs_grid=dgs_grid, grid=grid,
+        stacubic_dict=dict(((source.ID, list((0,))),)),
+        use_vsc_for_injections=False, logger=logger,
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+    return grid, source
+
+
+@pytest.mark.parametrize("category", ("Wind", "Photovoltaic", "Marine", "Fotovoltaica", "Unknown category", ""))
+def test_dgs_genstat_qv_droop_is_imported_for_every_category(category: str) -> None:
+    """Voltage Q-Droop keeps the PowerFactory law whatever the category (TechRef Static Generator 3.1.2).
+
+    Storage and HVDC terminals keep their own representations; any other category, including
+    translated or unknown texts, becomes a Generator droop anchored at the dispatch Qsetpoint,
+    with Q limits and without OPF dispatch, and reports the missing usp_min/usp_max band.
+
+    :param category: Exported cCategory text.
+    :return: None.
+    """
+    logger: Logger = Logger()
+    grid, source = _single_genstat_grid(category, "vdroop", 2.5, logger)
+    assert len(grid.static_generators) == 0
+    assert len(grid.generators) == 1
+    generator: dev.Generator = grid.generators[0]
+    assert generator.control_mode == GeneratorControlMode.QVDroop
+    assert not generator.enabled_dispatch
+    # P is the solved operating point; the droop is anchored at the dispatch qgini, not at m:Q.
+    assert generator.P == pytest.approx(source.load_flow_p_mw)
+    slope: float = 100.0 * source.sgn / source.ddroop
+    assert generator.Qmin == pytest.approx(-source.sgn) and generator.Qmax == pytest.approx(source.sgn)
+    assert generator.k_droop == pytest.approx(slope / source.sgn)
+    assert generator.Vset == pytest.approx(source.usetp + source.qgini / slope)
+    assert any("usp_min/usp_max is not modelled" in entry.msg for entry in logger.entries)
+
+
+@pytest.mark.parametrize(
+    "category,av_mode,ddroop,expected_device,expected_text",
+    (("Photovoltaic", "qpchar", 2.5, DeviceType.StaticGeneratorDevice, "does not follow P changes"),
+     ("Photovoltaic", "cpchar", 2.5, DeviceType.StaticGeneratorDevice, "does not follow P changes"),
+     ("Photovoltaic", "idroop", 2.5, DeviceType.StaticGeneratorDevice, "has no VeraGrid equivalent"),
+     ("Wind", "not a mode", 2.5, DeviceType.StaticGeneratorDevice, "has no VeraGrid equivalent"),
+     ("Photovoltaic", "", 2.5, DeviceType.StaticGeneratorDevice, "av_mode not exported"),
+     ("Photovoltaic", "vdroop", 0.0, DeviceType.StaticGeneratorDevice, "no valid ddroop"),
+     ("HVDC Terminal", "qpchar", 2.5, DeviceType.GeneratorDevice, "voltage control at usetp"),
+     ("Storage", "vdroop", 2.5, DeviceType.StaticGeneratorDevice, "the Q limits are not applied")),
+)
+def test_dgs_genstat_unsupported_local_controllers_import_with_a_warning(
+        category: str, av_mode: str, ddroop: float, expected_device: DeviceType, expected_text: str) -> None:
+    """Every local controller selector imports the source and explains the difference with PowerFactory.
+
+    :param category: Exported cCategory text.
+    :param av_mode: Exported local controller selector, including unknown or empty values.
+    :param ddroop: Voltage droop in percent.
+    :param expected_device: VeraGrid device that represents the source.
+    :param expected_text: Part of the warning that explains the difference.
+    :return: None.
+    """
+    logger: Logger = Logger()
+    grid, source = _single_genstat_grid(category, av_mode, ddroop, logger)
+    devices: list[dev.Generator | dev.StaticGenerator] = list(grid.get_elements_by_type(device_type=expected_device))
+    assert len(devices) == 1
+    assert len(grid.generators) + len(grid.static_generators) == 1
+    messages: list[str] = list(entry.msg for entry in logger.entries if entry.device == source.loc_name)
+    assert sum(1 for message in messages if expected_text in message) == 1
+    assert not any(message.startswith("DGS equipment skipped") for message in messages)
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize("idfig,iopt_slip,warned", ((2, None, False), (2, 0, False), (2, 1, True), (0, 1, False)))
+def test_dgs_asm_slip_characteristic_warns_that_it_is_not_modelled(
+        idfig: int, iopt_slip: int | None, warned: bool, parallel_count: int) -> None:
+    """A variable-rotor-resistance machine with a P-dependent slip characteristic reports what is not modelled.
+
+    The slip selector only matters with variable rotor resistance (idfig = 2). The constant slip
+    (iopt_slip = 0) is supported; any other value warns once per source, and the load flow keeps
+    the exported operating point.
+
+    :param idfig: Machine type: 0 standard, 2 variable rotor resistance.
+    :param iopt_slip: Exported slip selector, None when not exported.
+    :param warned: A warning is expected.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    source: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
+    source.ID = "slip-machine"
+    source.loc_name = "Slip machine"
+    source.i_mot = 1
+    source.bustp = "PQ"
+    source.idfig = idfig
+    source.iopt_slip = iopt_slip
+    source.outserv = 0
+    source.pgini, source.qgini = 2.0, 0.5
+    bus: dev.Bus = dev.Bus(name="Terminal", Vnom=6.0)
+    logger: Logger = Logger()
+    parallel_index: int
+    for parallel_index in range(parallel_count):
+        _, generator = convert_dgs_to_asm_generator(
+            elmasm=source, stacubic_dict=dict(((source.ID, list((0,))),)), buses=list((bus,)),
+            typasmo_dict=dict(), logger=logger, cubics_by_objid=dict(), bus_by_term_id=dict(),
+            parallel_index=parallel_index, parallel_count=parallel_count)
+        assert generator.P == pytest.approx(-source.pgini)
+    warnings: list[str] = list(entry.msg for entry in logger.entries if "slip characteristic" in entry.msg)
+    assert len(warnings) == (1 if warned else 0)
+
+
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize("iconfed", (None, 0, 1))
+def test_dgs_asm_converter_fed_drive_warns_that_iec_short_circuit_is_unavailable(
+        iconfed: int | None, parallel_count: int) -> None:
+    """A static converter-fed drive (ElmAsm iconfed = 1) only changes the PowerFactory IEC/VDE short circuit.
+
+    VeraGrid has no IEC/VDE short-circuit method, so the import reports once per source, not per
+    parallel unit, that the option cannot be used, and imports the machine as usual.
+
+    :param iconfed: Exported converter-fed drive selector, None when not exported.
+    :param parallel_count: Number of units represented by the source element.
+    :return: None.
+    """
+    source: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
+    source.ID = "drive"
+    source.loc_name = "Drive"
+    source.i_mot = 1
+    source.bustp = "PQ"
+    source.outserv = 0
+    source.pgini, source.qgini = 2.0, 0.5
+    source.iconfed = iconfed
+    bus: dev.Bus = dev.Bus(name="Terminal", Vnom=6.0)
+    logger: Logger = Logger()
+    parallel_index: int
+    for parallel_index in range(parallel_count):
+        _, generator = convert_dgs_to_asm_generator(
+            elmasm=source, stacubic_dict=dict(((source.ID, list((0,))),)), buses=list((bus,)),
+            typasmo_dict=dict(), logger=logger, cubics_by_objid=dict(), bus_by_term_id=dict(),
+            parallel_index=parallel_index, parallel_count=parallel_count)
+        # The load flow keeps the exported motor consumption whatever the short-circuit option.
+        assert generator.P == pytest.approx(-source.pgini)
+    warnings: list[str] = list(entry.msg for entry in logger.entries if "iconfed = 1" in entry.msg)
+    assert len(warnings) == (1 if iconfed == 1 else 0)
+    if iconfed == 1:
+        assert "IEC/VDE short circuit" in warnings[0]
+    else:
+        pass
+
+
 @pytest.mark.parametrize("parallel_count", (1, 2))
 @pytest.mark.parametrize(
     "category,control_mode,controller_outserv,i_ctrl,source_outserv,option,expected_device,expected_mode",
     (("Wind", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
      ("Solar", "constq", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
      ("Storage", "vdroop", 0, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
-     ("Wind", "vdroop", 1, 0, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
-     ("Wind", "vdroop", 0, 1, 0, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
-     ("Wind", "vdroop", 0, 0, 1, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
+     ("Wind", "vdroop", 1, 0, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
+     ("Wind", "vdroop", 0, 1, 0, "", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
+     ("Wind", "vdroop", 0, 0, 1, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Solar", "vdroop", 0, 0, 1, "", DeviceType.GeneratorDevice, GeneratorControlMode.V),
      ("Storage", "constq", 0, 0, 0, "", DeviceType.BatteryDevice, GeneratorControlMode.Q),
      ("Wind", "vdroop", 0, 0, 0, "vsc", DeviceType.VscDevice, None),
      ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.V),
@@ -169,7 +342,9 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
 ) -> None:
     """A voltage station controller has priority over the local mode of a static PV path (TechRef Static
     Generator, 3.3). Dynamic hosts retain their RMS equations, while their PF
-    control follows the station. A source outside the controller is unaffected.
+    control follows the station. Out-of-service members keep the station control, as in
+    PowerFactory; an out-of-service or non-voltage controller leaves the local droop in place.
+    A source outside the controller is unaffected.
 
     :param category: Technology label in the DGS element.
     :param control_mode: Local PowerFactory voltage/reactive-power mode of the source.
@@ -191,6 +366,7 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     source.outserv = source_outserv
     source.ngnum = parallel_count
     source.pgini, source.qgini, source.sgn, source.usetp = 19.2, 0.0, 50.0, 1.02
+    source.ddroop = 2.5
     dgs_grid.elmgenstats.append(source)
     free: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     free.ID = "free-source"
@@ -198,6 +374,7 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     free.cCategory = category
     free.av_mode = control_mode
     free.pgini, free.qgini, free.sgn, free.usetp = 10.0, 0.0, 20.0, 1.0
+    free.ddroop = 2.5
     dgs_grid.elmgenstats.append(free)
     controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl()
     controller.ID = "station-controller"
@@ -1485,6 +1662,51 @@ def test_station_voltage_control_is_preserved_by_dynamic_host_power_flow(complet
     driver.run()
     assert driver.results.converged
     np.testing.assert_allclose(abs(driver.results.voltage[1]), source.usetp, atol=1e-9)
+
+
+@pytest.mark.parametrize("second_active", (True, False))
+def test_dgs_station_keeps_the_control_of_out_of_service_members(tmp_path: Path, second_active: bool) -> None:
+    """Out-of-service station members keep the station voltage control, as in PowerFactory.
+
+    Switching such a member on in VeraGrid must reproduce the station behaviour instead of a
+    local control. Only active members count as the station's working sources.
+
+    :param tmp_path: Isolated DGS file location.
+    :param second_active: Keep the second member in service; otherwise no member is active.
+    :return: None.
+    """
+    path: Path = tmp_path / 'station.dgs'
+    path.write_text(
+        '$$ElmTerm;FID(a:40);loc_name(a:40);vtarget(r)\n'
+        'load;Controlled load;1.01\n'
+        '$$ElmStactrl;FID(a:40);loc_name(a:40);outserv(i);i_ctrl(i);imode(i);'
+        'cpCtrlNode(p);uset_mode(i);usetp(r);psym:SIZEROW(i);psym:0(p);psym:1(p)\n'
+        'station;Shared station;0;0;1;load;0;1.02;2;first;second\n')
+    native: DgsCircuit = DgsCircuit()
+    native.parse_dgs(str(path))
+
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    first_bus: dev.Bus = grid.add_bus(dev.Bus(name='First generator', Vnom=110.0))
+    second_bus: dev.Bus = grid.add_bus(dev.Bus(name='Second generator', Vnom=110.0))
+    target_bus: dev.Bus = grid.add_bus(dev.Bus(name='Controlled load', Vnom=110.0))
+    first: dev.Generator = dev.Generator(name='First', idtag='first', P=20.0, Snom=100.0, vset=1.0, active=False)
+    second: dev.Generator = dev.Generator(name='Second', idtag='second', P=30.0, Snom=50.0, vset=1.0,
+                                          active=second_active)
+    grid.add_generator(first_bus, first)
+    grid.add_generator(second_bus, second)
+    logger: Logger = Logger()
+
+    bind_dgs_station_voltage_controls(
+        dgs_grid=native, grid=grid, bus_by_term_id=dict((('load', target_bus),)), logger=logger)
+
+    generator: dev.Generator
+    for generator in (first, second):
+        assert generator.control_mode == GeneratorControlMode.V
+        assert generator.control_bus is target_bus
+        assert generator.Vset == pytest.approx(1.02)
+    no_active_warning: bool = any(entry.msg == "Station rated-power control has no active rated source"
+                                  for entry in logger.entries)
+    assert no_active_warning == (not second_active)
 
 
 @pytest.mark.parametrize('node_target', (False, True))

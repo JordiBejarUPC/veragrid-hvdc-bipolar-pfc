@@ -964,7 +964,7 @@ def main() -> None:
     :return: None.
     """
     repository: Path = Path(__file__).resolve().parents[2]
-    dgs_path: Path = repository / "src" / "tests" / "data" / "grids" / "DGS" / "DFIG_RMS_v5_Export.dgs"
+    dgs_path: Path = repository / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference" / "DFIG_RMS_v5_Export.dgs"
     reference_path: Path = (repository / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference"
                             / "02_power_flow.json")
     t_end: float = 0.1

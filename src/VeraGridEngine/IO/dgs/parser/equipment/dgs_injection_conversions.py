@@ -1056,6 +1056,30 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                 control_mode = GeneratorControlMode.QVDroop
         else:
             control_mode = GeneratorControlMode.Q
+            if elmsym.av_mode == "constq":
+                # Const. Q has an exact VeraGrid equivalent.
+                pass
+            elif elmsym.av_mode == "constc":
+                # TechRef Synchronous Machine 2.1.6: cos(phi) is kept while P changes; a fixed Q keeps it only here.
+                logger.add_warning(
+                    "ElmSym local controller Const. cosphi has no VeraGrid equivalent; imported as Const. Q with "
+                    "fixed qgini, which holds cos(phi) only at the exported operating point and does not follow P "
+                    "changes (slack, distributed slack, secondary control or time series)",
+                    device=name, device_class='ElmSym', device_property='av_mode', value=elmsym.av_mode)
+            elif elmsym.av_mode == "qpchar":
+                # TechRef Synchronous Machine 2.1.5: Q follows the P characteristic; a fixed Q matches it only at constant P.
+                logger.add_warning(
+                    "ElmSym local controller Q(P)-Characteristic has no VeraGrid equivalent; imported as Const. Q "
+                    "with fixed qgini, which matches PowerFactory while P is constant but does not follow P changes "
+                    "(slack, distributed slack, secondary control or time series)",
+                    device=name, device_class='ElmSym', device_property='av_mode', value=elmsym.av_mode)
+            else:
+                # Voltage Iq-Droop (TechRef Synchronous Machine 2.1.3) and any other or unknown selector.
+                logger.add_warning(
+                    f"ElmSym local controller av_mode='{elmsym.av_mode}' (e.g. Voltage Iq-Droop) has no VeraGrid "
+                    f"equivalent; imported as Const. Q with fixed qgini, so Q does not react to voltage or P "
+                    f"changes as in PowerFactory",
+                    device=name, device_class='ElmSym', device_property='av_mode', value=elmsym.av_mode)
     else:
         if elmsym.iv_mode != 0:
             control_mode = GeneratorControlMode.V
@@ -1232,6 +1256,31 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
     name = get_non_empty_name(elmasm.loc_name, f"ElmAsm_{ref_id(elmasm.ID)}")
     name = get_parallel_device_name(name, parallel_index, parallel_count)
     generator_idtag = get_parallel_device_idtag(ref_id(elmasm.ID), parallel_index, parallel_count)
+
+    # TechRef Asynchronous Machine 3.1.1.2: a static converter-fed drive only changes the IEC/VDE
+    # short circuit, a method VeraGrid does not have. Report it once per source, not per parallel unit.
+    if elmasm.iconfed == 1 and parallel_index == 0:
+        logger.add_warning(
+            "ElmAsm static converter-fed drive (iconfed = 1) cannot be used: it only applies to the PowerFactory "
+            "IEC/VDE short circuit (Z1 = Ur^2/(3*Sr), R/X = 0.1, contribution to I''k and ip only, neglected for "
+            "unbalanced faults), which VeraGrid does not implement. The VeraGrid short circuit starts from the "
+            "pre-fault load flow (closest to the PowerFactory Complete method) and models the machine as an "
+            "ordinary asynchronous machine",
+            device=name, device_class='ElmAsm', device_property='iconfed', value=elmasm.iconfed)
+    else:
+        pass
+    # TechRef Asynchronous Machine 2.1: with variable rotor resistance (idfig = 2) the target slip is either
+    # constant (iopt_slip = 0, slipset) or a P-dependent characteristic. The balanced load flow is the same
+    # either way (only Rr/s enters), but the RMS model only supports the constant slip.
+    if elmasm.idfig == 2 and elmasm.iopt_slip not in (None, 0) and parallel_index == 0:
+        logger.add_warning(
+            "ElmAsm variable rotor resistance with a P-dependent slip characteristic (iopt_slip != 0) is not "
+            "modelled: the balanced load flow is unaffected, but the RMS model only supports a constant slip "
+            "(iopt_slip = 0, slipset), so the machine gets no dynamic model, and the negative sequence "
+            "(unbalanced load flow, short circuit) does not include the additional rotor resistance rradd",
+            device=name, device_class='ElmAsm', device_property='iopt_slip', value=elmasm.iopt_slip)
+    else:
+        pass
 
     # Bus resolution must be StaCubic-based (PowerFactory connectivity)
     bus = get_injection_bus(elm_id=elmasm.ID,
@@ -2528,13 +2577,18 @@ def bind_dgs_station_voltage_controls(
                 generator: dev.Generator | dev.Battery
                 for device_collection in (grid.generators, grid.batteries):
                     for generator in device_collection:
-                        if (generator.idtag in owned and generator.active
+                        if (generator.idtag in owned
                                 and math.isfinite(generator.Snom) and generator.Snom > 0.0):
                             # The PF solver supplies the sharing equations using compiled ratings.
+                            # Out-of-service members keep the station control, as in PowerFactory,
+                            # so switching them on reproduces the station behaviour.
                             generator.control_mode = GeneratorControlMode.V
                             generator.control_bus = target
                             generator.Vset = vset
-                            assigned += 1
+                            if generator.active:
+                                assigned += 1
+                            else:
+                                pass
                         else:
                             pass
                 if assigned == 0:
@@ -2544,6 +2598,162 @@ def bind_dgs_station_voltage_controls(
                     pass
         else:
             pass
+
+
+def _genstat_qv_droop_is_defined(elmgenstat: ElmGenstat) -> bool:
+    """Tell whether the ElmGenstat data define a usable PowerFactory Q-V droop.
+
+    The checks mirror the ones of set_dgs_genstat_qv_droop, so a source that passes
+    here is converted without raising and is never skipped from the grid.
+
+    :param elmgenstat: Static generator row from the DGS file.
+    :return: True when ddroop, sgn and the upper Q limit give a finite droop.
+    """
+    # The droop slope Sr*100/ddroop needs a positive rating and droop value (TechRef 3.1.2, eq. 4).
+    slope_defined: bool = (math.isfinite(elmgenstat.ddroop) and elmgenstat.ddroop > 0.0
+                           and math.isfinite(elmgenstat.sgn) and elmgenstat.sgn > 0.0)
+    # The VeraGrid droop gain is expressed on Qmax, which must then be positive.
+    qmax: float
+    if elmgenstat.q_min is not None and elmgenstat.q_max is not None:
+        qmax = float(elmgenstat.q_max) * float(elmgenstat.sgn)
+    elif elmgenstat.cQ_min != 0.0 or elmgenstat.cQ_max != 0.0:
+        qmax = float(elmgenstat.cQ_max)
+    else:
+        qmax = float(elmgenstat.sgn)
+    return slope_defined and math.isfinite(qmax) and qmax > 0.0
+
+
+def _uses_generic_qv_droop(elmgenstat: ElmGenstat,
+                           use_vsc_for_injections: bool,
+                           use_complete_models_for_injections: bool,
+                           has_wecc_vdl_lookup: bool,
+                           station_controlled: Set[str]) -> bool:
+    """Tell whether a Q-V droop source is imported as a Generator with the PowerFactory droop law.
+
+    Storage and HVDC terminals keep their own representations. Wind units that are imported
+    as VSCs or carry a complete dynamic model keep their own paths as well. A station
+    controller has priority over the local droop (TechRef Static Generator, 3.3), also for
+    out-of-service members, which keep the station control as in PowerFactory.
+
+    :param elmgenstat: Static generator row from the DGS file.
+    :param use_vsc_for_injections: Wind units are imported as VSCs.
+    :param use_complete_models_for_injections: Wind units host complete dynamic models.
+    :param has_wecc_vdl_lookup: Wind units host a WECC model with a VDL lookup.
+    :param station_controlled: IDs of sources under a voltage station controller.
+    :return: True when the source takes the generic Generator Q-V droop path.
+    """
+    in_service: bool = not bool(elmgenstat.outserv)
+    # Wind units with an explicit VSC or dynamic host keep that representation.
+    wind_special_path: bool = (elmgenstat.cCategory == 'Wind' and in_service
+                               and (use_vsc_for_injections or use_complete_models_for_injections
+                                    or has_wecc_vdl_lookup))
+    station_override: bool = ref_id(elmgenstat.ID) in station_controlled
+    return (elmgenstat.av_mode == 'vdroop'
+            and elmgenstat.cCategory not in ('Storage', 'HVDC Terminal')
+            and not wind_special_path
+            and not station_override
+            and _genstat_qv_droop_is_defined(elmgenstat))
+
+
+def _warn_elmgenstat_local_controller(elmgenstat: ElmGenstat,
+                                      generic_qv_droop: bool,
+                                      use_vsc_for_injections: bool,
+                                      use_complete_models_for_injections: bool,
+                                      has_wecc_vdl_lookup: bool,
+                                      voltage_controlled: bool,
+                                      logger: Logger) -> None:
+    """Report how the imported reactive-power control differs from the PowerFactory local controller.
+
+    PowerFactory offers eight local controllers for a static generator (TechRef Static
+    Generator, 3.1). VeraGrid represents Const. V, Const. Q and Voltage Q-Droop; every other
+    mode, and every limitation of the droop representation, is reported here once per source.
+
+    :param elmgenstat: Static generator row from the DGS file.
+    :param generic_qv_droop: The source takes the generic Generator Q-V droop path.
+    :param use_vsc_for_injections: Wind and storage units are imported as VSCs.
+    :param use_complete_models_for_injections: Wind and storage units host complete dynamic models.
+    :param has_wecc_vdl_lookup: Wind units host a WECC model with a VDL lookup.
+    :param voltage_controlled: The source is imported as a PV generator.
+    :param logger: Import diagnostic sink.
+    :return: None.
+    """
+    in_service: bool = not bool(elmgenstat.outserv)
+    wind_vsc: bool = elmgenstat.cCategory == 'Wind' and in_service and use_vsc_for_injections
+    wind_complete: bool = (elmgenstat.cCategory == 'Wind' and in_service
+                           and not use_vsc_for_injections and use_complete_models_for_injections)
+    wind_wecc: bool = (elmgenstat.cCategory == 'Wind' and in_service and not use_vsc_for_injections
+                       and not use_complete_models_for_injections and has_wecc_vdl_lookup)
+    storage_converter: bool = (elmgenstat.cCategory == 'Storage'
+                               and (use_vsc_for_injections or use_complete_models_for_injections))
+    fixed_q_text: str = ("Q is fixed at the exported load-flow result (m:Q) when available, "
+                         "otherwise at the dispatch qgini")
+    if elmgenstat.av_mode in ('constv', 'constq'):
+        # Const. V and Const. Q have exact VeraGrid equivalents.
+        pass
+    elif voltage_controlled:
+        # A station controller overrides the local mode and is reported by the station import.
+        pass
+    elif elmgenstat.av_mode == 'vdroop':
+        if generic_qv_droop or elmgenstat.cCategory == 'HVDC Terminal':
+            # The Generator droop follows TechRef 3.1.2 eq. 1-4 with the Q limits, but has no setpoint band.
+            logger.add_warning(
+                msg="ElmGenstat Voltage Q-Droop imported as a Generator Q-V droop with Q limits; the voltage "
+                    "setpoint band usp_min/usp_max is not modelled, so outside it Q keeps following the droop "
+                    "instead of holding the band voltage as PowerFactory does with reactive power limits enabled",
+                device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="usp_min/usp_max",
+                value=f"{elmgenstat.usp_min}/{elmgenstat.usp_max}")
+        elif elmgenstat.cCategory == 'Storage' and not storage_converter:
+            # The static-generator droop has no Q limits and clamps the measured voltage instead of the setpoint.
+            logger.add_warning(
+                msg="ElmGenstat Voltage Q-Droop imported as a StaticGenerator Q-V droop: the Q limits are not "
+                    "applied, and outside usp_min/usp_max Q is held at the band edge value instead of PowerFactory's "
+                    "voltage control at the band edge",
+                device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+                value=elmgenstat.av_mode)
+        elif wind_wecc:
+            # The WECC host is solved with constant Q in the load flow.
+            logger.add_warning(
+                msg="ElmGenstat Voltage Q-Droop not applied in the load flow of a WECC wind host; " + fixed_q_text,
+                device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+                value=elmgenstat.av_mode)
+        elif wind_vsc or wind_complete or storage_converter:
+            # The VSC or complete-model host carries its own droop representation.
+            pass
+        else:
+            # Only invalid droop data reach this branch: the source keeps a fixed Q.
+            logger.add_warning(
+                msg="ElmGenstat Voltage Q-Droop has no valid ddroop, sgn or Q limit and is imported without "
+                    "droop; " + fixed_q_text,
+                device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="ddroop",
+                value=elmgenstat.ddroop)
+    elif elmgenstat.cCategory == 'HVDC Terminal':
+        # The HVDC terminal generator path keeps voltage control for every non-Const. Q mode.
+        logger.add_warning(
+            msg=f"ElmGenstat local controller av_mode='{elmgenstat.av_mode}' has no VeraGrid equivalent; "
+                f"the HVDC terminal is imported with voltage control at usetp instead",
+            device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+            value=elmgenstat.av_mode)
+    elif elmgenstat.av_mode in ('qpchar', 'cpchar'):
+        # With a fixed P the characteristic gives a constant Q, so only the P dependence is lost.
+        logger.add_warning(
+            msg=f"ElmGenstat local controller av_mode='{elmgenstat.av_mode}' (Q(P) or cos(phi)(P) characteristic) "
+                f"has no VeraGrid equivalent; {fixed_q_text}, which matches PowerFactory while P is constant "
+                f"but does not follow P changes (slack, distributed slack, secondary control or time series)",
+            device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+            value=elmgenstat.av_mode)
+    elif elmgenstat.av_mode == '':
+        # Some DGS files written by scripts omit the selector.
+        logger.add_warning(
+            msg="ElmGenstat local controller av_mode not exported; " + fixed_q_text,
+            device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+            value=elmgenstat.av_mode)
+    else:
+        # Voltage Iq-Droop, Q(V)-Characteristic, Const. cosphi and any other mode.
+        logger.add_warning(
+            msg=f"ElmGenstat local controller av_mode='{elmgenstat.av_mode}' has no VeraGrid equivalent; "
+                f"{fixed_q_text}, so Q does not react to voltage or P changes as in PowerFactory",
+            device=elmgenstat.loc_name, device_class="ElmGenstat", device_property="av_mode",
+            value=elmgenstat.av_mode)
 
 
 def add_elmgenstat_devices(dgs_grid: DgsCircuit,
@@ -2577,6 +2787,12 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
     for elmgenstat in dgs_grid.elmgenstats:
         # Isolate conversion failure to this equipment row.
         try:
+            # Decide on the exported row, before any operating-point substitution, whether this
+            # source keeps the PowerFactory Q-V droop law as a Generator (TechRef 3.1.2).
+            generic_qv_droop: bool = _uses_generic_qv_droop(
+                elmgenstat=elmgenstat, use_vsc_for_injections=use_vsc_for_injections,
+                use_complete_models_for_injections=use_complete_models_for_injections,
+                has_wecc_vdl_lookup=has_wecc_vdl_lookup, station_controlled=station_controlled)
             # A terminal's configured HVDC P/Q and droop reference remain authoritative.
             # Exported m:P/m:Q may describe a previous study point, before a setpoint edit.
             if (elmgenstat.cCategory != 'HVDC Terminal'
@@ -2585,7 +2801,12 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                 elmgenstat = copy.copy(elmgenstat)
                 unit_count = max(1, int(elmgenstat.ngnum))
                 elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
-                elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
+                if generic_qv_droop:
+                    # The droop law is anchored at the dispatch Qsetpoint (qgini, TechRef 3.1.2 eq. 3);
+                    # the solved m:Q is the droop result and would shift the characteristic.
+                    pass
+                else:
+                    elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
             if (aggregate_native_sources and not use_vsc_for_injections
                     and elmgenstat.ID in controlled_sources and elmgenstat.ngnum > 1):
                 # One native common model controls the aggregate parallel source.
@@ -2601,12 +2822,36 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     elmgenstat.Pcu *= unit_count
             # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
             # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
+            # Out-of-service members keep the station control, as in PowerFactory, so they behave as the
+            # station dictates when they are switched on in VeraGrid.
             voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
-                                        or (not bool(elmgenstat.outserv) and ref_id(elmgenstat.ID) in station_controlled))
+                                        or ref_id(elmgenstat.ID) in station_controlled)
+            # Report, once per source, every difference with the PowerFactory local controller.
+            _warn_elmgenstat_local_controller(
+                elmgenstat=elmgenstat, generic_qv_droop=generic_qv_droop,
+                use_vsc_for_injections=use_vsc_for_injections,
+                use_complete_models_for_injections=use_complete_models_for_injections,
+                has_wecc_vdl_lookup=has_wecc_vdl_lookup, voltage_controlled=voltage_controlled,
+                logger=logger)
             parallel_count = get_parallel_device_count(count=int(elmgenstat.ngnum))
             for parallel_index in range(parallel_count):
+                if generic_qv_droop:
+                    # Any category other than Storage and HVDC (Wind, PV, Marine, compensators...) with
+                    # Voltage Q-Droop: the Generator droop applies the PowerFactory law with its Q limits.
+                    bus, droop_gen = convert_dgs_staticgen_to_gen(
+                        elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                        buses=grid.buses, logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index, parallel_count=parallel_count,
+                        Sbase=grid.Sbase,
+                        switch_by_cubic_id=switch_by_cubic_id)
+                    set_dgs_genstat_qv_droop(gen=droop_gen, elmgenstat=elmgenstat, logger=logger)
+                    # A static generator is not dispatched by an OPF in PowerFactory; keep it fixed.
+                    droop_gen.enabled_dispatch = False
+                    grid.add_generator(bus=bus, api_obj=droop_gen)
                 # Without explicit VSC import, voltage-controlled wind units use the PV path below.
-                if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
+                elif (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
                         and (use_vsc_for_injections or use_complete_models_for_injections
                              or has_wecc_vdl_lookup
                              or not voltage_controlled)):

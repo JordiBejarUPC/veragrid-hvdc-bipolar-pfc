@@ -12,74 +12,16 @@ from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsCon
 from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, DgsRootBlockResult, DgsSlotSignalDirection, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit
 
 
-
 from pathlib import Path
 
 import pytest
-
 
 
 import VeraGridEngine.IO.dgs.devices as dgs_dev
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-
-
-def source_with_empty_slots() -> DgsCircuit:
-    """Create a wired input after an unwired initialized private input.
-
-    :return: Complete source with no explicit slot interfaces.
-    """
-    source: DgsCircuit = DgsCircuit()
-    frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
-    frame.ID = 'frame'
-    frame.loc_name = 'frame'
-    source.blkdefs.append(frame)
-    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
-    root.ID = 'root'
-    root.loc_name = 'Example'
-    root.typ_id = 'frame'
-    root.pblk = list(('source_slot', 'target_slot'))
-    root.pelm = list(('source_instance', 'target_instance'))
-    source.elmcomps.append(root)
-    identifier: str
-    inputs: list[str]
-    outputs: list[str]
-    equations: list[str]
-    for identifier, inputs, outputs, equations in (
-        ('source', list(('setpoint',)), list(('out',)), list(('inc(setpoint)=3', 'out=2*setpoint'))),
-        ('target', list(('held', 'signal')), list(('result',)),
-         list(('inc(held)=5', 'inc(signal)=6', 'result=held+signal'))),
-    ):
-        definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
-        definition.ID = identifier
-        definition.loc_name = identifier
-        definition.inputs = inputs
-        definition.outputs = outputs
-        definition.equations_raw = equations
-        source.blkdefs.append(definition)
-        instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
-        instance.ID = f'{identifier}_instance'
-        instance.loc_name = identifier
-        instance.typ_id = identifier
-        instance.fold_id = root.ID
-        source.elmdsls.append(instance)
-        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
-        slot.ID = f'{identifier}_slot'
-        slot.loc_name = identifier
-        slot.filtmod = 'ElmDsl*'
-        source.blkslots.append(slot)
-    cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
-    cable.ID = 'wire'
-    cable.pnodfrom = 'source_slot'
-    cable.pnodto = 'target_slot'
-    cable.inodfrom = 0
-    cable.inodto = 1
-    cable.iconfrom = 2
-    cable.iconto = 1
-    cable.loc_name = 'different_public_alias'
-    source.blksigs.append(cable)
-    return source
+from tests.FileFormats.PowerFactory.dgs_synthetic_sources import source_with_empty_slots
 
 
 def materialize(source: DgsCircuit) -> DgsDirectRootBuildResult:
@@ -211,7 +153,7 @@ def test_dfig_voltage_controller_is_connected_on_both_sides() -> None:
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference" / "DFIG_RMS_v5_Export.dgs"
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:

@@ -30,6 +30,10 @@ from VeraGridEngine.enumerations import DynamicSimulationMode, DynEditorGraphics
 # reaches about 36 %; the previous one drew almost none.
 _MIN_STRAIGHT_SHARE: float = 0.30
 
+# The grid is private, so it lives in trunk instead of the public test data.
+DFIG_DGS: Path = (Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference"
+                  / "DFIG_RMS_v5_Export.dgs")
+
 
 class _DiagramQuality:
     """Straight wires and wires counted on one drawn diagram."""
@@ -110,8 +114,7 @@ def _load_dfig() -> MultiCircuit:
 
     :return: Imported grid.
     """
-    path: Path = Path(__file__).resolve().parents[1] / "data" / "grids" / "DGS" / "DFIG_RMS_v5_Export.dgs"
-    return dgs_to_circuit(str(path), use_dynamic_information=True,
+    return dgs_to_circuit(str(DFIG_DGS), use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=Logger())
 
 
@@ -224,7 +227,12 @@ def test_first_layout_of_nested_dfig_models_reads_like_a_block_diagram() -> None
 
     :return: None.
     """
-    qt_app: QtWidgets.QApplication = QtWidgets.QApplication.instance()
+    # Outside src/tests there is no conftest that opens the Qt application, so open it here when absent.
+    qt_app: QtWidgets.QApplication | None = QtWidgets.QApplication.instance()
+    if qt_app is None:
+        qt_app = QtWidgets.QApplication(list())
+    else:
+        pass
     grid: MultiCircuit = _load_dfig()
     straight_total: int = 0
     wire_total: int = 0

@@ -41,7 +41,10 @@ from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, Exte
                                          ShuntControlMode, TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
-DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
+# Public DGS fixtures stay in the public test data; the private GB grid lives in trunk.
+DGS_FOLDER: Path = Path(__file__).resolve().parents[2] / "src" / "tests" / "data" / "grids" / "DGS"
+GB_DGS: Path = (Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "dgs"
+                / "gb_reduced_complete_static_dynamic.dgs")
 
 
 @pytest.mark.parametrize("in_service", [True, False], ids=["online", "out-of-service"])
@@ -205,7 +208,7 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     svs_rows: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSvs")
     terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
     cubic_terms: Dict[str, str] = {row["obj_id"]: row["fold_id"] for row in _read_dgs_rows(path, "StaCubic").values()}
@@ -263,7 +266,7 @@ def test_gb_load_flow_matches_powerfactory() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
     sources: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
     sources.update(_read_dgs_rows(path, "ElmGenstat"))
@@ -323,7 +326,7 @@ def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
     :param tmp_path: Writable location for the symbolic block cache.
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     grid: MultiCircuit = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
@@ -372,12 +375,60 @@ def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
     assert np.count_nonzero(np.abs(driver.results.eigenvalues) > 1e-8) > 0
 
 
+def test_gb_dgs_synchronous_motors_carry_load_torque() -> None:
+    """The GB synchronous condensers (ElmSym.i_mot = 1) are imported with motor mechanics in RMS.
+
+    PowerFactory drives a motor shaft with the load torque xmdm instead of a turbine power pt
+    (ElmSym reference, eq. 102). Every active motor's RMS model must expose xmdm, and no generator
+    (i_mot = 0) may get it, so the mechanical orientation follows the DGS selector.
+
+    :return: None.
+    """
+    path: Path = GB_DGS
+    machines: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(
+            file_type=FileType.DGS,
+            dgs_use_dynamic_information=True,
+            dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+        ),
+    ).open()
+    motors: int = 0
+    generators: int = 0
+    for generator in grid.generators:
+        source: Dict[str, str] | None = machines.get(generator.idtag.split(":")[0], None)
+        if source is not None and generator.active and not generator.rms_model.empty():
+            # Collect every variable name the machine model declares, wherever the
+            # importer placed the command (input port, held event or initializer).
+            names: set[str] = set()
+            block: Block
+            for block in generator.rms_model.get_all_blocks():
+                variable: Var
+                for variable in block.in_vars:
+                    names.add(variable.name)
+                for variable in block.event_dict:
+                    names.add(variable.name)
+                for variable in block.init_eqs:
+                    names.add(variable.name)
+            if source.get("i_mot", "") == "1":
+                assert "xmdm" in names, generator.name
+                motors += 1
+            else:
+                assert "xmdm" not in names, generator.name
+                generators += 1
+        else:
+            pass
+    assert motors == 6
+    assert generators > 0
+
+
 def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     """Assign every controller of the GB export through the user file-open path.
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     opened: FileOpen = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
@@ -469,7 +520,10 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert all(generator.freq == 50.0 for generator in grid.generators)
     # Z13 and Z16 Solar (constq) remain PV with their curves. The nine HVDC
     # vdroop terminals are Q-V droop generators (not PV) with their curves.
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
+    # The 28 Marine sources and the out-of-service Solar (3) and Hydrogen (1) station members
+    # are generators with their curves as well: out-of-service station members keep the
+    # station voltage control, and the one Marine outside a station keeps its Q-V droop.
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 276
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
     # Looked up by name: a new export renumbers the FIDs.
     gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]
@@ -805,7 +859,7 @@ def test_gb_out_of_service_branches_do_not_conduct_in_rms() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     grid: MultiCircuit = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(

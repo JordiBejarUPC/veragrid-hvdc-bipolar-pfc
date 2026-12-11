@@ -74,7 +74,7 @@ an AST comparison shows that only `find_project` and `main` changed since), with
 
 | Bench | Definition | Codes | Notes |
 | --- | --- | --- | --- |
-| GB Reduced Model, Case 01 | standard | load flow, export, 3 x (init, sim): all 0; oracle 692 DSL models | DGS identical to `src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs` (41 tables); flat run flat (max deviation 1e-4 pu in 2 s); PF leaves 220 buses, 119 ElmSym and 97 ElmGenstat out of the calculation |
+| GB Reduced Model, Case 01 | standard | load flow, export, 3 x (init, sim): all 0; oracle 692 DSL models | DGS identical to `trunk/dynamics/dgs/gb_reduced_complete_static_dynamic.dgs` (41 tables); flat run flat (max deviation 1e-4 pu in 2 s); PF leaves 220 buses, 119 ElmSym and 97 ElmGenstat out of the calculation |
 | T4_RMS_CSC_Simple_mdlWIP | parser-generated (regex version, parser at 069fa65c5) | all 0; oracle 37 | flat run NOT flat: PF reports non-negligible derivatives after `ComInc` and the AC voltages swing before settling elsewhere; the case itself starts at -1 s. With this DGS, origin imports T4_RMS |
 
 These are references, not fixtures. Which outputs become test fixtures is decided when a comparator uses them; tests
