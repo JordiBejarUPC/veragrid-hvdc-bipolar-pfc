@@ -63,7 +63,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -290,6 +289,7 @@
                <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">apply_snapshot_reference_policy</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PowerFlowResults</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Run power flow on the snapshot</span>
+
 <span class="sd">    :param grid: MultiCircuit instance</span>
 <span class="sd">    :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">    :param options: PowerFlowOptions instance</span>
@@ -530,13 +530,14 @@
                             <span class="n">stop_at</span><span class="o">=</span><span class="n">CpfStopAt</span><span class="o">.</span><span class="n">Full</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ShortCircuitResults</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Run continuation power flow circuit</span>
+
 <span class="sd">    :param grid: MultiCircuit instance</span>
 <span class="sd">    :param scn_idx: Stochastic scenario column to compile</span>
 <span class="sd">    :param options: ContinuationPowerFlowOptions instance (optional)</span>
 <span class="sd">    :param pf_options: Power Flow Options instance (optional)</span>
 <span class="sd">    :param pf_results: PowerFlowResults (optional, if none, a power flow is run)</span>
 <span class="sd">    :param factor: number or vector to multiply the base power injection to provide the loading direction.</span>
-<span class="sd">                    If a vector, it must be the same size as Sbus  (optional)</span>
+<span class="sd">        If a vector, it must be the same size as Sbus (optional).</span>
 <span class="sd">    :param stop_at: Where to stop [CpfStopAt.Full, Nose, ExtraOverloads] (optional)</span>
 <span class="sd">    :return: Short circuit results</span>
 <span class="sd">    &quot;&quot;&quot;</span>
