@@ -140,6 +140,31 @@ def test_global_events_page_adds_default_event_to_selected_group() -> None:
     page.deleteLater()
 
 
+def test_event_column_initialization_respects_page_lifetime(qt_app: QtWidgets.QApplication) -> None:
+    """Initialize live pages and cancel the deferred callback during teardown.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    live_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    qt_app.processEvents()
+    assert len(live_page._event_column_widths) == live_page.handler.events_model.COLUMN_COUNT
+    live_page.prepare_to_delete()
+    live_page.deleteLater()
+
+    closing_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    assert closing_page._initial_column_width_timer.isActive()
+    closing_page.prepare_to_delete()
+    assert not closing_page._initial_column_width_timer.isActive()
+    qt_app.processEvents()
+    assert not closing_page._event_column_widths
+    closing_page.deleteLater()
+    deleted_page: DynamicEventsPage = DynamicEventsPage(circuit=vge.MultiCircuit(), mode=DynamicSimulationMode.RMS)
+    deleted_page.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+
+
 def test_changing_event_device_resets_parameter_to_compatible_default() -> None:
     """A device edit must replace the event parameter with one from that device.
 
