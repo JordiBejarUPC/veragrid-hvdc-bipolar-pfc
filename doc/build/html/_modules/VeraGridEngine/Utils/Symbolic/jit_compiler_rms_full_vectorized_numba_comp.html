@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -113,7 +114,7 @@
 <span class="c1"># file, You can obtain one at https://mozilla.org/MPL/2.0/.</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
 <span class="c1"># SPDX-License-Identifier: MPL-2.0</span>
-<span class="sd">"""Generate native colored AD sweeps over equivalent RMS model instances."""</span>
+<span class="sd">&quot;&quot;&quot;Generate native colored AD sweeps over equivalent RMS model instances.&quot;&quot;&quot;</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
@@ -124,55 +125,60 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">numba.core.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">CPUDispatcher</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numba.core.typing.templates</span><span class="w"> </span><span class="kn">import</span> <span class="n">Signature</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">RmsEagerEquationCompiler</span><span class="p">,</span> <span class="n">_compile_to_file</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_to_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.jit_compiler_rms_numba_comp</span><span class="w"> </span><span class="kn">import</span> <span class="n">RmsEagerEquationCompiler</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.native_kernel_call</span><span class="w"> </span><span class="kn">import</span> <span class="n">call_native_kernel</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.sparse_ad_jacobian</span><span class="w"> </span><span class="kn">import</span> <span class="n">greedy_color_columns</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.symbolic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BinOp</span><span class="p">,</span> <span class="n">Expr</span><span class="p">,</span> <span class="n">Func</span><span class="p">,</span> <span class="n">Func2</span><span class="p">,</span> <span class="n">UnOp</span><span class="p">,</span> <span class="n">Var</span>
+
+
+<span class="n">_CATEGORY_BODY_CACHE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+<span class="n">_CATEGORY_RESIDUAL_KERNEL_CACHE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">CPUDispatcher</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+<span class="n">_CATEGORY_AD_KERNEL_CACHE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">CPUDispatcher</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="CategoryAdArrayBindings">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.CategoryAdArrayBindings">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CategoryAdArrayBindings</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">NodeTransformer</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Convert scalar residual/AD input slots to per-instance matrix slots."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert scalar residual/AD input slots to per-instance matrix slots.&quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"_runtime_count"</span><span class="p">,)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;_runtime_count&quot;</span><span class="p">,)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">runtime_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Record the boundary between variable and constant parameters.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Record the boundary between variable and constant parameters.</span>
 
 <span class="sd">        :param runtime_count: Number of variable parameter rows.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">runtime_count</span>
 
 <div class="viewcode-block" id="CategoryAdArrayBindings.visit_Subscript">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.CategoryAdArrayBindings.visit_Subscript">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">visit_Subscript</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">ast</span><span class="o">.</span><span class="n">Subscript</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ast</span><span class="o">.</span><span class="n">AST</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Rewrite only the known scalar kernel inputs, preserving the expression tree.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Rewrite only the known scalar kernel inputs, preserving the expression tree.</span>
 
 <span class="sd">        :param node: Original scalar array access.</span>
 <span class="sd">        :return: Equivalent access for the current color and instance.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">slice</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Constant</span><span class="p">):</span>
             <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">id</span>
             <span class="n">index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">slice</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
             <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"states"</span><span class="p">:</span>
-                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"values[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]"</span>
-            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"d_history"</span><span class="p">:</span>
-                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"derivatives[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]"</span>
-            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"params"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;states&quot;</span><span class="p">:</span>
+                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;values[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]&quot;</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;d_history&quot;</span><span class="p">:</span>
+                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;derivatives[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]&quot;</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;params&quot;</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runtime_count</span><span class="p">:</span>
-                    <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"runtime[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]"</span>
+                    <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;runtime[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">, instance]&quot;</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"constants[</span><span class="si">{</span><span class="n">index</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_count</span><span class="si">}</span><span class="s2">, instance]"</span>
-            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"seeds"</span><span class="p">:</span>
-                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"seed_matrix[color, </span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">]"</span>
+                    <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;constants[</span><span class="si">{</span><span class="n">index</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">_runtime_count</span><span class="si">}</span><span class="s2">, instance]&quot;</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&quot;seeds&quot;</span><span class="p">:</span>
+                <span class="n">source</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;seed_matrix[color, </span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">]&quot;</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
             <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">ast</span><span class="o">.</span><span class="n">copy_location</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"eval"</span><span class="p">)</span><span class="o">.</span><span class="n">body</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">ast</span><span class="o">.</span><span class="n">copy_location</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;eval&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">body</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>
@@ -185,17 +191,23 @@
 <div class="viewcode-block" id="build_category_instance_body">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.build_category_instance_body">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_category_instance_body</span><span class="p">(</span><span class="n">python_function</span><span class="p">:</span> <span class="n">FunctionType</span><span class="p">,</span> <span class="n">runtime_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Reuse scalar code generation while retaining its exact expression parentheses.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Reuse scalar code generation while retaining its exact expression parentheses.</span>
 
 <span class="sd">    :param python_function: Generated scalar residual or directional derivative.</span>
 <span class="sd">    :param runtime_count: Boundary between variable and constant parameter slots.</span>
-<span class="sd">    :return: Statements accessing the current instance's input column.</span>
-<span class="sd">    """</span>
+<span class="sd">    :return: Statements accessing the current instance&#39;s input column.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">cache_key</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">python_function</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">runtime_count</span><span class="p">)</span>
+    <span class="n">cached_body</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">_CATEGORY_BODY_CACHE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cache_key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached_body</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cached_body</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
     <span class="n">definition</span><span class="p">:</span> <span class="n">ast</span><span class="o">.</span><span class="n">stmt</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">getsource</span><span class="p">(</span><span class="n">python_function</span><span class="p">))</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">definition</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">FunctionDef</span><span class="p">):</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The generated RMS kernel must be a function definition"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;The generated RMS kernel must be a function definition&quot;</span><span class="p">)</span>
     <span class="n">transformer</span><span class="p">:</span> <span class="n">CategoryAdArrayBindings</span> <span class="o">=</span> <span class="n">CategoryAdArrayBindings</span><span class="p">(</span><span class="n">runtime_count</span><span class="p">)</span>
     <span class="n">body</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">statement</span><span class="p">:</span> <span class="n">ast</span><span class="o">.</span><span class="n">stmt</span>
@@ -203,6 +215,7 @@
     <span class="k">for</span> <span class="n">statement</span> <span class="ow">in</span> <span class="n">definition</span><span class="o">.</span><span class="n">body</span><span class="p">:</span>
         <span class="n">transformed</span><span class="p">:</span> <span class="n">ast</span><span class="o">.</span><span class="n">AST</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">visit</span><span class="p">(</span><span class="n">statement</span><span class="p">)</span>
         <span class="n">body</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">unparse</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">fix_missing_locations</span><span class="p">(</span><span class="n">transformed</span><span class="p">)))</span>
+    <span class="n">_CATEGORY_BODY_CACHE</span><span class="p">[</span><span class="n">cache_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">body</span>
     <span class="k">return</span> <span class="n">body</span></div>
 
 
@@ -211,46 +224,52 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.compile_category_residual">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compile_category_residual</span><span class="p">(</span><span class="n">compiler</span><span class="p">:</span> <span class="n">RmsEagerEquationCompiler</span><span class="p">,</span>
                               <span class="n">equations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">runtime_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CPUDispatcher</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compile value evaluation and signed row accumulation for every instance.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compile value evaluation and signed row accumulation for every instance.</span>
 
-<span class="sd">    :param compiler: Representative's established scalar slot bindings.</span>
+<span class="sd">    :param compiler: Representative&#39;s established scalar slot bindings.</span>
 <span class="sd">    :param equations: Differential, device and mapped-terminal expressions.</span>
 <span class="sd">    :param runtime_count: Number of variable parameter rows.</span>
 <span class="sd">    :return: Native dispatcher with a fixed in-place signature.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">python_residual</span><span class="p">:</span> <span class="n">FunctionType</span>
     <span class="n">scalar_signature</span><span class="p">:</span> <span class="n">Signature</span>
     <span class="n">python_residual</span><span class="p">,</span> <span class="n">scalar_signature</span> <span class="o">=</span> <span class="n">compiler</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">equations</span><span class="p">,</span> <span class="n">use_cse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">body</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">build_category_instance_body</span><span class="p">(</span><span class="n">python_residual</span><span class="p">,</span> <span class="n">runtime_count</span><span class="p">)</span>
     <span class="n">arguments</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"values, derivatives, runtime, constants, h, pointers, source_rows, "</span>
-        <span class="s2">"positions, weights, data_out, output"</span>
+        <span class="s2">&quot;values, derivatives, runtime, constants, h, pointers, source_rows, &quot;</span>
+        <span class="s2">&quot;positions, weights, data_out, output&quot;</span>
     <span class="p">)</span>
     <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span>
-        <span class="sa">f</span><span class="s2">"def category_residual(</span><span class="si">{</span><span class="n">arguments</span><span class="si">}</span><span class="s2">):"</span><span class="p">,</span>
-        <span class="s2">"    instance: int"</span><span class="p">,</span>
-        <span class="s2">"    entry: int"</span><span class="p">,</span>
-        <span class="s2">"    for instance in range(values.shape[1]):"</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">&quot;def category_residual(</span><span class="si">{</span><span class="n">arguments</span><span class="si">}</span><span class="s2">):&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;    instance: int&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;    entry: int&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;    for instance in range(values.shape[1]):&quot;</span><span class="p">,</span>
     <span class="p">))</span>
     <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
     <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">body</span><span class="p">:</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="s2">"        "</span> <span class="o">+</span> <span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="s2">&quot;        &quot;</span> <span class="o">+</span> <span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span>
-        <span class="s2">"        for entry in range(pointers[instance], pointers[instance + 1]):"</span><span class="p">,</span>
-        <span class="s2">"            output[positions[entry]] += weights[entry] * data_out[source_rows[entry]]"</span><span class="p">,</span>
+        <span class="s2">&quot;        for entry in range(pointers[instance], pointers[instance + 1]):&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;            output[positions[entry]] += weights[entry] * data_out[source_rows[entry]]&quot;</span><span class="p">,</span>
     <span class="p">))</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
     <span class="n">digest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rms_category_rhs_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">"</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"def category_residual("</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"def </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">("</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="n">python_kernel</span><span class="p">:</span> <span class="n">FunctionType</span> <span class="o">=</span> <span class="n">_compile_to_file</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="n">cached_kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">_CATEGORY_RESIDUAL_KERNEL_CACHE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cached_kernel</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">cached_kernel</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;rms_category_rhs_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;def category_residual(&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;def </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">(&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">python_kernel</span><span class="p">:</span> <span class="n">FunctionType</span> <span class="o">=</span> <span class="n">compile_to_file</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
     <span class="n">vector</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">matrix</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[:,</span> <span class="p">::</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">integers</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">int64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">signature</span><span class="p">:</span> <span class="n">Signature</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">void</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
                               <span class="n">integers</span><span class="p">,</span> <span class="n">integers</span><span class="p">,</span> <span class="n">integers</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">)</span>
     <span class="c1"># NumPy error semantics allow the existing solver guards to reject invalid candidates.</span>
-    <span class="n">native_kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">"numpy"</span><span class="p">)(</span><span class="n">python_kernel</span><span class="p">)</span>
+    <span class="n">native_kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">&quot;numpy&quot;</span><span class="p">)(</span><span class="n">python_kernel</span><span class="p">)</span>
+    <span class="n">_CATEGORY_RESIDUAL_KERNEL_CACHE</span><span class="p">[</span><span class="n">digest</span><span class="p">]</span> <span class="o">=</span> <span class="n">native_kernel</span>
     <span class="k">return</span> <span class="n">native_kernel</span></div>
 
 
@@ -258,13 +277,13 @@
 <div class="viewcode-block" id="RmsCategoryAdCompiler">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.RmsCategoryAdCompiler">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RmsCategoryAdCompiler</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compile a representative's residual and colored AD instance loops."""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compile a representative&#39;s residual and colored AD instance loops.&quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"rows"</span><span class="p">,</span> <span class="s2">"columns"</span><span class="p">,</span> <span class="s2">"colors"</span><span class="p">,</span> <span class="s2">"seeds"</span><span class="p">,</span> <span class="s2">"equation_count"</span><span class="p">,</span> <span class="s2">"kernel"</span><span class="p">,</span> <span class="s2">"residual_kernel"</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;rows&quot;</span><span class="p">,</span> <span class="s2">&quot;columns&quot;</span><span class="p">,</span> <span class="s2">&quot;colors&quot;</span><span class="p">,</span> <span class="s2">&quot;seeds&quot;</span><span class="p">,</span> <span class="s2">&quot;equation_count&quot;</span><span class="p">,</span> <span class="s2">&quot;kernel&quot;</span><span class="p">,</span> <span class="s2">&quot;residual_kernel&quot;</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">equations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Expr</span><span class="p">],</span> <span class="n">variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span>
                  <span class="n">derivatives</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span> <span class="n">runtime</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">],</span> <span class="n">constants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Prepare one kernel reused by all members of a structural category.</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Prepare one kernel reused by all members of a structural category.</span>
 
 <span class="sd">        :param equations: State, device algebraic and mapped terminal equations.</span>
 <span class="sd">        :param variables: Local inputs in gather-matrix row order.</span>
@@ -272,7 +291,7 @@
 <span class="sd">        :param runtime: Local variable parameter slots.</span>
 <span class="sd">        :param constants: Local constant parameter slots.</span>
 <span class="sd">        :return: None.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">variable_positions</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="n">column_rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">list</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">variables</span><span class="p">)</span>
         <span class="n">index</span><span class="p">:</span> <span class="nb">int</span>
@@ -342,119 +361,188 @@
 
         <span class="c1"># One native call covers every local color and every equivalent instance.</span>
         <span class="n">arguments</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="s2">"values, derivatives, runtime, constants, h, seed_matrix, pointers, "</span>
-            <span class="s2">"source_rows, block_ids, positions, weights, data_out, j11, j12, j21, j22"</span>
+            <span class="s2">&quot;values, derivatives, runtime, constants, h, seed_matrix, pointers, &quot;</span>
+            <span class="s2">&quot;source_rows, block_ids, positions, weights, data_out, j11, j12, j21, j22&quot;</span>
         <span class="p">)</span>
         <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span>
-            <span class="sa">f</span><span class="s2">"def category_kernel(</span><span class="si">{</span><span class="n">arguments</span><span class="si">}</span><span class="s2">):"</span><span class="p">,</span>
-            <span class="s2">"    for color in range(seed_matrix.shape[0]):"</span><span class="p">,</span>
-            <span class="s2">"        for instance in range(values.shape[1]):"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;def category_kernel(</span><span class="si">{</span><span class="n">arguments</span><span class="si">}</span><span class="s2">):&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;    for color in range(seed_matrix.shape[0]):&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;        for instance in range(values.shape[1]):&quot;</span><span class="p">,</span>
         <span class="p">))</span>
         <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">body</span><span class="p">:</span>
-            <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="s2">"            "</span> <span class="o">+</span> <span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="s2">&quot;            &quot;</span> <span class="o">+</span> <span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span>
-            <span class="s2">"            for entry in range(pointers[color, instance], pointers[color, instance + 1]):"</span><span class="p">,</span>
-            <span class="s2">"                value = weights[entry] * data_out[source_rows[entry]]"</span><span class="p">,</span>
-            <span class="s2">"                position = positions[entry]"</span><span class="p">,</span>
-            <span class="s2">"                block = block_ids[entry]"</span><span class="p">,</span>
-            <span class="s2">"                if block == 0:"</span><span class="p">,</span>
-            <span class="s2">"                    j11[position] += value"</span><span class="p">,</span>
-            <span class="s2">"                elif block == 1:"</span><span class="p">,</span>
-            <span class="s2">"                    j12[position] += value"</span><span class="p">,</span>
-            <span class="s2">"                elif block == 2:"</span><span class="p">,</span>
-            <span class="s2">"                    j21[position] += value"</span><span class="p">,</span>
-            <span class="s2">"                else:"</span><span class="p">,</span>
-            <span class="s2">"                    j22[position] += value"</span><span class="p">,</span>
+            <span class="s2">&quot;            for entry in range(pointers[color, instance], pointers[color, instance + 1]):&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                value = weights[entry] * data_out[source_rows[entry]]&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                position = positions[entry]&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                block = block_ids[entry]&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                if block == 0:&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                    j11[position] += value&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                elif block == 1:&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                    j12[position] += value&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                elif block == 2:&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                    j21[position] += value&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                else:&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;                    j22[position] += value&quot;</span><span class="p">,</span>
         <span class="p">))</span>
-        <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+        <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
         <span class="n">digest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
-        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rms_category_ad_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">"</span>
-        <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"def category_kernel("</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"def </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">("</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">python_kernel</span><span class="p">:</span> <span class="n">FunctionType</span> <span class="o">=</span> <span class="n">_compile_to_file</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-        <span class="n">vector</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">matrix</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[:,</span> <span class="p">::</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">integers</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">int64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">signature</span><span class="p">:</span> <span class="n">Signature</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">void</span><span class="p">(</span>
-            <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">int64</span><span class="p">[:,</span> <span class="p">::</span><span class="mi">1</span><span class="p">],</span>
-            <span class="n">integers</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">int8</span><span class="p">[::</span><span class="mi">1</span><span class="p">],</span> <span class="n">integers</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">"numpy"</span><span class="p">)(</span><span class="n">python_kernel</span><span class="p">)</span>
+        <span class="n">cached_ad_kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">_CATEGORY_AD_KERNEL_CACHE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cached_ad_kernel</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">=</span> <span class="n">cached_ad_kernel</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;rms_category_ad_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;def category_kernel(&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;def </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">(&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">python_kernel</span><span class="p">:</span> <span class="n">FunctionType</span> <span class="o">=</span> <span class="n">compile_to_file</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="n">vector</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">matrix</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">[:,</span> <span class="p">::</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">integers</span><span class="p">:</span> <span class="n">nb</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">int64</span><span class="p">[::</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">signature</span><span class="p">:</span> <span class="n">Signature</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">void</span><span class="p">(</span>
+                <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">int64</span><span class="p">[:,</span> <span class="p">::</span><span class="mi">1</span><span class="p">],</span>
+                <span class="n">integers</span><span class="p">,</span> <span class="n">nb</span><span class="o">.</span><span class="n">int8</span><span class="p">[::</span><span class="mi">1</span><span class="p">],</span> <span class="n">integers</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span> <span class="n">vector</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">&quot;numpy&quot;</span><span class="p">)(</span><span class="n">python_kernel</span><span class="p">)</span>
+            <span class="n">_CATEGORY_AD_KERNEL_CACHE</span><span class="p">[</span><span class="n">digest</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">residual_kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span> <span class="o">=</span> <span class="n">compile_category_residual</span><span class="p">(</span><span class="n">compiler</span><span class="p">,</span> <span class="n">equations</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">runtime</span><span class="p">))</span></div>
 
 
 
-<div class="viewcode-block" id="compile_category_coordinator">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.compile_category_coordinator">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">compile_category_coordinator</span><span class="p">(</span><span class="n">kernels</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">CPUDispatcher</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">CPUDispatcher</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Generate explicit native calls while retaining each category's own kernel.</span>
+<div class="viewcode-block" id="category_residual_coordinator">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.category_residual_coordinator">[docs]</a>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">&quot;numpy&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">category_residual_coordinator</span><span class="p">(</span><span class="n">addresses</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">derivatives</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">previous</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">runtime_global</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">raw</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fixed_rows</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">fixed_columns</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fixed_weights</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">constant_rhs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">state_count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">refresh_runtime</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">gather_values</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+                                  <span class="n">evaluate_values</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">implicit</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Gather persistent category inputs and evaluate the requested equations.</span>
 
-<span class="sd">    :param kernels: Prepared category residual dispatchers in stable order.</span>
-<span class="sd">    :return: Numba coordinator; specialized once when its fixed buffers are bound.</span>
-<span class="sd">    """</span>
-    <span class="c1"># Each category remains a separately compiled function; no global symbolic expansion occurs.</span>
-    <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">((</span><span class="s2">"import numba as nb"</span><span class="p">,))</span>
-    <span class="n">index</span><span class="p">:</span> <span class="nb">int</span>
-    <span class="n">kernel</span><span class="p">:</span> <span class="n">CPUDispatcher</span>
-    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">kernel</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">kernels</span><span class="p">):</span>
-        <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">getsource</span><span class="p">(</span><span class="n">kernel</span><span class="o">.</span><span class="n">py_func</span><span class="p">)</span>
-        <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"def "</span> <span class="o">+</span> <span class="n">kernel</span><span class="o">.</span><span class="n">py_func</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">+</span> <span class="s2">"("</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"def category_</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">("</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'@nb.njit(cache=True, fastmath=False, error_model="numpy")'</span><span class="p">)</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-    <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span>
-        <span class="s2">"def category_coordinator(values, derivatives, previous, h, categories, runtime_global,"</span><span class="p">,</span>
-        <span class="s2">"                         raw, output, fixed_rows, fixed_columns, fixed_weights, constant_rhs, state_count,"</span><span class="p">,</span>
-        <span class="s2">"                         refresh_runtime, gather_values, evaluate_values, implicit):"</span><span class="p">,</span>
-        <span class="s1">'    """Gather persistent category inputs and evaluate the requested equations."""'</span><span class="p">,</span>
-        <span class="s2">"    if evaluate_values:"</span><span class="p">,</span>
-        <span class="s2">"        raw[:] = constant_rhs"</span><span class="p">,</span>
-        <span class="s2">"    else:"</span><span class="p">,</span>
-        <span class="s2">"        pass"</span><span class="p">,</span>
-    <span class="p">))</span>
-    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">kernels</span><span class="p">)):</span>
-        <span class="c1"># Literal tuple indexing lets Numba resolve every category statically.</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span>
-            <span class="sa">f</span><span class="s2">"    data = categories[</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">]"</span><span class="p">,</span>
-            <span class="s2">"    if gather_values:"</span><span class="p">,</span>
-            <span class="s2">"        for row in range(data[4].shape[0]):"</span><span class="p">,</span>
-            <span class="s2">"            for instance in range(data[4].shape[1]):"</span><span class="p">,</span>
-            <span class="s2">"                data[0][row, instance] = values[data[4][row, instance]]"</span><span class="p">,</span>
-            <span class="s2">"        for row in range(data[5].shape[0]):"</span><span class="p">,</span>
-            <span class="s2">"            for instance in range(data[5].shape[1]):"</span><span class="p">,</span>
-            <span class="s2">"                data[1][row, instance] = derivatives[data[5][row, instance]]"</span><span class="p">,</span>
-            <span class="s2">"    else:"</span><span class="p">,</span>
-            <span class="s2">"        pass"</span><span class="p">,</span>
-            <span class="s2">"    if refresh_runtime:"</span><span class="p">,</span>
-            <span class="s2">"        for row in range(data[6].shape[0]):"</span><span class="p">,</span>
-            <span class="s2">"            for instance in range(data[6].shape[1]):"</span><span class="p">,</span>
-            <span class="s2">"                data[2][row, instance] = runtime_global[data[6][row, instance]]"</span><span class="p">,</span>
-            <span class="s2">"    else:"</span><span class="p">,</span>
-            <span class="s2">"        pass"</span><span class="p">,</span>
-            <span class="s2">"    if evaluate_values:"</span><span class="p">,</span>
-            <span class="sa">f</span><span class="s2">"        category_</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">(data[0], data[1], data[2], data[3], h,"</span><span class="p">,</span>
-            <span class="s2">"                         data[7], data[8], data[9], data[10], data[11], raw)"</span><span class="p">,</span>
-            <span class="s2">"    else:"</span><span class="p">,</span>
-            <span class="s2">"        pass"</span><span class="p">,</span>
-        <span class="p">))</span>
-    <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span>
-        <span class="s2">"    if evaluate_values:"</span><span class="p">,</span>
-        <span class="s2">"        for entry in range(fixed_rows.size):"</span><span class="p">,</span>
-        <span class="s2">"            raw[fixed_rows[entry]] += fixed_weights[entry] * values[fixed_columns[entry]]"</span><span class="p">,</span>
-        <span class="s2">"        if implicit:"</span><span class="p">,</span>
-        <span class="s2">"            for row in range(state_count):"</span><span class="p">,</span>
-        <span class="s2">"                output[row] = values[row] - previous[row] - h * raw[row]"</span><span class="p">,</span>
-        <span class="s2">"            for row in range(state_count, raw.size):"</span><span class="p">,</span>
-        <span class="s2">"                output[row] = raw[row]"</span><span class="p">,</span>
-        <span class="s2">"        else:"</span><span class="p">,</span>
-        <span class="s2">"            pass"</span><span class="p">,</span>
-        <span class="s2">"    else:"</span><span class="p">,</span>
-        <span class="s2">"        pass"</span><span class="p">,</span>
-    <span class="p">))</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-    <span class="n">digest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rms_category_coordinator_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">"</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"def category_coordinator("</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"def </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">("</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="n">function</span><span class="p">:</span> <span class="n">FunctionType</span> <span class="o">=</span> <span class="n">_compile_to_file</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">"numpy"</span><span class="p">)(</span><span class="n">function</span><span class="p">)</span></div>
+<span class="sd">    One binary serves every grid: each category kernel is called through its</span>
+<span class="sd">    address (``call_native_kernel``) instead of being compiled into this function,</span>
+<span class="sd">    so a new set of categories compiles only its new kernels, never the coordinator.</span>
+
+<span class="sd">    :param addresses: Native address of each category residual kernel, in category order.</span>
+<span class="sd">    :param values: Candidate global variables.</span>
+<span class="sd">    :param derivatives: Candidate global derivatives.</span>
+<span class="sd">    :param previous: Previous accepted variables (implicit residual only).</span>
+<span class="sd">    :param h: Effective step size.</span>
+<span class="sd">    :param categories: One record of input buffers and gather maps per category.</span>
+<span class="sd">    :param runtime_global: Current global runtime parameters.</span>
+<span class="sd">    :param raw: Raw equation accumulator.</span>
+<span class="sd">    :param output: Backward Euler residual output.</span>
+<span class="sd">    :param fixed_rows: Rows of direct nodal terms.</span>
+<span class="sd">    :param fixed_columns: Columns of direct nodal terms.</span>
+<span class="sd">    :param fixed_weights: Weights of direct nodal terms.</span>
+<span class="sd">    :param constant_rhs: Constant equation offsets.</span>
+<span class="sd">    :param state_count: Number of differential states.</span>
+<span class="sd">    :param refresh_runtime: Whether to gather runtime parameters again.</span>
+<span class="sd">    :param gather_values: Whether to gather variables and derivatives.</span>
+<span class="sd">    :param evaluate_values: Whether to evaluate the equations.</span>
+<span class="sd">    :param implicit: Whether to form the Backward Euler residual.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># The kernels are compiled for a float64 step; never pass them an integer.</span>
+    <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">evaluate_values</span><span class="p">:</span>
+        <span class="n">raw</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">constant_rhs</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span>
+    <span class="c1"># Records share one type, so the tuple can be indexed with the loop counter.</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">addresses</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">categories</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">gather_values</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">instance</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]]</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">instance</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]</span> <span class="o">=</span> <span class="n">derivatives</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">refresh_runtime</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">for</span> <span class="n">instance</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">data</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]</span> <span class="o">=</span> <span class="n">runtime_global</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">6</span><span class="p">][</span><span class="n">row</span><span class="p">,</span> <span class="n">instance</span><span class="p">]]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">if</span> <span class="n">evaluate_values</span><span class="p">:</span>
+            <span class="n">call_native_kernel</span><span class="p">(</span><span class="n">addresses</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">step</span><span class="p">,</span>
+                                                  <span class="n">data</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">raw</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+    <span class="k">if</span> <span class="n">evaluate_values</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">fixed_rows</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">raw</span><span class="p">[</span><span class="n">fixed_rows</span><span class="p">[</span><span class="n">entry</span><span class="p">]]</span> <span class="o">+=</span> <span class="n">fixed_weights</span><span class="p">[</span><span class="n">entry</span><span class="p">]</span> <span class="o">*</span> <span class="n">values</span><span class="p">[</span><span class="n">fixed_columns</span><span class="p">[</span><span class="n">entry</span><span class="p">]]</span>
+        <span class="k">if</span> <span class="n">implicit</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">state_count</span><span class="p">):</span>
+                <span class="n">output</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">-</span> <span class="n">previous</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">-</span> <span class="n">h</span> <span class="o">*</span> <span class="n">raw</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">state_count</span><span class="p">,</span> <span class="n">raw</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+                <span class="n">output</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span></div>
+
+
+
+<div class="viewcode-block" id="category_jacobian_coordinator">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.jit_compiler_rms_full_vectorized_numba_comp.category_jacobian_coordinator">[docs]</a>
+<span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">&quot;numpy&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">category_jacobian_coordinator</span><span class="p">(</span><span class="n">addresses</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">categories</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">blocks</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span>
+                                  <span class="n">fixed_blocks</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fixed_positions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">fixed_weights</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">h</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">assemble</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">positions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                                  <span class="n">offsets</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">diagonal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Evaluate all category AD sweeps and optionally assemble the Newton CSC matrix.</span>
+
+<span class="sd">    Like ``category_residual_coordinator``, the category kernels are called by</span>
+<span class="sd">    address, so this binary is compiled once and reused for every grid.</span>
+
+<span class="sd">    :param addresses: Native address of each category AD kernel, in category order.</span>
+<span class="sd">    :param categories: One record of inputs, seeds and scatter maps per category.</span>
+<span class="sd">    :param blocks: J11, J12, J21 and J22 value arrays.</span>
+<span class="sd">    :param fixed_blocks: Block of each direct nodal derivative.</span>
+<span class="sd">    :param fixed_positions: Position of each direct nodal derivative in its block.</span>
+<span class="sd">    :param fixed_weights: Value of each direct nodal derivative.</span>
+<span class="sd">    :param h: Effective integration step.</span>
+<span class="sd">    :param assemble: Whether to fill the Newton matrix.</span>
+<span class="sd">    :param positions: Newton CSC position of every block entry.</span>
+<span class="sd">    :param offsets: Start of each block in ``positions``.</span>
+<span class="sd">    :param diagonal: Newton CSC positions of the identity diagonal.</span>
+<span class="sd">    :param output: Newton CSC values.</span>
+<span class="sd">    :return: None.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># The kernels are compiled for a float64 step; never pass them an integer.</span>
+    <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+    <span class="c1"># Clear persistent derivative arrays before accumulating.</span>
+    <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">][:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">blocks</span><span class="p">[</span><span class="mi">1</span><span class="p">][:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">][:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">][:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="c1"># Add direct nodal derivative terms (e.g. fixed-voltage / capacitive DC).</span>
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">fixed_weights</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+        <span class="n">blocks</span><span class="p">[</span><span class="n">fixed_blocks</span><span class="p">[</span><span class="n">entry</span><span class="p">]][</span><span class="n">fixed_positions</span><span class="p">[</span><span class="n">entry</span><span class="p">]]</span> <span class="o">+=</span> <span class="n">fixed_weights</span><span class="p">[</span><span class="n">entry</span><span class="p">]</span>
+    <span class="c1"># Evaluate each category through its kernel address.</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">addresses</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">categories</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="n">call_native_kernel</span><span class="p">(</span><span class="n">addresses</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">step</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span>
+                                              <span class="n">data</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span>
+                                              <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">]))</span>
+    <span class="c1"># Assemble global Backward Euler Newton CSC storage when requested.</span>
+    <span class="k">if</span> <span class="n">assemble</span><span class="p">:</span>
+        <span class="n">output</span><span class="p">[:]</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">entry</span><span class="p">]]</span> <span class="o">=</span> <span class="o">-</span><span class="n">h</span> <span class="o">*</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">entry</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">entry</span><span class="p">]]</span> <span class="o">=</span> <span class="o">-</span><span class="n">h</span> <span class="o">*</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">entry</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">entry</span><span class="p">]]</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="n">entry</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="n">offsets</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="n">entry</span><span class="p">]]</span> <span class="o">=</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="n">entry</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">diagonal</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">diagonal</span><span class="p">[</span><span class="n">entry</span><span class="p">]]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">pass</span></div>
 
 </pre></div>
 

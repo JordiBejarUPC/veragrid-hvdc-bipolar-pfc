@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -127,7 +128,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.asynchronous_impedance">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">asynchronous_impedance</span><span class="p">(</span><span class="n">slip</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                           <span class="n">Rr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the existing single-cage equivalent on the machine base.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the existing single-cage equivalent on the machine base.</span>
 
 <span class="sd">    :param slip: Sequence slip (s for positive sequence, 2-s for negative).</span>
 <span class="sd">    :param Rs: Stator resistance in pu.</span>
@@ -136,7 +137,7 @@
 <span class="sd">    :param Rr: Rotor resistance in pu.</span>
 <span class="sd">    :param Xr: Rotor reactance in pu.</span>
 <span class="sd">    :return: Terminal sequence impedance in pu.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">zr</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">Rr</span> <span class="o">/</span> <span class="n">slip</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">Xr</span>
     <span class="n">zpar</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">Xm</span> <span class="o">*</span> <span class="n">zr</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">Xm</span> <span class="o">+</span> <span class="n">zr</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">Rs</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">Xs</span> <span class="o">+</span> <span class="n">zpar</span></div>
@@ -154,7 +155,7 @@
                           <span class="n">Xr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                           <span class="n">P</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                           <span class="n">Sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param slip:</span>
 <span class="sd">    :param u:</span>
@@ -166,7 +167,7 @@
 <span class="sd">    :param P:</span>
 <span class="sd">    :param Sr:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">z</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">asynchronous_impedance</span><span class="p">(</span><span class="n">slip</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">)</span>
     <span class="n">i</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="n">z</span>
     <span class="n">s</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="o">-</span><span class="n">u</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
@@ -190,7 +191,7 @@
     <span class="n">P</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">Sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Solve for asynchronous generator slip in ``[a, b]`` via bisection.</span>
 
 <span class="sd">    :param a: Lower slip bound.</span>
@@ -206,12 +207,12 @@
 <span class="sd">    :param P: Specified active power (MW).</span>
 <span class="sd">    :param Sr: Machine rated power (MVA).</span>
 <span class="sd">    :return: Solved slip value.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">fa</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">active_power_mismatch</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
     <span class="n">fb</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">active_power_mismatch</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">fa</span> <span class="o">*</span> <span class="n">fb</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No sign change in interval."</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;No sign change in interval.&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -245,7 +246,7 @@
                        <span class="n">Xr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                        <span class="n">P</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                        <span class="n">Sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param u:</span>
 <span class="sd">    :param Rs:</span>
@@ -256,7 +257,7 @@
 <span class="sd">    :param P:</span>
 <span class="sd">    :param Sr:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Motor consumption uses positive slip; generation uses negative slip.</span>
     <span class="n">slip_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.05</span> <span class="k">if</span> <span class="n">P</span> <span class="o">&gt;=</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">1e-6</span>
     <span class="n">slip_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1e-6</span> <span class="k">if</span> <span class="n">P</span> <span class="o">&gt;=</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">.05</span>
@@ -276,7 +277,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">asynchronous_gen_currents</span><span class="p">(</span><span class="n">voltage</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                               <span class="n">Rr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Xr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">P</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                               <span class="n">y0</span><span class="p">:</span> <span class="nb">complex</span> <span class="o">=</span> <span class="mi">0</span><span class="n">j</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compute ABC injections with one slip and the existing single-cage model.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute ABC injections with one slip and the existing single-cage model.</span>
 
 <span class="sd">    :param voltage: Three phase-to-ground voltages in pu.</span>
 <span class="sd">    :param Rs: Stator resistance in machine pu.</span>
@@ -288,9 +289,9 @@
 <span class="sd">    :param Sr: Machine rated power in MVA.</span>
 <span class="sd">    :param y0: Effective zero-sequence admittance in machine pu (zero for D/Y).</span>
 <span class="sd">    :return: Phase current injections in MW / pu voltage, as used by the ABC residual.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">((</span><span class="n">Rs</span><span class="p">,</span> <span class="n">Xs</span><span class="p">,</span> <span class="n">Xm</span><span class="p">,</span> <span class="n">Rr</span><span class="p">,</span> <span class="n">Xr</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Sr</span><span class="p">,</span> <span class="n">y0</span><span class="p">)))</span> <span class="ow">or</span> <span class="n">Sr</span> <span class="o">&lt;=</span> <span class="mf">0.0</span> <span class="ow">or</span> <span class="n">Xm</span> <span class="o">&lt;=</span> <span class="mf">0.0</span> <span class="ow">or</span> <span class="n">Rr</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Asynchronous generator requires finite parameters, Snom &gt; 0, Xm &gt; 0 and Rr &gt; 0.'</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Asynchronous generator requires finite parameters, Snom &gt; 0, Xm &gt; 0 and Rr &gt; 0.&#39;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="n">rotation</span><span class="p">:</span> <span class="n">CxVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
@@ -326,9 +327,9 @@
         <span class="n">P</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">Snom</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the voltage-dependent reactive power of asynchronous generators.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gen_bus_idx</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">gen_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gen_bus_idx</span><span class="p">)):</span>
@@ -363,9 +364,9 @@
         <span class="n">P</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">Snom</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the voltage-dependent asynchronous generator Q summed by bus.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">q_per_bus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">q</span> <span class="o">=</span> <span class="n">compute_asynchronous_generator_q</span><span class="p">(</span><span class="n">V</span><span class="o">=</span><span class="n">V</span><span class="p">,</span>
                                          <span class="n">gen_bus_idx</span><span class="o">=</span><span class="n">gen_bus_idx</span><span class="p">,</span>
@@ -393,7 +394,7 @@
 <span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">generator_qv_droop</span><span class="p">(</span><span class="n">vm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">vset</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">k_droop</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                        <span class="n">dead_band</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">qmin</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">qmax</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Evaluate the existing generator Q-V curve, with Q in the supplied limits' units.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Evaluate the existing generator Q-V curve, with Q in the supplied limits&#39; units.</span>
 
 <span class="sd">    :param vm: Voltage magnitude (positive-sequence magnitude in ABC), pu.</span>
 <span class="sd">    :param vset: Zero-Q voltage reference, pu.</span>
@@ -402,7 +403,7 @@
 <span class="sd">    :param qmin: Lower reactive-power limit.</span>
 <span class="sd">    :param qmax: Upper reactive-power limit and gain base.</span>
 <span class="sd">    :return: Reactive-power injection, including the existing saturation.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">dv</span> <span class="o">=</span> <span class="n">vset</span> <span class="o">-</span> <span class="n">vm</span>
     <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dv</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">dead_band</span><span class="p">:</span>
         <span class="k">return</span> <span class="mf">0.0</span>
@@ -423,7 +424,7 @@
                     <span class="n">Q_min</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                     <span class="n">Q_max</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                     <span class="n">S_base</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Find the actual reactive power output for generators controlled with a voltage droop.</span>
 <span class="sd">    :param ut: Actual voltage value at the terminal [pu]</span>
 <span class="sd">    :param u_setpoint_min: Minimum voltage setpoint [pu]</span>
@@ -435,7 +436,7 @@
 <span class="sd">    :param Q_min: Minimum reactive power the converter can inject/absorb [MVAr]</span>
 <span class="sd">    :param Q_max: Maximum reactive power the converter can inject/absorb [MVAr]</span>
 <span class="sd">    :param S_base: Base power of the network [MVA]</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ut</span><span class="p">)</span>
     <span class="c1"># Voltage limits</span>
     <span class="k">if</span> <span class="n">u</span> <span class="o">&gt;</span> <span class="n">u_setpoint_max</span><span class="p">:</span>
@@ -474,7 +475,7 @@
                       <span class="n">P_min</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                       <span class="n">P_max</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                       <span class="n">S_base</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Find the actual DC power output for converters controlled with a voltage droop,</span>
 <span class="sd">    where the converter terminal sits on the positive pole.</span>
 
@@ -493,7 +494,7 @@
 <span class="sd">    :param P_min: Minimum DC power the converter can inject/absorb [MW]</span>
 <span class="sd">    :param P_max: Maximum DC power the converter can inject/absorb [MW]</span>
 <span class="sd">    :param S_base: Base power of the network [MVA]</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># signed pole-to-return voltage, positive for a positive pole</span>
     <span class="n">u</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">ut</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">un</span><span class="p">)</span>
 
@@ -534,7 +535,7 @@
                           <span class="n">P_min</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                           <span class="n">P_max</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                           <span class="n">S_base</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Find the actual DC power output for converters controlled with a voltage droop,</span>
 <span class="sd">    where the converter terminal sits on the negative pole</span>
 
@@ -552,7 +553,7 @@
 <span class="sd">    :param P_min: Minimum DC power the converter can inject/absorb [MW]</span>
 <span class="sd">    :param P_max: Maximum DC power the converter can inject/absorb [MW]</span>
 <span class="sd">    :param S_base: Base power of the network [MVA]</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># flipped pole to return voltage, positive for a negative pole</span>
     <span class="n">u</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">un</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">ut</span><span class="p">)</span>
 
@@ -584,12 +585,12 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.polar_to_rect">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">polar_to_rect</span><span class="p">(</span><span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Va</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Convert polar to rectangular coordinates</span>
 <span class="sd">    :param Vm: Module</span>
 <span class="sd">    :param Va: Angle in radians</span>
 <span class="sd">    :return: Polar vector</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">Vm</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">1.0</span><span class="n">j</span> <span class="o">*</span> <span class="n">Va</span><span class="p">)</span></div>
 
 
@@ -597,14 +598,14 @@
 <div class="viewcode-block" id="expand">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.expand">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">expand</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">arr</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">idx</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Expand array</span>
 <span class="sd">    :param n: number of elements</span>
 <span class="sd">    :param arr: short array</span>
 <span class="sd">    :param idx: indices in the longer array</span>
 <span class="sd">    :param default: default value for the longer array</span>
 <span class="sd">    :return: longer array</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">):</span>
         <span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">arr</span>
@@ -616,14 +617,14 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_zip_power">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_zip_power</span><span class="p">(</span><span class="n">S0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">I0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Y0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the equivalent power injection</span>
 <span class="sd">    :param S0: Base power (P + jQ)</span>
 <span class="sd">    :param I0: Base current (Ir + jIi)</span>
 <span class="sd">    :param Y0: Base admittance (G + jB)</span>
 <span class="sd">    :param Vm: voltage module, for the 3ph power flow the complete voltage phasor is used (Vm + Va)</span>
 <span class="sd">    :return: complex power injection</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">S0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">I0</span> <span class="o">+</span> <span class="n">Y0</span> <span class="o">*</span> <span class="n">Vm</span><span class="p">)</span> <span class="o">*</span> <span class="n">Vm</span></div>
 
 
@@ -631,14 +632,14 @@
 <div class="viewcode-block" id="compute_zip_current">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_zip_current">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_zip_current</span><span class="p">(</span><span class="n">S0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">I0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Y0</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the equivalent current injection</span>
 <span class="sd">    :param S0: Base power (P + jQ)</span>
 <span class="sd">    :param I0: Base current (Ir + jIi)</span>
 <span class="sd">    :param Y0: Base admittance (G + jB)</span>
 <span class="sd">    :param Vm: voltage module, for the 3ph power flow the complete voltage phasor is used (Vm + Va)</span>
 <span class="sd">    :return: complex current injection</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">I0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">S0</span> <span class="o">/</span> <span class="n">Vm</span><span class="p">)</span> <span class="o">+</span> <span class="n">Y0</span> <span class="o">*</span> <span class="n">Vm</span></div>
 
 
@@ -646,12 +647,12 @@
 <div class="viewcode-block" id="compute_power">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_power">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_power</span><span class="p">(</span><span class="n">Ybus</span><span class="p">:</span> <span class="n">csc_matrix</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the power from the admittance matrix and the voltage</span>
 <span class="sd">    :param Ybus: Admittance matrix</span>
 <span class="sd">    :param V: Voltage vector</span>
 <span class="sd">    :return: Calculated power injections</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">V</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">Ybus</span> <span class="o">@</span> <span class="n">V</span><span class="p">)</span></div>
 
 
@@ -659,12 +660,12 @@
 <div class="viewcode-block" id="compute_current">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_current">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_current</span><span class="p">(</span><span class="n">Ybus</span><span class="p">:</span> <span class="n">csc_matrix</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CxVec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the current from the admittance matrix and the voltage</span>
 <span class="sd">    :param Ybus: Admittance matrix</span>
 <span class="sd">    :param V: Voltage vector</span>
 <span class="sd">    :return: Calculated current injections</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">Ybus</span> <span class="o">@</span> <span class="n">V</span></div>
 
 
@@ -673,7 +674,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_fx">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_fx</span><span class="p">(</span><span class="n">Scalc</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">Sbus</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">idx_dP</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">idx_dQ</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the NR-like error function</span>
 <span class="sd">    f = [∆P(pqpv), ∆Q(pq)]</span>
 <span class="sd">    :param Scalc: Calculated power injections</span>
@@ -681,7 +682,7 @@
 <span class="sd">    :param idx_dP: Array of node indices updated with dP (pvpq)</span>
 <span class="sd">    :param idx_dQ: Array of node indices updated with dQ (pq)</span>
 <span class="sd">    :return: error</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># dS = Scalc - Sbus  # compute the mismatch</span>
     <span class="c1"># return np.r_[dS[idx_dP].real, dS[idx_dQ].imag]</span>
 
@@ -709,12 +710,12 @@
 <div class="viewcode-block" id="compute_fx_error">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.compute_fx_error">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_fx_error</span><span class="p">(</span><span class="n">fx</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute the infinite norm of fx</span>
 <span class="sd">    this is the same as max(abs(fx))</span>
 <span class="sd">    :param fx: vector</span>
 <span class="sd">    :return: infinite norm</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">fx</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span></div>
 
 
@@ -723,7 +724,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.get_Sf">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_Sf</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">yff</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">yft</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param k:</span>
 <span class="sd">    :param Vm:</span>
@@ -733,7 +734,7 @@
 <span class="sd">    :param F:</span>
 <span class="sd">    :param T:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">F</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="n">t</span> <span class="o">=</span> <span class="n">T</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">Vm</span><span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">yff</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">+</span> <span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">yft</span><span class="p">[</span><span class="n">k</span><span class="p">])</span></div>
@@ -744,7 +745,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.get_St">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_St</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">ytf</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">ytt</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param k:</span>
 <span class="sd">    :param Vm:</span>
@@ -754,7 +755,7 @@
 <span class="sd">    :param F:</span>
 <span class="sd">    :param T:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">F</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="n">t</span> <span class="o">=</span> <span class="n">T</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">power</span><span class="p">(</span><span class="n">Vm</span><span class="p">[</span><span class="n">t</span><span class="p">],</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">ytt</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">+</span> <span class="n">V</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">ytf</span><span class="p">[</span><span class="n">k</span><span class="p">])</span></div>
@@ -765,7 +766,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.get_If">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_If</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">yff</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">yft</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param k:</span>
 <span class="sd">    :param V:</span>
@@ -774,7 +775,7 @@
 <span class="sd">    :param F:</span>
 <span class="sd">    :param T:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">F</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="n">t</span> <span class="o">=</span> <span class="n">T</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">yff</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">yft</span><span class="p">[</span><span class="n">k</span><span class="p">])</span></div>
@@ -785,7 +786,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.get_It">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_It</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">V</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">ytf</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">ytt</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param k:</span>
 <span class="sd">    :param V:</span>
@@ -794,7 +795,7 @@
 <span class="sd">    :param F:</span>
 <span class="sd">    :param T:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">F</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="n">t</span> <span class="o">=</span> <span class="n">T</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">ytt</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="n">f</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">ytf</span><span class="p">[</span><span class="n">k</span><span class="p">])</span></div>
@@ -804,11 +805,11 @@
 <div class="viewcode-block" id="expand_magnitudes">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.expand_magnitudes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">expand_magnitudes</span><span class="p">(</span><span class="n">magnitude</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span> <span class="n">lookup</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    :param magnitude:</span>
 <span class="sd">    :param lookup:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">n_buses_total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lookup</span><span class="p">)</span>
     <span class="n">magnitude_expanded</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_buses_total</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lookup</span><span class="p">):</span>
@@ -823,13 +824,13 @@
 
 <span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_floating_star_phase_current</span><span class="p">(</span><span class="n">U</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span> <span class="n">Istar</span><span class="p">:</span> <span class="nb">complex</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute one phase current for a floating-star constant-current load.</span>
 
 <span class="sd">    :param U: Phase-to-neutral complex voltage.</span>
 <span class="sd">    :param Istar: Nominal phase current phasor.</span>
 <span class="sd">    :return: Phase current aligned with ``U``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">Umag</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">Umag</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">:</span>  <span class="c1"># guard</span>
         <span class="k">return</span> <span class="n">nb</span><span class="o">.</span><span class="n">complex128</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
@@ -841,7 +842,7 @@
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.floating_star_currents">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">floating_star_currents</span><span class="p">(</span><span class="n">Va</span><span class="p">,</span> <span class="n">Vb</span><span class="p">,</span> <span class="n">Vc</span><span class="p">,</span> <span class="n">Istar_a</span><span class="p">,</span> <span class="n">Istar_b</span><span class="p">,</span> <span class="n">Istar_c</span><span class="p">,</span> <span class="n">Vn0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Given the phase voltages and currents of a floating star connected current load,</span>
 <span class="sd">    this function calculates the phase currents (Ia, Ib, Ic) and the neutral voltage (Vn),</span>
 <span class="sd">    such that they meet the condition that the current flowing through the neutral point is equal to zero,</span>
@@ -855,7 +856,7 @@
 <span class="sd">    :param Vn0: Last-iteration neutral point voltage or</span>
 <span class="sd">                just the center of the phase voltages (Va,Vb,Vc) at the first iteration</span>
 <span class="sd">    :return: Ia, Ib, Ic, Vn</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">zero_voltage</span> <span class="o">=</span> <span class="mf">1e-5</span>
     <span class="n">zero_current</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="c1"># unknown: Vn (complex). Start from last-iter Vn0 or center of Va,Vb,Vc</span>
@@ -865,7 +866,7 @@
     <span class="n">max_iterations</span> <span class="o">=</span> <span class="mi">25</span>
 
     <span class="c1"># Two active constant-magnitude phase currents must have equal magnitudes</span>
-    <span class="c1"># to satisfy the floating neutral's zero-current condition.</span>
+    <span class="c1"># to satisfy the floating neutral&#39;s zero-current condition.</span>
     <span class="n">active_a</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Va</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_a</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
     <span class="n">active_b</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_b</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
     <span class="n">active_c</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Vc</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">zero_voltage</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_c</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-12</span>
@@ -881,7 +882,7 @@
             <span class="n">first_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_a</span><span class="p">)</span>
             <span class="n">second_magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Istar_c</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">first_magnitude</span> <span class="o">-</span> <span class="n">second_magnitude</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-10</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Two-phase floating-star current magnitudes must match'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Two-phase floating-star current magnitudes must match&#39;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1032,7 +1033,7 @@
                          <span class="n">Sa</span><span class="p">,</span>
                          <span class="n">Sb</span><span class="p">,</span>
                          <span class="n">Sc</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">,</span> <span class="nb">complex</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Given the phase voltages and complex powers of a floating star connected power load,</span>
 <span class="sd">    this function calculates the phase currents (Ia, Ib, Ic) and the neutral voltage (Un),</span>
 <span class="sd">    such that they meet the condition that the current flowing through the neutral point is equal to zero,</span>
@@ -1044,7 +1045,7 @@
 <span class="sd">    :param Sb: Phase B load complex power</span>
 <span class="sd">    :param Sc: Phase C load complex power</span>
 <span class="sd">    :return: Ia, Ib, Ic, Un</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">zero_current</span> <span class="o">=</span> <span class="nb">complex</span><span class="p">(</span><span class="mf">1e-10</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>
 
     <span class="c1"># A·x2 + B·x + c = 0</span>
@@ -1102,7 +1103,7 @@
                                           <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                                           <span class="n">bus_lookup</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
                                           <span class="n">branch_lookup</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 
 <span class="sd">    :param Sbus:</span>
@@ -1121,7 +1122,7 @@
 <span class="sd">    :param bus_lookup:</span>
 <span class="sd">    :param branch_lookup:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">V_expanded</span> <span class="o">=</span> <span class="n">expand_magnitudes</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">bus_lookup</span><span class="p">)</span>
     <span class="n">Vn_floating_expanded</span> <span class="o">=</span> <span class="n">expand_magnitudes</span><span class="p">(</span><span class="n">Vn_floating</span><span class="p">,</span> <span class="n">bus_lookup</span><span class="p">)</span>
 
@@ -1188,7 +1189,7 @@
                                       <span class="n">Yshunt_bus</span><span class="p">:</span> <span class="n">CxVec</span><span class="p">,</span>
                                       <span class="n">branch_rates</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                       <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param Sbus:</span>
 <span class="sd">    :param V:</span>
@@ -1203,7 +1204,7 @@
 <span class="sd">    :param branch_rates:</span>
 <span class="sd">    :param Sbase:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># power at the slack nodes</span>
     <span class="n">Sbus</span><span class="p">[</span><span class="n">vd</span><span class="p">]</span> <span class="o">=</span> <span class="n">V</span><span class="p">[</span><span class="n">vd</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">Ybus</span><span class="p">[</span><span class="n">vd</span><span class="p">,</span> <span class="p">:]</span> <span class="o">@</span> <span class="n">V</span><span class="p">)</span>
@@ -1244,7 +1245,7 @@
                                    <span class="n">active</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">X</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">tap_module</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">tap_angle</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
                                    <span class="n">F</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">T</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
                                    <span class="n">branch_rates</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Sbase</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">theta</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">    :param Sbus:</span>
 <span class="sd">    :param V:</span>
@@ -1258,7 +1259,7 @@
 <span class="sd">    :param Sbase:</span>
 <span class="sd">    :param theta: Solved unwrapped bus angles, when available from the linear model.</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># DC power flow</span>
     <span class="k">if</span> <span class="n">theta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1315,7 +1316,7 @@
         <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Split a per-bus reactive power quantity among online generators and batteries.</span>
 
 <span class="sd">    The function separates generator-like elements into two families:</span>
@@ -1457,7 +1458,7 @@
 <span class="sd">    :return:</span>
 <span class="sd">        Reactive power assigned to generators and batteries.</span>
 <span class="sd">    :rtype: Tuple[Vec, Vec]</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="c1"># Sizes are known from the input arrays, so all memory required by the</span>
     <span class="c1"># algorithm is allocated before doing any numerical work.</span>
@@ -1679,9 +1680,9 @@
 
 
 
-<div class="viewcode-block" id="split_reactive_power_between_generators_and_batteries">
-<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.split_reactive_power_between_generators_and_batteries">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">split_reactive_power_between_generators_and_batteries</span><span class="p">(</span>
+<div class="viewcode-block" id="split_reactive_power_between_voltage_controllers">
+<a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Simulations.PowerFlow.NumericalMethods.html#VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions.split_reactive_power_between_voltage_controllers">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">split_reactive_power_between_voltage_controllers</span><span class="p">(</span>
         <span class="n">Qbus</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">Qfixed_bus</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">gen_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
@@ -1699,14 +1700,22 @@
         <span class="n">batt_status</span><span class="p">:</span> <span class="n">BoolVec</span><span class="p">,</span>
         <span class="n">control_mode_int_batt</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
         <span class="n">Q0_batt</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">shunt_bus_idx</span><span class="p">:</span> <span class="n">IntVec</span><span class="p">,</span>
+        <span class="n">Qmin_sh</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">Qmax_sh</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
+        <span class="n">shunt_status</span><span class="p">:</span> <span class="n">BoolVec</span><span class="p">,</span>
+        <span class="n">Vset_sh</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">v_ctrl_val_gen</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
         <span class="n">qv_droop_val_gen</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
         <span class="n">Vm</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">enforce_q_limits</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Split solved bus reactive power between generator-like controlling devices.</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Split solved bus reactive power between all voltage-controlling devices.</span>
+
+<span class="sd">    Generators, batteries and shunts in continuous voltage control all regulate their bus the same way, so they</span>
+<span class="sd">    share one free bus Q. Every caller passes all three families; a caller without one of them passes empty arrays.</span>
 
 <span class="sd">    This routine is the reactive-power post-processing counterpart of the</span>
 <span class="sd">    generator/battery bus split. Unlike the generic quantity split, it starts</span>
@@ -1723,9 +1732,10 @@
 <span class="sd">    where ``Qdroop_i`` is the contribution of droop-controlled generators</span>
 <span class="sd">    evaluated at the solved voltage magnitude.</span>
 
-<span class="sd">    Online voltage-controlled generators and batteries share that residual</span>
-<span class="sd">    subject to their aggregate limits. Online non-controlling generators and</span>
-<span class="sd">    batteries keep their compiled set points. Offline devices receive zero.</span>
+<span class="sd">    Online voltage-controlled generators, batteries and shunts share that</span>
+<span class="sd">    residual subject to their aggregate limits. Online non-controlling</span>
+<span class="sd">    generators and batteries keep their compiled set points. Offline devices</span>
+<span class="sd">    receive zero.</span>
 
 <span class="sd">    :param Qbus: Solved nodal reactive power injection.</span>
 <span class="sd">    :param Qfixed_bus: Fixed compiled reactive contribution per bus.</span>
@@ -1744,13 +1754,34 @@
 <span class="sd">    :param batt_status: Battery active status.</span>
 <span class="sd">    :param control_mode_int_batt: Battery control mode codes.</span>
 <span class="sd">    :param Q0_batt: Battery fixed reactive set point.</span>
+<span class="sd">    :param shunt_bus_idx: Bus index of each shunt in continuous voltage control.</span>
+<span class="sd">    :param Qmin_sh: Shunt minimum injected reactive power at the solved voltage.</span>
+<span class="sd">    :param Qmax_sh: Shunt maximum injected reactive power at the solved voltage.</span>
+<span class="sd">    :param shunt_status: Shunt active status.</span>
+<span class="sd">    :param Vset_sh: Shunt voltage set points.</span>
 <span class="sd">    :param v_ctrl_val_gen: Integer code for voltage control.</span>
 <span class="sd">    :param qv_droop_val_gen: Integer code for QV droop control.</span>
 <span class="sd">    :param Vm: Solved bus voltage magnitudes.</span>
 <span class="sd">    :param enforce_q_limits: Clip voltage-controller Q reports to the declared capability limits.</span>
 <span class="sd">    :param atol: Numerical zero tolerance.</span>
-<span class="sd">    :return: Tuple with generator and battery reactive power vectors.</span>
-<span class="sd">    """</span>
+<span class="sd">    :return: Generator, battery and shunt reactive power vectors. The shunt vector is the injected Q each shunt</span>
+<span class="sd">        adds on top of the susceptance already counted in ``Qfixed_bus``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># A shunt in continuous voltage control behaves like a voltage-controlled generator with a zero set point:</span>
+    <span class="c1"># append the shunts to the generator arrays so one allocation covers every controller, and split them off at</span>
+    <span class="c1"># the end.</span>
+    <span class="n">n_gen_devices</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_bus_idx</span><span class="p">)</span>
+    <span class="n">n_shunts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">shunt_bus_idx</span><span class="p">)</span>
+    <span class="n">gen_bus_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">gen_bus_idx</span><span class="p">,</span> <span class="n">shunt_bus_idx</span><span class="p">))</span>
+    <span class="n">Qmin_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Qmin_gen</span><span class="p">,</span> <span class="n">Qmin_sh</span><span class="p">))</span>
+    <span class="n">Qmax_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Qmax_gen</span><span class="p">,</span> <span class="n">Qmax_sh</span><span class="p">))</span>
+    <span class="n">gen_status</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">gen_status</span><span class="p">,</span> <span class="n">shunt_status</span><span class="p">))</span>
+    <span class="n">control_mode_int_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">control_mode_int_gen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_shunts</span><span class="p">,</span> <span class="n">v_ctrl_val_gen</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)))</span>
+    <span class="n">Q0_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Q0_gen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_shunts</span><span class="p">)))</span>
+    <span class="n">Vset_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Vset_gen</span><span class="p">,</span> <span class="n">Vset_sh</span><span class="p">))</span>
+    <span class="n">k_droop_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">k_droop_gen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_shunts</span><span class="p">)))</span>
+    <span class="n">dead_band_gen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">dead_band_gen</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_shunts</span><span class="p">)))</span>
+
     <span class="n">n_bus</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Qbus</span><span class="p">)</span>
     <span class="n">n_gen</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_bus_idx</span><span class="p">)</span>
     <span class="n">n_batt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batt_bus_idx</span><span class="p">)</span>
@@ -1767,6 +1798,10 @@
     <span class="n">control_count_per_bus</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
     <span class="n">qshare_per_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="n">qflat_extra_per_bus</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="c1"># IIDM may encode unlimited limits as DBL_MAX. Summing those ranges or</span>
+    <span class="c1"># subtracting opposite limits overflows and destroys the solved Q result.</span>
+    <span class="n">extreme_limits</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_bus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">safe_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">max</span> <span class="o">/</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_gen</span> <span class="o">+</span> <span class="n">n_batt</span><span class="p">))</span>
 
     <span class="n">delta_v</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">q_droop_value</span><span class="p">:</span> <span class="nb">float</span>
@@ -1778,8 +1813,11 @@
 
         <span class="k">if</span> <span class="n">gen_status</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">:</span>
-                <span class="n">qmin_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                <span class="n">qmax_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">safe_limit</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">safe_limit</span><span class="p">:</span>
+                    <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qmin_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
+                    <span class="n">qmax_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
                 <span class="n">control_count_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">elif</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">qv_droop_val_gen</span><span class="p">:</span>
                 <span class="n">q_droop_value</span> <span class="o">=</span> <span class="n">generator_qv_droop</span><span class="p">(</span>
@@ -1797,8 +1835,11 @@
 
         <span class="k">if</span> <span class="n">batt_status</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">control_mode_int_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">:</span>
-                <span class="n">qmin_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmin_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
-                <span class="n">qmax_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmax_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Qmin_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">safe_limit</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Qmax_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">safe_limit</span><span class="p">:</span>
+                    <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qmin_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmin_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
+                    <span class="n">qmax_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="n">Qmax_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
                 <span class="n">control_count_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">pass</span>
@@ -1856,10 +1897,15 @@
             <span class="k">if</span> <span class="n">control_mode_int_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">:</span>
                 <span class="n">qmin_gen_value</span> <span class="o">=</span> <span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
                 <span class="n">qmax_gen_value</span> <span class="o">=</span> <span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span>
-                <span class="n">qrange_gen_value</span> <span class="o">=</span> <span class="n">qmax_gen_value</span> <span class="o">-</span> <span class="n">qmin_gen_value</span>
+                <span class="k">if</span> <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]:</span>
+                    <span class="n">qrange_gen_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qrange_gen_value</span> <span class="o">=</span> <span class="n">qmax_gen_value</span> <span class="o">-</span> <span class="n">qmin_gen_value</span>
                 <span class="c1"># Reject non-finite limits before reconstructing the device Q</span>
                 <span class="c1"># because 0 * NaN still raises an invalid warning in NumPy.</span>
-                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmin_gen_value</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmax_gen_value</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]:</span>
+                    <span class="k">pass</span>
+                <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmin_gen_value</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmax_gen_value</span><span class="p">):</span>
                     <span class="k">if</span> <span class="n">qrange_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">atol</span><span class="p">:</span>
                         <span class="n">q_gen</span><span class="p">[</span><span class="n">gen_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">qmin_gen_value</span> <span class="o">+</span> <span class="n">qshare_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">qrange_gen_value</span>
                     <span class="k">else</span><span class="p">:</span>
@@ -1884,10 +1930,15 @@
             <span class="k">if</span> <span class="n">control_mode_int_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">:</span>
                 <span class="n">qmin_batt_value</span> <span class="o">=</span> <span class="n">Qmin_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
                 <span class="n">qmax_batt_value</span> <span class="o">=</span> <span class="n">Qmax_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span>
-                <span class="n">qrange_batt_value</span> <span class="o">=</span> <span class="n">qmax_batt_value</span> <span class="o">-</span> <span class="n">qmin_batt_value</span>
+                <span class="k">if</span> <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]:</span>
+                    <span class="n">qrange_batt_value</span> <span class="o">=</span> <span class="mf">0.0</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qrange_batt_value</span> <span class="o">=</span> <span class="n">qmax_batt_value</span> <span class="o">-</span> <span class="n">qmin_batt_value</span>
                 <span class="c1"># Reject non-finite limits before reconstructing the device Q</span>
                 <span class="c1"># because 0 * NaN still raises an invalid warning in NumPy.</span>
-                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmin_batt_value</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmax_batt_value</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">extreme_limits</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]:</span>
+                    <span class="k">pass</span>
+                <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmin_batt_value</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">qmax_batt_value</span><span class="p">):</span>
                     <span class="k">if</span> <span class="n">qrange_control_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">atol</span><span class="p">:</span>
                         <span class="n">q_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">qmin_batt_value</span> <span class="o">+</span> <span class="n">qshare_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">*</span> <span class="n">qrange_batt_value</span>
                     <span class="k">else</span><span class="p">:</span>
@@ -1899,7 +1950,44 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="n">q_batt</span><span class="p">[</span><span class="n">batt_idx</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
 
-    <span class="k">return</span> <span class="n">q_gen</span><span class="p">,</span> <span class="n">q_batt</span></div>
+    <span class="c1"># On extreme-range buses use bounded equal sharing around the fixed Q set</span>
+    <span class="c1"># points. This avoids subtracting or adding astronomical capability limits.</span>
+    <span class="k">for</span> <span class="n">bus_idx</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">extreme_limits</span><span class="p">):</span>
+        <span class="n">gens</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">gen_status</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">gen_bus_idx</span> <span class="o">==</span> <span class="n">bus_idx</span><span class="p">)</span>
+                                      <span class="o">&amp;</span> <span class="p">(</span><span class="n">control_mode_int_gen</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">))</span>
+        <span class="n">batts</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">batt_status</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">batt_bus_idx</span> <span class="o">==</span> <span class="n">bus_idx</span><span class="p">)</span>
+                                       <span class="o">&amp;</span> <span class="p">(</span><span class="n">control_mode_int_batt</span> <span class="o">==</span> <span class="n">v_ctrl_val_gen</span><span class="p">))</span>
+        <span class="n">lower</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Qmin_gen</span><span class="p">[</span><span class="n">gens</span><span class="p">],</span> <span class="n">Qmin_batt</span><span class="p">[</span><span class="n">batts</span><span class="p">]))</span>
+        <span class="n">upper</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Qmax_gen</span><span class="p">[</span><span class="n">gens</span><span class="p">],</span> <span class="n">Qmax_batt</span><span class="p">[</span><span class="n">batts</span><span class="p">]))</span>
+        <span class="n">allocated</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">Q0_gen</span><span class="p">[</span><span class="n">gens</span><span class="p">],</span> <span class="n">Q0_batt</span><span class="p">[</span><span class="n">batts</span><span class="p">]))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">enforce_q_limits</span><span class="p">:</span>
+            <span class="n">allocated</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">allocated</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="n">required</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Qbus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span> <span class="o">-</span> <span class="n">qfixed_per_bus</span><span class="p">[</span><span class="n">bus_idx</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">iteration</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">allocated</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">residual</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">required</span> <span class="o">-</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">allocated</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">residual</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">atol</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">elif</span> <span class="n">enforce_q_limits</span> <span class="ow">and</span> <span class="n">residual</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">available</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">allocated</span> <span class="o">&lt;</span> <span class="n">upper</span>
+            <span class="k">elif</span> <span class="n">enforce_q_limits</span><span class="p">:</span>
+                <span class="n">available</span> <span class="o">=</span> <span class="n">allocated</span> <span class="o">&gt;</span> <span class="n">lower</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">available</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">allocated</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+            <span class="n">count_available</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">available</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">count_available</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">allocated</span><span class="p">[</span><span class="n">available</span><span class="p">]</span> <span class="o">+=</span> <span class="n">residual</span> <span class="o">/</span> <span class="n">count_available</span>
+                <span class="k">if</span> <span class="n">enforce_q_limits</span><span class="p">:</span>
+                    <span class="n">allocated</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">allocated</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
+        <span class="n">q_gen</span><span class="p">[</span><span class="n">gens</span><span class="p">]</span> <span class="o">=</span> <span class="n">allocated</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="n">gens</span><span class="p">)]</span>
+        <span class="n">q_batt</span><span class="p">[</span><span class="n">batts</span><span class="p">]</span> <span class="o">=</span> <span class="n">allocated</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">gens</span><span class="p">):]</span>
+
+    <span class="k">return</span> <span class="n">q_gen</span><span class="p">[:</span><span class="n">n_gen_devices</span><span class="p">],</span> <span class="n">q_batt</span><span class="p">,</span> <span class="n">q_gen</span><span class="p">[</span><span class="n">n_gen_devices</span><span class="p">:]</span></div>
 
 
 
@@ -1921,7 +2009,7 @@
         <span class="n">Q0_batt</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-12</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Vec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Split one solved bus quantity among online generator-like devices at slack buses.</span>
 
 <span class="sd">    This helper is used after the main power-flow post-processing to reconstruct</span>
@@ -1951,7 +2039,7 @@
 <span class="sd">    :param Q0_batt: Battery baseline values kept at non-slack buses.</span>
 <span class="sd">    :param atol: Numerical zero tolerance.</span>
 <span class="sd">    :return: Tuple with generator and battery reconstructed values.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">n_bus</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Qbus</span><span class="p">)</span>
     <span class="n">n_gen</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_bus_idx</span><span class="p">)</span>
     <span class="n">n_batt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">batt_bus_idx</span><span class="p">)</span>
@@ -2083,13 +2171,13 @@
         <span class="n">q_balance_buses</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">voltage_controlled</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">IntVec</span><span class="p">,</span> <span class="n">IntVec</span><span class="p">,</span> <span class="n">Vec</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Find independent reactive-sharing equations for remote voltage controllers.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Find independent reactive-sharing equations for remote voltage controllers.</span>
 
 <span class="sd">    :param nc: Compiled circuit with topology-adjusted connection buses.</span>
 <span class="sd">    :param q_balance_buses: Buses with a fixed-Q equation, including saturated controls.</span>
 <span class="sd">    :param voltage_controlled: Buses whose voltage magnitude is fixed.</span>
 <span class="sd">    :return: Source buses, reference buses, and source-to-reference rating ratios.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">base_q</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">bus_data</span><span class="o">.</span><span class="n">is_q_controlled</span><span class="p">)</span>
                       <span class="k">if</span> <span class="n">q_balance_buses</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">q_balance_buses</span><span class="p">)</span>
     <span class="n">fixed_q</span><span class="p">:</span> <span class="n">BoolVec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">nbus</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>

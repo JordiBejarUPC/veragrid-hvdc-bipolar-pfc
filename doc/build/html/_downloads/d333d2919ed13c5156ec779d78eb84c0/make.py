@@ -21,6 +21,7 @@ status = build_main(
         '-d', str(build_dir / builder / 'doctrees'),  # Directory for doctrees (you can change this)
         confdir,
         str(build_dir / builder),  # Output directory for generated documentation
+        confdir,
     ]
 )
 

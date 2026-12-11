@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,14 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +81,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -449,10 +455,16 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_systems.exst2</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_exst2_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_systems.exst2a</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_exst2a_template</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.excitation_systems.esst2a</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_esst2a_template</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.international_models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="n">get_international_model_builders</span> <span class="k">as</span> <span class="n">get_builders</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.international_models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="n">get_international_model_builders</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_python_identifier</span><span class="p">(</span><span class="n">source_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Convert one imported Modelica symbol name into a Python identifier.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert one imported Modelica symbol name into a Python identifier.</span>
 
 <span class="sd">    The Dynamic Block Properties editor serializes symbolic equations as</span>
 <span class="sd">    Python source. Modelica hierarchy separators, array indices and generated</span>
@@ -460,18 +472,18 @@
 
 <span class="sd">    :param source_name: Symbol name emitted by the Modelica importer.</span>
 <span class="sd">    :return: Python-compatible spelling of the same symbolic name.</span>
-<span class="sd">    """</span>
-    <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^0-9A-Za-z_]"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">source_name</span><span class="p">)</span>
-    <span class="n">identifier</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"_+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">identifier</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[^0-9A-Za-z_]&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">,</span> <span class="n">source_name</span><span class="p">)</span>
+    <span class="n">identifier</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;_+&quot;</span><span class="p">,</span> <span class="s2">&quot;_&quot;</span><span class="p">,</span> <span class="n">identifier</span><span class="p">)</span>
 
     <span class="c1"># Keep even unusual generated names representable in editable source.</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">identifier</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">identifier</span> <span class="o">=</span> <span class="s2">"variable"</span>
+        <span class="n">identifier</span> <span class="o">=</span> <span class="s2">&quot;variable&quot;</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
     <span class="k">if</span> <span class="n">identifier</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="ow">or</span> <span class="n">keyword</span><span class="o">.</span><span class="n">iskeyword</span><span class="p">(</span><span class="n">identifier</span><span class="p">):</span>
-        <span class="n">identifier</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"variable_</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">identifier</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;variable_</span><span class="si">{</span><span class="n">identifier</span><span class="si">}</span><span class="s2">&quot;</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -481,25 +493,24 @@
 <div class="viewcode-block" id="get_international_model_builders">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.html#VeraGridEngine.Templates.Rms.get_international_model_builders">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_international_model_builders</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return builders for imported international standard models.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return builders for imported international standard models.</span>
 
 <span class="sd">    :return: International model names mapped to their template builders.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.international_models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-        <span class="n">get_international_model_builders</span> <span class="k">as</span> <span class="n">get_builders</span><span class="p">,</span>
-    <span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">return</span> <span class="n">get_builders</span><span class="p">()</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_imported_variable_names</span><span class="p">(</span>
+<div class="viewcode-block" id="normalize_imported_variable_names">
+<a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Templates.Rms.html#VeraGridEngine.Templates.Rms.normalize_imported_variable_names">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalize_imported_variable_names</span><span class="p">(</span>
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">existing_variable_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Normalize only the variables allocated by one imported template.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Normalize only the variables allocated by one imported template.</span>
 
-<span class="sd">    Symbolic identity is UID-based, so changing a variable's serialization</span>
+<span class="sd">    Symbolic identity is UID-based, so changing a variable&#39;s serialization</span>
 <span class="sd">    name leaves the equations unchanged. Existing editor variables are kept</span>
 <span class="sd">    untouched, and deterministic suffixes avoid collisions after punctuation</span>
 <span class="sd">    is converted to underscores.</span>
@@ -507,7 +518,7 @@
 <span class="sd">    :param vf: Factory containing both existing and newly imported variables.</span>
 <span class="sd">    :param existing_variable_uids: Stable identities present before import.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">all_variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">new_variables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">seen_variable_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
@@ -544,11 +555,12 @@
         <span class="n">unique_identifier</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">base_identifier</span>
         <span class="n">suffix</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span>
         <span class="k">while</span> <span class="n">unique_identifier</span> <span class="ow">in</span> <span class="n">occupied_names</span><span class="p">:</span>
-            <span class="n">unique_identifier</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base_identifier</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">unique_identifier</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base_identifier</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span>
             <span class="n">suffix</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="n">variable</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="n">unique_identifier</span><span class="p">)</span>
-        <span class="n">occupied_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">unique_identifier</span><span class="p">)</span>
+        <span class="n">occupied_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">unique_identifier</span><span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="build_international_standard_template">
@@ -558,7 +570,7 @@
         <span class="n">vf</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
         <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RmsModelTemplate</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Materialize one international-standard dynamic model without function pointers.</span>
 
 <span class="sd">    :param model: Enumerated dynamic model to materialize.</span>
@@ -569,7 +581,7 @@
 <span class="sd">    :type name: str | None</span>
 <span class="sd">    :return: Materialized international-standard RMS dynamic template.</span>
 <span class="sd">    :rtype: RmsModelTemplate</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">template</span><span class="p">:</span> <span class="n">RmsModelTemplate</span>
     <span class="n">existing_variable_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">vf</span><span class="o">.</span><span class="n">get_vars_dict</span><span class="p">()</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
     <span class="n">existing_variable_uids</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">vf</span><span class="o">.</span><span class="n">get_diff_var_dict</span><span class="p">()</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
@@ -610,7 +622,7 @@
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">DC1C</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_dc1c_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">EXAC1</span><span class="p">:</span>
-        <span class="n">template</span> <span class="o">=</span> <span class="n">build_brushless_exciter_base</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="s1">'EXAC1'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_brushless_exciter_base</span><span class="p">(</span><span class="n">vf</span><span class="p">,</span> <span class="s1">&#39;EXAC1&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">GOVHYDRO4</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_govhydro4_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">GOVSTEAM1</span><span class="p">:</span>
@@ -674,7 +686,7 @@
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">PSS6C</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_pss6c_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">PSS7C</span><span class="p">:</span>
-        <span class="n">template</span> <span class="o">=</span> <span class="n">build_pss7c_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'PSS7C'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_pss7c_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;PSS7C&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
             <span class="n">parameters</span><span class="o">=</span><span class="n">RampStabilizerParameters</span><span class="p">(),</span>
             <span class="n">canonical_gains</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">),</span> <span class="n">canonical_times</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">),</span>
             <span class="n">canonical_stage_gains</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="mf">1.0</span><span class="p">),</span> <span class="n">pss_on</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pss_off</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">xcomp</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">tcomp</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
@@ -734,7 +746,7 @@
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_tgov3_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">TGOV4</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_tgov4_thermal_train</span><span class="p">(</span>
-            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'TGOV4'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
+            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;TGOV4&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">UEL1</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_uel1_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
@@ -824,7 +836,7 @@
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_gast_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">GAST2A</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_gast2a_template</span><span class="p">(</span>
-            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'GAST2A'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
+            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;GAST2A&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">IEEEG3</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_ieeeg3_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
@@ -851,7 +863,7 @@
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">OSTB2T</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_ostb2t_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">OSTB5T</span><span class="p">:</span>
-        <span class="n">template</span> <span class="o">=</span> <span class="n">build_ostb2t_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'OSTB5T'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="n">build_ostb2t_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;OSTB5T&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">PSS1A</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_pss1a_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">PSS4B</span><span class="p">:</span>
@@ -932,7 +944,7 @@
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_cpaaut_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">WT12T1</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_wt12t1_drive_train_template</span><span class="p">(</span>
-            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'WT12T1 drive train'</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
+            <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;WT12T1 drive train&#39;</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">name</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">REMCMP</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_remcmp_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
@@ -949,20 +961,17 @@
     <span class="k">elif</span> <span class="n">model</span> <span class="o">==</span> <span class="n">InternationalStandardModel</span><span class="o">.</span><span class="n">EXST2</span><span class="p">:</span>
         <span class="n">template</span> <span class="o">=</span> <span class="n">build_exst2_template</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.international_models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-            <span class="n">get_international_model_builders</span><span class="p">,</span>
-        <span class="p">)</span>
 
         <span class="n">international_model_builders</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_international_model_builders</span><span class="p">()</span>
         <span class="n">builder</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">international_model_builders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">builder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported international-standard model: </span><span class="si">{</span><span class="n">model</span><span class="si">!s}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported international-standard model: </span><span class="si">{</span><span class="n">model</span><span class="si">!s}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">template</span> <span class="o">=</span> <span class="n">builder</span><span class="p">(</span><span class="n">vfactory</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
 
     <span class="c1"># Imported Modelica names contain hierarchy and index punctuation that is</span>
-    <span class="c1"># not valid in the editor's Python equation representation.</span>
-    <span class="n">_normalize_imported_variable_names</span><span class="p">(</span>
+    <span class="c1"># not valid in the editor&#39;s Python equation representation.</span>
+    <span class="n">normalize_imported_variable_names</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">vf</span><span class="p">,</span>
         <span class="n">existing_variable_uids</span><span class="o">=</span><span class="n">existing_variable_uids</span><span class="p">,</span>
     <span class="p">)</span>

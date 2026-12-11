@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -118,9 +119,15 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_status_dict</span><span class="p">,</span> <span class="n">pg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.activation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">build_status_dict</span><span class="p">,</span>
+    <span class="n">pg</span><span class="p">,</span>
+    <span class="n">shunt_filter_input_dict</span><span class="p">,</span>
+    <span class="n">shunt_filter_layout_dict</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Compilers.Gslv.common</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">apply_three_phase_shunt_data</span><span class="p">,</span>
+    <span class="n">apply_three_phase_shunt_profiles</span><span class="p">,</span>
     <span class="n">fill_profile</span><span class="p">,</span>
     <span class="n">fill_profile_with_array</span><span class="p">,</span>
     <span class="n">get_single_three_phase_snapshot_index</span><span class="p">,</span>
@@ -137,14 +144,15 @@
 <div class="viewcode-block" id="convert_shunt">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#VeraGridEngine.Compilers.Gslv.Devices.shunts.convert_shunt">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">convert_shunt</span><span class="p">(</span><span class="n">elm</span><span class="p">:</span> <span class="n">Shunt</span><span class="p">,</span>
-                  <span class="n">bus_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"pg.Bus"</span><span class="p">],</span>
-                  <span class="n">facility_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Facility</span><span class="p">,</span> <span class="s2">"pg.Facility"</span><span class="p">],</span>
-                  <span class="n">technology_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Technology</span><span class="p">,</span> <span class="s2">"pg.Technology"</span><span class="p">],</span>
+                  <span class="n">bus_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">&quot;pg.Bus&quot;</span><span class="p">],</span>
+                  <span class="n">facility_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Facility</span><span class="p">,</span> <span class="s2">&quot;pg.Facility&quot;</span><span class="p">],</span>
+                  <span class="n">technology_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Technology</span><span class="p">,</span> <span class="s2">&quot;pg.Technology&quot;</span><span class="p">],</span>
                   <span class="n">n_time</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                   <span class="n">use_time_series</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+                  <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                   <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                  <span class="n">add_three_phase_data</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"pg.Shunt"</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+                  <span class="n">add_three_phase_data</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;pg.Shunt&quot;</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Convert one VeraGrid shunt into one GSLV shunt.</span>
 
 <span class="sd">    :param elm: VeraGrid shunt.</span>
@@ -156,7 +164,7 @@
 <span class="sd">    :param time_indices: Optional time-series selection.</span>
 <span class="sd">    :param add_three_phase_data: Export explicit three-phase fields when available.</span>
 <span class="sd">    :return: GSLV shunt.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">sh</span> <span class="o">=</span> <span class="n">pg</span><span class="o">.</span><span class="n">Shunt</span><span class="p">(</span>
         <span class="n">nt</span><span class="o">=</span><span class="n">n_time</span><span class="p">,</span>
         <span class="n">bus</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">bus</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">bus_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">idtag</span><span class="p">],</span>
@@ -167,6 +175,15 @@
         <span class="n">B</span><span class="o">=</span><span class="n">elm</span><span class="o">.</span><span class="n">B</span><span class="p">,</span>
         <span class="n">build_status</span><span class="o">=</span><span class="n">build_status_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">build_status</span><span class="p">],</span>
     <span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_layout</span> <span class="o">=</span> <span class="n">shunt_filter_layout_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_layout</span><span class="p">]</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_input</span> <span class="o">=</span> <span class="n">shunt_filter_input_dict</span><span class="p">[</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_input</span><span class="p">]</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_Q</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_Q</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_nres</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_nres</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_quality</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_quality</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_R</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_R</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_X</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_X</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_B</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_B</span><span class="p">)</span>
+    <span class="n">sh</span><span class="o">.</span><span class="n">filter_Rp</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">filter_Rp</span><span class="p">)</span>
     <span class="n">set_injection_associations</span><span class="p">(</span>
         <span class="n">gslv_elm</span><span class="o">=</span><span class="n">sh</span><span class="p">,</span>
         <span class="n">elm</span><span class="o">=</span><span class="n">elm</span><span class="p">,</span>
@@ -196,6 +213,11 @@
             <span class="n">time_index</span><span class="o">=</span><span class="n">snapshot_time_index</span><span class="p">,</span>
             <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">use_time_series</span> <span class="ow">and</span> <span class="p">(</span><span class="n">n_time</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">time_indices</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">elm</span><span class="o">.</span><span class="n">filter_layout</span> <span class="o">==</span> <span class="n">ShuntFilterLayout</span><span class="o">.</span><span class="n">NoLayout</span><span class="p">):</span>
+            <span class="n">apply_three_phase_shunt_profiles</span><span class="p">(</span><span class="n">sh</span><span class="p">,</span> <span class="n">elm</span><span class="p">,</span> <span class="n">time_indices</span><span class="p">,</span> <span class="n">n_time</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -206,15 +228,16 @@
 <div class="viewcode-block" id="add_shunts">
 <a class="viewcode-back" href="../../../../../rst_source/api/auto/VeraGridEngine.Compilers.Gslv.Devices.html#VeraGridEngine.Compilers.Gslv.Devices.shunts.add_shunts">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">add_shunts</span><span class="p">(</span><span class="n">circuit</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
-               <span class="n">gslv_grid</span><span class="p">:</span> <span class="s2">"pg.MultiCircuit"</span><span class="p">,</span>
-               <span class="n">bus_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"pg.Bus"</span><span class="p">],</span>
-               <span class="n">facility_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Facility</span><span class="p">,</span> <span class="s2">"pg.Facility"</span><span class="p">],</span>
-               <span class="n">technology_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Technology</span><span class="p">,</span> <span class="s2">"pg.Technology"</span><span class="p">],</span>
+               <span class="n">gslv_grid</span><span class="p">:</span> <span class="s2">&quot;pg.MultiCircuit&quot;</span><span class="p">,</span>
+               <span class="n">bus_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">&quot;pg.Bus&quot;</span><span class="p">],</span>
+               <span class="n">facility_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Facility</span><span class="p">,</span> <span class="s2">&quot;pg.Facility&quot;</span><span class="p">],</span>
+               <span class="n">technology_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Technology</span><span class="p">,</span> <span class="s2">&quot;pg.Technology&quot;</span><span class="p">],</span>
                <span class="n">time_series</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+               <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                <span class="n">n_time</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
                <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-               <span class="n">add_three_phase_data</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+               <span class="n">add_three_phase_data</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Add every VeraGrid shunt to the target GSLV grid.</span>
 
 <span class="sd">    :param circuit: VeraGrid circuit.</span>
@@ -227,7 +250,7 @@
 <span class="sd">    :param time_indices: Optional time-series selection.</span>
 <span class="sd">    :param add_three_phase_data: Export explicit three-phase fields when available.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">devices</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">get_shunts</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="n">devices</span><span class="p">:</span>
         <span class="n">sh</span> <span class="o">=</span> <span class="n">convert_shunt</span><span class="p">(</span>

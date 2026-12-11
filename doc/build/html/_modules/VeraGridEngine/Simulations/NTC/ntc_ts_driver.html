@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -148,7 +149,7 @@
                                <span class="n">vsc_devices</span><span class="p">:</span> <span class="n">List</span><span class="p">,</span>
                                <span class="n">time_step</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
                                <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Compute a hashable topology and converter-control signature at a given time step.</span>
 
 <span class="sd">    Used by the time-series NTC driver to reuse precomputed PTDF/LODF and multi-contingency</span>
@@ -162,7 +163,7 @@
 <span class="sd">    :param time_step: Time-series index to evaluate</span>
 <span class="sd">    :param scn_idx: Scenario index</span>
 <span class="sd">    :return: Integer hash representing the topology state</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">b_states</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">get_active_at</span><span class="p">(</span><span class="n">time_step</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">branches</span><span class="p">)</span>
     <span class="n">s_states</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">get_closed_at</span><span class="p">(</span><span class="n">time_step</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">switches</span><span class="p">)</span>
     <span class="n">t_taps</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">get_tap_module_at</span><span class="p">(</span><span class="n">time_step</span><span class="p">,</span> <span class="n">scn_idx</span><span class="p">)),</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">trafos2w</span><span class="p">)</span>
@@ -178,16 +179,16 @@
 <div class="viewcode-block" id="NtcOperatingPoints">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.NtcOperatingPoints">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NtcOperatingPoints</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    The operating points of an NTC time series, served one time step at a time as OPF results,</span>
 <span class="sd">    so a power flow time series reproduces the NTC flows of every time step the NTC solved.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"grid"</span><span class="p">,</span>
-        <span class="s2">"results"</span><span class="p">,</span>
-        <span class="s2">"transfer_method"</span><span class="p">,</span>
-        <span class="s2">"scn_idx"</span><span class="p">,</span>
-        <span class="s2">"rows"</span><span class="p">,</span>
+        <span class="s2">&quot;grid&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;results&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;transfer_method&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;scn_idx&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;rows&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
@@ -195,14 +196,14 @@
                  <span class="n">results</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityTimeSeriesResults</span><span class="p">,</span>
                  <span class="n">transfer_method</span><span class="p">:</span> <span class="n">AvailableTransferMode</span><span class="p">,</span>
                  <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Locate the results row of every time step the NTC solved.</span>
 
 <span class="sd">        :param grid: circuit the NTC was solved on</span>
 <span class="sd">        :param results: NTC time series results, with or without the clusters expanded</span>
 <span class="sd">        :param transfer_method: transfer method of that NTC run</span>
 <span class="sd">        :param scn_idx: Stochastic scenario column used to solve the NTC.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span> <span class="o">=</span> <span class="n">grid</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityTimeSeriesResults</span> <span class="o">=</span> <span class="n">results</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">:</span> <span class="n">AvailableTransferMode</span> <span class="o">=</span> <span class="n">transfer_method</span>
@@ -228,12 +229,12 @@
 <div class="viewcode-block" id="NtcOperatingPoints.get_at">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.NtcOperatingPoints.get_at">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_at</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OptimalPowerFlowResults</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        NTC operating point of a time step.</span>
 
 <span class="sd">        :param t: time step</span>
 <span class="sd">        :return: OPF results holding the NTC operating point, or None where the NTC did not solve it</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="n">t</span><span class="p">])</span>
         <span class="k">if</span> <span class="n">row</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -254,11 +255,11 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.OptimalNetTransferCapacityTimeSeriesDriver">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">OptimalNetTransferCapacityTimeSeriesDriver</span><span class="p">(</span><span class="n">TimeSeriesDriverTemplate</span><span class="p">):</span>
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"options"</span><span class="p">,</span>
-        <span class="s2">"scn_idx"</span><span class="p">,</span>
-        <span class="s2">"unresolved_counter"</span><span class="p">,</span>
-        <span class="s2">"installed_alpha"</span><span class="p">,</span>
-        <span class="s2">"installed_alpha_n1"</span><span class="p">,</span>
+        <span class="s2">&quot;options&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;scn_idx&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;unresolved_counter&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;installed_alpha&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;installed_alpha_n1&quot;</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="n">tpe</span> <span class="o">=</span> <span class="n">SimulationTypes</span><span class="o">.</span><span class="n">OptimalNetTransferCapacityTimeSeries_run</span>
@@ -266,17 +267,16 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
                  <span class="n">options</span><span class="p">:</span> <span class="n">OptimalNetTransferCapacityOptions</span><span class="p">,</span>
                  <span class="n">time_indices</span><span class="p">:</span> <span class="n">IntVec</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                 <span class="o">*</span><span class="p">,</span>
-                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+                 <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+                 <span class="n">clustering_results</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ClusteringResults</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :param grid: MultiCircuit Object</span>
 <span class="sd">        :param options: Optimal net transfer capacity options</span>
 <span class="sd">        :param time_indices: time index to start (optional)</span>
 <span class="sd">        :param clustering_results: ClusteringResults (optional)</span>
 <span class="sd">        :param scn_idx: Stochastic scenario column to optimize.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">TimeSeriesDriverTemplate</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
@@ -298,9 +298,9 @@
 <div class="viewcode-block" id="OptimalNetTransferCapacityTimeSeriesDriver.opf">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.OptimalNetTransferCapacityTimeSeriesDriver.opf">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">opf</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Run thread</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">report_progress</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
@@ -315,6 +315,7 @@
             <span class="n">time_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">,</span>
             <span class="n">clustering_results</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">clustering_results</span><span class="p">,</span>
             <span class="n">transmission_reliability_margin</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transmission_reliability_margin</span><span class="p">,</span>
+            <span class="n">transfer_method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">transfer_method</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">phase_shifter_indices</span> <span class="o">=</span> <span class="n">collect_phase_shifter_indices</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">,</span>
@@ -488,32 +489,29 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">report_progress2</span><span class="p">(</span><span class="n">t_idx</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">time_indices</span><span class="p">))</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">progress_text</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Optimal net transfer capacity at '</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">time_profile</span><span class="p">[</span><span class="n">t</span><span class="p">]))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">&#39;Optimal net transfer capacity at &#39;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">time_profile</span><span class="p">[</span><span class="n">t</span><span class="p">]))</span>
 
             <span class="k">else</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s1">'Optimal net transfer capacity at '</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">time_profile</span><span class="p">[</span><span class="n">t</span><span class="p">]))</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Optimal net transfer capacity at &#39;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="o">.</span><span class="n">time_profile</span><span class="p">[</span><span class="n">t</span><span class="p">]))</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_cancel</span><span class="p">():</span>
                 <span class="k">return</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Done!'</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">&#39;Done!&#39;</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="OptimalNetTransferCapacityTimeSeriesDriver.run">
-<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Simulations.NTC.html#VeraGridEngine.Simulations.NTC.ntc_ts_driver.OptimalNetTransferCapacityTimeSeriesDriver.run">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 
 <span class="sd">        :return:</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tic</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s2">"Compiling and configuring..."</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s2">&quot;Compiling and configuring...&quot;</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">opf</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">'Done!'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">report_text</span><span class="p">(</span><span class="s1">&#39;Done!&#39;</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">toc</span><span class="p">()</span></div>
-</div>
 
 </pre></div>
 

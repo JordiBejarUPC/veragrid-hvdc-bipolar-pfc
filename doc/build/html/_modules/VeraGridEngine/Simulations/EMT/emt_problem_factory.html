@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -122,6 +123,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.emt_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">JMartiFitBundle</span><span class="p">,</span> <span class="n">JMartiRuntimeData</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.EMT.ULM_Sim.ulm_model_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">UlmModelData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtProblemTypes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults3Ph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Simulations.PowerFlow.power_flow_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">PowerFlowResults</span>
@@ -145,8 +147,9 @@
                       <span class="n">logger</span><span class="p">:</span> <span class="n">Logger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                       <span class="n">t_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                       <span class="n">scn_idx</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                      <span class="n">jmarti_models</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="n">JMartiRuntimeData</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmtProblemDae</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+                      <span class="n">jmarti_models</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">JMartiFitBundle</span> <span class="o">|</span> <span class="n">JMartiRuntimeData</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                      <span class="n">ulm_models</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">UlmModelData</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmtProblemDae</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the EMT problem implementation selected in the simulation options.</span>
 
 <span class="sd">    :param grid: Electrical grid whose devices define the EMT problem.</span>
@@ -158,12 +161,13 @@
 <span class="sd">    :param t_idx: Profile row matching the power-flow result, or None for the snapshot.</span>
 <span class="sd">    :param scn_idx: Scenario column matching the power-flow result.</span>
 <span class="sd">    :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.</span>
+<span class="sd">    :param ulm_models: Continuous SI ULM inputs indexed by branch idtag.</span>
 <span class="sd">    :return: Configured EMT problem ready to be passed to a solver.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">problem_type</span> <span class="ow">in</span> <span class="n">EMT_PROBLEM_CLASS_MAP</span><span class="p">:</span>
         <span class="n">problem_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">EmtProblemDae</span><span class="p">]</span> <span class="o">=</span> <span class="n">EMT_PROBLEM_CLASS_MAP</span><span class="p">[</span><span class="n">options</span><span class="o">.</span><span class="n">problem_type</span><span class="p">]</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported EMT problem type: </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">problem_type</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported EMT problem type: </span><span class="si">{</span><span class="n">options</span><span class="o">.</span><span class="n">problem_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">problem_cls</span><span class="p">(</span>
         <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
@@ -175,6 +179,7 @@
         <span class="n">t_idx</span><span class="o">=</span><span class="n">t_idx</span><span class="p">,</span>
         <span class="n">scn_idx</span><span class="o">=</span><span class="n">scn_idx</span><span class="p">,</span>
         <span class="n">jmarti_models</span><span class="o">=</span><span class="n">jmarti_models</span><span class="p">,</span>
+        <span class="n">ulm_models</span><span class="o">=</span><span class="n">ulm_models</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 </pre></div>

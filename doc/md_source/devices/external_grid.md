@@ -4,13 +4,7 @@
 
 An `ExternalGrid` represents an equivalent network connection used to model an upstream or boundary system.
 
-This device connects to a bus and contributes power, current, or admittance to the solved network model without adding a fictitious calculation bus:
-
-- **`VD` (`r = 0, x = 0`)**: Ideal slack bus (fixes `Vm`, `Va`).
-- **`PV` (`r = 0, x = 0`)**: Ideal PV bus (fixes `Vm`).
-- **`PQ` (`r = 0, x = 0, g = 0, b = 0`)**: Constant `(P, Q)` power injection.
-- **`PQ` (`r, x` or `g, b` non-zero)**: IIDM `DanglingLine` equivalent (pi-section `r, x, g, b` terminated by constant `P, Q`), compiled into a 1-port ZIP model in `LoadData`.
-- **`PV` or `VD` (`r, x` non-zero)**: Norton equivalent of a voltage source $E_{\text{eq}} = V_m e^{j V_a}$ behind $Z_{\text{eq}} = r + jx$, compiled as $Y_{\text{eq}} = 1 / Z_{\text{pu}}$ in `BusData.Y_shunt` (stamped onto the `Ybus` diagonal) and $I_{\text{norton}} = E_{\text{eq}} Y_{\text{eq}}$ in `BusData.I_norton`.
+This device connects to a bus and contributes power, current, or admittance to the solved network model.
 
 ### Registered properties
 Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`, `Q`, `Qa`, `Qb`, `Qc`, `Vm`, `Va`.

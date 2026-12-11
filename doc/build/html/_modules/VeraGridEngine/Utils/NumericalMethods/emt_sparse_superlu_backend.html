@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,14 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +81,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -128,38 +134,40 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_permute_csc_signature</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the eager signature of the CSC permutation helper.</span>
 
 <span class="sd">    :return: Eager helper signature.</span>
 <span class="sd">    :rtype: Any</span>
-<span class="sd">    """</span>
-    <span class="n">float64_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
-    <span class="n">int32_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">float64_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">)</span>
+    <span class="n">int32_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">types</span><span class="o">.</span><span class="n">void</span><span class="p">(</span><span class="n">float64_vector_tpe</span><span class="p">,</span> <span class="n">int32_vector_tpe</span><span class="p">,</span> <span class="n">int32_vector_tpe</span><span class="p">,</span> <span class="n">int32_vector_tpe</span><span class="p">,</span> <span class="n">float64_vector_tpe</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_scatter_permuted_solution_signature</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the eager signature of the solution scatter helper.</span>
 
 <span class="sd">    :return: Eager helper signature.</span>
 <span class="sd">    :rtype: Any</span>
-<span class="sd">    """</span>
-    <span class="n">float64_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
-    <span class="n">int32_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">float64_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">)</span>
+    <span class="n">int32_vector_tpe</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">types</span><span class="o">.</span><span class="n">int32</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">types</span><span class="o">.</span><span class="n">void</span><span class="p">(</span><span class="n">float64_vector_tpe</span><span class="p">,</span> <span class="n">int32_vector_tpe</span><span class="p">,</span> <span class="n">float64_vector_tpe</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="permute_csc_data_by_columns">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.permute_csc_data_by_columns">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">_build_permute_csc_signature</span><span class="p">(),</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_permute_csc_data_by_columns</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">permute_csc_data_by_columns</span><span class="p">(</span>
         <span class="n">source_data</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">source_indptr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">column_perm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">target_indptr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">target_data</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Reorder CSC numeric values according to a persistent column permutation.</span>
 
 <span class="sd">    :param source_data: Numeric values in the original column order.</span>
@@ -174,7 +182,7 @@
 <span class="sd">    :type target_data: Vec</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    :rtype: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">dst_col</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="k">while</span> <span class="n">dst_col</span> <span class="o">&lt;</span> <span class="n">column_perm</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
@@ -188,16 +196,19 @@
             <span class="n">target_data</span><span class="p">[</span><span class="n">dst_ptr_0</span> <span class="o">+</span> <span class="n">local_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">source_data</span><span class="p">[</span><span class="n">src_ptr_0</span> <span class="o">+</span> <span class="n">local_index</span><span class="p">]</span>
             <span class="n">local_index</span> <span class="o">+=</span> <span class="mi">1</span>
 
-        <span class="n">dst_col</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">dst_col</span> <span class="o">+=</span> <span class="mi">1</span></div>
 
 
+
+<div class="viewcode-block" id="scatter_permuted_solution_to_original_order">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.scatter_permuted_solution_to_original_order">[docs]</a>
 <span class="nd">@nb</span><span class="o">.</span><span class="n">jit</span><span class="p">(</span><span class="n">_build_scatter_permuted_solution_signature</span><span class="p">(),</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">_scatter_permuted_solution_to_original_order</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scatter_permuted_solution_to_original_order</span><span class="p">(</span>
         <span class="n">permuted_solution</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
         <span class="n">inverse_column_perm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">out_solution</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Scatter a solution computed on a column-permuted system back to original order.</span>
 
 <span class="sd">    :param permuted_solution: Solution in permuted order.</span>
@@ -208,22 +219,23 @@
 <span class="sd">    :type out_solution: Vec</span>
 <span class="sd">    :return: None.</span>
 <span class="sd">    :rtype: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">var_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="k">while</span> <span class="n">var_index</span> <span class="o">&lt;</span> <span class="n">out_solution</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
         <span class="n">out_solution</span><span class="p">[</span><span class="n">var_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">permuted_solution</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">inverse_column_perm</span><span class="p">[</span><span class="n">var_index</span><span class="p">])]</span>
-        <span class="n">var_index</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">var_index</span> <span class="o">+=</span> <span class="mi">1</span></div>
+
 
 
 <div class="viewcode-block" id="SuperLUFactorizationHandle">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUFactorizationHandle">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SuperLUFactorizationHandle</span><span class="p">(</span><span class="n">SparseLinearFactorizationHandle</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Factorization handle backed by SciPy SuperLU.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"_lu_obj"</span><span class="p">,</span> <span class="s2">"_active_matrix"</span><span class="p">,</span> <span class="s2">"_ordered_bundle_active"</span><span class="p">,</span> <span class="s2">"_has_persistent_ordering"</span><span class="p">,</span> <span class="s2">"_inverse_column_perm"</span><span class="p">]</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;_lu_obj&quot;</span><span class="p">,</span> <span class="s2">&quot;_active_matrix&quot;</span><span class="p">,</span> <span class="s2">&quot;_ordered_bundle_active&quot;</span><span class="p">,</span> <span class="s2">&quot;_has_persistent_ordering&quot;</span><span class="p">,</span> <span class="s2">&quot;_inverse_column_perm&quot;</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
@@ -233,7 +245,7 @@
             <span class="n">has_persistent_ordering</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
             <span class="n">inverse_column_perm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Build the SuperLU factorization handle.</span>
 
 <span class="sd">        :param lu_obj: SuperLU factorization object.</span>
@@ -248,7 +260,7 @@
 <span class="sd">        :type inverse_column_perm: np.ndarray</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        :rtype: None</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_lu_obj</span><span class="p">:</span> <span class="n">SuperLU</span> <span class="o">=</span> <span class="n">lu_obj</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_active_matrix</span><span class="p">:</span> <span class="n">CscMat</span> <span class="o">=</span> <span class="n">active_matrix</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_bundle_active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">ordered_bundle_active</span>
@@ -258,7 +270,7 @@
 <div class="viewcode-block" id="SuperLUFactorizationHandle.solve_into">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUFactorizationHandle.solve_into">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">solve_into</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rhs</span><span class="p">:</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">out_solution</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Solve the sparse system into a caller-owned output buffer.</span>
 
 <span class="sd">        :param rhs: Right-hand side vector.</span>
@@ -267,11 +279,11 @@
 <span class="sd">        :type out_solution: Vec</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        :rtype: None</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">raw_solution</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lu_obj</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_bundle_active</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_persistent_ordering</span><span class="p">:</span>
-            <span class="n">_scatter_permuted_solution_to_original_order</span><span class="p">(</span><span class="n">raw_solution</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inverse_column_perm</span><span class="p">,</span> <span class="n">out_solution</span><span class="p">)</span>
+            <span class="n">scatter_permuted_solution_to_original_order</span><span class="p">(</span><span class="n">raw_solution</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inverse_column_perm</span><span class="p">,</span> <span class="n">out_solution</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">out_solution</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">raw_solution</span></div>
 
@@ -279,12 +291,12 @@
 <div class="viewcode-block" id="SuperLUFactorizationHandle.get_active_matrix">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUFactorizationHandle.get_active_matrix">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_active_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CscMat</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the sparse matrix associated with the current factorization.</span>
 
 <span class="sd">        :return: Active sparse matrix.</span>
 <span class="sd">        :rtype: csc_matrix</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_matrix</span></div>
 </div>
 
@@ -293,25 +305,25 @@
 <div class="viewcode-block" id="SuperLUSparseBackend">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SuperLUSparseBackend</span><span class="p">(</span><span class="n">SparseLinearSolverBackend</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    EMT sparse backend backed by SciPy SuperLU.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s2">"_base_matrix"</span><span class="p">,</span>
-        <span class="s2">"_base_data"</span><span class="p">,</span>
-        <span class="s2">"_base_indptr_i32"</span><span class="p">,</span>
-        <span class="s2">"_ordered_matrix"</span><span class="p">,</span>
-        <span class="s2">"_ordered_data"</span><span class="p">,</span>
-        <span class="s2">"_ordered_indptr_i32"</span><span class="p">,</span>
-        <span class="s2">"_column_perm"</span><span class="p">,</span>
-        <span class="s2">"_inverse_column_perm"</span><span class="p">,</span>
-        <span class="s2">"_has_persistent_ordering"</span><span class="p">,</span>
-        <span class="s2">"_stats"</span><span class="p">,</span>
+        <span class="s2">&quot;_base_matrix&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_base_data&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_base_indptr_i32&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_ordered_matrix&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_ordered_data&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_ordered_indptr_i32&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_column_perm&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_inverse_column_perm&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_has_persistent_ordering&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_stats&quot;</span><span class="p">,</span>
     <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base_matrix</span><span class="p">:</span> <span class="n">CscMat</span><span class="p">,</span> <span class="n">base_data</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Build the SuperLU EMT sparse backend.</span>
 
 <span class="sd">        :param base_matrix: Reusable EMT Jacobian CSC shell.</span>
@@ -320,7 +332,7 @@
 <span class="sd">        :type base_data: Vec</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        :rtype: None</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">n_cols</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">base_matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
         <span class="n">identity_perm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_cols</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
 
@@ -343,60 +355,60 @@
 <div class="viewcode-block" id="SuperLUSparseBackend.get_name">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.get_name">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the backend name.</span>
 
 <span class="sd">        :return: Backend name.</span>
 <span class="sd">        :rtype: str</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="s2">"internal_superlu"</span></div>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="s2">&quot;internal_superlu&quot;</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackend.get_solver_type">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.get_solver_type">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_solver_type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseSolver</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the sparse solver type.</span>
 
 <span class="sd">        :return: Sparse solver type.</span>
 <span class="sd">        :rtype: SparseSolver</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="n">SparseSolver</span><span class="o">.</span><span class="n">SuperLU</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackend.is_available">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.is_available">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_available</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return whether the backend is available.</span>
 
 <span class="sd">        :return: ``True``.</span>
 <span class="sd">        :rtype: bool</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackend.supports_symbolic_analysis_reuse">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.supports_symbolic_analysis_reuse">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">supports_symbolic_analysis_reuse</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return whether this backend supports persistent symbolic reuse.</span>
 
 <span class="sd">        :return: ``True``.</span>
 <span class="sd">        :rtype: bool</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_try_build_persistent_ordering</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lu_obj</span><span class="p">:</span> <span class="n">SuperLU</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Store one persistent column ordering discovered by SuperLU.</span>
 
 <span class="sd">        :param lu_obj: SuperLU factorization object.</span>
 <span class="sd">        :type lu_obj: SuperLU</span>
 <span class="sd">        :return: None.</span>
 <span class="sd">        :rtype: None</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_persistent_ordering</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="k">else</span><span class="p">:</span>
@@ -430,14 +442,14 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_indptr_i32</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ordered_matrix</span><span class="o">.</span><span class="n">indptr</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_inverse_column_perm</span> <span class="o">=</span> <span class="n">inverse_perm</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_has_persistent_ordering</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">"ordering_builds"</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">&quot;ordering_builds&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span>
 
 <div class="viewcode-block" id="SuperLUSparseBackend.factorize">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.factorize">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">factorize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">matrix</span><span class="p">:</span> <span class="n">CscMat</span><span class="p">,</span> <span class="n">analysis_handle</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseLinearFactorizationHandle</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Factorize the current EMT Jacobian.</span>
 
 <span class="sd">        :param matrix: Sparse matrix in EMT solver order.</span>
@@ -446,30 +458,30 @@
 <span class="sd">        :type analysis_handle: object | None</span>
 <span class="sd">        :return: SuperLU factorization handle.</span>
 <span class="sd">        :rtype: SparseLinearFactorizationHandle</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">_unused_matrix</span><span class="p">:</span> <span class="n">CscMat</span> <span class="o">=</span> <span class="n">matrix</span>
         <span class="n">_unused_analysis_handle</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">analysis_handle</span>
         <span class="n">lu_obj</span><span class="p">:</span> <span class="n">SuperLU</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_persistent_ordering</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_matrix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_indptr_i32</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">_permute_csc_data_by_columns</span><span class="p">(</span>
+            <span class="n">permute_csc_data_by_columns</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_base_data</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_base_indptr_i32</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_column_perm</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_indptr_i32</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_data</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">lu_obj</span> <span class="o">=</span> <span class="n">splu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ordered_matrix</span><span class="p">,</span> <span class="n">permc_spec</span><span class="o">=</span><span class="s2">"NATURAL"</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">"ordering_reuses"</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+            <span class="n">lu_obj</span> <span class="o">=</span> <span class="n">splu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ordered_matrix</span><span class="p">,</span> <span class="n">permc_spec</span><span class="o">=</span><span class="s2">&quot;NATURAL&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">&quot;ordering_reuses&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
             <span class="n">active_matrix</span><span class="p">:</span> <span class="n">CscMat</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ordered_matrix</span>
             <span class="n">ordered_bundle_active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">lu_obj</span> <span class="o">=</span> <span class="n">splu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_base_matrix</span><span class="p">,</span> <span class="n">permc_spec</span><span class="o">=</span><span class="s2">"COLAMD"</span><span class="p">)</span>
+            <span class="n">lu_obj</span> <span class="o">=</span> <span class="n">splu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_base_matrix</span><span class="p">,</span> <span class="n">permc_spec</span><span class="o">=</span><span class="s2">&quot;COLAMD&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_try_build_persistent_ordering</span><span class="p">(</span><span class="n">lu_obj</span><span class="p">)</span>
             <span class="n">active_matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_base_matrix</span>
             <span class="n">ordered_bundle_active</span> <span class="o">=</span> <span class="kc">False</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">"numeric_factorizations"</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">[</span><span class="s2">&quot;numeric_factorizations&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">1.0</span>
         <span class="k">return</span> <span class="n">SuperLUFactorizationHandle</span><span class="p">(</span>
             <span class="n">lu_obj</span><span class="o">=</span><span class="n">lu_obj</span><span class="p">,</span>
             <span class="n">active_matrix</span><span class="o">=</span><span class="n">active_matrix</span><span class="p">,</span>
@@ -482,12 +494,12 @@
 <div class="viewcode-block" id="SuperLUSparseBackend.get_backend_stats">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackend.get_backend_stats">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_backend_stats</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return backend-specific statistics.</span>
 
 <span class="sd">        :return: Backend-specific statistics.</span>
 <span class="sd">        :rtype: Dict[str, float]</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_stats</span><span class="p">)</span></div>
 </div>
 
@@ -496,52 +508,52 @@
 <div class="viewcode-block" id="SuperLUSparseBackendProvider">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SuperLUSparseBackendProvider</span><span class="p">(</span><span class="n">SparseLinearSolverBackendProvider</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Provider for the internal SuperLU EMT sparse backend.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">[]</span>
 
 <div class="viewcode-block" id="SuperLUSparseBackendProvider.get_name">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider.get_name">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the provider name.</span>
 
 <span class="sd">        :return: Provider name.</span>
 <span class="sd">        :rtype: str</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="s2">"internal_superlu"</span></div>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="s2">&quot;internal_superlu&quot;</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackendProvider.get_solver_type">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider.get_solver_type">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_solver_type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseSolver</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return the sparse solver type.</span>
 
 <span class="sd">        :return: Sparse solver type.</span>
 <span class="sd">        :rtype: SparseSolver</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="n">SparseSolver</span><span class="o">.</span><span class="n">SuperLU</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackendProvider.is_available">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider.is_available">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_available</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Return whether the provider is available.</span>
 
 <span class="sd">        :return: ``True``.</span>
 <span class="sd">        :rtype: bool</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="kc">True</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackendProvider.create_backend">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider.create_backend">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">create_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base_matrix</span><span class="p">:</span> <span class="n">CscMat</span><span class="p">,</span> <span class="n">base_data</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SparseLinearSolverBackend</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Create the internal SuperLU sparse backend.</span>
 
 <span class="sd">        :param base_matrix: Reusable EMT Jacobian CSC shell.</span>
@@ -550,24 +562,24 @@
 <span class="sd">        :type base_data: Vec</span>
 <span class="sd">        :return: Sparse solver backend.</span>
 <span class="sd">        :rtype: SparseLinearSolverBackend</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="n">SuperLUSparseBackend</span><span class="p">(</span><span class="n">base_matrix</span><span class="o">=</span><span class="n">base_matrix</span><span class="p">,</span> <span class="n">base_data</span><span class="o">=</span><span class="n">base_data</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="SuperLUSparseBackendProvider.solve_once">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.NumericalMethods.html#VeraGridEngine.Utils.NumericalMethods.emt_sparse_superlu_backend.SuperLUSparseBackendProvider.solve_once">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">solve_once</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">matrix</span><span class="p">:</span> <span class="n">spmatrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">:</span> <span class="n">Vec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Solve one sparse linear system with SciPy SuperLU, keeping no state.</span>
 
-<span class="sd">        Factorises the caller's matrix directly (no copy and no persistent ordering),</span>
+<span class="sd">        Factorises the caller&#39;s matrix directly (no copy and no persistent ordering),</span>
 <span class="sd">        exactly as the one-shot SuperLU solve always has; a singular matrix raises</span>
 <span class="sd">        RuntimeError.</span>
 
 <span class="sd">        :param matrix: Square sparse system matrix.</span>
 <span class="sd">        :param rhs: Right-hand side vector.</span>
 <span class="sd">        :return: Solution vector.</span>
-<span class="sd">        """</span>
+<span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="n">splu</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span></div>
 </div>
 

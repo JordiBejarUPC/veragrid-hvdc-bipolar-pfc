@@ -63,6 +63,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -132,20 +133,22 @@
 <div class="viewcode-block" id="build_equivalence_classes_dict">
 <a class="viewcode-back" href="../../../rst_source/api/auto/VeraGridEngine.Utils.html#VeraGridEngine.Utils.rms_models_types.build_equivalence_classes_dict">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_equivalence_classes_dict</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="n">MultiCircuit</span><span class="p">,</span>
-                                  <span class="n">injection_devices</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+                                  <span class="n">injection_devices</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                                  <span class="n">branch_devices</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    this functions receives the grid and return a dictionary with clases of equivalence of the dynamic models</span>
 <span class="sd">    and a dictionary with clases of equivalence of their variables.</span>
 <span class="sd">    :param grid:</span>
 <span class="sd">    :type grid:</span>
 <span class="sd">    :param injection_devices: Injections whose models the problem assembles; None classifies every injection.</span>
+<span class="sd">    :param branch_devices: Branches whose models the problem assembles; None classifies every branch and switch.</span>
 <span class="sd">    :return: Tuple of:</span>
 <span class="sd">        - Dict with new uid as keys and lists of equivalent block uids as values</span>
 <span class="sd">        - Dict with representative uid as keys and lists of lists of equivalent variable uids as values</span>
 <span class="sd">        - Dict with representative uid as keys and lists of all block uids composing that model (including children)</span>
 <span class="sd">        - Dict with representative uid as keys and lists of all block uids in the reference class (equivalent blocks and their children recursively, plus the representative and its children)</span>
 <span class="sd">    :rtype:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">class_equivalence_dict</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">block_composition_dict</span> <span class="o">=</span> <span class="p">{}</span>
@@ -161,7 +164,7 @@
     <span class="c1">#     all_model_lists[BUS].append(elm.rms_model)</span>
 
     <span class="c1"># Match the RMS assembler: ideal switches also need a category owner.</span>
-    <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="n">grid</span><span class="o">.</span><span class="n">get_branches_iter</span><span class="p">(</span><span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">elm</span> <span class="ow">in</span> <span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">get_branches_iter</span><span class="p">(</span><span class="n">add_switch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">branch_devices</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">branch_devices</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">elm</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">LoadDevice</span><span class="p">:</span>
             <span class="n">all_model_lists</span><span class="p">[</span><span class="n">LOAD</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">elm</span><span class="o">.</span><span class="n">rms_model</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">elm</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">StaticGeneratorDevice</span><span class="p">:</span>
@@ -253,8 +256,8 @@
                     <span class="c1"># such as a voltage measured at another physical bus.</span>
                     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">equiv_uids</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">model_result</span><span class="p">[</span><span class="n">rep_uid</span><span class="p">]):</span>
                         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                            <span class="sa">f</span><span class="s2">"Variable alignment for model </span><span class="si">{</span><span class="n">rep_uid</span><span class="si">}</span><span class="s2"> has "</span>
-                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">equiv_uids</span><span class="p">)</span><span class="si">}</span><span class="s2"> peers; expected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">model_result</span><span class="p">[</span><span class="n">rep_uid</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
+                            <span class="sa">f</span><span class="s2">&quot;Variable alignment for model </span><span class="si">{</span><span class="n">rep_uid</span><span class="si">}</span><span class="s2"> has &quot;</span>
+                            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">equiv_uids</span><span class="p">)</span><span class="si">}</span><span class="s2"> peers; expected </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">model_result</span><span class="p">[</span><span class="n">rep_uid</span><span class="p">])</span><span class="si">}</span><span class="s2">&quot;</span>
                         <span class="p">)</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">var_lists</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">ref_var_uid</span><span class="p">]</span> <span class="o">+</span> <span class="n">equiv_uids</span><span class="p">)</span>

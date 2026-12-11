@@ -48,6 +48,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/topology.html">🌵 Topology</a></li>
@@ -55,9 +56,14 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/grid_reduction.html">👾 Grid Reduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/procedural_grid.html">🕸️ Procedural Grid Expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/power_flow.html">🔥 Power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/harmonics.html">🌊 Three-phase harmonics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../md_source/opendss_benchmarks.html">OpenDSS harmonic and protection benchmarks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -75,7 +81,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -123,7 +129,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Utils.Symbolic.dynamic_connection_intent</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">DynamicConnectionIntent</span><span class="p">,</span>
                                                                      <span class="n">DynamicConnectionIntentDirection</span><span class="p">,</span>
                                                                      <span class="n">DynamicConnectionIntentOrigin</span><span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.enumerations</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockType</span><span class="p">,</span> <span class="n">DeviceType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Diagrams.block_diagram</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlockDiagramNode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Devices.Parents.dynamic_bus_parent</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmtBusConnectionSide</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -133,16 +140,24 @@
 <span class="k">else</span><span class="p">:</span>
     <span class="k">pass</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.bus_templates</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BusEmtTemplate</span><span class="p">,</span>
+    <span class="n">get_bus_emt_algebraic_vars</span><span class="p">,</span>
+    <span class="n">get_bus_emt_template</span><span class="p">,</span>
+    <span class="n">get_bus_mask</span><span class="p">,</span>
+    <span class="n">initialize_bus_rms</span><span class="p">,</span>
+<span class="p">)</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_find_block_by_uid</span><span class="p">(</span><span class="n">root_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                        <span class="n">block_uid</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Block</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return one child block by UID from one symbolic block tree.</span>
 
 <span class="sd">    :param root_block: Root block to inspect.</span>
 <span class="sd">    :param block_uid: Block UID to locate.</span>
 <span class="sd">    :return: Matching block or ``None``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">candidate_block</span><span class="p">:</span> <span class="n">Block</span>
 
     <span class="k">for</span> <span class="n">candidate_block</span> <span class="ow">in</span> <span class="n">root_block</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
@@ -157,14 +172,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_find_root_var_by_ref</span><span class="p">(</span><span class="n">root_block</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                           <span class="n">reference</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span>
                           <span class="n">direction</span><span class="p">:</span> <span class="n">DynamicConnectionIntentDirection</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return one root interface variable by semantic reference and direction.</span>
 
 <span class="sd">    :param root_block: Root block to inspect.</span>
 <span class="sd">    :param reference: Desired root reference.</span>
 <span class="sd">    :param direction: Root-interface direction.</span>
 <span class="sd">    :return: Matching variable or ``None``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">candidate_var</span><span class="p">:</span> <span class="n">Var</span>
 
     <span class="k">if</span> <span class="n">direction</span> <span class="o">==</span> <span class="n">DynamicConnectionIntentDirection</span><span class="o">.</span><span class="n">INPUT</span><span class="p">:</span>
@@ -186,13 +201,13 @@
     <span class="k">return</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_is_branch_like_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_branch_like_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return whether one device uses two-terminal EMT branch semantics.</span>
 
 <span class="sd">    :param device: Device to classify.</span>
 <span class="sd">    :return: ``True`` when the device is branch-like.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">branch_device_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BranchDevice</span><span class="p">,</span>
                                                   <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
                                                   <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">,</span>
@@ -210,13 +225,13 @@
         <span class="k">return</span> <span class="kc">False</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_supported_root_intent_refs_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_supported_root_intent_refs_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the supported root input/output references for one EMT device.</span>
 
 <span class="sd">    :param device: Device whose root EMT contract is being inspected.</span>
 <span class="sd">    :return: ``(input_refs, output_refs)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
@@ -266,8 +281,8 @@
     <span class="k">return</span> <span class="n">input_refs</span><span class="p">,</span> <span class="n">output_refs</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_root_io_vars_to_supported_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_root_io_vars_to_supported_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Remove saved root IO vars that are no longer part of the live device contract.</span>
 
 <span class="sd">    The persisted saved model can retain stale branch-side root variables after a</span>
@@ -279,7 +294,7 @@
 
 <span class="sd">    :param device: Device whose saved root contract must be pruned.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">supported_input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">supported_output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -332,15 +347,15 @@
     <span class="n">model</span><span class="o">.</span><span class="n">out_vars</span> <span class="o">=</span> <span class="n">pruned_out_vars</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_branch_root_contract_side</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_branch_root_contract_side</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                            <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Prune one saved branch root contract side against its live bus shell.</span>
 
 <span class="sd">    :param device: Branch-like device whose side contract must be pruned.</span>
 <span class="sd">    :param side: Side to prune.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">side_input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">side_output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -462,13 +477,13 @@
             <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="p">[</span><span class="n">side_output_ref</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_live_root_contract_refs</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_live_root_contract_refs</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the exact currently available root refs for one live device contract.</span>
 
 <span class="sd">    :param device: Device whose live root contract must be derived.</span>
 <span class="sd">    :return: ``(input_refs, output_refs)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">available_bus_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
@@ -548,15 +563,15 @@
     <span class="k">return</span> <span class="n">input_refs</span><span class="p">,</span> <span class="n">output_refs</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_live_branch_side_root_contract_refs</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_live_branch_side_root_contract_refs</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                                <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the exact currently available root refs for one branch side.</span>
 
 <span class="sd">    :param device: Branch-like device whose side contract must be derived.</span>
 <span class="sd">    :param side: Branch side to inspect.</span>
 <span class="sd">    :return: ``(input_refs, output_refs)``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">available_bus_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
@@ -614,15 +629,15 @@
     <span class="k">return</span> <span class="n">input_refs</span><span class="p">,</span> <span class="n">output_refs</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_saved_root_io_vars_for_live_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_saved_root_io_vars_for_live_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                                  <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Recreate missing saved root IO vars required by the current live contract.</span>
 
 <span class="sd">    :param device: Device whose saved root contract must be completed.</span>
 <span class="sd">    :param var_factory: Shared variable factory used to create replacement vars.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -686,17 +701,17 @@
             <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="p">[</span><span class="n">root_ref</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_var</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_saved_branch_root_contract_side</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_saved_branch_root_contract_side</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                             <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">,</span>
                                             <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Recreate missing saved root IO vars for one branch side only.</span>
 
 <span class="sd">    :param device: Branch-like device whose side contract must be completed.</span>
 <span class="sd">    :param side: Side to complete.</span>
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -742,15 +757,15 @@
             <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="p">[</span><span class="n">root_ref</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_var</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_rebuild_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_rebuild_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                                         <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Rebuild the saved branch root IO contract directly from the current live side contracts.</span>
 
 <span class="sd">    :param device: Branch-like device whose saved root contract must be rebuilt.</span>
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">from_input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">from_output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -819,8 +834,8 @@
     <span class="n">_normalize_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_restore_legacy_saved_branch_interface_references</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_restore_legacy_saved_branch_interface_references</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Restore missing root-IO references from a legacy external mapping.</span>
 
 <span class="sd">    Historical symbolic archives stored the semantic terminal reference only</span>
@@ -836,7 +851,7 @@
 
 <span class="sd">    :param device: Branch-like device whose legacy root references are repaired.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">mapping_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
     <span class="n">mapping_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span>
@@ -892,13 +907,13 @@
                     <span class="k">pass</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_clear_saved_branch_root_external_mapping</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_clear_saved_branch_root_external_mapping</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Clear every branch root external-mapping entry before rebuilding the live contract.</span>
 
 <span class="sd">    :param device: Branch-like device whose saved root mapping must be cleared.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">mapping_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
 
@@ -932,8 +947,8 @@
         <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="p">[</span><span class="n">mapping_ref</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_root_external_mapping_to_live_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_prune_saved_root_external_mapping_to_live_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Clear saved root external-mapping entries that are not in the live contract.</span>
 
 <span class="sd">    Per-terminal topology changes can leave one saved external-mapping entry</span>
@@ -943,7 +958,7 @@
 
 <span class="sd">    :param device: Device whose saved root external mapping must be pruned.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">live_input_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
     <span class="n">live_output_refs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span>
@@ -1009,8 +1024,8 @@
                 <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="p">[</span><span class="n">reference</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_saved_branch_root_contract_from_live_sides</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Rebuild one saved branch external mapping from currently materialized side refs.</span>
 
 <span class="sd">    The generic branch normalization path can clear untouched-side mappings when</span>
@@ -1021,7 +1036,7 @@
 
 <span class="sd">    :param device: Branch-like device whose saved root contract must be normalized.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">input_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
     <span class="n">output_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
@@ -1143,14 +1158,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_connection_exists_in_var_factory</span><span class="p">(</span><span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
                                       <span class="n">source_var</span><span class="p">:</span> <span class="n">Var</span><span class="p">,</span>
                                       <span class="n">target_var</span><span class="p">:</span> <span class="n">Var</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return whether one directed symbolic connection already exists.</span>
 
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :param source_var: Source variable.</span>
 <span class="sd">    :param target_var: Target variable.</span>
 <span class="sd">    :return: ``True`` when the connection already exists.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">existing_connection</span><span class="p">:</span> <span class="n">Connection</span>
 
     <span class="k">for</span> <span class="n">existing_connection</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">source_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">,</span> <span class="nb">list</span><span class="p">()):</span>
@@ -1164,13 +1179,13 @@
 
 <div class="viewcode-block" id="seed_template_derived_dynamic_connection_intents">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.seed_template_derived_dynamic_connection_intents">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">seed_template_derived_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">seed_template_derived_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Record template-derived root-interface intents for one template-backed EMT model.</span>
 
 <span class="sd">    :param device: Device whose current EMT model originated from a template.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">child_block</span><span class="p">:</span> <span class="n">Block</span>
     <span class="n">input_var</span><span class="p">:</span> <span class="n">Var</span>
@@ -1254,13 +1269,13 @@
 
 <div class="viewcode-block" id="seed_branch_template_derived_dynamic_connection_intents">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.seed_branch_template_derived_dynamic_connection_intents">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">seed_branch_template_derived_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">seed_branch_template_derived_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Record template-derived root-interface intents for one branch-like EMT template.</span>
 
 <span class="sd">    :param device: Branch-like device whose EMT model originated from a template.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_branch_like_device</span><span class="p">(</span><span class="n">device</span><span class="p">):</span>
         <span class="k">return</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1272,15 +1287,15 @@
 
 <div class="viewcode-block" id="rematerialize_saved_dynamic_connection_intents">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.rematerialize_saved_dynamic_connection_intents">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">rematerialize_saved_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">rematerialize_saved_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                                    <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Restore active symbolic root-interface connections from persisted intent records.</span>
 
 <span class="sd">    :param device: Device whose saved model must be rematerialized.</span>
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">entry</span><span class="p">:</span> <span class="n">DynamicConnectionIntent</span>
     <span class="n">direction</span><span class="p">:</span> <span class="n">DynamicConnectionIntentDirection</span>
@@ -1355,17 +1370,17 @@
 
 <div class="viewcode-block" id="reconcile_saved_emt_model_against_current_topology">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.reconcile_saved_emt_model_against_current_topology">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">reconcile_saved_emt_model_against_current_topology</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
-                                                       <span class="n">grid</span><span class="p">:</span> <span class="s2">"MultiCircuit"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">reconcile_saved_emt_model_against_current_topology</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
+                                                       <span class="n">grid</span><span class="p">:</span> <span class="s2">&quot;MultiCircuit&quot;</span><span class="p">,</span>
                                                        <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Synchronize one saved EMT device model against the current static topology.</span>
 
 <span class="sd">    :param device: Device whose EMT model must match the current grid topology.</span>
 <span class="sd">    :param grid: Owning circuit used to derive bus-shell topology.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
         <span class="k">return</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1413,14 +1428,14 @@
 <div class="viewcode-block" id="EmtBusShellSyncResult">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.EmtBusShellSyncResult">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">EmtBusShellSyncResult</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Describe the outcome of one EMT bus-shell synchronization pass.</span>
 
 <span class="sd">    :param changed: Whether the bus shell was replaced.</span>
 <span class="sd">    :param old_mask: Previously detected AC phase mask, or ``None`` for DC or malformed shells.</span>
 <span class="sd">    :param new_mask: Authoritative AC phase mask, or ``None`` for DC buses.</span>
 <span class="sd">    :param voltage_vars: Current authoritative bus-voltage vars indexed by reference.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">changed</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">old_mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
@@ -1429,13 +1444,13 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_build_bus_shell_voltage_mapping</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_bus_shell_voltage_mapping</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Build the authoritative bus-voltage mapping for one live EMT shell.</span>
 
 <span class="sd">    :param bus: Bus whose EMT shell is being inspected.</span>
 <span class="sd">    :return: Voltage mapping keyed by bus-side power-flow reference.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">voltage_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
     <span class="k">if</span> <span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">:</span>
@@ -1450,13 +1465,12 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_detect_bus_shell_ac_mask</span><span class="p">(</span><span class="n">bus_model</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Detect the AC phase mask represented by one EMT bus shell.</span>
 
 <span class="sd">    :param model: Bus EMT shell to inspect.</span>
 <span class="sd">    :return: Mask ordered as ``[N, A, B, C]``, or ``None`` when malformed.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.buses.bus_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_bus_emt_algebraic_vars</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">try</span><span class="p">:</span>
         <span class="n">get_bus_emt_algebraic_vars</span><span class="p">(</span><span class="n">bus_model</span><span class="p">)</span>
@@ -1473,18 +1487,18 @@
     <span class="p">])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_bus_shell_matches_expected_voltage_contract</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_bus_shell_matches_expected_voltage_contract</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
                                                  <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                                                  <span class="n">expected_mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
                                                  <span class="n">old_mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Check whether one EMT bus shell exposes the expected voltage contract.</span>
 
 <span class="sd">    :param bus: Owning bus.</span>
 <span class="sd">    :param model: EMT shell to inspect.</span>
 <span class="sd">    :param expected_mask: Expected AC mask, or ``None`` for DC buses.</span>
 <span class="sd">    :return: ``True`` when the shell matches the current topology/domain contract.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">:</span>
         <span class="n">voltage_var</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">voltage_var</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1512,11 +1526,11 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_get_emt_terminal_references</span><span class="p">(</span><span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return bus voltage, device voltage and current refs for one terminal.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return bus voltage, device voltage and current refs for one terminal.</span>
 
 <span class="sd">    :param side: Device terminal attached to the bus.</span>
 <span class="sd">    :return: Reference triples ordered as DC, N, A, B, C.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">side</span> <span class="o">==</span> <span class="n">EmtBusConnectionSide</span><span class="o">.</span><span class="n">FROM</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">(</span>
             <span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vf_dc</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">If_dc</span><span class="p">),</span>
@@ -1545,14 +1559,14 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_disconnect_emt_terminal</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">bus_model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                              <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Remove old terminal edges before replacing a bus model.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Remove old terminal edges before replacing a bus model.</span>
 
 <span class="sd">    :param model: Connected device model.</span>
 <span class="sd">    :param bus_model: Previous bus model.</span>
 <span class="sd">    :param side: Connected terminal.</span>
 <span class="sd">    :param var_factory: Factory owning the symbolic connections.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">bus_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
     <span class="n">voltage_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
     <span class="n">current_ref</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
@@ -1579,14 +1593,14 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_rebind_emt_terminal</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">bus_model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                          <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Adapt one terminal interface and bind it to the rebuilt bus.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Adapt one terminal interface and bind it to the rebuilt bus.</span>
 
 <span class="sd">    :param model: Connected device model whose other terminal must be preserved.</span>
 <span class="sd">    :param bus_model: Rebuilt bus model.</span>
 <span class="sd">    :param side: Terminal to adapt.</span>
 <span class="sd">    :param var_factory: Factory owning device variables and connections.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">references</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">_get_emt_terminal_references</span><span class="p">(</span><span class="n">side</span><span class="p">)</span>
     <span class="n">voltage_refs</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">references</span><span class="p">)</span>
     <span class="n">current_refs</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">references</span><span class="p">)</span>
@@ -1656,17 +1670,16 @@
 
 <div class="viewcode-block" id="synchronize_emt_bus_shell_with_grid">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.synchronize_emt_bus_shell_with_grid">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_emt_bus_shell_with_grid</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
-                                        <span class="n">grid</span><span class="p">:</span> <span class="s2">"MultiCircuit"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_emt_bus_shell_with_grid</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
+                                        <span class="n">grid</span><span class="p">:</span> <span class="s2">&quot;MultiCircuit&quot;</span><span class="p">,</span>
                                         <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmtBusShellSyncResult</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Rebuild a stale bus and reconnect non-empty device models found in the grid.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Rebuild a stale bus and reconnect non-empty device models found in the grid.</span>
 
 <span class="sd">    :param bus: Bus whose EMT phases must match the static topology.</span>
 <span class="sd">    :param grid: Circuit providing topology and the authoritative bus factory.</span>
 <span class="sd">    :param var_factory: Factory owning connected device variables.</span>
 <span class="sd">    :return: Whether the bus was rebuilt and its previous and current masks.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.buses.bus_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_bus_emt_template</span><span class="p">,</span> <span class="n">get_bus_mask</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">expected_mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">old_mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1718,8 +1731,8 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_has_materialized_emt_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_has_materialized_emt_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Check whether one device already owns one materialized EMT model.</span>
 
 <span class="sd">    The bus-resynchronisation algorithm must only reconnect devices that already</span>
@@ -1728,7 +1741,7 @@
 
 <span class="sd">    :param device: Device to inspect.</span>
 <span class="sd">    :return: ``True`` when the device has a non-empty EMT model.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">emt_model</span><span class="p">,</span> <span class="n">Block</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
             <span class="k">return</span> <span class="kc">False</span>
@@ -1740,9 +1753,9 @@
 
 <div class="viewcode-block" id="register_saved_emt_model_vars_for_device">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.register_saved_emt_model_vars_for_device">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">register_saved_emt_model_vars_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">register_saved_emt_model_vars_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                              <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Register the vars of one saved EMT model block in the shared variable factory.</span>
 
 <span class="sd">    Editor-driven EMT saves replace the concrete ``device.emt_model`` block vars</span>
@@ -1754,7 +1767,7 @@
 <span class="sd">    :param device: Device whose saved EMT model vars must be registered.</span>
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">block_model</span><span class="p">:</span> <span class="n">Block</span>
     <span class="n">model_var</span><span class="p">:</span> <span class="n">Var</span>
@@ -1807,11 +1820,51 @@
 
 
 
+<div class="viewcode-block" id="collect_interconnection_var_uids">
+<a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.collect_interconnection_var_uids">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collect_interconnection_var_uids</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Collect the stable identities of the interconnection variables of one model.</span>
+
+<span class="sd">    Interconnection blocks are ordinary children identified by their owner&#39;s</span>
+<span class="sd">    diagram node type: ``INTERCONNECTION_IN`` blocks publish their outputs to</span>
+<span class="sd">    other devices and ``INTERCONNECTION`` blocks receive outputs published by</span>
+<span class="sd">    another device.</span>
+
+<span class="sd">    :param model: Device model hierarchy to inspect.</span>
+<span class="sd">    :return: Published output identities and received output identities.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">published_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">received_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">owner</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="n">node</span><span class="p">:</span> <span class="n">BlockDiagramNode</span>
+    <span class="n">child</span><span class="p">:</span> <span class="n">Block</span>
+    <span class="n">variable</span><span class="p">:</span> <span class="n">Var</span>
+    <span class="k">for</span> <span class="n">owner</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">get_all_blocks</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">owner</span><span class="o">.</span><span class="n">diagram</span><span class="o">.</span><span class="n">node_data</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="c1"># Nodes persist the BlockType member name; compare the enum.</span>
+            <span class="n">node_type</span><span class="p">:</span> <span class="n">BlockType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">BlockType</span><span class="o">.</span><span class="n">__members__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">tpe</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">node_type</span> <span class="o">==</span> <span class="n">BlockType</span><span class="o">.</span><span class="n">INTERCONNECTION_IN</span> <span class="ow">or</span> <span class="n">node_type</span> <span class="o">==</span> <span class="n">BlockType</span><span class="o">.</span><span class="n">INTERCONNECTION</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">owner</span><span class="o">.</span><span class="n">children</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">child</span><span class="o">.</span><span class="n">uid</span> <span class="o">==</span> <span class="n">node</span><span class="o">.</span><span class="n">device_uid</span><span class="p">:</span>
+                        <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">child</span><span class="o">.</span><span class="n">out_vars</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="n">node_type</span> <span class="o">==</span> <span class="n">BlockType</span><span class="o">.</span><span class="n">INTERCONNECTION_IN</span><span class="p">:</span>
+                                <span class="n">published_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">)</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="n">received_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="k">pass</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">pass</span>
+    <span class="k">return</span> <span class="n">published_uids</span><span class="p">,</span> <span class="n">received_uids</span></div>
+
+
+
 <div class="viewcode-block" id="unregister_saved_emt_model_var_connections_for_device">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.unregister_saved_emt_model_var_connections_for_device">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">unregister_saved_emt_model_var_connections_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">unregister_saved_emt_model_var_connections_for_device</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                                           <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Remove saved EMT var-factory connection edges currently associated to one device.</span>
 
 <span class="sd">    Reapplying one editor-built EMT model replaces the device symbolic vars, but</span>
@@ -1820,10 +1873,14 @@
 <span class="sd">    later alias old and new root contract vars together and create symbolic</span>
 <span class="sd">    cycles during bus reconnection.</span>
 
+<span class="sd">    Interconnection edges between this device and another device are kept: they</span>
+<span class="sd">    link a published output to its received copy, are not rebuilt by the bus</span>
+<span class="sd">    reconnection and belong to both devices.</span>
+
 <span class="sd">    :param device: Device whose saved EMT graph edges must be removed.</span>
 <span class="sd">    :param var_factory: Shared variable factory that owns the connection graph.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">previous_device_vars</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Var</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">vars_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">previous_device_var_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">connected_uid</span><span class="p">:</span> <span class="nb">int</span>
@@ -1840,12 +1897,21 @@
     <span class="k">for</span> <span class="n">connection_var</span> <span class="ow">in</span> <span class="n">previous_device_vars</span><span class="p">:</span>
         <span class="n">previous_device_var_uids</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">connection_var</span><span class="o">.</span><span class="n">non_mutable_uid</span><span class="p">)</span>
 
+    <span class="c1"># Interconnection variables of this device, whose cross-device edges survive.</span>
+    <span class="n">interconnection_uids</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">collect_interconnection_var_uids</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">device</span><span class="o">.</span><span class="n">emt_model</span><span class="p">)</span>
+    <span class="n">published_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">interconnection_uids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">received_uids</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">interconnection_uids</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
     <span class="k">for</span> <span class="n">outgoing_uid</span><span class="p">,</span> <span class="n">existing_connections</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
         <span class="n">kept_connections</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
 
         <span class="k">for</span> <span class="n">connection</span> <span class="ow">in</span> <span class="n">existing_connections</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">previous_device_var_uids</span><span class="p">:</span>
-                <span class="k">pass</span>
+                <span class="k">if</span> <span class="n">connection</span><span class="o">.</span><span class="n">non_mutable_uid</span> <span class="ow">in</span> <span class="n">received_uids</span> <span class="ow">and</span> <span class="n">outgoing_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">previous_device_var_uids</span><span class="p">:</span>
+                    <span class="c1"># Output published by another device into this device&#39;s receiver.</span>
+                    <span class="n">kept_connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">kept_connections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
 
@@ -1855,7 +1921,11 @@
             <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()[</span><span class="n">outgoing_uid</span><span class="p">]</span> <span class="o">=</span> <span class="n">kept_connections</span>
 
     <span class="k">for</span> <span class="n">connected_uid</span> <span class="ow">in</span> <span class="n">previous_device_var_uids</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">connected_uid</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">connected_uid</span> <span class="ow">in</span> <span class="n">published_uids</span><span class="p">:</span>
+            <span class="c1"># Outputs published by this device keep their edges to the other</span>
+            <span class="c1"># devices&#39; receivers; edges into this device were dropped above.</span>
+            <span class="k">pass</span>
+        <span class="k">elif</span> <span class="n">connected_uid</span> <span class="ow">in</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">():</span>
             <span class="k">del</span> <span class="n">var_factory</span><span class="o">.</span><span class="n">get_connections_dict</span><span class="p">()[</span><span class="n">connected_uid</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span></div>
@@ -1864,8 +1934,8 @@
 
 <div class="viewcode-block" id="unify_saved_emt_model_root_contract">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.unify_saved_emt_model_root_contract">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">unify_saved_emt_model_root_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">unify_saved_emt_model_root_contract</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Unify one saved EMT model root external mapping with the actual root IO vars.</span>
 
 <span class="sd">    Editor-driven ``copy_block_state()`` can leave the saved EMT block with one</span>
@@ -1878,7 +1948,7 @@
 
 <span class="sd">    :param device: Device whose saved EMT model root contract must be normalized.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">ref</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -1992,8 +2062,8 @@
 
 <div class="viewcode-block" id="synchronize_saved_emt_root_contract_identity">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.synchronize_saved_emt_root_contract_identity">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_emt_root_contract_identity</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_emt_root_contract_identity</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Copy propagated root IO identities into the saved EMT external mapping.</span>
 
 <span class="sd">    After editor save, one EMT root external-mapping entry and the matching root</span>
@@ -2006,7 +2076,7 @@
 
 <span class="sd">    :param device: Device whose saved EMT root contract must mirror propagated identities.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">emt_model</span>
     <span class="n">io_var_by_ref</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">VarPowerFlowReferenceType</span><span class="p">,</span> <span class="n">Var</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">io_var</span><span class="p">:</span> <span class="n">Var</span>
@@ -2071,8 +2141,8 @@
 
 <div class="viewcode-block" id="synchronize_saved_emt_root_contract_from_bus">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.synchronize_saved_emt_root_contract_from_bus">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_emt_root_contract_from_bus</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_emt_root_contract_from_bus</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Copy live bus-shell identities into the saved EMT root contract.</span>
 
 <span class="sd">    The EMT validator compares the saved device external mapping directly</span>
@@ -2085,7 +2155,7 @@
 
 <span class="sd">    :param device: Device whose saved EMT root contract must match the live buses.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">branch_devices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BranchDevice</span><span class="p">,</span>
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">,</span>
@@ -2155,14 +2225,14 @@
 
 <div class="viewcode-block" id="synchronize_saved_rms_root_mappings_from_children">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.synchronize_saved_rms_root_mappings_from_children">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_rms_root_mappings_from_children</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Synchronize the live child RMS interface into the saved model root.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">synchronize_saved_rms_root_mappings_from_children</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Synchronize the live child RMS interface into the saved model root.</span>
 
 <span class="sd">    Models assembled in the Dynamic Editor store complete device templates as</span>
 <span class="sd">    children of the editor-owned root. External terminal bindings form the root</span>
 <span class="sd">    interface and must therefore be exposed there after the edited model is</span>
 <span class="sd">    committed. Static API mappings remain owner-local: recursive RMS and EMT</span>
-<span class="sd">    initialization visits every block, so copying a child's mapping to its parent</span>
+<span class="sd">    initialization visits every block, so copying a child&#39;s mapping to its parent</span>
 <span class="sd">    would create a second, invalid owner. Existing root terminal bindings are</span>
 <span class="sd">    retained only while their targets are still declared in the current tree,</span>
 <span class="sd">    and obsolete root API copies are discarded unless the root itself declares</span>
@@ -2170,7 +2240,7 @@
 
 <span class="sd">    :param device: Device whose saved RMS model has just been committed.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">model</span><span class="p">:</span> <span class="n">Block</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">rms_model</span>
     <span class="n">descendant_block</span><span class="p">:</span> <span class="n">Block</span>
     <span class="n">external_key</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span>
@@ -2241,10 +2311,10 @@
 
 <div class="viewcode-block" id="ensure_bus_emt_model_matches_grid_mask">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.ensure_bus_emt_model_matches_grid_mask">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ensure_bus_emt_model_matches_grid_mask</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
-                                           <span class="n">grid</span><span class="p">:</span> <span class="s2">"MultiCircuit"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ensure_bus_emt_model_matches_grid_mask</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
+                                           <span class="n">grid</span><span class="p">:</span> <span class="s2">&quot;MultiCircuit&quot;</span><span class="p">,</span>
                                            <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Ensure one bus EMT shell matches the current grid-derived phase contract.</span>
 
 <span class="sd">    Reopening the dynamic editor after static topology or phase changes can</span>
@@ -2257,7 +2327,7 @@
 <span class="sd">    :param grid: Circuit used to derive the current bus phase mask.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory.</span>
 <span class="sd">    :return: ``True`` when the bus EMT shell was rebuilt, else ``False``.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">sync_result</span><span class="p">:</span> <span class="n">EmtBusShellSyncResult</span> <span class="o">=</span> <span class="n">synchronize_emt_bus_shell_with_grid</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">,</span>
                                                                              <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
                                                                              <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>
@@ -2267,10 +2337,10 @@
 
 <div class="viewcode-block" id="initialize_bus_emt_from_grid_with_fallback">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.initialize_bus_emt_from_grid_with_fallback">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">initialize_bus_emt_from_grid_with_fallback</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
-                                               <span class="n">grid</span><span class="p">:</span> <span class="s2">"MultiCircuit"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_bus_emt_from_grid_with_fallback</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
+                                               <span class="n">grid</span><span class="p">:</span> <span class="s2">&quot;MultiCircuit&quot;</span><span class="p">,</span>
                                                <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Initialize one bus EMT shell from the grid using the safe fallback mask.</span>
 
 <span class="sd">    Template-style EMT assignment can occur before the surrounding topology has</span>
@@ -2282,14 +2352,13 @@
 <span class="sd">    :param grid: Circuit used to derive the current mask.</span>
 <span class="sd">    :param var_factory: Shared variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.buses.bus_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusEmtTemplate</span><span class="p">,</span> <span class="n">get_bus_mask</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">bus</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">BusEmtTemplate</span><span class="p">(</span>
         <span class="n">vf</span><span class="o">=</span><span class="n">var_factory</span><span class="p">,</span>
         <span class="n">mask</span><span class="o">=</span><span class="n">get_bus_mask</span><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">),</span>
         <span class="n">is_dc</span><span class="o">=</span><span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">,</span>
-        <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_emt"</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_emt&quot;</span><span class="p">,</span>
     <span class="p">)</span><span class="o">.</span><span class="n">block</span></div>
 
 
@@ -2301,13 +2370,13 @@
         <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    This function substitutes input variables for output variables to connect two rms models</span>
 <span class="sd">    :param mdl1:</span>
 <span class="sd">    :param mdl2:</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Connect the branch-side voltage to the canonical AC or DC bus voltage.</span>
     <span class="c1"># AC and DC line shells use Vmf at the terminal boundary, while a VSC uses</span>
     <span class="c1"># Vf_dc for its DC terminal. The bus owns either Vm or Vdc according to its</span>
@@ -2349,14 +2418,14 @@
 <div class="viewcode-block" id="connect_models_power_flow">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_models_power_flow">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_models_power_flow</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    This function substitutes input variables for output variables to connect two rms models</span>
 <span class="sd">    :param mdl1:</span>
 <span class="sd">    :param mdl2:</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return:</span>
 
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># connect inputs mdl2 with outputs mdl1</span>
     <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="n">outp</span><span class="p">,</span> <span class="n">inpt</span><span class="p">)</span>
@@ -2379,13 +2448,13 @@
         <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    This function substitutes input variables for output variables to connect two rms models</span>
 <span class="sd">    :param mdl1:</span>
 <span class="sd">    :param mdl2:</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Connect the branch-side voltage to the canonical AC or DC bus voltage.</span>
     <span class="c1"># AC and DC line shells use Vmt at the terminal boundary, while a VSC uses</span>
     <span class="c1"># Vt_dc for its DC terminal. The bus owns either Vm or Vdc according to its</span>
@@ -2429,7 +2498,7 @@
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.normalize_rms_root_contract">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize_rms_root_contract</span><span class="p">(</span><span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                                 <span class="n">var_mapping</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Var</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize one RMS root contract to the authoritative connected bus variables.</span>
 
 <span class="sd">    The RMS templates use one root wrapper block exposing ``in_vars`` and</span>
@@ -2442,7 +2511,7 @@
 <span class="sd">    :param mdl2: Device RMS model whose root contract must be normalized.</span>
 <span class="sd">    :param var_mapping: Old-to-new variable mapping for RMS contract vars.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">var_mapping</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">else</span><span class="p">:</span>
@@ -2453,13 +2522,13 @@
 <div class="viewcode-block" id="normalize_branch_rms_root_contract_from">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.normalize_branch_rms_root_contract_from">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize_branch_rms_root_contract_from</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize the RMS root contract for the branch ``from`` side.</span>
 
 <span class="sd">    :param mdl1: Connected bus RMS model.</span>
 <span class="sd">    :param mdl2: Branch RMS model.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">vm_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">vdc_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">va_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Va</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -2513,13 +2582,13 @@
 <div class="viewcode-block" id="normalize_branch_rms_root_contract_to">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.normalize_branch_rms_root_contract_to">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize_branch_rms_root_contract_to</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize the RMS root contract for the branch ``to`` side.</span>
 
 <span class="sd">    :param mdl1: Connected bus RMS model.</span>
 <span class="sd">    :param mdl2: Branch RMS model.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">vm_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">vdc_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vdc</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">va_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Va</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -2573,13 +2642,13 @@
 <div class="viewcode-block" id="normalize_single_bus_rms_root_contract">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.normalize_single_bus_rms_root_contract">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize_single_bus_rms_root_contract</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize the RMS root contract for one single-bus injection model.</span>
 
 <span class="sd">    :param mdl1: Connected bus RMS model.</span>
 <span class="sd">    :param mdl2: Single-bus RMS model.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">vm_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">va_bus</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl1</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Va</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">vm_dev</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">mdl2</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vm</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -2615,10 +2684,10 @@
 <div class="viewcode-block" id="connect_line_phasor_rms_from">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_line_phasor_rms_from">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_line_phasor_rms_from</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connect phasor RMS models for the 'from' end of a line.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connect phasor RMS models for the &#39;from&#39; end of a line.</span>
 <span class="sd">    Connects Vr, Vi from bus to line inputs.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># connect Vr</span>
     <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="n">outp</span><span class="p">,</span> <span class="n">inpt</span><span class="p">)</span>
@@ -2644,10 +2713,10 @@
 <div class="viewcode-block" id="connect_line_phasor_rms_to">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_line_phasor_rms_to">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_line_phasor_rms_to</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connect phasor RMS models for the 'to' end of a line.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connect phasor RMS models for the &#39;to&#39; end of a line.</span>
 <span class="sd">    Connects Vr, Vi from bus to line inputs.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># connect Vr</span>
     <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="n">outp</span><span class="p">,</span> <span class="n">inpt</span><span class="p">)</span>
@@ -2673,13 +2742,13 @@
 <div class="viewcode-block" id="connect_models_by_reference">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_models_by_reference">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_models_by_reference</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Connect block outputs to inputs with the same non-empty power-flow reference.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Connect block outputs to inputs with the same non-empty power-flow reference.</span>
 
 <span class="sd">    :param mdl1: First block to connect.</span>
 <span class="sd">    :param mdl2: Second block to connect.</span>
 <span class="sd">    :param var_factory: Factory owning both blocks.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">source_model</span><span class="p">:</span> <span class="n">Block</span>
     <span class="n">target_model</span><span class="p">:</span> <span class="n">Block</span>
     <span class="n">source</span><span class="p">:</span> <span class="n">Var</span>
@@ -2698,13 +2767,13 @@
 <div class="viewcode-block" id="connect_models">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_models">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_models</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    This function substitutes input variables for output variables to connect two rms models</span>
 <span class="sd">    :param mdl1:</span>
 <span class="sd">    :param mdl2:</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># connect inputs mdl2 with outputs mdl1</span>
     <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="n">outp</span><span class="p">,</span> <span class="n">inpt</span><span class="p">)</span>
@@ -2728,7 +2797,7 @@
         <span class="n">var_factory</span><span class="o">.</span><span class="n">add_connections</span><span class="p">([</span><span class="n">inpt</span><span class="p">],</span> <span class="p">[</span><span class="n">outp</span><span class="p">])</span></div>
 
 
-    <span class="c1">#print("")</span>
+    <span class="c1">#print(&quot;&quot;)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_connect_rms_bus_voltage_reference</span><span class="p">(</span>
         <span class="n">bus_model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
         <span class="n">device_model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
@@ -2736,7 +2805,7 @@
         <span class="n">device_reference</span><span class="p">:</span> <span class="n">VarPowerFlowReferenceType</span><span class="p">,</span>
         <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Connect one device RMS voltage terminal to its authoritative bus variable.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Connect one device RMS voltage terminal to its authoritative bus variable.</span>
 
 <span class="sd">    The ordinary AC branch helpers encode the conventional ``Vm/Va`` to</span>
 <span class="sd">    ``Vmf/Vaf`` or ``Vmt/Vat`` mappings directly. DC terminals and mixed</span>
@@ -2750,7 +2819,7 @@
 <span class="sd">    :param device_reference: Terminal reference exposed by the device model.</span>
 <span class="sd">    :param var_factory: Shared variable factory that persists the connection.</span>
 <span class="sd">    :return: ``True`` when both endpoints exist and are connected.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">bus_voltage</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">bus_model</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">bus_reference</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">device_voltage</span><span class="p">:</span> <span class="n">Var</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">device_model</span><span class="o">.</span><span class="n">external_mapping</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">device_reference</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">candidate_var</span><span class="p">:</span> <span class="n">Var</span>
@@ -2799,10 +2868,10 @@
 
 <div class="viewcode-block" id="connect_bus_variables_rms">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_bus_variables_rms">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">connect_bus_variables_rms</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">connect_bus_variables_rms</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                               <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                               <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Connect one RMS device model to the voltage variables of its buses.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Connect one RMS device model to the voltage variables of its buses.</span>
 
 <span class="sd">    Mixed AC/DC VSCs and pure DC lines use explicit device-specific terminal</span>
 <span class="sd">    mappings. Conventional AC branches retain the existing from/to connection</span>
@@ -2812,15 +2881,14 @@
 <span class="sd">    :param model: Materialized RMS model whose terminal variables are connected.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory, when available.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Rms.buses.bus_rms_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">initialize_bus_rms</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">:</span>
         <span class="c1"># A VeraGrid VSC is oriented from its positive DC bus to its AC bus.</span>
         <span class="c1"># Its RMS template therefore combines Vf_dc (and, for a bipolar VSC,</span>
         <span class="c1"># Vt_dc) with the conventional Vmt/Vat AC terminal pair.</span>
         <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -2908,7 +2976,7 @@
         <span class="c1"># A DC line reuses the branch-side Vmf/Vmt references for its two</span>
         <span class="c1"># terminals, while both connected bus shells expose a direct Vdc.</span>
         <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -2950,7 +3018,7 @@
             <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">initialize_bus_rms</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
 
         <span class="c1"># Check if bus has Vr/Vi (phasor) or Vm/Va (polar) outputs</span>
         <span class="n">has_phasor</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">ref</span> <span class="o">==</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vr</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">bus_model</span><span class="o">.</span><span class="n">out_vars</span><span class="p">)</span>
@@ -2967,7 +3035,7 @@
             <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">initialize_bus_rms</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
         <span class="c1"># Check if bus has Vr/Vi (phasor) or Vm/Va (polar) outputs</span>
         <span class="n">has_phasor</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">ref</span> <span class="o">==</span> <span class="n">VarPowerFlowReferenceType</span><span class="o">.</span><span class="n">Vr</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">bus_model</span><span class="o">.</span><span class="n">out_vars</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">has_phasor</span><span class="p">:</span>
@@ -2983,16 +3051,16 @@
             <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">initialize_bus_rms</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">connect_models_power_flow</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="connect_pending_injection_bus_variables_emt">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_pending_injection_bus_variables_emt">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">connect_pending_injection_bus_variables_emt</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">connect_pending_injection_bus_variables_emt</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
                                                 <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Connect deferred single-bus EMT devices once one bus shell exists.</span>
 
 <span class="sd">    The GUI can assign one injection EMT template before any branch template has</span>
@@ -3003,7 +3071,7 @@
 <span class="sd">    :param bus: Bus whose pending EMT injection devices must be connected.</span>
 <span class="sd">    :param var_factory: Shared variable factory used to register rebinding connections.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">pending_devices</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">get_pending_emt_devices</span><span class="p">()</span>
     <span class="n">pending_device</span><span class="p">:</span> <span class="n">DynamicDevice</span>
 
@@ -3023,9 +3091,9 @@
 
 <div class="viewcode-block" id="initialize_bus_emt_from_local_device_context">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.initialize_bus_emt_from_local_device_context">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">initialize_bus_emt_from_local_device_context</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_bus_emt_from_local_device_context</span><span class="p">(</span><span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
                                                  <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Materialize one minimal EMT bus shell from the local bus context.</span>
 
 <span class="sd">    When the GUI assigns one single-bus EMT template before any branch template</span>
@@ -3037,8 +3105,7 @@
 <span class="sd">    :param bus: Bus whose EMT shell must be initialized.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">VeraGridEngine.Templates.Emt.buses.bus_emt_template</span><span class="w"> </span><span class="kn">import</span> <span class="n">BusEmtTemplate</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">default_mask</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span>
 
@@ -3050,16 +3117,16 @@
     <span class="n">bus</span><span class="o">.</span><span class="n">emt_model</span> <span class="o">=</span> <span class="n">BusEmtTemplate</span><span class="p">(</span><span class="n">vf</span><span class="o">=</span><span class="n">var_factory</span><span class="p">,</span>
                                    <span class="n">mask</span><span class="o">=</span><span class="n">default_mask</span><span class="p">,</span>
                                    <span class="n">is_dc</span><span class="o">=</span><span class="n">bus</span><span class="o">.</span><span class="n">is_dc</span><span class="p">,</span>
-                                   <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_emt"</span><span class="p">)</span><span class="o">.</span><span class="n">block</span></div>
+                                   <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_emt&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">block</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_connect_branch_emt_model_to_bus</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_connect_branch_emt_model_to_bus</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                                      <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
-                                     <span class="n">bus</span><span class="p">:</span> <span class="s2">"Bus"</span><span class="p">,</span>
+                                     <span class="n">bus</span><span class="p">:</span> <span class="s2">&quot;Bus&quot;</span><span class="p">,</span>
                                      <span class="n">side</span><span class="p">:</span> <span class="n">EmtBusConnectionSide</span><span class="p">,</span>
                                      <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Connect one branch EMT terminal to one bus shell using the proper helper.</span>
 
 <span class="sd">    :param device: Branch-like EMT device.</span>
@@ -3068,7 +3135,7 @@
 <span class="sd">    :param side: Semantic branch side represented by the bus.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">device_type</span> <span class="o">==</span> <span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">side</span> <span class="o">==</span> <span class="n">EmtBusConnectionSide</span><span class="o">.</span><span class="n">FROM</span><span class="p">:</span>
             <span class="n">connect_vsc_emt_from</span><span class="p">(</span><span class="n">bus</span><span class="o">.</span><span class="n">emt_model</span><span class="p">,</span>
@@ -3094,17 +3161,17 @@
 
 <div class="viewcode-block" id="attach_emt_model_to_buses">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.attach_emt_model_to_buses">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">attach_emt_model_to_buses</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">attach_emt_model_to_buses</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                               <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                               <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Attach one EMT model to its bus shells using one shared engine workflow.</span>
 
 <span class="sd">    :param device: Device owning the EMT model.</span>
 <span class="sd">    :param model: Materialized EMT model block to attach.</span>
 <span class="sd">    :param var_factory: Shared symbolic variable factory.</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">branch_devices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BranchDevice</span><span class="p">,</span>
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">Transformer2WDevice</span><span class="p">,</span>
@@ -3118,7 +3185,7 @@
 
     <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">device_type</span> <span class="ow">in</span> <span class="n">branch_devices</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -3129,7 +3196,7 @@
                                          <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -3157,7 +3224,7 @@
             <span class="n">synchronize_saved_emt_root_contract_from_bus</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">emt_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">connect_injection_emt</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">emt_model</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
             <span class="n">seed_template_derived_dynamic_connection_intents</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
@@ -3175,12 +3242,12 @@
 
 <div class="viewcode-block" id="connect_bus_variables_emt">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_bus_variables_emt">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">connect_bus_variables_emt</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">connect_bus_variables_emt</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span>
                               <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span>
                               <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
                               <span class="n">allow_deferred_connection</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-                              <span class="n">grid</span><span class="p">:</span> <span class="s2">"MultiCircuit"</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+                              <span class="n">grid</span><span class="p">:</span> <span class="s2">&quot;MultiCircuit&quot;</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    connect the bus variables of the model with the api_object bus variables</span>
 <span class="sd">    :param device:</span>
 <span class="sd">    :type device:</span>
@@ -3194,7 +3261,7 @@
 <span class="sd">    :type grid: MultiCircuit | None</span>
 <span class="sd">    :return:</span>
 <span class="sd">    :rtype:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">branch_devices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">DeviceType</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BranchDevice</span><span class="p">,</span>
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">LineDevice</span><span class="p">,</span>
@@ -3208,7 +3275,7 @@
                                              <span class="n">DeviceType</span><span class="o">.</span><span class="n">VscDevice</span><span class="p">])</span>
 
     <span class="k">if</span> <span class="n">var_factory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"var factory not associated to grid element"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;var factory not associated to grid element&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">pass</span>
 
@@ -3223,7 +3290,7 @@
                                                                <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
                                                                <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -3237,7 +3304,7 @@
                                                                <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
                                                                <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -3255,7 +3322,7 @@
                     <span class="n">initialize_bus_emt_from_local_device_context</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="p">,</span>
                                                                  <span class="n">var_factory</span><span class="o">=</span><span class="n">var_factory</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus EMT model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> EMT model&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">pass</span>
 
@@ -3267,12 +3334,12 @@
 
 <div class="viewcode-block" id="set_rms_model">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.set_rms_model">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_rms_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Set the RMS model</span>
 <span class="sd">    :return:</span>
 <span class="sd">    :rtype:</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># connect bus variables</span>
 
     <span class="k">if</span> <span class="n">device</span><span class="o">.</span><span class="n">device_type</span> <span class="ow">in</span> <span class="p">[</span><span class="n">DeviceType</span><span class="o">.</span><span class="n">BranchDevice</span><span class="p">,</span>
@@ -3295,7 +3362,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">connect_line_rms_from</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_from</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model&quot;</span><span class="p">)</span>
 
         <span class="n">bus_model</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">rms_model</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">bus_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
@@ -3306,7 +3373,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">connect_line_rms_to</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus_to</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model&quot;</span><span class="p">)</span>
 
     <span class="k">else</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span><span class="o">.</span><span class="n">empty</span><span class="p">():</span>
@@ -3314,7 +3381,7 @@
                 <span class="n">connect_models_power_flow</span><span class="p">(</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">rms_model</span><span class="p">,</span> <span class="n">mdl</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">)</span>
 
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Connection Bus RMS model cannot be empty, initialize </span><span class="si">{</span><span class="n">device</span><span class="o">.</span><span class="n">bus</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> RMS model&quot;</span><span class="p">)</span>
 
     <span class="c1"># fill var factory dict[Dev, List[Var]] with model variables</span>
     <span class="c1"># model.unify_blocks()</span>
@@ -3335,8 +3402,8 @@
 <div class="viewcode-block" id="connect_line_emt_from">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_line_emt_from">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_line_emt_from</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connects the bus voltages (mdl1) to the "from" side of the line (mdl2)</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connects the bus voltages (mdl1) to the &quot;from&quot; side of the line (mdl2)</span>
 <span class="sd">    for simulations with explicit phases (e.g., EMT).</span>
 <span class="sd">    It only connects the phases present in both models (any NABC combination).</span>
 
@@ -3344,7 +3411,7 @@
 <span class="sd">    :param mdl2: Line model (Block)</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Branch EMT validation later rebuilds the saved external mapping from the</span>
     <span class="c1"># authoritative root IO vars. The connection helper must therefore propagate</span>
     <span class="c1"># bus identities into those root input vars, not only into detached mapping</span>
@@ -3425,8 +3492,8 @@
 <div class="viewcode-block" id="connect_line_emt_to">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_line_emt_to">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_line_emt_to</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connects the bus voltages (mdl1) to the "to" side of the line (mdl2)</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connects the bus voltages (mdl1) to the &quot;to&quot; side of the line (mdl2)</span>
 <span class="sd">    for simulations with explicit phases (e.g., EMT).</span>
 <span class="sd">    It only connects the phases present in both models (any NABC combination).</span>
 
@@ -3434,7 +3501,7 @@
 <span class="sd">    :param mdl2: Line model (Block)</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># The same authoritative-root-IO rule as the from side applies here.</span>
     <span class="n">pairs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Var</span><span class="p">,</span> <span class="n">Var</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="n">outp</span><span class="p">,</span> <span class="n">inpt</span><span class="p">)</span>
@@ -3509,7 +3576,7 @@
 <div class="viewcode-block" id="connect_injection_emt">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_injection_emt">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_injection_emt</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Connect one bus EMT shell to one single-bus EMT injection model.</span>
 
 <span class="sd">    The bus shell exposes EMT bus voltages as outputs. Single-bus injection</span>
@@ -3520,7 +3587,7 @@
 <span class="sd">    :param mdl2: EMT model of one single-bus injection device.</span>
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :return: None.</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Single-bus EMT validation also rebuilds the saved root contract from the</span>
     <span class="c1"># authoritative root input vars, so bus identity must be propagated through</span>
     <span class="c1"># those root inputs directly.</span>
@@ -3560,8 +3627,8 @@
 <div class="viewcode-block" id="connect_vsc_emt_from">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_vsc_emt_from">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_vsc_emt_from</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">,</span><span class="n">is_dc_bus</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connects the bus voltages to the "from" side of the VSC model.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connects the bus voltages to the &quot;from&quot; side of the VSC model.</span>
 <span class="sd">    For DC buses, connects Vdc. For AC buses, connects abc voltages.</span>
 
 <span class="sd">    :param mdl1: Bus model (Block)</span>
@@ -3569,7 +3636,7 @@
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :param is_dc_bus: True if bus_from is DC</span>
 <span class="sd">    :return: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">is_dc_bus</span><span class="p">:</span>
         <span class="c1"># DC bus: connect the live bus ``Vdc`` directly to the VSC root DC input.</span>
         <span class="c1"># Pseudo-converter templates expose the shared DC terminal through the</span>
@@ -3620,8 +3687,8 @@
 <div class="viewcode-block" id="connect_vsc_emt_to">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.connect_vsc_emt_to">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">connect_vsc_emt_to</span><span class="p">(</span><span class="n">mdl1</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">mdl2</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span><span class="n">VarFactory</span><span class="p">,</span> <span class="n">is_dc_bus</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Connects the bus voltages to the "to" side of the VSC model.</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Connects the bus voltages to the &quot;to&quot; side of the VSC model.</span>
 <span class="sd">    For DC buses, connects Vdc. For AC buses, connects abc voltages.</span>
 
 <span class="sd">    :param mdl1: Bus model (Block)</span>
@@ -3629,7 +3696,7 @@
 <span class="sd">    :param var_factory:</span>
 <span class="sd">    :param is_dc_bus: True if bus_to is DC</span>
 <span class="sd">    :return: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">is_dc_bus</span><span class="p">:</span>
         <span class="c1"># DC bus: connect the bus ``Vdc`` to the branch-side VSC DC terminal.</span>
         <span class="c1"># The editor and branch EMT root contract expose the ``to``-side DC</span>
@@ -3673,8 +3740,8 @@
 
 <div class="viewcode-block" id="set_emt_model">
 <a class="viewcode-back" href="../../../../rst_source/api/auto/VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.templates_common_functions.set_emt_model">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">"DynamicDevice"</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_emt_model</span><span class="p">(</span><span class="n">device</span><span class="p">:</span> <span class="s2">&quot;DynamicDevice&quot;</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Block</span><span class="p">,</span> <span class="n">var_factory</span><span class="p">:</span> <span class="n">VarFactory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Sets the EMT model for a given device, connects it to the bus(es),</span>
 <span class="sd">    and stores the same hierarchical runtime shape used by GUI assignment.</span>
 
@@ -3682,7 +3749,7 @@
 <span class="sd">    :param model: The mathematical block model of the device</span>
 <span class="sd">    :param var_factory: Factory to register simulation variables</span>
 <span class="sd">    :return: None</span>
-<span class="sd">    """</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># The attachment path normalizes the authoritative saved root through</span>
     <span class="c1"># ``device.emt_model``. Publish the incoming block first so scripting does</span>
     <span class="c1"># not normalize the previous (often empty) device model while connecting</span>
