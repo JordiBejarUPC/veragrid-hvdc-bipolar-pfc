@@ -1,0 +1,30 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/epri/EPRITestCircuits/ckt7/Substation_ckt7.dss,partial_import_and_faults,46,6,1,39,84,0,0.00911160000032396,0.030338704000314465,1.550642923999476,0.24165131900008419,15,15,1.0496713282259593,318414,21.857,,32.402,,18.932,,,,,"Reference controls may change taps; native controls are not applied. OpenDSS fault study uses an admittance load solution; VeraGrid uses the three-phase power-flow solution and phase-domain faults. 84 import warnings; 84 unsupported/skipped findings. 11:34:26 Warning: Transformer sub1: phase shift, grounding details and regulator controls may differ from OpenDSS | 11:34:26 Warning: Transformer sub2: phase shift, grounding details and regulator controls may differ from OpenDSS | 11:34:26 Warning: Transformer sub3: phase shift, grounding details and regulator controls may differ from OpenDSS 318405 LLLG abc: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0092 
+ 318405 LG a: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318405 LG b: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318405 LG c: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0092 
+ 318405 LL ab: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0092 
+ 318405 LL bc: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318405 LL ca: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0092 
+ 318414 LLLG abc: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0092 
+ 318414 LG a: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318414 LG b: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318414 LG c: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318414 LL ab: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318414 LL bc: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+ 318414 LL ca: 11:34:28 Information: Elapsed total (s)   
+11:34:28 Information: Elapsed total (s)  0.0091 
+"

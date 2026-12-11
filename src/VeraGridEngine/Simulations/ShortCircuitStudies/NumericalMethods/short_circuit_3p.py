@@ -106,6 +106,38 @@ def short_circuit_post_process_phases_abc(
     return Sfb_expanded, Stb_expanded, If_expanded, It_expanded, Vbranch_expanded, loading_expanded, losses_expanded
 
 
+
+def delta_load_linear_admittance(nc: NumericalCircuit, voltage: CxVec, lookup: IntVec) -> sp.csc_matrix:
+    """Linearize delta load branches without creating artificial ground paths.
+
+    :param nc: Compiled circuit.
+    :param voltage: Retained prefault phase voltages.
+    :param lookup: Full NABC to retained conductor lookup.
+    :return: Negative injection-admittance matrix on the system base.
+    """
+    matrix: sp.lil_matrix = sp.lil_matrix((len(voltage), len(voltage)), dtype=complex)
+    phase_pairs: tuple[tuple[int, int], ...] = ((1, 2), (2, 3), (3, 1))
+    for element, bus in enumerate(nc.load_data.bus_idx):
+        for branch, (first, second) in enumerate(phase_pairs):
+            first_index: int = lookup[4 * bus + first]
+            second_index: int = lookup[4 * bus + second]
+            if first_index >= 0 and second_index >= 0:
+                delta_voltage: complex = voltage[first_index] - voltage[second_index]
+                if abs(delta_voltage) > 1e-12:
+                    power: complex = nc.load_data.S3_delta[4 * element + branch + 1]
+                    current: complex = nc.load_data.I3_delta[4 * element + branch + 1]
+                    admittance: complex = (-np.conj(power) / abs(delta_voltage) ** 2
+                                           - np.conj(current / np.sqrt(3.0)) / abs(delta_voltage)) / (nc.Sbase / 3.0)
+                    matrix[first_index, first_index] += admittance
+                    matrix[second_index, second_index] += admittance
+                    matrix[first_index, second_index] -= admittance
+                    matrix[second_index, first_index] -= admittance
+                else:
+                    pass
+            else:
+                pass
+    return matrix.tocsc()
+
 def short_circuit_abc(nc: NumericalCircuit,
                       voltage_N: CxVec,
                       voltage_A: CxVec,
@@ -177,7 +209,16 @@ def short_circuit_abc(nc: NumericalCircuit,
     Y_power_linear /= (nc.Sbase / 3)
     Y_current_linear /= (nc.Sbase / 3)
 
-    Yloads_diags = sp.diags(Y_power_linear + Y_current_linear)
+    # Remove the diagonal approximation for delta injections and stamp each
+    # branch between its actual phases so the fault model keeps its grounding.
+    zeros: CxVec = np.zeros_like(nc.load_data.S3_delta)
+    _, delta_power, _ = compute_power_loads(bus_idx=nc.load_data.bus_idx, bus_lookup=bus_lookup,
+        V=Vpf_masked, Sstar=zeros, Sfloating=zeros, Sdelta=nc.load_data.S3_delta)
+    _, delta_current, _ = compute_current_loads(bus_idx=nc.load_data.bus_idx, bus_lookup=bus_lookup,
+        V=Vpf_masked, Istar=zeros, Ifloating=zeros, Idelta=nc.load_data.I3_delta)
+    delta_diagonal: CxVec = (delta_power + delta_current) / (nc.Sbase / 3.0)
+    Yloads_diags = sp.diags(Y_power_linear + Y_current_linear - delta_diagonal) + delta_load_linear_admittance(
+        nc=nc, voltage=Vpf_masked, lookup=bus_lookup)
 
     Yloads = Y_power_linear + Y_current_linear
     Yloads_expanded = expand_magnitudes(Yloads, bus_lookup)

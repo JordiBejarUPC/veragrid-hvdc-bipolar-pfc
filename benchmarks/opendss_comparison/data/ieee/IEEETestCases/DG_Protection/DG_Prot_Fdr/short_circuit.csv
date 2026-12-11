@@ -1,0 +1,10 @@
+fault_bus,fault_type,opendss_ka,veragrid_ka,relative_error
+bx,three-phase,0.642,0.6417620685037188,0.0003706098072916867
+bx,line-ground,0.187,0.1865158862401076,0.002588843635788274
+bx,line-line,0.556,0.5625201481083405,0.011726885086943256
+b2,three-phase,0.775,,
+b2,line-ground,0.683,,
+b2,line-line,0.671,,
+bg,three-phase,0.216,,
+bg,line-ground,0.0,,
+bg,line-line,0.25,,

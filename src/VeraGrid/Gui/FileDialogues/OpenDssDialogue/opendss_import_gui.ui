@@ -98,7 +98,7 @@
       <bool>true</bool>
      </property>
      <property name="text">
-      <string>Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.</string>
+      <string>Import an OpenDSS master file and its referenced files into VeraGrid.</string>
      </property>
     </widget>
    </item>

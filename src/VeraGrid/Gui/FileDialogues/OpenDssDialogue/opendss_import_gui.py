@@ -127,7 +127,7 @@ class Ui_Form(object):
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"OpenDSS Import", None))
         self.title_label.setText(QCoreApplication.translate("Form", u"OpenDSS Import", None))
-        self.description_label.setText(QCoreApplication.translate("Form", u"Import an OpenDSS master file into VeraGrid. Requires OpenDSSDirect.py.", None))
+        self.description_label.setText(QCoreApplication.translate("Form", u"Import an OpenDSS master file and its referenced files into VeraGrid.", None))
         self.browse_button.setText(QCoreApplication.translate("Form", u"Browse...", None))
         self.merge_checkbox.setText(QCoreApplication.translate("Form", u"Merge into current circuit instead of replacing it", None))
         self.import_button.setText(QCoreApplication.translate("Form", u"Import", None))

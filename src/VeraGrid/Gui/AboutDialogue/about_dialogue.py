@@ -324,7 +324,6 @@ class AboutDialogueGuiGUI(QtWidgets.QDialog):
         add_lib(rows=rows, name="power-grid-model", package_name="power-grid-model")
         add_lib(rows=rows, name="pandapower", package_name="pandapower")
         add_lib(rows=rows, name="pypsa", package_name="pypsa")
-        add_lib(rows=rows, name="opendssdirect", package_name="opendssdirect")
         add_lib(rows=rows, name="msgspec", package_name="msgspec")
 
         self.ui.librariesTableWidget.setColumnCount(6)

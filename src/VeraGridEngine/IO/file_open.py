@@ -49,7 +49,7 @@ from VeraGridEngine.IO.veragrid.h5_interface import open_h5
 from VeraGridEngine.IO.raw.rawx_parser_writer import parse_rawx
 from VeraGridEngine.IO.others.pypsa_parser import parse_pypsa_netcdf, parse_pypsa_hdf5
 from VeraGridEngine.IO.others.pandapower_parser import Panda2VeraGrid, is_pandapower_file
-from VeraGridEngine.IO.opendss.opendss_to_veragrid import OPENDSSDIRECT_AVAILABLE, OPENDSSDIRECT_UNAVAILABLE_REASON, opendss_to_veragrid
+from VeraGridEngine.IO.opendss.opendss_to_veragrid import opendss_to_veragrid
 from VeraGridEngine.IO.ucte.devices.ucte_circuit import UcteCircuit
 from VeraGridEngine.IO.ucte.ucte_to_veragrid import convert_ucte_to_veragrid
 from VeraGridEngine.IO.others.rte_parser import rte2veragrid
@@ -856,17 +856,6 @@ class FileOpen:
                 return None
 
         elif self.file_type == FileType.OpenDSS:
-            if not OPENDSSDIRECT_AVAILABLE:
-                self.logger.add_warning(
-                    msg=(
-                        "OpenDSS import requires the optional OpenDSSDirect.py package. "
-                        "Install it with 'pip install OpenDSSDirect.py'. Details: "
-                        f"{OPENDSSDIRECT_UNAVAILABLE_REASON}"
-                    ),
-                    device_class="OpenDSS import",
-                )
-                return None
-
             if isinstance(self.file_name, str):
                 self.circuit = opendss_to_veragrid(self.file_name, logger=self.logger)
             else:

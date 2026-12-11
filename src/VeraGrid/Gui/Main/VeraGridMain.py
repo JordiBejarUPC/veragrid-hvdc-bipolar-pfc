@@ -399,7 +399,7 @@ class VeraGridMainGUI(QMainWindow):
                                     '.iidm', '.xiidm', '.xiidm.bz2',
                                     '.ejson2', '.ejson3', '.p', '.nc', '.hdf5',
                                     '.xml', '.rawx', '.zip', '.dpx', '.pwf', '.epc', '.EPC',
-                                    '.ech', '.dta',
+                                    '.ech', '.dta', '.dss',
                                     '.vgplugin', '.gslv']
 
         # window pointers
@@ -2012,7 +2012,7 @@ class VeraGridMainGUI(QMainWindow):
         :param event: Incoming Qt drag-enter event.
         :return: None.
         """
-        if event.mimeData().hasUrls:
+        if event.mimeData().hasUrls():
             event.accept()
         else:
             event.ignore()
@@ -2024,7 +2024,7 @@ class VeraGridMainGUI(QMainWindow):
         :param event: Incoming Qt drag-move event.
         :return: None.
         """
-        if event.mimeData().hasUrls:
+        if event.mimeData().hasUrls():
             event.accept()
         else:
             event.ignore()
@@ -2040,7 +2040,7 @@ class VeraGridMainGUI(QMainWindow):
         :param event: Qt drop event containing the dragged file URLs.
         :return: None.
         """
-        if event.mimeData().hasUrls:
+        if event.mimeData().hasUrls():
             events = event.mimeData().urls()
             if len(events) > 0:
 
@@ -2080,6 +2080,13 @@ class VeraGridMainGUI(QMainWindow):
                                 file_extension=file_extension.lower()
                             )
                         )
+
+                dss_files: list[str] = [name for name in file_names if name.lower().endswith('.dss')]
+                if dss_files and len(file_names) != 1:
+                    self.show_warning_toast(self.tr('Drop one OpenDSS master file; it will load the files it references.'))
+                    return
+                else:
+                    pass
 
                 if self.circuit.valid_for_simulation() > 0:
 

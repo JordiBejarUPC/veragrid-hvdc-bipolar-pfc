@@ -1,0 +1,10 @@
+fault_bus,fault_type,opendss_ka,veragrid_ka,relative_error
+sourcebus,three-phase,2.426,2.4364202225207463,0.004295227749689261
+sourcebus,line-ground,3.639,3.6546218901064784,0.004292907421401108
+sourcebus,line-line,2.101,2.115857500498774,0.007071632793324179
+318405,three-phase,21.857,,
+318405,line-ground,32.402,,
+318405,line-line,18.932,,
+318414,three-phase,21.857,,
+318414,line-ground,32.402,,
+318414,line-line,18.932,,

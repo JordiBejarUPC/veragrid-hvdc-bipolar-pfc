@@ -1,0 +1,2 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/ieee/IEEETestCases/4wire-Delta/Kersting4wire_Leading.dss,reference_error,12,5,1,3,16,0,1.0931884229994466,0.022990077999565983,0.0,0.0,0,0,,,,,,,,,,,,exit=-11  

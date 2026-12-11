@@ -1,0 +1,16 @@
+case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
+data/epri/EPRITestCircuits/epri_dpv/J1/Substation.dss,partial_import_and_faults,5,4,1,1,5,0,0.007676206001633545,0.019213550998756546,1.5561899349995656,0.1764624819988967,9,9,0.974495609298424,feederhead,4.152,,4.333,,3.596,,,,,"Reference controls may change taps; native controls are not applied. OpenDSS fault study uses an admittance load solution; VeraGrid uses the three-phase power-flow solution and phase-domain faults. 5 import warnings; 5 unsupported/skipped findings. 11:34:29 Warning: Transformer subxfmr: phase shift, grounding details and regulator controls may differ from OpenDSS | 11:34:29 Warning: Unsupported OpenDSS object regcontrol.subxfmr | 11:34:29 Warning: Line temp_sub skipped: missing bus or voltage, or unsupported properties ['emergamps'] feederhead LLLG abc: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0052 
+ feederhead LG a: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0052 
+ feederhead LG b: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0052 
+ feederhead LG c: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0052 
+ feederhead LL ab: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0053 
+ feederhead LL bc: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0053 
+ feederhead LL ca: 11:34:30 Information: Elapsed total (s)   
+11:34:30 Information: Elapsed total (s)  0.0053 
+"
