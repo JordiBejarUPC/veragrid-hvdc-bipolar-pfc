@@ -22,7 +22,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Expr
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode, FileType
 
-T4_DGS: Path = (Path(__file__).resolve().parents[3] / "trunk" / "dynamics"
+T4_DGS: Path = (Path(__file__).resolve().parents[2] / "trunk" / "dynamics"
                 / "T4_RMS_CSC_Simple_powerfactory_reference" / "T4_RMS_CSC_Simple_mdlWIP_complete.dgs")
 
 
