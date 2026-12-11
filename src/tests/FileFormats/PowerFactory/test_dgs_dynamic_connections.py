@@ -11,7 +11,7 @@ from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsCon
 
 
 
-from tests.FileFormats.PowerFactory.test_dgs_slot_interface_fallback import source_with_empty_slots
+from tests.FileFormats.PowerFactory.dgs_synthetic_sources import source_with_empty_slots
 
 import VeraGridEngine.IO.dgs.devices as dgs_dev
 

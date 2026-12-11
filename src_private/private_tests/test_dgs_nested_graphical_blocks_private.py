@@ -9,7 +9,6 @@ from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsRootBlockResult, build_blkdef_statement_support_report, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit
 
 
-
 from pathlib import Path
 
 import pytest
@@ -19,99 +18,7 @@ import VeraGridEngine.IO.dgs.devices as dgs_dev
 
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
-
-
-def cable(identifier: str, source: str, target: str, source_port: int = 0,
-          target_port: int = 0, source_kind: int = 2, target_kind: int = 1) -> dgs_dev.BlkSig:
-    """Declare an exact graphical port connection.
-
-    :param identifier: Source cable identifier.
-    :param source: Source node identifier.
-    :param target: Target node identifier.
-    :param source_port: Source connector ordinal.
-    :param target_port: Target connector ordinal.
-    :param source_kind: Input or output connector code.
-    :param target_kind: Input or output connector code.
-    :return: Source cable.
-    """
-    result: dgs_dev.BlkSig = dgs_dev.BlkSig()
-    result.ID = identifier
-    result.pnodfrom = source
-    result.pnodto = target
-    result.inodfrom = source_port
-    result.inodto = target_port
-    result.iconfrom = source_kind
-    result.iconto = target_kind
-    result.loc_name = identifier
-    return result
-
-
-def nested_source() -> DgsCircuit:
-    """Create two occurrences of one graphical macro with independent gains.
-
-    :return: Complete source with a direct ElmDsl slot and nested BlkRefs.
-    """
-    source: DgsCircuit = DgsCircuit()
-    identifier: str
-    inputs: list[str]
-    outputs: list[str]
-    params: list[str]
-    equations: list[str]
-    for identifier, inputs, outputs, params, equations in (
-        ('frame', list(('u',)), list(('a', 'b')), list(), list()),
-        ('outer', list(('u',)), list(('a', 'b')), list(), list()),
-        ('nested', list(('x',)), list(('y',)), list(('K',)), list()),
-        ('gain', list(('v',)), list(('z',)), list(('g',)), list(('z=g*v',))),
-    ):
-        definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
-        definition.ID = identifier
-        definition.loc_name = identifier
-        definition.isMacro = 1
-        definition.inputs = inputs
-        definition.outputs = outputs
-        definition.params = params
-        definition.equations_raw = equations
-        source.blkdefs.append(definition)
-    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
-    root.ID = 'root'
-    root.loc_name = 'Nested example'
-    root.typ_id = 'frame'
-    root.pblk = list(('slot',))
-    root.pelm = list(('dsl',))
-    source.elmcomps.append(root)
-    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
-    instance.ID = 'dsl'
-    instance.typ_id = 'outer'
-    instance.loc_name = 'outer'
-    instance.fold_id = 'root'
-    source.elmdsls.append(instance)
-    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
-    slot.ID = 'slot'
-    slot.loc_name = 'outer'
-    slot.filtmod = 'ElmDsl*'
-    slot.inputs = list(('u',))
-    slot.outputs = list(('a', 'b'))
-    source.blkslots.append(slot)
-    gain: str
-    for identifier, gain in (('first', '2'), ('second', '3')):
-        reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
-        reference.ID = identifier
-        reference.typ_id = 'nested'
-        reference.cdisName = identifier
-        reference.params = list((gain,))
-        source.blkrefs.append(reference)
-        output_port: int = 0 if identifier == 'first' else 1
-        source.blksigs.extend((cable(f'in_{identifier}', 'outer', identifier, source_kind=1),
-                               cable(f'out_{identifier}', identifier, 'outer', target_port=output_port, target_kind=2)))
-    leaf: dgs_dev.BlkRef = dgs_dev.BlkRef()
-    leaf.ID = 'leaf'
-    leaf.typ_id = 'gain'
-    leaf.cdisName = 'Gain'
-    leaf.params = list(('K',))
-    source.blkrefs.append(leaf)
-    source.blksigs.extend((cable('nested_in', 'nested', 'leaf', source_kind=1),
-                           cable('nested_out', 'leaf', 'nested', target_kind=2)))
-    return source
+from tests.FileFormats.PowerFactory.dgs_synthetic_sources import cable, nested_source
 
 
 def materialize(source: DgsCircuit) -> Block:
@@ -195,7 +102,7 @@ def test_dfig_nested_rotations_have_real_output_owners_before_partition() -> Non
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference" / "DFIG_RMS_v5_Export.dgs"
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:
@@ -267,7 +174,7 @@ def test_dfig_dc_link_initial_condition_targets_its_executable_integrator() -> N
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference" / "DFIG_RMS_v5_Export.dgs"
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:

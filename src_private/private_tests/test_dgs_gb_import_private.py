@@ -41,7 +41,10 @@ from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, Exte
                                          ShuntControlMode, TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
-DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
+# Public DGS fixtures stay in the public test data; the private GB grid lives in trunk.
+DGS_FOLDER: Path = Path(__file__).resolve().parents[2] / "src" / "tests" / "data" / "grids" / "DGS"
+GB_DGS: Path = (Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "dgs"
+                / "gb_reduced_complete_static_dynamic.dgs")
 
 
 @pytest.mark.parametrize("in_service", [True, False], ids=["online", "out-of-service"])
@@ -205,7 +208,7 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     svs_rows: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSvs")
     terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
     cubic_terms: Dict[str, str] = {row["obj_id"]: row["fold_id"] for row in _read_dgs_rows(path, "StaCubic").values()}
@@ -263,7 +266,7 @@ def test_gb_load_flow_matches_powerfactory() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     terms: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmTerm")
     sources: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
     sources.update(_read_dgs_rows(path, "ElmGenstat"))
@@ -323,7 +326,7 @@ def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
     :param tmp_path: Writable location for the symbolic block cache.
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     grid: MultiCircuit = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
@@ -381,7 +384,7 @@ def test_gb_dgs_synchronous_motors_carry_load_torque() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     machines: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmSym")
     grid: MultiCircuit = FileOpen(
         file_name=str(path),
@@ -425,7 +428,7 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     opened: FileOpen = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
@@ -856,7 +859,7 @@ def test_gb_out_of_service_branches_do_not_conduct_in_rms() -> None:
 
     :return: None.
     """
-    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    path: Path = GB_DGS
     grid: MultiCircuit = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
