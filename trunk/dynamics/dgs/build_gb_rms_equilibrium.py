@@ -20,7 +20,7 @@ def main() -> None:
     :return: None.
     """
     root: Path = Path(__file__).resolve().parents[3]
-    source: Path = root / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
+    source: Path = root / "trunk/dynamics/dgs/gb_reduced_complete_static_dynamic.dgs"
     target: Path = Path(__file__).resolve().parent / "gb_rms_governor_limit_1_2.veragrid"
 
     # Import the source equations and equipment before widening the two

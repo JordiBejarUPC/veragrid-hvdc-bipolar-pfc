@@ -274,7 +274,7 @@ def _dfig_export_variant(path: Path, reactor_values: tuple[str, str] | None) -> 
         columns as in the original PowerFactory export.
     :return: The written path.
     """
-    source: Path = Path(__file__).resolve().parents[2] / "data" / "grids" / "DGS" / "DFIG_RMS_v5_Export.dgs"
+    source: Path = Path(__file__).resolve().parents[2] / "trunk" / "dynamics" / "DFIG_RMS_v5_powerfactory_reference" / "DFIG_RMS_v5_Export.dgs"
     rows: list[str] = list()
     columns: list[int] = list()
     row: str

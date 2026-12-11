@@ -2234,7 +2234,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert any(generator.ID == "1955626" and generator.aCategory == "hydr" and generator.mode_inp == "DEF"
                for generator in circuit.elmsyms)
     native: DgsCircuit = DgsCircuit()
-    native_file: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
+    native_file: Path = Path(__file__).parents[2] / "trunk/dynamics/dgs/gb_reduced_complete_static_dynamic.dgs"
     native.parse_dgs(str(native_file))
     source_counts: Counter[str] = Counter(generator.loc_name for generator in circuit.elmgenstats)
     native_counts: Counter[str] = Counter(generator.loc_name for generator in native.elmgenstats)
@@ -4991,7 +4991,7 @@ def test_native_capability_and_matrix_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     native: DgsCircuit = DgsCircuit()
-    source: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
+    source: Path = Path(__file__).parents[2] / "trunk/dynamics/dgs/gb_reduced_complete_static_dynamic.dgs"
     native.parse_dgs(str(source))
     assert native.intqlims and native.intmats
     curve: dgs_dev.IntQlim = native.intqlims[0]

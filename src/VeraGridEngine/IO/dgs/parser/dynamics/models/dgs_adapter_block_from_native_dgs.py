@@ -783,7 +783,7 @@ class DgsElmSymMachineParameters:
     saturation selectors retain their exported integer encoding.
     """
 
-    __slots__ = ('model_type', 'classical_reactance', 'Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points')
+    __slots__ = ('model_type', 'classical_reactance', 'Snom', 'rated_power_factor', 'Rs', 'Xd', 'Xq', 'Xd_prime', 'Xq_prime', 'Xd_2prime', 'Xq_2prime', 'Xl', 'Td0_prime', 'Tq0_prime', 'Td0_2prime', 'Tq0_2prime', 'rms_acceleration_time_constant', 'rms_dpu', 'rms_dkd', 'rms_dpe', 'rms_rotor_coupling_reactance_d', 'rms_rotor_coupling_reactance_q', 'rms_td_prime_short_circuit', 'rms_tq_prime_short_circuit', 'rms_td_2prime_short_circuit', 'rms_tq_2prime_short_circuit', 'rms_excitation_current_base', 'rms_excitation_voltage_base_ratio', 'rms_excitation_gain', 'rms_rated_field_voltage', 'rms_saturation_curve_type', 'rms_saturation_axis_mode', 'rms_saturation_smoothing_factor', 'rms_speed_variation_mode', 'rms_saturation_sg10', 'rms_saturation_sg12', 'rms_saturation_sg10q', 'rms_saturation_sg12q', 'rms_saturation_voltage_points', 'rms_saturation_excitation_points', 'rms_saturation_q_voltage_points', 'rms_saturation_q_excitation_points', 'rms_motor')
 
     def __init__(
             self,
@@ -829,11 +829,14 @@ class DgsElmSymMachineParameters:
             rms_saturation_q_excitation_points: tuple[float, ...],
             model_type: SynchronousMachineModelType = SynchronousMachineModelType.Detailed,
             classical_reactance: float = 0.0,
+            rms_motor: bool = False,
     ) -> None:
         """Store one explicit native machine parameter contract.
 
         :param model_type: Native electrical state representation.
         :param classical_reactance: Native classical short-circuit reactance on machine base.
+        :param rms_motor: True for a PowerFactory motor (ElmSym.i_mot = 1), whose shaft carries a
+            load torque xmdm instead of a turbine power pt (TechRef Synchronous Machine, eq. 102).
         :param Snom: Native machine Snom.
         :param rated_power_factor: Native machine rated power factor.
         :param Rs: Native machine Rs.
@@ -919,6 +922,7 @@ class DgsElmSymMachineParameters:
         self.rms_saturation_excitation_points: tuple[float, ...] = rms_saturation_excitation_points
         self.rms_saturation_q_voltage_points: tuple[float, ...] = rms_saturation_q_voltage_points
         self.rms_saturation_q_excitation_points: tuple[float, ...] = rms_saturation_q_excitation_points
+        self.rms_motor: bool = rms_motor
 
 
 def _float_tuple(values: Iterable[float]) -> Tuple[float, ...]:
@@ -1756,9 +1760,19 @@ def _build_classical_elmsym_block(parameters: DgsElmSymMachineParameters,
     # Keep commanded inputs on the right of defining equations; native
     # assembly uses the left-hand variable to identify solved output owners.
     machine.algebraic_eqs[-2] = symbols['Vf'] - ve
-    machine.algebraic_eqs[-1] = symbols['Tm'] - Const(active_scale) * pt / symbols['omega']
-    machine.init_eqs[pt] = (symbols['Te'] / Const(active_scale)
-                             + Const(parameters.rms_dpu) * symbols['omega']) * symbols['omega']
+    # PF2024 ElmSym reference, eq. 102 and section 6.1.2.7: a generator gets
+    # turbine power pt (torque pt/n); a load-oriented motor carries a load
+    # torque xmdm that brakes the rotor, and its pt is not used (pt = 0).
+    # The friction torque dpu*n stays in the rotor equation below.
+    xmdm: Var = Var("xmdm")
+    if parameters.rms_motor:
+        machine.algebraic_eqs[-1] = symbols['Tm'] + Const(active_scale) * xmdm
+        machine.init_eqs[xmdm] = -(symbols['Te'] / Const(active_scale)
+                                   + Const(parameters.rms_dpu) * symbols['omega'])
+    else:
+        machine.algebraic_eqs[-1] = symbols['Tm'] - Const(active_scale) * pt / symbols['omega']
+        machine.init_eqs[pt] = (symbols['Te'] / Const(active_scale)
+                                 + Const(parameters.rms_dpu) * symbols['omega']) * symbols['omega']
     if parameters.rms_acceleration_time_constant > 0.0:
         machine.state_eqs[1] = (symbols['Tm'] - symbols['Te']
             - symbols['D'] * (symbols['omega'] - Const(1.0))
@@ -1770,7 +1784,12 @@ def _build_classical_elmsym_block(parameters: DgsElmSymMachineParameters,
     # RmsModelTemplate normalizes held startup equations into event_dict;
     # restore that exact initializer before exposing the native command port.
     machine.init_eqs[ve] = machine.event_dict.pop(ve)
-    machine.in_vars.extend((pt, ve))
+    if parameters.rms_motor:
+        # Keep the shared frame's pt port, held at zero, and add the load-torque port.
+        machine.event_dict[pt] = Const(0.0)
+        machine.in_vars.extend((pt, xmdm, ve))
+    else:
+        machine.in_vars.extend((pt, ve))
     # Native assembly expects the physical equation owner at the root: keeping
     # the generic template shell would hide rotor states from slack handling.
     machine.name = name
@@ -1811,8 +1830,10 @@ def build_dgs_elmsym_block(
     round_rotor: bool = machine_parameters.Tq0_prime > 0.0
     pt: Var = Var("pt")
     ve: Var = Var("ve")
+    # A motor's shaft is driven by its load torque xmdm, not by a turbine power pt.
+    xmdm: Var = Var("xmdm")
     wrapper_block: Block = _build_native_synchronous_machine_equations(
-        equivalent_circuit, round_rotor, pt, ve, name)
+        equivalent_circuit, round_rotor, pt, ve, name, machine_parameters.rms_motor, xmdm)
     # Every physical parameter is final here; no later host configuration or
     # controller mutation is needed to make the equipment equations runnable.
     supplied_values: dict[str, float] = dict((
@@ -1849,6 +1870,8 @@ def _build_native_synchronous_machine_equations(
         pt: Var,
         ve: Var,
         name: str,
+        motor: bool,
+        xmdm: Var,
 ) -> Block:
     """Build flux-linkage equations shared by standalone and legacy callers.
 
@@ -1857,6 +1880,8 @@ def _build_native_synchronous_machine_equations(
     :param pt: Mechanical power port on the rated active-power base.
     :param ve: Excitation-voltage port on the native excitation base.
     :param name: Equipment display name.
+    :param motor: True for a PowerFactory motor (ElmSym.i_mot = 1).
+    :param xmdm: Load-torque port of a motor on the rated active-power base.
     :return: Equipment-only block with the public ElmSym port contract.
     """
     # Network-facing variables use the ordinary Generator RMS contract.
@@ -2103,11 +2128,24 @@ def _build_native_synchronous_machine_equations(
     # A machine event adds torque, not a fixed amount of mechanical power.
     # Keep this independent of the governor's existing power input.
     event_torque: Var = Var(name="DGS_additional_torque")
-    mechanical_torque: Expr = (
-        pt / (speed + epsilon)
-        - damping_friction * speed
-        + event_torque
-    )
+    # PF2024 ElmSym reference, eq. 102: a generator receives turbine power
+    # (constant power, torque pt/n) while a load-oriented motor carries the
+    # load torque xmdm (constant torque). The rotor equation below is
+    # generator oriented, so the motor's load torque, friction and
+    # additional torque all brake the rotor (as in the ElmAsm model).
+    mechanical_torque: Expr
+    if motor:
+        mechanical_torque = -(
+            xmdm
+            + damping_friction * speed
+            + event_torque
+        )
+    else:
+        mechanical_torque = (
+            pt / (speed + epsilon)
+            - damping_friction * speed
+            + event_torque
+        )
     damping_torque_expr: Expr = damping_torque * (speed - Const(1.0))
     damping_power_expr: Expr = (
         damping_power
@@ -2697,15 +2735,29 @@ def _build_native_synchronous_machine_equations(
     initial_eqs[ve] = (
         excitation_current / excitation_voltage_base_ratio_expr
     )
-    initial_eqs[pt] = (
-        (speed + epsilon)
-        * (
+    # PF2024 ElmSym reference, section 6.1.2.7: a generator initializes pt
+    # (eq. 109) and a motor initializes xmdm (eq. 110) from the solved
+    # electrical torque, so the rotor starts in equilibrium. A motor does not
+    # use pt (pt = 0), and a generator does not use xmdm.
+    held_inputs: Dict[Var, Expr] = dict()
+    if motor:
+        initial_eqs[xmdm] = -(
             electrical_torque
             + damping_friction * speed
             + damping_torque_expr
             + damping_power_expr
         )
-    )
+        held_inputs[pt] = Const(0.0)
+    else:
+        initial_eqs[pt] = (
+            (speed + epsilon)
+            * (
+                electrical_torque
+                + damping_friction * speed
+                + damping_torque_expr
+                + damping_power_expr
+            )
+        )
 
     # The coupling reactances come from the importer-local equivalent circuit.
     # Their numeric values are frozen only for this compiled template instance.
@@ -2775,10 +2827,19 @@ def _build_native_synchronous_machine_equations(
     api_mapping[ParamPowerFlowReferenceType.Sbase] = system_power_base
     api_mapping[ParamPowerFlowReferenceType.generator_snom_mva] = machine_power_base
 
+    # A motor keeps the pt port of the shared ElmSym frame, held at zero, and
+    # adds its load-torque port, like the ElmAsm command ports.
+    machine_inputs: List[Var]
+    if motor:
+        machine_inputs = list((terminal_voltage, terminal_angle, pt, xmdm, ve))
+    else:
+        machine_inputs = list((terminal_voltage, terminal_angle, pt, ve))
+    machine_events: Dict[Var, Expr] = dict(((event_torque, Const(0.0)),))
+    machine_events.update(held_inputs)
     wrapper_block: Block = Block(
         name=name,
-        in_vars=list((terminal_voltage, terminal_angle, pt, ve)),
-        event_dict={event_torque: Const(0.0)},
+        in_vars=machine_inputs,
+        event_dict=machine_events,
         out_vars=list((active_power_system, reactive_power_system, speed,
                        excitation_current, electrical_power_active_base,
                        terminal_voltage, direct_voltage, quadrature_voltage,

@@ -299,10 +299,11 @@ def test_bipolar_mmc_stores_power_imbalance_in_its_capacitor() -> None:
     assert block.state_eqs[0].eval_uid(bindings) == pytest.approx(1e6 / (6000.0 * 640.0))
 
 
-def _machine_parameters(round_rotor: bool) -> DgsElmSymMachineParameters:
+def _machine_parameters(round_rotor: bool, motor: bool) -> DgsElmSymMachineParameters:
     """Build a finite physical machine without any DGS circuit dependency.
 
     :param round_rotor: Enable the q-axis transient rotor winding.
+    :param motor: Build a PowerFactory motor (ElmSym.i_mot = 1) driven by a load torque.
     :return: Complete physical machine parameter object.
     """
     return DgsElmSymMachineParameters(
@@ -324,6 +325,7 @@ def _machine_parameters(round_rotor: bool) -> DgsElmSymMachineParameters:
         rms_saturation_sg10q=0.0, rms_saturation_sg12q=0.0,
         rms_saturation_voltage_points=tuple(), rms_saturation_excitation_points=tuple(),
         rms_saturation_q_voltage_points=tuple(), rms_saturation_q_excitation_points=tuple(),
+        rms_motor=motor,
     )
 
 
@@ -336,12 +338,76 @@ def test_synchronous_machine_flux_equilibrium(round_rotor: bool, active_power: f
     :param active_power: Solved system-base active injection.
     :return: None.
     """
-    block: Block = build_dgs_elmsym_block(_machine_parameters(round_rotor), 200.0, 60.0)
+    block: Block = build_dgs_elmsym_block(_machine_parameters(round_rotor, False), 200.0, 60.0)
     bindings: dict[int, float] = _initial_bindings(block, dict(Vm=1.0, Va=0.2, Pg=active_power, Qg=0.05))
     _assert_equilibrium(block, bindings, tolerance=1e-6)
     assert len(block.state_vars) == (6 if round_rotor else 5)
     assert bindings[block.out_vars[2].uid] == pytest.approx(1.0)
     assert bindings[block.out_vars[4].uid] == pytest.approx(active_power * 2.0 / 0.9)
+
+
+@pytest.mark.parametrize("round_rotor", (False, True))
+@pytest.mark.parametrize("active_power", (0.0, -0.3))
+def test_synchronous_motor_load_torque_equilibrium(round_rotor: bool, active_power: float) -> None:
+    """A motor (ElmSym.i_mot = 1) starts in equilibrium with its load torque xmdm and pt held at zero.
+
+    PowerFactory's ElmSym reference (eq. 102 and 110) drives a motor shaft with the load torque xmdm
+    instead of a turbine power pt, and initializes xmdm from the electrical torque. The block must
+    expose the xmdm port, hold the unused pt at zero, and balance the rotor at the solved operating point.
+
+    :param round_rotor: Cylindrical or salient rotor topology.
+    :param active_power: Solved system-base active injection (negative: the motor consumes).
+    :return: None.
+    """
+    block: Block = build_dgs_elmsym_block(_machine_parameters(round_rotor, True), 200.0, 60.0)
+    input_names: list[str] = list(variable.name for variable in block.in_vars)
+    assert "xmdm" in input_names
+    assert "pt" in input_names
+
+    # The motor mechanics do not use pt: it is held at zero instead of being initialized.
+    pt: Var = block.in_vars[input_names.index("pt")]
+    xmdm: Var = block.in_vars[input_names.index("xmdm")]
+    assert pt not in block.init_eqs
+    held_pt: Expr = block.event_dict[pt]
+    assert isinstance(held_pt, Const)
+    assert float(held_pt.value) == pytest.approx(0.0)
+    assert xmdm in block.init_eqs
+
+    bindings: dict[int, float] = _initial_bindings(block, dict(Vm=1.0, Va=0.2, Pg=active_power, Qg=0.05))
+    _assert_equilibrium(block, bindings, tolerance=1e-6)
+    assert bindings[block.out_vars[2].uid] == pytest.approx(1.0)
+    assert bindings[block.out_vars[4].uid] == pytest.approx(active_power * 2.0 / 0.9)
+
+    # Without friction or damping the load torque balances the consumed electrical torque,
+    # so a consuming motor carries a positive load torque (Rs losses only add a small margin).
+    assert bindings[xmdm.uid] == pytest.approx(-bindings[block.out_vars[4].uid], abs=1e-2)
+    if active_power < 0.0:
+        assert bindings[xmdm.uid] > 0.0
+    else:
+        pass
+
+
+def test_synchronous_motor_mirrors_generator_mechanics() -> None:
+    """The motor load torque equals the turbine power of the same machine generating the opposite power.
+
+    At rated speed a generator's turbine torque is pt and a motor's braking torque is xmdm, so for
+    mirrored operating points both must carry the same mechanical torque magnitude apart from the
+    stator copper losses, which act against the shaft in both orientations.
+
+    :return: None.
+    """
+    generator: Block = build_dgs_elmsym_block(_machine_parameters(True, False), 200.0, 60.0)
+    motor: Block = build_dgs_elmsym_block(_machine_parameters(True, True), 200.0, 60.0)
+    generator_bindings: dict[int, float] = _initial_bindings(generator, dict(Vm=1.0, Va=0.2, Pg=0.3, Qg=0.0))
+    motor_bindings: dict[int, float] = _initial_bindings(motor, dict(Vm=1.0, Va=0.2, Pg=-0.3, Qg=0.0))
+    generator_names: list[str] = list(variable.name for variable in generator.in_vars)
+    motor_names: list[str] = list(variable.name for variable in motor.in_vars)
+    assert "xmdm" not in generator_names
+    turbine_power: float = generator_bindings[generator.in_vars[generator_names.index("pt")].uid]
+    load_torque: float = motor_bindings[motor.in_vars[motor_names.index("xmdm")].uid]
+    # The generator needs Pe plus losses from its turbine; the motor delivers Pe minus losses to its load.
+    assert turbine_power > load_torque > 0.0
+    assert turbine_power == pytest.approx(load_torque, rel=2e-2)
 
 
 def test_native_blocks_reject_undefined_physical_parameters() -> None:
@@ -393,8 +459,10 @@ def test_all_native_blocks_roundtrip_preserves_physical_interfaces() -> None:
         build_dgs_elmsvs_block(100.0, 40.0, -20.0, 5.0, 2.0, 1.0),
         build_dgs_elmvscmono_block(100.0, 90.0, 230.0, 400.0, 400.0, 0.01, 0.1, 500.0),
         build_dgs_elmvsc_block(100.0, 200.0, 230.0, 320.0, 320.0, 640.0, 1000.0, 0.01, 0.1),
-        build_dgs_elmsym_block(_machine_parameters(False), 200.0, 60.0),
-        build_dgs_elmsym_block(_machine_parameters(True), 200.0, 60.0),
+        build_dgs_elmsym_block(_machine_parameters(False, False), 200.0, 60.0),
+        build_dgs_elmsym_block(_machine_parameters(True, False), 200.0, 60.0),
+        build_dgs_elmsym_block(_machine_parameters(False, True), 200.0, 60.0),
+        build_dgs_elmsym_block(_machine_parameters(True, True), 200.0, 60.0),
     )
     block: Block
     for block in blocks:

@@ -31,8 +31,7 @@ from VeraGridEngine.Templates.Functions.mathematical_functions.gain.typ_179__mul
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
-from tests.FileFormats.PowerFactory.test_dgs_nested_graphical_blocks import nested_source
-from tests.FileFormats.PowerFactory.test_dgs_slot_interface_fallback import source_with_empty_slots
+from tests.FileFormats.PowerFactory.dgs_synthetic_sources import nested_source, source_with_empty_slots
 
 
 def _build(source: DgsCircuit) -> DgsDirectRootBuildResult:
