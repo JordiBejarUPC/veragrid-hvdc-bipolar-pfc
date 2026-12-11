@@ -10,7 +10,7 @@ Import warnings: 31; errors: 0. Compared phases: 18/18.
 
 Maximum absolute voltage error: 1.24 pu. Summary fault bus: b6.
 
-Time (seconds): reference 0.028, import 0.025, power flow 0.084, short circuit 0.000.
+Time (seconds): reference 0.041, import 0.032, power flow 0.163, short circuit 0.000.
 
 [Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv) · [Power-flow plot](power_flow.png) · [Short-circuit plot](short_circuit.png)
 

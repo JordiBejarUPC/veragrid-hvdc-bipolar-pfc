@@ -266,7 +266,8 @@ def solve_harmonic_study(grid: MultiCircuit, nc: NumericalCircuit, fundamental: 
     # Rebuild and solve each frequency separately, then restore original indices.
     for order_index, order in enumerate(orders):
         frequency_nc: NumericalCircuit = nc.copy()
-        update_line_stamps_at_frequency(frequency_nc, len(grid.lines), float(order), coupled=coupled_lines)
+        update_line_stamps_at_frequency(frequency_nc, len(grid.lines), float(order), coupled=coupled_lines,
+                                        lines=grid.lines, base_frequency=grid.fBase)
         if np.any(coupled_lines):
             compile_line_couplings(grid, frequency_nc.passive_branch_data, frequency_ratio=float(order))
         else:

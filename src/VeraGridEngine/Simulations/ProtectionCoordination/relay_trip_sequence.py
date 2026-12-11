@@ -84,7 +84,7 @@ class RelayTripEvent:
     __slots__ = ('time', 'relay', 'breaker', 'action', 'targets')
 
     def __init__(self, time: float, relay: OvercurrentRelayDevice | FuseDevice | None,
-                 breaker: Switch | None, action: RelayTripAction,
+                 breaker: BranchParent | None, action: RelayTripAction,
                  targets: tuple[RelayTripTarget, ...] = ()) -> None:
         """Record the device and time of an event.
 
@@ -97,15 +97,15 @@ class RelayTripEvent:
         """
         self.time: float = time
         self.relay: OvercurrentRelayDevice | FuseDevice | None = relay
-        self.breaker: Switch | None = breaker
+        self.breaker: BranchParent | None = breaker
         self.action: RelayTripAction = action
         self.targets: tuple[RelayTripTarget, ...] = targets
 
 
 class RelayTripSequence:
-    """Trip events and the last recalculated fault state."""
+    """Trip events, the unchanged source model and the final numerical state."""
 
-    __slots__ = ('events', 'final_fault', 'final_power_flow', 'final_grid', 'fault_active', 'fault_energized')
+    __slots__ = ('events', 'final_fault', 'final_power_flow', 'source_grid', 'final_numerical_circuit', 'fault_active', 'fault_energized')
 
     def __init__(self, events: list[RelayTripEvent], final_fault: ShortCircuitDriver,
                  fault_active: bool = True, fault_energized: bool = True) -> None:
@@ -118,7 +118,8 @@ class RelayTripSequence:
         :return: None.
         """
         self.events: list[RelayTripEvent] = events
-        self.final_grid: MultiCircuit = final_fault.grid
+        self.source_grid: MultiCircuit = final_fault.grid
+        self.final_numerical_circuit = final_fault.numerical_circuit
         self.fault_active: bool = fault_active
         self.fault_energized: bool = fault_energized
         if fault_active and fault_energized:
@@ -324,6 +325,8 @@ def open_relay_reset_times(timer: RelayTimer, objects: dict[str, object], driver
         copied = objects.get(timer.relay.idtag, None)
         if not isinstance(copied, OvercurrentRelayDevice) or not isinstance(copied.device, BranchParent):
             raise ValueError('Cannot map the monitored relay to the switched circuit')
+        elif driver.numerical_circuit is not None and copied.device.idtag in driver.numerical_circuit.passive_branch_data.idtag and not driver.numerical_circuit.passive_branch_data.active[list(driver.numerical_circuit.passive_branch_data.idtag).index(copied.device.idtag)]:
+            return relay_reset_times(timer, None)
         elif not copied.device.active:
             return relay_reset_times(timer, None)
         elif (isinstance(copied.device, Switch) and not any((copied.device.phase_a_closed,
@@ -489,10 +492,11 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
         raise ValueError('Each fuse requires a distinct controlled switch')
     elif any(relay not in registered_relays or not relay.active for relay in relay_devices):
         raise ValueError('All sequence relays and reclosers must be active and registered')
-    elif any(relay.breaker is None or relay.breaker not in driver.grid.switch_devices
+    elif any(relay.breaker is None or relay.breaker not in driver.grid.get_branches(add_hvdc=False, add_vsc=False, add_switch=True)
              or not relay.breaker.active
-             or not math.isfinite(relay.breaker.R) or not math.isfinite(relay.breaker.X)
-             or not all((relay.breaker.phase_a_closed, relay.breaker.phase_b_closed, relay.breaker.phase_c_closed))
+             or (isinstance(relay.breaker, Switch) and
+                 (not math.isfinite(relay.breaker.R) or not math.isfinite(relay.breaker.X)
+                  or not all((relay.breaker.phase_a_closed, relay.breaker.phase_b_closed, relay.breaker.phase_c_closed))))
              for relay in relay_devices):
         raise ValueError('Each relay requires a closed switch with finite impedance values')
     elif (any(relay.breaker is fuse.breaker for relay in relay_devices for fuse in fuses)
@@ -507,7 +511,7 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
             evaluate_device_fault(driver, relay, fault_index)
         timers: list[FuseTimer] = [FuseTimer(fuse) for fuse in fuses]
         relay_timers: list[RelayTimer] = [RelayTimer(relay) for relay in relay_devices]
-        opened: list[Switch] = list()
+        opened: list[BranchParent] = list()
         events: list[RelayTripEvent] = list()
         current_fault: ShortCircuitDriver = driver
         now: float = 0.0
@@ -515,12 +519,12 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
         running: bool = True
         actions: tuple[RelayTripAction, RelayTripAction, RelayTripAction] = (
             RelayTripAction.FUSE_A, RelayTripAction.FUSE_B, RelayTripAction.FUSE_C)
+        objects, valid_ids = driver.grid.get_all_elements_dict()
+        if not valid_ids:
+            raise ValueError('The circuit contains duplicate device identifiers')
+        else:
+            pass
         while running:
-            objects, valid_ids = current_fault.grid.get_all_elements_dict()
-            if not valid_ids:
-                raise ValueError('The scenario contains duplicate device identifiers')
-            else:
-                pass
             fault_energized: bool = fault_active and not fault_is_deenergized(current_fault, fault_index)
             operating: list[tuple[float | None, ...]] = list()
             clearing_operating: list[tuple[float | None, ...]] = list()
@@ -611,7 +615,7 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
                 for index, relay_timer in enumerate(relay_timers):
                     targets: tuple[RelayTripTarget, ...] = advance_relay_stages(relay_timer, relay_operating[index], elapsed, relay_resetting[index])
                     if relay_timer.relay.breaker not in opened and targets:
-                        relay_breaker: Switch | None = relay_timer.relay.breaker
+                        relay_breaker: BranchParent | None = relay_timer.relay.breaker
                         if relay_breaker is None:
                             raise ValueError('Relay switch is missing')
                         elif relay_timer.open_time is None:
@@ -638,7 +642,7 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
                 else:
                     pass
                 for index, timer in enumerate(timers):
-                    breaker: Switch | None = timer.fuse.breaker
+                    breaker: BranchParent | None = timer.fuse.breaker
                     if breaker is None:
                         raise ValueError('Fuse switch is missing')
                     else:
@@ -715,7 +719,7 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
                     else:
                         pass
                 if changed:
-                    states: list[tuple[Switch, tuple[bool, bool, bool]]] = list()
+                    states: list[tuple[BranchParent, tuple[bool, bool, bool]]] = list()
                     for timer in timers:
                         breaker = timer.fuse.breaker
                         if breaker is None:
@@ -768,7 +772,7 @@ def simulate_relay_trips(driver: ShortCircuitDriver, relays: list[OvercurrentRel
         raise ValueError('Choose distinct relays to simulate')
     elif any(relay not in registered or not relay.active for relay in relays):
         raise ValueError('All sequence devices must be active, registered relays or reclosers')
-    elif any(relay.breaker is None or relay.breaker not in driver.grid.switch_devices or not relay.breaker.active
+    elif any(relay.breaker is None or relay.breaker not in driver.grid.get_branches(add_hvdc=False, add_vsc=False, add_switch=True) or not relay.breaker.active
              for relay in relays):
         raise ValueError('Each relay requires a closed breaker in the studied circuit')
     elif any(isinstance(relay, RecloserDevice) and any(other is not relay and other.breaker is relay.breaker
@@ -780,19 +784,18 @@ def simulate_relay_trips(driver: ShortCircuitDriver, relays: list[OvercurrentRel
             validate_reclose_voltage(relay, driver.grid)
             evaluate_device_fault(driver, relay, fault_index)
         timers: list[RelayTimer] = [RelayTimer(relay) for relay in relays]
-        opened: list[Switch] = list()
+        opened: list[BranchParent] = list()
         events: list[RelayTripEvent] = list()
         current_fault: ShortCircuitDriver = driver
         now: float = 0.0
         fault_active: bool = True
         running: bool = True
+        objects, valid_ids = driver.grid.get_all_elements_dict()
+        if not valid_ids:
+            raise ValueError('The circuit contains duplicate device identifiers')
+        else:
+            pass
         while running:
-            # Rebind each timer to the equivalent relay in the current network copy.
-            objects, valid_ids = current_fault.grid.get_all_elements_dict()
-            if not valid_ids:
-                raise ValueError('The scenario contains duplicate device identifiers')
-            else:
-                pass
             fault_energized: bool = fault_active and not fault_is_deenergized(current_fault, fault_index)
             stage_times: list[tuple[float | None, ...]] = list()
             resetting: list[tuple[float | None, float | None]] = list()
@@ -851,7 +854,7 @@ def simulate_relay_trips(driver: ShortCircuitDriver, relays: list[OvercurrentRel
                 for index, timer in enumerate(timers):
                     targets = advance_relay_stages(timer, stage_times[index], elapsed, resetting[index])
                     if timer.relay.breaker not in opened and targets:
-                        breaker: Switch | None = timer.relay.breaker
+                        breaker: BranchParent | None = timer.relay.breaker
                         if breaker is None:
                             raise ValueError('Relay breaker is missing')
                         elif timer.open_time is None:

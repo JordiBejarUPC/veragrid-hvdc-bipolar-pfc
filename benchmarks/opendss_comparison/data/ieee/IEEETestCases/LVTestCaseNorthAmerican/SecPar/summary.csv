@@ -1,2 +1,2 @@
 case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
-data/ieee/IEEETestCases/LVTestCaseNorthAmerican/SecPar.dss,power_flow_not_converged,1091,391,311,624,857,0,0.30046612300066045,0.5625311960011459,6.7449015349993715,0.0,0,1170,,,,,,,,,,,,
+data/ieee/IEEETestCases/LVTestCaseNorthAmerican/SecPar.dss,power_flow_not_converged,1091,391,311,624,857,0,0.3178387260013551,0.6682320420004544,10.526520608000283,0.0,0,1170,,,,,,,,,,,,

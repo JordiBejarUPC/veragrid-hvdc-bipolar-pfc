@@ -19,6 +19,7 @@ import os
 import queue
 from pathlib import Path
 import re
+import runpy
 import shutil
 import signal
 import subprocess
@@ -113,7 +114,7 @@ def discover(roots: list[Path]) -> list[Path]:
     for root in roots:
         if root.is_dir():
             for path in root.rglob('*'):
-                if path.is_file() and path.suffix.lower() == '.dss':
+                if path.is_file() and path.suffix.lower() == '.dss' and 'feature_benchmarks' not in path.parts:
                     contents: str = path.read_text(encoding='utf-8-sig', errors='replace')
                     # Remove block comments so examples in documentation are not candidates.
                     contents = re.sub(r'/\*.*?\*/', '', contents, flags=re.DOTALL)
@@ -611,6 +612,11 @@ def main(argv: list[str] | None = None) -> None:
             writer.writerow(result.row())
             stream.flush()
             print(f'  {result.status}: {result.details[:160]}', flush=True)
+    if not args.case and not args.examples:
+        feature_runner = runpy.run_path(str(Path(__file__).with_name('feature_benchmarks.py')))
+        feature_runner['run_feature_suite'](Path(__file__).resolve().parent, executable)
+    else:
+        pass
 
 
 if __name__ == '__main__':

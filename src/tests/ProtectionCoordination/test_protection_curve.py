@@ -211,6 +211,17 @@ def test_negative_sequence_protection_coordination_and_operation(method: MethodS
     assert [event.time for event in sequence.sequence.events] == pytest.approx([0.2, 0.25])
     assert sequence.sequence.events[0].targets == (RelayTripTarget.NEGATIVE_SEQUENCE,)
     assert 'negative sequence (46)' in sequence.results.mdl(ResultTypes.ProtectionSequenceReport).index_c[0]
+    direct: OvercurrentRelayDevice = OvercurrentRelayDevice(device=line, breaker=line, phase_pickup=1.0,
+                                                            phase_delay=0.1, name='direct line trip')
+    grid.add_element(direct)
+    direct_sequence: ProtectionSequenceDriver = ProtectionSequenceDriver(fault, [direct], 0)
+    direct_sequence.run()
+    assert direct_sequence.sequence is not None
+    assert [event.action for event in direct_sequence.sequence.events] == [RelayTripAction.TRIP, RelayTripAction.OPEN]
+    assert line.active
+    assert not direct_sequence.sequence.final_numerical_circuit.passive_branch_data.active[0]
+    assert direct_sequence.results.switch_states.tolist() == [[0.0, 0.0, 0.0]]
+    grid.delete_element(direct)
     primary.phase_enabled = True
     primary.phase_pickup = 1.0
     primary.phase_delay = 0.2
@@ -728,7 +739,7 @@ def test_reduced_switch_monitor_uses_only_unambiguous_series_current(method: Met
         assert operation.final_fault is None
         assert operation.fault_active and not operation.fault_energized
         assert sequence_driver.results.mdl(ResultTypes.ProtectionSequenceFinalState).data[:, 0].tolist() == [1.0, 0.0]
-        assert not operation.final_grid.switch_devices[-1].active
+        assert not operation.final_numerical_circuit.passive_branch_data.active[-1]
         recloser: RecloserDevice = RecloserDevice(device=switch)
         recloser.breaker = switch
         recloser.phase_pickup = 1.0
@@ -1062,6 +1073,8 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     recloser.phase_curve.parse([[1.0, 0.2]])
     recloser.phase_delayed_curve.parse([[1.0, 0.6]])
     recloser.phase_instantaneous = 500.0
+    recloser.breaker = branch
+    fuse.breaker = branch
     recloser.breaker_time = 0.05
     recloser.reclose_count = 1
     recloser.reset_time = 7.5
@@ -1071,6 +1084,7 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     recloser_events = calculate_device_recloser_sequence(recloser, [600.0, 600.0], [0.0, 0.0])
     assert [event.time for event in recloser_events] == pytest.approx([0.06, 0.56, 1.21, 1.21])
     other_device: OvercurrentRelayDevice = OvercurrentRelayDevice(device=branch, name='backup relay')
+    other_device.breaker = branch
     grid.add_element(other_device)
     pair_device: ProtectionCoordinationPair = ProtectionCoordinationPair(device, other_device, 0.35)
     grid.add_element(pair_device)
@@ -1096,6 +1110,7 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     loaded_relay = loaded.get_elements_by_type(DeviceType.OvercurrentRelayDevice)[0]
     assert loaded_relay.device.idtag == branch.idtag
     assert loaded_relay.breaker.idtag == switch.idtag
+    assert loaded.get_elements_by_type(DeviceType.OvercurrentRelayDevice)[1].breaker.idtag == branch.idtag
     assert loaded_relay.phase_pickup == pytest.approx(1.0)
     assert loaded_relay.phase_mode == ProtectionTimeMode.Inverse
     assert loaded_relay.phase_curve.to_list() == [[1.0, 10.0], [2.0, 1.0]]
@@ -1106,11 +1121,13 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     assert loaded_pair.minimum_margin == pytest.approx(0.35)
     loaded_fuse = loaded.get_elements_by_type(DeviceType.FuseDevice)[0]
     assert loaded_fuse.device.idtag == branch.idtag
+    assert loaded_fuse.breaker.idtag == branch.idtag
     assert loaded_fuse.curve.to_list() == [[1.0, 10.0], [2.0, 1.0]]
     loaded_fuse_pair = loaded.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)[1]
     assert loaded_fuse_pair.primary is loaded_fuse
     loaded_recloser = loaded.get_elements_by_type(DeviceType.RecloserDevice)[0]
     assert loaded_recloser.device.idtag == branch.idtag
+    assert loaded_recloser.breaker.idtag == branch.idtag
     assert loaded_recloser.reset_time == pytest.approx(7.5)
     assert loaded_recloser.phase_delayed_curve.to_list() == [[1.0, 0.6]]
     loaded_events = calculate_device_recloser_sequence(loaded_recloser, [600.0, 600.0], [0.0, 0.0])
@@ -1229,7 +1246,7 @@ def test_partial_switch_poles_in_phase_fault_and_persistence(tmp_path: Path) -> 
     assert abs(initial_fault.results.IfA[1, 0]) > 1.0
     scenario: ShortCircuitDriver = recalculate_after_pole_switching(initial_fault, [(switch, (False, True, True))])
     assert switch.phase_a_closed
-    assert not scenario.grid.switch_devices[0].phase_a_closed
+    assert not scenario.numerical_circuit.passive_branch_data.phA[-1]
     assert scenario.results.IfA[1, 0] == pytest.approx(fault.results.IfA[1, 0], abs=1e-7)
     assert scenario.results.IfB[1, 0] == pytest.approx(fault.results.IfB[1, 0], abs=1e-7)
     assert scenario.results.IfC[1, 0] == pytest.approx(fault.results.IfC[1, 0], abs=1e-7)
@@ -1243,8 +1260,8 @@ def test_partial_switch_poles_in_phase_fault_and_persistence(tmp_path: Path) -> 
         RelayTripAction.FUSE_B, RelayTripAction.FUSE_C]
     assert [item.time for item in sequence_driver.sequence.events] == pytest.approx([0.25, 0.25, 0.25])
     assert switch.phase_a_closed and switch.phase_b_closed and switch.phase_c_closed
-    final_switch: Switch = sequence_driver.sequence.final_fault.grid.switch_devices[0]
-    assert not final_switch.phase_a_closed and not final_switch.phase_b_closed and not final_switch.phase_c_closed
+    final_data = sequence_driver.sequence.final_numerical_circuit.passive_branch_data
+    assert not final_data.phA[-1] and not final_data.phB[-1] and not final_data.phC[-1]
     trace = sequence_driver.results.mdl(ResultTypes.ProtectionSequenceReport)
     assert trace.data.shape == (3, 1)
     assert 'fuse phase A open' in trace.index_c[0]
@@ -1257,7 +1274,7 @@ def test_partial_switch_poles_in_phase_fault_and_persistence(tmp_path: Path) -> 
     assert not latched.sequence.fault_active
     assert latched.sequence.final_fault is None
     assert latched.sequence.final_power_flow is not None
-    assert not latched.sequence.final_grid.switch_devices[0].phase_a_closed
+    assert not latched.sequence.final_numerical_circuit.passive_branch_data.phA[-1]
     event.fault_type = FaultType.LG
     event.phases = PhasesShortCircuit.a
     ground_fault: ShortCircuitDriver = ShortCircuitDriver(grid, ShortCircuitOptions(), options, None,
@@ -1269,8 +1286,8 @@ def test_partial_switch_poles_in_phase_fault_and_persistence(tmp_path: Path) -> 
     assert ground_sequence.sequence is not None
     assert [item.action for item in ground_sequence.sequence.events] == [RelayTripAction.FUSE_A]
     assert ground_sequence.sequence.events[0].time == pytest.approx(0.25)
-    final_switch = ground_sequence.sequence.final_fault.grid.switch_devices[0]
-    assert not final_switch.phase_a_closed and final_switch.phase_b_closed and final_switch.phase_c_closed
+    final_data = ground_sequence.sequence.final_numerical_circuit.passive_branch_data
+    assert not final_data.phA[-1] and final_data.phB[-1] and final_data.phC[-1]
     assert abs(ground_sequence.sequence.final_fault.results.IfA[1, 0]) < 1e-9
     assert abs(ground_sequence.sequence.final_fault.results.IfA[0, 0]) > 0.1
     switch.phase_a_closed = False
@@ -1415,7 +1432,7 @@ def test_fuse_sequence_recalculates_before_backup_picks_up() -> None:
     assert temporary.results.mdl(ResultTypes.ProtectionSequenceFinalState).data[:, 0].tolist() == [0.0, 0.0]
     assert temporary.sequence.final_fault is None
     assert temporary.sequence.final_power_flow is not None
-    assert temporary.sequence.final_grid.switch_devices[-1].active
+    assert temporary.sequence.final_numerical_circuit.passive_branch_data.active[-1]
     assert [event.action for event in temporary.sequence.events] == [RelayTripAction.TRIP, RelayTripAction.OPEN,
         RelayTripAction.FAULT_CLEAR, RelayTripAction.CLOSE, RelayTripAction.RESET]
     assert [event.time for event in temporary.sequence.events] == pytest.approx([0.2, 0.2, 0.3, 0.7, 2.7])
@@ -1687,8 +1704,9 @@ def test_switching_scenario_recalculates_without_mutating_original() -> None:
     base.run()
     assert not base.logger.has_errors(), str(base.logger)
     scenario: ShortCircuitDriver = recalculate_after_opening(base, [switch])
+    assert scenario.grid is grid
     assert switch.active
-    assert not scenario.grid.switch_devices[-1].active
+    assert not scenario.numerical_circuit.passive_branch_data.active[-1]
     assert scenario.grid.short_circuit_event[0].device is scenario.grid.buses[16]
     assert scenario.results.voltage1.shape == base.results.voltage1.shape
     assert not np.allclose(scenario.results.If1, base.results.If1)
@@ -1709,8 +1727,18 @@ def test_switching_scenario_recalculates_without_mutating_original() -> None:
     assert [event.action for event in sequence.events] == [RelayTripAction.TRIP, RelayTripAction.OPEN]
     assert [event.time for event in sequence.events] == pytest.approx([0.2, 0.25])
     assert sequence.events[0].relay is primary
-    assert not sequence.final_fault.grid.switch_devices[-1].active
+    assert not sequence.final_numerical_circuit.passive_branch_data.active[-1]
     assert switch.active
+    direct: OvercurrentRelayDevice = OvercurrentRelayDevice(device=monitored, name='direct branch trip',
+                                                            phase_pickup=0.001, phase_delay=0.2,
+                                                            breaker=monitored, breaker_time=0.05)
+    grid.add_element(direct)
+    direct_sequence = simulate_relay_trips(base, [direct], 0)
+    direct_data = direct_sequence.final_numerical_circuit.passive_branch_data
+    assert [event.action for event in direct_sequence.events] == [RelayTripAction.TRIP, RelayTripAction.OPEN]
+    assert monitored.active
+    assert not direct_data.active[list(direct_data.idtag).index(monitored.idtag)]
+    grid.delete_element(direct)
     backup.phase_delay = 0.21
     overlapping = simulate_relay_trips(base, [primary, backup], 0)
     assert [event.action for event in overlapping.events] == [RelayTripAction.TRIP, RelayTripAction.TRIP,
@@ -1732,7 +1760,7 @@ def test_switching_scenario_recalculates_without_mutating_original() -> None:
         RelayTripAction.CLOSE, RelayTripAction.TRIP, RelayTripAction.OPEN, RelayTripAction.LOCKOUT]
     assert [event.time for event in automatic.events] == pytest.approx([0.2, 0.25, 0.75, 1.35, 1.4, 1.4])
     assert switch.active
-    assert not automatic.final_fault.grid.switch_devices[-1].active
+    assert not automatic.final_numerical_circuit.passive_branch_data.active[-1]
     monitored_base: float = grid.Sbase * 1000.0 / (np.sqrt(3.0) * monitored.bus_from.Vnom)
     load_current: float = float(abs(flow.results.If[monitor_index]) * monitored_base)
     fault_current: float = evaluate_device_fault(base, recloser, 0).phase_current_a

@@ -280,14 +280,30 @@ class ProtectionSequenceDriver(SimulationDriverTemplate):
             self.results = ProtectionSequenceResults(self.sequence.events, self.grid.short_circuit_event[self.fault_index].name)
             self.results.fault_state = np.array([self.sequence.fault_active, self.sequence.fault_energized], dtype=float)
             selected_switches: set[str] = {relay.breaker.idtag for relay in self.relays if relay.breaker is not None}
-            switches: list[Switch] = [switch for switch in self.sequence.final_grid.switch_devices
-                                      if switch.idtag in selected_switches]
+            switches = [branch for branch in self.sequence.source_grid.get_branches(add_hvdc=False, add_vsc=False, add_switch=True)
+                        if branch.idtag in selected_switches]
             self.results.switch_names = np.array([f'{switch.name} ({switch.idtag})' for switch in switches], dtype=str)
             self.results.switch_idtags = np.array([switch.idtag for switch in switches], dtype=str)
-            self.results.switch_states = np.array([[switch.active and switch.phase_a_closed,
-                                                    switch.active and switch.phase_b_closed,
-                                                    switch.active and switch.phase_c_closed]
-                                                   for switch in switches], dtype=float).reshape(-1, 3)
+            numerical = self.sequence.final_numerical_circuit
+            indices: dict[str, int] = ({str(identity): index for index, identity in enumerate(numerical.passive_branch_data.idtag)}
+                                       if numerical is not None else dict())
+            states: list[list[bool]] = list()
+            for switch in switches:
+                index: int | None = indices.get(switch.idtag, None)
+                if numerical is not None and index is not None:
+                    active: bool = bool(numerical.passive_branch_data.active[index])
+                    if isinstance(switch, Switch):
+                        states.append([active and numerical.passive_branch_data.phA[index],
+                                       active and numerical.passive_branch_data.phB[index],
+                                       active and numerical.passive_branch_data.phC[index]])
+                    else:
+                        states.append([active, active, active])
+                elif isinstance(switch, Switch):
+                    states.append([switch.active and switch.phase_a_closed, switch.active and switch.phase_b_closed,
+                                   switch.active and switch.phase_c_closed])
+                else:
+                    states.append([switch.active, switch.active, switch.active])
+            self.results.switch_states = np.array(states, dtype=float).reshape(-1, 3)
         finally:
             self._is_running = False
             self.toc()

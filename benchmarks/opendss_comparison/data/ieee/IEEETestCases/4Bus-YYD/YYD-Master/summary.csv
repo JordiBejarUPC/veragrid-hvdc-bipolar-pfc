@@ -1,2 +1,2 @@
 case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
-data/ieee/IEEETestCases/4Bus-YYD/YYD-Master.DSS,exception,18,7,1,4,31,0,0.02754551799989713,0.02529342399975576,0.08355532600035076,0.0,18,18,1.24,b6,8.493,,0.0,,7.343,,,,,ZeroDivisionError: division by zero
+data/ieee/IEEETestCases/4Bus-YYD/YYD-Master.DSS,exception,18,7,1,4,31,0,0.0414630439991015,0.032045378000475466,0.16308256999764126,0.0,18,18,1.24,b6,8.493,,0.0,,7.343,,,,,ZeroDivisionError: division by zero

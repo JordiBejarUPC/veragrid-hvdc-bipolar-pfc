@@ -6,11 +6,11 @@ Status: **reference_error**
 
 Parsed objects: 70; imported buses: 31; lines: 35; loads: 21.
 
-Import warnings: 57; errors: 0. Compared phases: 0/0.
+Import warnings: 55; errors: 0. Compared phases: 0/0.
 
 Maximum absolute voltage error: None pu. Summary fault bus: unavailable.
 
-Time (seconds): reference 1.101, import 0.041, power flow 0.000, short circuit 0.000.
+Time (seconds): reference 1.100, import 0.043, power flow 0.000, short circuit 0.000.
 
 [Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv)
 

@@ -1349,6 +1349,8 @@ def parse_object_type_from_dataframe(
                                                          value=ref_idtag)
                             elif gc_prop.reflexive:
                                 reflexive_references.append((elm, gc_prop, str(property_value)))
+                            elif gc_prop.tpe == DeviceType.BranchDevice:
+                                physical_device_references.append((elm, gc_prop, str(property_value)))
                             elif gc_prop.tpe == DeviceType.PhysicalDeviceType:
                                 if isinstance(elm, PointerDeviceParent):
                                     # PointerDeviceParent resolves this after parsing its concrete tpe.
@@ -1720,6 +1722,8 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                                          device_class=template_elm.device_type.value,
                                                          device_property=gc_prop.name,
                                                          value=ref_idtag)
+                                elif gc_prop.tpe == DeviceType.BranchDevice and physical_device_references is not None:
+                                    physical_device_references.append((elm, gc_prop, ref_idtag))
                                 elif gc_prop.tpe == DeviceType.PhysicalDeviceType:
                                     if isinstance(elm, PointerDeviceParent):
                                         # PointerDeviceParent resolves this after parsing its concrete tpe.

@@ -10,7 +10,7 @@ Import warnings: 857; errors: 0. Compared phases: 0/1170.
 
 Maximum absolute voltage error: None pu. Summary fault bus: unavailable.
 
-Time (seconds): reference 0.300, import 0.563, power flow 6.745, short circuit 0.000.
+Time (seconds): reference 0.318, import 0.668, power flow 10.527, short circuit 0.000.
 
 [Summary](summary.csv) · [Power-flow table](power_flow.csv) · [Short-circuit table](short_circuit.csv)
 

@@ -68,6 +68,9 @@ class Line(BranchParent):
         '_circuit_idx',
         'coupling_group',
         'coupling_reversed',
+        'earth_return_r',
+        'earth_return_x',
+        'earth_resistivity',
         'template',
         'possible_tower_types',
         'possible_underground_line_types',
@@ -86,6 +89,12 @@ class Line(BranchParent):
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(prop_name='earth_return_r', units='p.u.', tpe=float,
+               definition='Earth-return resistance contribution at base frequency, for harmonic frequency correction.', cat=[PrpCat.Harmonics]),
+        GCProp(prop_name='earth_return_x', units='p.u.', tpe=float,
+               definition='Earth-return reactance contribution at base frequency, for harmonic frequency correction.', cat=[PrpCat.Harmonics]),
+        GCProp(prop_name='earth_resistivity', units='ohm m', tpe=float,
+               definition='Earth resistivity used for harmonic frequency correction.', cat=[PrpCat.Harmonics]),
         GCProp(
             prop_name='R',
             units='p.u.',
@@ -428,6 +437,9 @@ class Line(BranchParent):
         self._circuit_idx: int = int(circuit_idx)
         self.coupling_group: str = ''
         self.coupling_reversed: bool = False
+        self.earth_return_r: float = 0.0
+        self.earth_return_x: float = 0.0
+        self.earth_resistivity: float = 100.0
 
         # type template
         self.template: OverheadLineType | SequenceLineType | UndergroundLineType | None = template
@@ -646,6 +658,8 @@ class Line(BranchParent):
                     self.X2 *= factor
                     self.B2 *= factor
                     self.G2 *= factor
+                    self.earth_return_r *= factor
+                    self.earth_return_x *= factor
 
                 # set the value
                 self._length = val
@@ -774,6 +788,7 @@ class Line(BranchParent):
                 )
                 transformed_impedances: np.ndarray = np.array((
                     self.R, self.X, self.R0, self.X0, self.R2, self.X2,
+                    self.earth_return_r, self.earth_return_x,
                 )) * impedance_ratio
                 transformed_shunts: np.ndarray = np.array((
                     self.B, self.G, self.B0, self.G0, self.B2, self.G2,
@@ -800,6 +815,8 @@ class Line(BranchParent):
             self.X0 *= impedance_ratio
             self.R2 *= impedance_ratio
             self.X2 *= impedance_ratio
+            self.earth_return_r *= impedance_ratio
+            self.earth_return_x *= impedance_ratio
 
             # Physical shunts use the reciprocal ratio, without sequence fallbacks.
             self.B *= admittance_ratio

@@ -1,2 +1,2 @@
 case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
-data/epri/EPRITestCircuits/epri_dpv/K1/Master_NoPV.dss,power_flow_not_converged,1640,1286,962,321,1321,0,0.3046799210005702,0.6116684369990253,14.682113794000543,0.0,0,1750,,,,,,,,,,,,
+data/epri/EPRITestCircuits/epri_dpv/K1/Master_NoPV.dss,timed_out,0,0,0,0,0,0,0.0,0.0,0.0,0.0,0,0,,,,,,,,,,,,Case exceeded 20 seconds

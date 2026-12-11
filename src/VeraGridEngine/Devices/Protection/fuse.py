@@ -9,7 +9,6 @@ import math
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
-from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Protection.time_current_curve import TimeCurrentCurve
 from VeraGridEngine.enumerations import DeviceType, SubObjectType, PrpCat
 
@@ -24,13 +23,13 @@ class FuseDevice(PointerDeviceParent):
         GCProp(prop_name='delay', tpe=float, units='s', definition='Additional clearing delay', cat=[PrpCat.REL]),
         GCProp(prop_name='curve', tpe=SubObjectType.TimeCurrentCurve, definition='Minimum melting time-current curve', cat=[PrpCat.REL]),
         GCProp(prop_name='clearing_curve', tpe=SubObjectType.TimeCurrentCurve, definition='Total clearing time-current curve; empty uses melting curve', cat=[PrpCat.REL]),
-        GCProp(prop_name='breaker', tpe=DeviceType.SwitchDevice, definition='Controlled switch', cat=[PrpCat.REL]),
+        GCProp(prop_name='breaker', tpe=DeviceType.BranchDevice, definition='Controlled switch', cat=[PrpCat.REL]),
         GCProp(prop_name='active', tpe=bool, definition='Fuse enabled', cat=[PrpCat.REL]),
     )
 
     def __init__(self, device: BranchParent | None = None, name: str = 'Fuse', idtag: str | None = None,
                  code: str = '', comment: str = '', terminal_to: bool = False, rated_current: float = 100.0,
-                 delay: float = 0.0, breaker: Switch | None = None, active: bool = True) -> None:
+                 delay: float = 0.0, breaker: BranchParent | None = None, active: bool = True) -> None:
         """Create a fuse, whose per-phase curve is scaled by its rated current.
 
         :param device: Monitored branch.
@@ -59,7 +58,7 @@ class FuseDevice(PointerDeviceParent):
         self.delay: float = delay
         self.curve: TimeCurrentCurve = TimeCurrentCurve()
         self.clearing_curve: TimeCurrentCurve = TimeCurrentCurve()
-        self.breaker: Switch | None = breaker
+        self.breaker: BranchParent | None = breaker
         self.active: bool = active
 
     @property
@@ -191,7 +190,7 @@ class FuseDevice(PointerDeviceParent):
             raise ValueError('Invalid total clearing curve')
 
     @property
-    def breaker(self) -> Switch | None:
+    def breaker(self) -> BranchParent | None:
         """Return breaker.
 
         :return: Current value.
@@ -199,13 +198,13 @@ class FuseDevice(PointerDeviceParent):
         return self._breaker
 
     @breaker.setter
-    def breaker(self, value: Switch | None) -> None:
+    def breaker(self, value: BranchParent | None) -> None:
         """Validate and set breaker.
 
         :param value: New value.
         :return: None.
         """
-        if value is None or isinstance(value, Switch):
+        if value is None or isinstance(value, BranchParent):
             self._breaker = value
         else:
             raise ValueError("Invalid breaker")

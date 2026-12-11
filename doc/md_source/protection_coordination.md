@@ -1,5 +1,7 @@
 # 🛡️ Protection Coordination
 
+For an OpenDSS primary and backup comparison, see the [coordination benchmark](opendss_benchmarks.md#coordination-primary-and-backup-overcurrent-relays).
+
 Protection coordination studies how protective devices respond to faults and whether the device closest to a fault clears it before its backup operates. VeraGrid provides two complementary studies:
 
 - **Protection coordination** compares all active database primary/backup pairs across all declared short-circuit events using their calculated fault currents and voltages.

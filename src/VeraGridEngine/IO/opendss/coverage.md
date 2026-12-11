@@ -30,6 +30,9 @@ intervals; voltage and current relays retain their respective curves. Unresolved
 branches, switched elements and unavailable curves are reported. Other relay
 types and some built-in protection curves are not yet converted. These mappings
 have not established equivalent harmonic or protection simulation results.
+Protection devices can trip the imported line or transformer directly when the
+OpenDSS switched element is not a separate switch. Individual fuse poles still
+require a switch with per-phase state.
 
 The benchmark runner under `benchmarks/opendss_comparison/benchmark.py` compares
 available local OpenDSS-C examples, records partial cases and errors, and writes

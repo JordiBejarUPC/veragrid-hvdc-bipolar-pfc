@@ -1,5 +1,7 @@
 # 🌊 Three-phase harmonics
 
+For a reproducible OpenDSS comparison, see the [harmonic benchmark example](opendss_benchmarks.md#harmonics-three-phase-load-and-line).
+
 The **Harmonics 3ph** study calculates steady-state voltages and branch currents at selected frequencies using the network's three-phase representation. It first runs a three-phase power flow to establish the fundamental operating point, initializes harmonic current sources from the connected devices' spectra, and solves a separate linear network for each requested order. A previous power-flow result is not required.
 
 This is a frequency-domain harmonic study, not a time-domain waveform simulation. It is useful for investigating the effect of specified harmonic current injections, unbalanced phases, neutral currents, and frequency-dependent network impedances. The results depend on the spectrum, grounding, connections, and impedance data supplied to the model; a converged calculation alone does not validate those inputs.
@@ -103,7 +105,7 @@ The frequency models are approximations built from the available fundamental-fre
 
 | Element | Current approximation |
 | --- | --- |
-| Lines and coupled tower sections | Series resistance stays constant and inductive reactance scales with $h$; shunt susceptance scales with $h$. Mutual terms are rebuilt together before inversion. Skin effect and frequency-dependent earth return are not modeled. |
+| Lines and coupled tower sections | Series resistance stays constant and inductive reactance scales with $h$; shunt susceptance scales with $h$. Mutual terms are rebuilt together before inversion. Lines with earth-return parameters also apply the OpenDSS frequency correction; coupled tower sections use their existing approximation. Skin effect is not modeled. |
 | Transformers and windings | Stamps are rebuilt at the requested order using the winding connections and the implemented frequency scaling. The model is not a measured broadband transformer equivalent. |
 | Series reactors and non-reduced switches | Inductive reactance scales with $h$; a capacitive series reactance scales as $1/h$. Mixed inductive/capacitive sequence data requiring a more specific model are rejected. |
 | Shunts and compiled load admittances | Conductance stays constant. Capacitive susceptance scales with $h$; inductive susceptance scales as $1/h$. Unsupported mixed-sign phase data are rejected. |
@@ -136,7 +138,7 @@ For a voltage-controlled non-slack generator with a spectrum, its individual sol
 - The current source initialization supports grounded-star, explicit-neutral-star and delta load connections; unsupported connections are reported.
 - Controlled static-generator models are not yet supported by the harmonic study. The study currently rejects circuits containing DC lines, HVDC, VSC or UPFC branches without harmonic frequency models.
 - Every solved island needs an appropriate source boundary. Missing connected phases, invalid source voltages, singular networks and unsupported neutral arrangements can stop the study.
-- Impedance frequency dependence is approximate. The study does not model frequency-coupled converters, broadband cable/transformer measurements, or skin-effect/earth-return variation.
+- Impedance frequency dependence is approximate. The study does not model frequency-coupled converters, broadband cable/transformer measurements or skin effect. Earth-return correction requires the line parameters and does not apply to coupled tower sections.
 - Spectrum orders and magnitudes must be finite; orders must be greater than one and unique, and magnitudes must be non-negative. Assigning a spectrum is necessary to create its source, but is not a substitute for the fundamental device and network data.
 
 ### Troubleshooting

@@ -9,7 +9,6 @@ import math
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
-from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.enumerations import DeviceType, PrpCat, SubObjectType, ProtectionTimeMode, DistanceCharacteristic, ProtectionResetMode
 from VeraGridEngine.Devices.Protection.time_current_curve import TimeCurrentCurve
 from VeraGridEngine.Devices.Protection.time_voltage_curve import TimeVoltageCurve
@@ -28,7 +27,7 @@ class OvercurrentRelayDevice(PointerDeviceParent):
         GCProp(prop_name='ground_enabled', tpe=bool, definition='Enable ground protection', cat=[PrpCat.REL]),
         GCProp(prop_name='ground_pickup', units='A', tpe=float, definition='Residual pickup current', cat=[PrpCat.REL]),
         GCProp(prop_name='ground_delay', units='s', tpe=float, definition='Ground operating time', cat=[PrpCat.REL]),
-        GCProp(prop_name='breaker', tpe=DeviceType.SwitchDevice, definition='Controlled circuit breaker', cat=[PrpCat.REL]),
+        GCProp(prop_name='breaker', tpe=DeviceType.BranchDevice, definition='Controlled circuit breaker', cat=[PrpCat.REL]),
         GCProp(prop_name='breaker_time', units='s', tpe=float, definition='Breaker clearing time', cat=[PrpCat.REL]),
         GCProp(prop_name='active', tpe=bool, definition='Relay enabled', cat=[PrpCat.REL]),
         GCProp(prop_name='phase_mode', tpe=ProtectionTimeMode, definition='Phase timing mode', cat=[PrpCat.REL]),
@@ -104,7 +103,7 @@ class OvercurrentRelayDevice(PointerDeviceParent):
                  idtag: str | None = None, code: str = '', comment: str = '',
                  terminal_to: bool = False, phase_enabled: bool = True, phase_pickup: float = 100.0,
                  phase_delay: float = 0.2, ground_enabled: bool = False, ground_pickup: float = 100.0,
-                 ground_delay: float = 0.2, breaker: Switch | None = None, breaker_time: float = 0.0,
+                 ground_delay: float = 0.2, breaker: BranchParent | None = None, breaker_time: float = 0.0,
                  active: bool = True) -> None:
         """Create a relay with primary current settings in amperes.
 
@@ -142,7 +141,7 @@ class OvercurrentRelayDevice(PointerDeviceParent):
         self.ground_enabled: bool = ground_enabled
         self.ground_pickup: float = ground_pickup
         self.ground_delay: float = ground_delay
-        self.breaker: Switch | None = breaker
+        self.breaker: BranchParent | None = breaker
         self.breaker_time: float = breaker_time
         self.active: bool = active
         self.phase_mode: ProtectionTimeMode = ProtectionTimeMode.Definite
@@ -1562,7 +1561,7 @@ class OvercurrentRelayDevice(PointerDeviceParent):
             raise ValueError("Invalid ground delay")
 
     @property
-    def breaker(self) -> Switch | None:
+    def breaker(self) -> BranchParent | None:
         """Return breaker.
 
         :return: Current value.
@@ -1570,13 +1569,13 @@ class OvercurrentRelayDevice(PointerDeviceParent):
         return self._breaker
 
     @breaker.setter
-    def breaker(self, value: Switch | None) -> None:
+    def breaker(self, value: BranchParent | None) -> None:
         """Validate and set breaker.
 
         :param value: New value.
         :return: None.
         """
-        if value is None or isinstance(value, Switch):
+        if value is None or isinstance(value, BranchParent):
             self._breaker = value
         else:
             raise ValueError("Invalid breaker")

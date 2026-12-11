@@ -267,8 +267,36 @@ def test_real_dg_protection_geometry_and_devices() -> None:
     assert {fuse.device.name for fuse in fuses} == {'la', 'lb'}
     assert {recloser.device.name for recloser in reclosers} == {'l1', 'l4', 'l5'}
     assert len(relays) == 1 and relays[0].device.name == 'tg'
+    assert all(fuse.breaker is fuse.device for fuse in fuses)
+    assert all(recloser.breaker is recloser.device for recloser in reclosers)
+    assert relays[0].breaker is relays[0].device
     assert relays[0].undervoltage_curve.to_list() == [[0.5, 0.166], [0.9, 2.0]]
     assert relays[0].overvoltage_curve.to_list() == [[1.1, 1.0], [1.2, 0.166]]
+
+
+def test_harmonic_earth_return_roundtrip(tmp_path: Path) -> None:
+    """Preserve line-code earth-return settings through a native project round trip.
+
+    :param tmp_path: Temporary feeder and project directory.
+    """
+    master: Path = tmp_path / 'master.dss'
+    master.write_text('New Circuit.test basekv=10 bus1=source\n'
+                      'New LineCode.c nphases=3 r1=0.1 x1=0.2 r0=0.3 x0=0.4 units=km rg=0.02 xg=0.1 rho=50\n'
+                      'New Line.l bus1=source bus2=load linecode=c length=2 units=km\n')
+    grid = native_opendss_to_veragrid(str(master))
+    assert grid is not None
+    line = next(item for item in grid.lines if item.name == 'l')
+    zbase: float = 10.0 ** 2 / grid.Sbase
+    assert line.earth_return_r == pytest.approx(0.04 / zbase)
+    assert line.earth_return_x == pytest.approx(0.2 / zbase)
+    assert line.earth_resistivity == 50
+    path: Path = tmp_path / 'grid.veragrid'
+    assert not vg.FileSave(grid, str(path)).save().has_errors()
+    restored = vg.FileOpen(str(path)).open()
+    loaded_line = next(item for item in restored.lines if item.name == 'l')
+    assert loaded_line.earth_return_r == pytest.approx(line.earth_return_r)
+    assert loaded_line.earth_return_x == pytest.approx(line.earth_return_x)
+    assert loaded_line.earth_resistivity == 50
 
 
 def test_linecode_unit_conversion(tmp_path: Path) -> None:

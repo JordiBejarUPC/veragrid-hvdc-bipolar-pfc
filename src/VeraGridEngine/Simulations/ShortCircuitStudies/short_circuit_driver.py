@@ -37,6 +37,7 @@ class ShortCircuitDriver(SimulationDriverTemplate):
         "opf_results",
         "options",
         "fault_indices",
+        "numerical_circuit",
     )
 
     name = 'Short Circuit'
@@ -48,7 +49,8 @@ class ShortCircuitDriver(SimulationDriverTemplate):
                  pf_results: PowerFlowResults | None,
                  pf_results3ph: PowerFlowResults3Ph | None,
                  opf_results: OptimalPowerFlowResults | None = None,
-                 fault_indices: list[int] | None = None):
+                 fault_indices: list[int] | None = None,
+                 numerical_circuit: NumericalCircuit | None = None):
         """
         ShortCircuitDriver class constructor
         :param grid: MultiCircuit Object
@@ -57,6 +59,7 @@ class ShortCircuitDriver(SimulationDriverTemplate):
         :param pf_results: PowerFlowResults
         :param opf_results: OptimalPowerFlowResults
         :param fault_indices: Optional subset of event indices to solve while retaining result identities.
+        :param numerical_circuit: Optional event-modified numerical snapshot to solve.
         """
         # assert isinstance(pf_results, PowerFlowResults)
         SimulationDriverTemplate.__init__(self, grid=grid)
@@ -65,6 +68,7 @@ class ShortCircuitDriver(SimulationDriverTemplate):
         self.pf_results3ph: PowerFlowResults3Ph | None  = pf_results3ph
         self.pf_options: PowerFlowOptions | None = pf_options
         self.opf_results: OptimalPowerFlowResults | None = opf_results
+        self.numerical_circuit: NumericalCircuit | None = numerical_circuit
 
         # Options to use
         self.options: ShortCircuitOptions | None = options
@@ -500,7 +504,8 @@ class ShortCircuitDriver(SimulationDriverTemplate):
             pass
 
         # Compile the grid
-        nc = compile_numerical_circuit_at(
+        if self.numerical_circuit is None:
+            nc = compile_numerical_circuit_at(
             circuit=grid,
             scn_idx=0,
             t_idx=None,
@@ -513,7 +518,9 @@ class ShortCircuitDriver(SimulationDriverTemplate):
             control_remote_voltage=self.pf_options.control_remote_voltage,
             logger=self.logger,
             fill_three_phase=True,
-        )
+            )
+        else:
+            nc = self.numerical_circuit.copy()
 
         calculation_inputs = nc.split_into_islands(
             ignore_single_node_islands=self.pf_options.ignore_single_node_islands

@@ -9,6 +9,7 @@ from scipy.sparse.linalg import splu
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import BusMode, GeneratorType, ShuntConnectionType
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
@@ -16,15 +17,23 @@ from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
 
 def line_series_admittance_at_frequency(base_admittance: np.ndarray,
                                         conductors: np.ndarray,
-                                        frequency_ratio: float) -> np.ndarray:
+                                        frequency_ratio: float,
+                                        earth_return_r: float = 0.0,
+                                        earth_return_x: float = 0.0,
+                                        earth_resistivity: float = 100.0,
+                                        base_frequency: float = 50.0) -> np.ndarray:
     """Rebuild a line series admittance with constant R and frequency-scaled X.
 
     The conductor impedance is scaled before inversion so mutual impedances are
-    retained. This lumped approximation does not model skin or earth-return effects.
+    retained. Optional earth-return data applies the OpenDSS frequency correction.
 
     :param base_admittance: Fundamental-frequency conductor admittance matrix.
     :param conductors: Boolean mask identifying the active conductors.
     :param frequency_ratio: Frequency divided by the impedance base frequency.
+    :param earth_return_r: Total base-frequency earth-return resistance in p.u.
+    :param earth_return_x: Total base-frequency earth-return reactance in p.u.
+    :param earth_resistivity: Earth resistivity in ohm metres.
+    :param base_frequency: Network base frequency in Hz.
     :return: Series admittance at the requested frequency.
     """
     count: int = base_admittance.shape[0]
@@ -44,6 +53,21 @@ def line_series_admittance_at_frequency(base_admittance: np.ndarray,
         identity: np.ndarray = np.eye(indices.size, dtype=complex)
         impedance: np.ndarray = np.linalg.solve(base_admittance[np.ix_(indices, indices)], identity)
         impedance_at_frequency: np.ndarray = impedance.real + 1j * frequency_ratio * impedance.imag
+        if earth_return_r != 0.0 or earth_return_x != 0.0:
+            if not np.all(np.isfinite((earth_return_r, earth_return_x, earth_resistivity, base_frequency))) or earth_resistivity <= 0 or base_frequency <= 0:
+                raise ValueError('Earth-return parameters must be finite with positive resistivity and frequency.')
+            else:
+                denominator: float = np.log(658.5 * np.sqrt(earth_resistivity / base_frequency))
+                if abs(denominator) < 1e-12:
+                    raise ValueError('Earth-return parameters give a singular correction.')
+                else:
+                    pass
+                correction: complex = complex(earth_return_r * (frequency_ratio - 1.0),
+                    -frequency_ratio * 0.5 * earth_return_x / denominator * np.log(frequency_ratio))
+                phases: np.ndarray = np.flatnonzero(indices != 0)
+                impedance_at_frequency[np.ix_(phases, phases)] += correction
+        else:
+            pass
         result[np.ix_(indices, indices)] = np.linalg.solve(impedance_at_frequency, identity)
     else:
         pass
@@ -51,13 +75,16 @@ def line_series_admittance_at_frequency(base_admittance: np.ndarray,
 
 
 def update_line_stamps_at_frequency(nc: NumericalCircuit, line_count: int, frequency_ratio: float,
-                                    coupled: np.ndarray | None = None) -> None:
+                                    coupled: np.ndarray | None = None, lines: list[Line] | None = None,
+                                    base_frequency: float = 50.0) -> None:
     """Rebuild compiled NABC line stamps for a harmonic frequency.
 
     :param nc: Freshly compiled fundamental-frequency circuit, modified in place.
     :param line_count: Number of line branches at the start of the compiled data.
     :param frequency_ratio: Frequency divided by the network base frequency.
     :param coupled: Mask of lines rebuilt together as coupled tower sections.
+    :param lines: Original line data containing optional earth-return parameters.
+    :param base_frequency: Network base frequency in Hz.
     :return: None.
     """
     data: PassiveBranchData = nc.passive_branch_data
@@ -67,6 +94,8 @@ def update_line_stamps_at_frequency(nc: NumericalCircuit, line_count: int, frequ
         raise ValueError('Line frequency ratio must be finite and positive.')
     elif coupled is not None and (coupled.shape != (line_count,) or coupled.dtype != bool):
         raise ValueError('Coupled line mask does not match the line count.')
+    elif lines is not None and len(lines) != line_count:
+        raise ValueError('Line data does not match the line count.')
     elif data.Ycoupling3.nnz and coupled is None:
         raise ValueError('Coupled lines must be rebuilt together at the requested frequency.')
     else:
@@ -81,7 +110,12 @@ def update_line_stamps_at_frequency(nc: NumericalCircuit, line_count: int, frequ
             mask: np.ndarray = np.array([data.phN[index], data.phA[index], data.phB[index], data.phC[index]], dtype=bool)
             series: np.ndarray = -data.Yft3[rows, :] * tap_f * tap_t
             shunt: np.ndarray = 2.0 * (data.Yff3[rows, :] * tap_f * tap_f - series)
-            scaled_series: np.ndarray = line_series_admittance_at_frequency(series, mask, frequency_ratio)
+            if lines is None:
+                scaled_series: np.ndarray = line_series_admittance_at_frequency(series, mask, frequency_ratio)
+            else:
+                line: Line = lines[index]
+                scaled_series = line_series_admittance_at_frequency(series, mask, frequency_ratio,
+                    line.earth_return_r, line.earth_return_x, line.earth_resistivity, base_frequency)
             scaled_shunt: np.ndarray = shunt.real + 1j * frequency_ratio * shunt.imag
             data.Yff3[rows, :] = (scaled_series + scaled_shunt / 2.0) / (tap_f * tap_f)
             data.Yft3[rows, :] = -scaled_series / (tap_f * tap_t)

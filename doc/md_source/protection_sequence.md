@@ -1,5 +1,7 @@
 # ⚡ Protection Operation Sequences
 
+For an OpenDSS recloser comparison, see the [sequence benchmark](opendss_benchmarks.md#sequence-fast-trip-reclose-and-lockout).
+
 A protection operation sequence follows protective devices through a **single fault scenario**: a relay detects a fault, trips, its breaker opens, and other devices respond to the changed network. A recloser can close its switch again; a fuse can melt and clear individual poles. VeraGrid runs **every active sequence case in the database** in one study, with a separate independent network state and result for each case.
 
 Use this study when a static time-current comparison is insufficient—for example, when a fast recloser temporarily clears a fault before a downstream fuse melts, then recloses onto a fault that has either disappeared or remains. For static primary/backup grading margins across all pairs and faults, see [Protection coordination](protection_coordination.md).

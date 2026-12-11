@@ -1,2 +1,2 @@
 case,status,objects,buses,lines,loads,warnings,errors,reference_seconds,import_seconds,power_flow_seconds,fault_seconds,compared_phases,reference_phases,max_voltage_error_pu,fault_bus,fault_3ph_ref_ka,fault_3ph_vg_ka,fault_lg_ref_ka,fault_lg_vg_ka,fault_ll_ref_ka,fault_ll_vg_ka,fault_3ph_relative_error,fault_lg_relative_error,fault_ll_relative_error,details
-data/ieee/IEEETestCases/IEEE 30 Bus/Master.dss,reference_error,70,31,35,21,57,0,1.1008819300004689,0.040838835999238654,0.0,0.0,0,0,,,,,,,,,,,,exit=-11  
+data/ieee/IEEETestCases/IEEE 30 Bus/Master.dss,reference_error,70,31,35,21,55,0,1.0997613610015833,0.043003268001484685,0.0,0.0,0,0,,,,,,,,,,,,exit=-11  

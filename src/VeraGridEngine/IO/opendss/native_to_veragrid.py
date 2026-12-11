@@ -277,7 +277,7 @@ def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) 
                         pass
                     switched_name: str = values.get('switchedobj', monitored_name).lower()
                     switched: dev.Line | dev.Switch | dev.Transformer2W | None = branches.get(switched_name, None)
-                    breaker: dev.Switch | None = switched if isinstance(switched, dev.Switch) else None
+                    breaker: dev.Line | dev.Switch | dev.Transformer2W | None = switched
                     fuse: dev.FuseDevice = dev.FuseDevice(device=monitored, name=obj.name,
                         terminal_to=values.get('monitoredterm', '1') == '2',
                         rated_current=_number(values.get('ratedcurrent', '1')), delay=_number(values.get('delay', '0')),
@@ -290,7 +290,10 @@ def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) 
                     else:
                         pass
                     if breaker is None:
-                        logger.add_warning(msg='Fuse switched element is not represented by a VeraGrid switch', device=obj.name,
+                        logger.add_warning(msg='Fuse switched element is not available', device=obj.name,
+                                           value=switched_name, device_class='OpenDSS import')
+                    elif not isinstance(breaker, dev.Switch):
+                        logger.add_warning(msg='Single-pole fuse operation requires a switch', device=obj.name,
                                            value=switched_name, device_class='OpenDSS import')
                     else:
                         pass
@@ -373,10 +376,10 @@ def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) 
                         pass
                 switched_name = values.get('switchedobj', monitored_name).lower()
                 switched = branches.get(switched_name, None)
-                if isinstance(switched, dev.Switch):
+                if switched is not None:
                     recloser.breaker = switched
                 else:
-                    logger.add_warning(msg='Recloser switched element is not represented by a VeraGrid switch', device=obj.name,
+                    logger.add_warning(msg='Recloser switched element is not available', device=obj.name,
                                        value=switched_name, device_class='OpenDSS import')
                 if monitored is None:
                     logger.add_warning(msg='Recloser monitored branch is not available', device=obj.name,
@@ -458,10 +461,10 @@ def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) 
                         pass
                     switched_name = values.get('switchedobj', monitored_name).lower()
                     switched = branches.get(switched_name, None)
-                    if isinstance(switched, dev.Switch):
+                    if switched is not None:
                         relay.breaker = switched
                     else:
-                        logger.add_warning(msg='Relay switched element is not represented by a VeraGrid switch', device=obj.name,
+                        logger.add_warning(msg='Relay switched element is not available', device=obj.name,
                                            value=switched_name, device_class='OpenDSS import')
                     if monitored is None:
                         logger.add_warning(msg='Relay monitored branch is not available', device=obj.name,
@@ -519,10 +522,10 @@ def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) 
                             pass
                     switched_name = values.get('switchedobj', monitored_name).lower()
                     switched = branches.get(switched_name, None)
-                    if isinstance(switched, dev.Switch):
+                    if switched is not None:
                         relay.breaker = switched
                     else:
-                        logger.add_warning(msg='Relay switched element is not represented by a VeraGrid switch', device=obj.name,
+                        logger.add_warning(msg='Relay switched element is not available', device=obj.name,
                                            value=switched_name, device_class='OpenDSS import')
                     if int(values.get('shots', '1')) > 1:
                         logger.add_warning(msg='Voltage relay reclosing is not preserved', device=obj.name, device_class='OpenDSS import')
@@ -680,13 +683,16 @@ def _line_values(circuit: DSSCircuit, obj: DSSObject, logger: Logger) -> dict[st
                 values['invalid'] = 'yes'
             else:
                 code_values: dict[str, str] = dict(code_properties)
-                for field in ('r1', 'x1', 'r0', 'x0', 'c1', 'c0', 'rmatrix', 'xmatrix', 'cmatrix', 'normamps', 'units', 'nphases', 'basefreq'):
+                for field in ('r1', 'x1', 'r0', 'x0', 'c1', 'c0', 'rmatrix', 'xmatrix', 'cmatrix', 'normamps', 'units', 'nphases', 'basefreq', 'rg', 'xg', 'rho'):
                     if field in code_values:
                         values[field] = code_values[field]
                     else:
                         pass
                 values['phases'] = code_values.get('nphases', '3')
                 values['codeunits'] = code_values.get('units', 'none')
+                values['rg'] = code_values.get('rg', '0.01805')
+                values['xg'] = code_values.get('xg', '0.155081')
+                values['rho'] = code_values.get('rho', '100')
                 values['linecode'] = value
         elif key == 'phases' and ('rmatrix' in values or 'xmatrix' in values) and value != values.get('phases', value):
             logger.add_warning(msg='OpenDSS ignores phase changes after a matrix line code', device=obj.name, device_class='OpenDSS import')
@@ -1083,7 +1089,7 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
     values: dict[str, str] = _line_values(circuit, obj, logger)
     bus_from: dev.Bus | None = buses.get(_bus_name(values.get('bus1', '')), None)
     bus_to: dev.Bus | None = buses.get(_bus_name(values.get('bus2', '')), None)
-    unsupported: set[str] = set(values) - {'bus1', 'bus2', 'phases', 'nphases', 'r1', 'x1', 'c1', 'r0', 'x0', 'c0', 'rmatrix', 'xmatrix', 'cmatrix', 'basefreq', 'length', 'units', 'normamps', 'enabled', 'linecode', 'switch', 'codeunits', 'geometry'}
+    unsupported: set[str] = set(values) - {'bus1', 'bus2', 'phases', 'nphases', 'r1', 'x1', 'c1', 'r0', 'x0', 'c0', 'rmatrix', 'xmatrix', 'cmatrix', 'basefreq', 'length', 'units', 'normamps', 'enabled', 'linecode', 'switch', 'codeunits', 'geometry', 'rg', 'xg', 'rho'}
     if bus_from is None or bus_to is None or bus_from.Vnom <= 0 or unsupported:
         logger.add_warning(msg='Line skipped: missing bus or voltage, or unsupported properties', device=obj.name, value=sorted(unsupported), device_class='OpenDSS import')
     else:
@@ -1101,6 +1107,11 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
         else:
             pass
         zbase: float = bus_from.Vnom ** 2 / grid.Sbase
+        if 'basefreq' in values and not math.isclose(_number(values['basefreq']), grid.fBase):
+            logger.add_warning(msg='Line base frequency differs from the circuit frequency', device=obj.name,
+                               value=values['basefreq'], expected_value=grid.fBase, device_class='OpenDSS import')
+        else:
+            pass
         if phases > 3:
             logger.add_warning(msg='Line skipped: conductor model is unsupported', device=obj.name, value=phases, device_property='phases', device_class='OpenDSS import')
         elif 'geometry' in values:
@@ -1180,6 +1191,9 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
                 else:
                     logger.add_warning(msg='Line conductor mapping cannot be represented', device=obj.name, device_class='OpenDSS import')
                 logger.add_warning(msg='Balanced power flow uses an equivalent for this line', device=obj.name, value=phases, device_property='phases', device_class='OpenDSS import')
+            branch.earth_return_r = _number(values.get('rg', '0.01805')) * length / zbase
+            branch.earth_return_x = _number(values.get('xg', '0.155081')) * length / zbase
+            branch.earth_resistivity = _number(values.get('rho', '100'))
             grid.add_line(obj=branch)
         elif 'r1' in values and 'x1' in values:
             branch = dev.Line(bus_from=bus_from, bus_to=bus_to, name=obj.name,
@@ -1217,6 +1231,9 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
                     logger.add_warning(msg='Line conductor mapping cannot be represented', device=obj.name, device_class='OpenDSS import')
             else:
                 pass
+            branch.earth_return_r = _number(values.get('rg', '0.01805')) * length / zbase
+            branch.earth_return_x = _number(values.get('xg', '0.155081')) * length / zbase
+            branch.earth_resistivity = _number(values.get('rho', '100'))
             grid.add_line(obj=branch)
         else:
             logger.add_warning(msg='Line skipped: missing supported impedance definition', device=obj.name, device_class='OpenDSS import')

@@ -660,15 +660,31 @@ def test_line_change_base_rejects_invalid_bases(old_base: float, new_base: float
     line: Line = Line(r=0.01, x=0.1, b=0.002, g=0.003,
                       r0=0.02, x0=0.2, b0=0.004, g0=0.005,
                       r2=0.03, x2=0.3, b2=0.006, g2=0.007)
+    line.earth_return_r = 0.01
+    line.earth_return_x = 0.02
     line.fill_3_phase_from_sequence()
     before: np.ndarray = np.array((line.R, line.X, line.B, line.G, line.R0, line.X0, line.B0, line.G0, line.R2, line.X2, line.B2, line.G2))
     series_before: np.ndarray = line.ys.values.copy()
     shunt_before: np.ndarray = line.ysh.values.copy()
     line.change_base(Sbase_old=old_base, Sbase_new=new_base)
+    assert line.earth_return_r == 0.01
+    assert line.earth_return_x == 0.02
     after: np.ndarray = np.array((line.R, line.X, line.B, line.G, line.R0, line.X0, line.B0, line.G0, line.R2, line.X2, line.B2, line.G2))
     np.testing.assert_array_equal(after, before)
     np.testing.assert_array_equal(line.ys.values, series_before)
     np.testing.assert_array_equal(line.ysh.values, shunt_before)
+
+
+def test_line_change_base_rejects_earth_return_overflow() -> None:
+    """Leave all values unchanged when an earth-return value would overflow."""
+    line: Line = Line(r=0.1, x=0.2)
+    line.earth_return_r = 1e308
+    line.earth_return_x = 0.02
+    line.change_base(100.0, 200.0)
+    assert line.R == 0.1
+    assert line.X == 0.2
+    assert line.earth_return_r == 1e308
+    assert line.earth_return_x == 0.02
 
 
 @pytest.mark.parametrize("voltage_ratio", (0.97, 1.0, 1.03))
