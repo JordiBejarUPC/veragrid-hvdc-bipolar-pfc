@@ -82,6 +82,27 @@ def test_recursive_redirect_reported(tmp_path: Path) -> None:
     assert logger.error_count() == 1
 
 
+def test_bracketed_compile_and_case_insensitive_paths(tmp_path: Path) -> None:
+    """Follow Windows-style bracketed paths and default extensions through a master script.
+
+    :param tmp_path: Temporary feeder directory.
+    """
+    subdirectory: Path = tmp_path / 'Feeder Files'
+    subdirectory.mkdir()
+    (subdirectory / 'Master.DSS').write_text('New Circuit.C basekv=10\nRedirect [NETWORK]\n')
+    (subdirectory / 'Network.DSS').write_text('New Load.L1 bus1=sourcebus kv=10 kw=50 kvar=10\n')
+    entry: Path = tmp_path / 'run.dss'
+    entry.write_text('Compile [feeder files\\master]\n')
+    logger: Logger = Logger()
+    grid = native_opendss_to_veragrid(str(entry), logger)
+    assert grid is not None
+    assert logger.error_count() == 0
+    assert grid.loads[0].P == pytest.approx(0.05)
+    assert [entry.value for entry in logger.entries if entry.msg == 'Read OpenDSS file'] == [
+        str(entry.resolve()), str((subdirectory / 'Master.DSS').resolve()),
+        str((subdirectory / 'Network.DSS').resolve())]
+
+
 def test_linecode_and_nested_redirect(tmp_path: Path) -> None:
     """Apply a line code at its assignment position in a nested script.
 
@@ -160,6 +181,94 @@ def test_capacitor_control_import(tmp_path: Path) -> None:
                for entry in logger.entries)
     assert not any(entry.msg == 'Capacitor switching controls are not preserved' and entry.device == 'fixed'
                    for entry in logger.entries)
+
+
+def test_spectrum_and_fuse_import(tmp_path: Path) -> None:
+    """Retain harmonic spectra and fuse curve settings on an imported feeder.
+
+    :param tmp_path: Temporary feeder directory.
+    """
+    master: Path = tmp_path / 'master.dss'
+    master.write_text('New Circuit.test basekv=12.47 bus1=source\n'
+                      'New Line.feeder bus1=source bus2=load r1=0.1 x1=0.2\n'
+                      'New Spectrum.third numharm=2 harmonic=[1 3] %mag=[100 8] angle=[0 30]\n'
+                      'New Load.test bus1=load kv=12.47 kw=50 spectrum=third\n'
+                      'New TCC_Curve.klink npts=2 c_array=[2 3] t_array=[300 4]\n'
+                      'New Fuse.f1 monitoredobj=Line.feeder fusecurve=klink ratedcurrent=40 enabled=no\n'
+                      'New Recloser.r1 monitoredobj=Line.feeder phasefast=klink phasedelayed=klink '
+                      'phasetrip=200 shots=3 recloseintervals=[2 5] numfast=1\n'
+                      'New Relay.current monitoredobj=Line.feeder type=current phasecurve=klink phasetrip=150 shots=1\n')
+    logger: Logger = Logger()
+    grid = native_opendss_to_veragrid(str(master), logger)
+    assert grid is not None
+    spectrum = grid.loads[0].harmonic_spectrum
+    assert spectrum in grid.harmonic_spectra
+    orders, values = spectrum.get_values()
+    assert orders.tolist() == [3.0]
+    assert values[0] == pytest.approx(0.08 * complex(math.cos(math.pi / 6), math.sin(math.pi / 6)))
+    fuses = grid.get_elements_by_type(vg.DeviceType.FuseDevice)
+    assert len(fuses) == 1
+    assert fuses[0].device.name == 'feeder'
+    assert fuses[0].rated_current == 40
+    assert not fuses[0].active
+    assert fuses[0].curve.to_list() == [[2.0, 300.0], [3.0, 4.0]]
+    reclosers = grid.get_elements_by_type(vg.DeviceType.RecloserDevice)
+    assert len(reclosers) == 1
+    assert reclosers[0].device.name == 'feeder'
+    assert reclosers[0].phase_pickup == 200
+    assert reclosers[0].reclose_count == 2
+    assert reclosers[0].interval_2 == 5
+    assert reclosers[0].phase_curve.to_list() == [[2.0, 300.0], [3.0, 4.0]]
+    relays = grid.get_elements_by_type(vg.DeviceType.OvercurrentRelayDevice)
+    assert len(relays) == 1 and relays[0].device.name == 'feeder'
+    assert relays[0].phase_pickup == 150
+    assert relays[0].phase_curve.to_list() == [[2.0, 300.0], [3.0, 4.0]]
+
+
+def test_spectrum_files_and_defaults(tmp_path: Path) -> None:
+    """Resolve spectrum data beside its DSS file and normalize fundamental phase.
+
+    :param tmp_path: Temporary feeder directory.
+    """
+    (tmp_path / 'spectrum.csv').write_text('1,100,10\n3,8,50\n')
+    (tmp_path / 'orders.txt').write_text('1\n5\n')
+    (tmp_path / 'spectra.dss').write_text('New Spectrum.csvcase numharm=2 csvfile=spectrum.csv\n'
+                                          'New Spectrum.filecase numharm=2 harmonic=(file=orders.txt) %mag=[100 20]\n')
+    master: Path = tmp_path / 'master.dss'
+    master.write_text('New Circuit.test basekv=12.47 bus1=source\nRedirect spectra.dss\n'
+                      'New Load.a bus1=source spectrum=csvcase\n'
+                      'New Load.b bus1=source spectrum=filecase\n'
+                      'New Load.c bus1=source\n')
+    logger: Logger = Logger()
+    grid = native_opendss_to_veragrid(str(master), logger)
+    assert grid is not None
+    csv_spectrum = grid.loads[0].harmonic_spectrum
+    orders, multipliers = csv_spectrum.get_values()
+    assert orders.tolist() == [3]
+    assert multipliers[0] == pytest.approx(0.08 * complex(math.cos(math.radians(20)), math.sin(math.radians(20))))
+    assert grid.loads[1].harmonic_spectrum.get_values()[0].tolist() == [5]
+    assert grid.loads[2].harmonic_spectrum.name == 'defaultload'
+    assert any(entry.msg == 'Read OpenDSS data file' and entry.value.endswith('spectrum.csv') for entry in logger.entries)
+
+
+def test_real_dg_protection_geometry_and_devices() -> None:
+    """Import the real DG feeder and resolve protection devices to its geometry-based lines."""
+    root: Path = Path(__file__).resolve().parents[4]
+    master: Path = root / 'benchmarks/opendss_comparison/data/ieee/IEEETestCases/DG_Protection/DG_Prot_Fdr.dss'
+    logger: Logger = Logger()
+    grid = native_opendss_to_veragrid(str(master), logger)
+    assert grid is not None
+    assert logger.error_count() == 0
+    lines = {line.name: line for line in grid.lines}
+    assert {'l1', 'l2', 'l3', 'l4', 'l5', 'la', 'lb'} <= set(lines)
+    fuses = grid.get_elements_by_type(vg.DeviceType.FuseDevice)
+    reclosers = grid.get_elements_by_type(vg.DeviceType.RecloserDevice)
+    relays = grid.get_elements_by_type(vg.DeviceType.OvercurrentRelayDevice)
+    assert {fuse.device.name for fuse in fuses} == {'la', 'lb'}
+    assert {recloser.device.name for recloser in reclosers} == {'l1', 'l4', 'l5'}
+    assert len(relays) == 1 and relays[0].device.name == 'tg'
+    assert relays[0].undervoltage_curve.to_list() == [[0.5, 0.166], [0.9, 2.0]]
+    assert relays[0].overvoltage_curve.to_list() == [[1.1, 1.0], [1.2, 0.166]]
 
 
 def test_linecode_unit_conversion(tmp_path: Path) -> None:

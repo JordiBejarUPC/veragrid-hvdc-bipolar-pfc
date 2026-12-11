@@ -12,7 +12,7 @@ continuations, `Set`, `Select`, `Enable`, `Disable`, and simple implicit edits.
 Abbreviated properties, variable substitution and many commands are incomplete.
 
 The converter supports circuit sources, loads, sequence and matrix line codes,
-lines, reduced three-phase overhead wire geometries, two-winding transformers and capacitors. It retains selected phase data,
+lines, reduced overhead wire geometries including LineSpacing definitions, two-winding transformers and capacitors. It retains selected phase data,
 source impedance, line sequence impedance, transformer winding connections,
 constant-power, constant-current and constant-impedance load components, and
 exponential voltage dependence for load models 3 and 4 within their normal
@@ -21,6 +21,15 @@ Other device types, detailed winding grounding, and regulator and capacitor
 controls are not fully represented. Voltage bases are inferred approximately.
 Unsupported features are reported in the logger; results need independent
 validation before use.
+
+Inline and file-backed harmonic spectra and the built-in OpenDSS spectra are
+imported as reusable VeraGrid spectra and attached to loads. Explicit fuse
+time-current curves and settings are imported when their curve data is available.
+Reclosers retain their fast and delayed curves, pickup settings and reclose
+intervals; voltage and current relays retain their respective curves. Unresolved monitored
+branches, switched elements and unavailable curves are reported. Other relay
+types and some built-in protection curves are not yet converted. These mappings
+have not established equivalent harmonic or protection simulation results.
 
 The benchmark runner under `benchmarks/opendss_comparison/benchmark.py` compares
 available local OpenDSS-C examples, records partial cases and errors, and writes

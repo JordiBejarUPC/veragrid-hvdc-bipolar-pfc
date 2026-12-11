@@ -4,14 +4,17 @@
 # SPDX-License-Identifier: MPL-2.0
 """Convert the supported native OpenDSS model subset to VeraGrid."""
 
+import csv
 import math
+from pathlib import Path
 import re
 
 import numpy as np
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import ExternalGridMode, ShuntConnectionType, WindingType, LoadModelType, ShuntControlMode
+from VeraGridEngine.Devices.Protection.time_current_curve import TimeCurrentCurve
+from VeraGridEngine.enumerations import ExternalGridMode, ShuntConnectionType, WindingType, LoadModelType, ShuntControlMode, ProtectionTimeMode
 from VeraGridEngine.IO.opendss.native_parser import DSSCircuit, DSSObject, parse_opendss
 
 
@@ -114,6 +117,424 @@ def _array(value: str) -> list[str]:
     :return: Individual values.
     """
     return [item for item in re.split(r'[\s,]+', value.strip('[](){} ')) if item]
+
+
+def _spectrum_array(obj: DSSObject, values: dict[str, str], key: str, logger: Logger) -> list[str]:
+    """Read an inline or file-backed OpenDSS spectrum array.
+
+    :param obj: Spectrum definition.
+    :param values: Spectrum properties.
+    :param key: Array property name.
+    :param logger: Diagnostic destination.
+    :return: Array values as text.
+    """
+    raw: str = values.get(key, '')
+    match: re.Match[str] | None = re.fullmatch(r'\s*[\[(]\s*(file|dblfile|sngfile)\s*=\s*["\']?([^\])"\']+)["\']?\s*[\])]\s*', raw, re.IGNORECASE)
+    if match is None:
+        return _array(raw)
+    else:
+        directory: Path = obj.property_directories.get(key, Path.cwd())
+        file_path: Path = directory / match.group(2).strip().replace('\\', '/')
+        logger.add_info(msg='Read OpenDSS data file', value=file_path.resolve(), device_class='OpenDSS import')
+        if match.group(1).lower() == 'file':
+            return _array(file_path.read_text(encoding='utf-8-sig'))
+        else:
+            dtype: type = np.float64 if match.group(1).lower() == 'dblfile' else np.float32
+            return [str(value) for value in np.fromfile(file_path, dtype=dtype)]
+
+
+def _spectra(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) -> dict[str, dev.HarmonicSpectrum]:
+    """Convert explicit inline OpenDSS spectra to harmonic current multipliers.
+
+    :param circuit: Parsed OpenDSS circuit.
+    :param grid: Destination circuit.
+    :param logger: Diagnostic destination.
+    :return: Spectrum lookup by OpenDSS name.
+    """
+    spectra: dict[str, dev.HarmonicSpectrum] = dict()
+    defaults: dict[str, str] = {
+        'default': '3,0.33,0;5,0.20,0;7,0.14,0;9,0.11,0;11,0.09,0;13,0.07,0',
+        'defaultload': '3,0.015,180;5,0.20,180;7,0.14,180;9,0.01,180;11,0.09,180;13,0.07,180',
+        'defaultgen': '3,0.05,0;5,0.03,0;7,0.015,0;9,0.01,0;11,0.007,0;13,0.005,0',
+        'defaultvsource': '', 'linear': '',
+        'pwm6': '3,0.044,304;5,0.765,543;7,0.627,541;9,0.029,894;11,0.248,1074;13,0.127,1418;15,0.005,1581;17,0.071,1498;19,0.084,1833;21,0.009,2166;23,0.044,2339;25,0.033,2661',
+        'dc6': '3,0.012,253;5,0.336,531;7,0.016,554;9,0.004,584;11,0.087,874;13,0.012,1029;15,0.003,1273;17,0.045,1218;19,0.013,1379',
+    }
+    for name, entries in defaults.items():
+        if f'spectrum.{name}' not in circuit.objects:
+            spectrum: dev.HarmonicSpectrum = dev.HarmonicSpectrum(name=name, entries=entries)
+            grid.add_element(spectrum)
+            spectra[name] = spectrum
+        else:
+            pass
+    for obj in circuit.objects.values():
+        if obj.class_name == 'spectrum':
+            values: dict[str, str] = _values(obj)
+            try:
+                orders: list[str] = _spectrum_array(obj, values, 'harmonic', logger)
+                magnitudes: list[str] = _spectrum_array(obj, values, '%mag', logger)
+                angles: list[str] = _spectrum_array(obj, values, 'angle', logger)
+                count: int = int(values.get('numharm', str(len(orders))))
+                if 'angle' not in values:
+                    angles = ['0'] * count
+                else:
+                    pass
+                if 'csvfile' in values:
+                    directory: Path = obj.property_directories.get('csvfile', circuit.directory)
+                    csv_path: Path = directory / values['csvfile'].replace('\\', '/')
+                    logger.add_info(msg='Read OpenDSS data file', value=csv_path.resolve(), device_class='OpenDSS import')
+                    with csv_path.open(newline='', encoding='utf-8-sig') as stream:
+                        rows: list[list[str]] = list(csv.reader(stream))
+                    rows = [row for row in rows if row and any(field.strip() for field in row)]
+                    rows = rows[:count] if count > 0 else rows
+                    orders = [row[0].strip() for row in rows]
+                    magnitudes = [row[1].strip() for row in rows]
+                    angles = [row[2].strip() for row in rows]
+                    count = len(rows)
+                else:
+                    pass
+                if len(orders) != count or len(magnitudes) != count or len(angles) != count:
+                    logger.add_warning(msg='Spectrum requires unsupported file data or has inconsistent arrays', device=obj.name, device_class='OpenDSS import')
+                else:
+                    records: list[str] = list()
+                    fundamental_angle: float = 0.0
+                    for order, angle in zip(orders, angles):
+                        if float(order) == 1.0:
+                            fundamental_angle = float(angle)
+                        else:
+                            pass
+                    for order, magnitude, angle in zip(orders, magnitudes, angles):
+                        if float(order) > 1.0:
+                            records.append(f'{float(order)},{float(magnitude) / 100.0},{float(angle) - float(order) * fundamental_angle}')
+                        elif float(order) < 1.0:
+                            logger.add_warning(msg='Subharmonic spectrum entry is not supported', device=obj.name,
+                                               value=order, device_class='OpenDSS import')
+                        else:
+                            pass
+                    spectrum: dev.HarmonicSpectrum = dev.HarmonicSpectrum(name=obj.name, entries=';'.join(records))
+                    spectrum.get_values()
+                    grid.add_element(spectrum)
+                    spectra[obj.name] = spectrum
+            except (ValueError, OSError, IndexError) as error:
+                logger.add_warning(msg='Spectrum could not be converted', device=obj.name, value=str(error), device_class='OpenDSS import')
+        else:
+            pass
+    return spectra
+
+
+def _convert_fuses(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Logger) -> None:
+    """Convert fuse and recloser settings after constructing monitored branches.
+
+    :param circuit: Parsed OpenDSS circuit.
+    :param grid: Destination circuit with branches already constructed.
+    :param logger: Diagnostic destination.
+    """
+    branches: dict[str, dev.Line | dev.Switch | dev.Transformer2W] = dict()
+    default_curves: dict[str, tuple[str, str]] = {
+        'a': ('1 2.5 4.5 8 14', '0.15 0.07 0.05 0.045 0.045'),
+        'd': ('1 2.5 4.5 8 14', '6 0.7 0.2 0.06 0.02'),
+        'tlink': ('2 2.1 3 4 6 22 50', '300 100 10.1 4 1.4 0.1 0.02'),
+        'klink': ('2 2.2 3 4 6 30', '300 20 4 1.3 0.41 0.02'),
+        'uv1547': ('0.5 0.9', '0.166 2'), 'ov1547': ('1.1 1.2', '2 0.166'),
+        'definite': ('1 1.001 100', '300 1 1'),
+    }
+    curves: dict[str, DSSObject] = dict()
+    for curve_name, (currents_text, times_text) in default_curves.items():
+        curve_obj: DSSObject = DSSObject('tcc_curve', curve_name)
+        curve_obj.properties = [('npts', str(len(currents_text.split()))),
+                                ('c_array', currents_text), ('t_array', times_text)]
+        curves[curve_name] = curve_obj
+    for curve_obj in circuit.objects.values():
+        if curve_obj.class_name == 'tcc_curve':
+            curves[curve_obj.name] = curve_obj
+        else:
+            pass
+    for branch in grid.lines:
+        branches[f'line.{branch.name.lower()}'] = branch
+    for switch in grid.switch_devices:
+        branches[f'line.{switch.name.lower()}'] = switch
+    for transformer in grid.transformers2w:
+        branches[f'transformer.{transformer.name.lower()}'] = transformer
+    for obj in circuit.objects.values():
+        if obj.class_name == 'fuse':
+            values: dict[str, str] = _values(obj)
+            monitored_name: str = values.get('monitoredobj', '').lower()
+            monitored: dev.Line | dev.Switch | dev.Transformer2W | None = branches.get(monitored_name, None)
+            curve_name: str = values.get('fusecurve', 'tlink').lower()
+            curve_object: DSSObject | None = curves.get(curve_name, None)
+            try:
+                if curve_object is None:
+                    logger.add_warning(msg='Fuse time-current curve is not available', device=obj.name,
+                                       value=curve_name, device_class='OpenDSS import')
+                else:
+                    curve_values: dict[str, str] = _values(curve_object)
+                    currents: np.ndarray = np.asarray([float(x) for x in _array(curve_values.get('c_array', ''))])
+                    times: np.ndarray = np.asarray([float(x) for x in _array(curve_values.get('t_array', ''))])
+                    npts: int = int(curve_values.get('npts', '0'))
+                    if npts <= 0 or len(currents) != npts or len(times) != npts:
+                        raise ValueError('Time-current curve point count does not match its arrays')
+                    else:
+                        pass
+                    switched_name: str = values.get('switchedobj', monitored_name).lower()
+                    switched: dev.Line | dev.Switch | dev.Transformer2W | None = branches.get(switched_name, None)
+                    breaker: dev.Switch | None = switched if isinstance(switched, dev.Switch) else None
+                    fuse: dev.FuseDevice = dev.FuseDevice(device=monitored, name=obj.name,
+                        terminal_to=values.get('monitoredterm', '1') == '2',
+                        rated_current=_number(values.get('ratedcurrent', '1')), delay=_number(values.get('delay', '0')),
+                        breaker=breaker, active=values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0'))
+                    fuse.curve = TimeCurrentCurve(currents, times)
+                    grid.add_element(fuse)
+                    if monitored is None:
+                        logger.add_warning(msg='Fuse monitored branch is not available', device=obj.name,
+                                           value=monitored_name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    if breaker is None:
+                        logger.add_warning(msg='Fuse switched element is not represented by a VeraGrid switch', device=obj.name,
+                                           value=switched_name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    if values.get('switchedterm', '1') != '1' or values.get('state', 'closed').lower() not in ('closed', 'close', 'c'):
+                        logger.add_warning(msg='Fuse switched terminal or open state is not preserved', device=obj.name,
+                                           value=values.get('state', 'closed'), device_class='OpenDSS import')
+                    else:
+                        pass
+            except ValueError as error:
+                logger.add_warning(msg='Fuse could not be converted', device=obj.name, value=str(error), device_class='OpenDSS import')
+        elif obj.class_name == 'recloser':
+            values = _values(obj)
+            monitored_name = values.get('monitoredobj', '').lower()
+            monitored = branches.get(monitored_name, None)
+            try:
+                recloser: dev.RecloserDevice = dev.RecloserDevice(device=monitored, name=obj.name)
+                recloser.terminal_to = values.get('monitoredterm', '1') == '2'
+                recloser.active = values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0')
+                recloser.phase_pickup = _number(values.get('phasetrip', '1'))
+                recloser.ground_pickup = _number(values.get('groundtrip', '1'))
+                recloser.phase_instantaneous = _number(values.get('phaseinst', '0'))
+                recloser.ground_instantaneous = _number(values.get('groundinst', '0'))
+                recloser.fast_shots = int(values.get('numfast', '1'))
+                recloser.reclose_count = int(values.get('shots', '4')) - 1
+                recloser.reset_time = _number(values.get('reset', '15'))
+                recloser.breaker_time = _number(values.get('delay', '0'))
+                recloser.phase_time_multiplier = _number(values.get('tdphfast', '1'))
+                recloser.ground_time_multiplier = _number(values.get('tdgrfast', '1'))
+                recloser.phase_delayed_multiplier = _number(values.get('tdphdelayed', '1'))
+                recloser.ground_delayed_multiplier = _number(values.get('tdgrdelayed', '1'))
+                intervals: list[str] = _array(values.get('recloseintervals', '[0.5 2 2]'))
+                if len(intervals) >= recloser.reclose_count and recloser.reclose_count <= 4:
+                    if recloser.reclose_count > 0:
+                        recloser.interval_1 = float(intervals[0])
+                    else:
+                        pass
+                    if recloser.reclose_count > 1:
+                        recloser.interval_2 = float(intervals[1])
+                    else:
+                        pass
+                    if recloser.reclose_count > 2:
+                        recloser.interval_3 = float(intervals[2])
+                    else:
+                        pass
+                    if recloser.reclose_count > 3:
+                        recloser.interval_4 = float(intervals[3])
+                    else:
+                        pass
+                else:
+                    raise ValueError('Reclose intervals do not match the supported shot count')
+                for property_name in ('phasefast', 'phasedelayed', 'groundfast', 'grounddelayed'):
+                    default_curve: str = 'a' if property_name == 'phasefast' else ('d' if property_name == 'phasedelayed' else '')
+                    curve_name = values.get(property_name, default_curve).lower()
+                    curve_object = curves.get(curve_name, None)
+                    if curve_object is not None:
+                        curve_values = _values(curve_object)
+                        currents = np.asarray([float(x) for x in _array(curve_values.get('c_array', ''))])
+                        times = np.asarray([float(x) for x in _array(curve_values.get('t_array', ''))])
+                        npts = int(curve_values.get('npts', '0'))
+                        if npts <= 0 or len(currents) != npts or len(times) != npts:
+                            raise ValueError('Time-current curve point count does not match its arrays')
+                        else:
+                            pass
+                        curve: TimeCurrentCurve = TimeCurrentCurve(currents, times)
+                        if property_name == 'phasefast':
+                            recloser.phase_curve = curve
+                            recloser.phase_mode = ProtectionTimeMode.Inverse
+                        elif property_name == 'phasedelayed':
+                            recloser.phase_delayed_curve = curve
+                        elif property_name == 'groundfast':
+                            recloser.ground_curve = curve
+                            recloser.ground_enabled = True
+                            recloser.ground_mode = ProtectionTimeMode.Inverse
+                        else:
+                            recloser.ground_delayed_curve = curve
+                    elif curve_name or property_name in ('phasefast', 'phasedelayed'):
+                        logger.add_warning(msg='Recloser time-current curve is not available', device=obj.name,
+                                           device_property=property_name, value=curve_name, device_class='OpenDSS import')
+                    else:
+                        pass
+                switched_name = values.get('switchedobj', monitored_name).lower()
+                switched = branches.get(switched_name, None)
+                if isinstance(switched, dev.Switch):
+                    recloser.breaker = switched
+                else:
+                    logger.add_warning(msg='Recloser switched element is not represented by a VeraGrid switch', device=obj.name,
+                                       value=switched_name, device_class='OpenDSS import')
+                if monitored is None:
+                    logger.add_warning(msg='Recloser monitored branch is not available', device=obj.name,
+                                       value=monitored_name, device_class='OpenDSS import')
+                else:
+                    pass
+                if values.get('switchedterm', '1') != '1' or values.get('state', 'closed').lower() not in ('closed', 'close', 'c'):
+                    logger.add_warning(msg='Recloser switched terminal or open state is not preserved', device=obj.name,
+                                       value=values.get('state', 'closed'), device_class='OpenDSS import')
+                else:
+                    pass
+                grid.add_element(recloser)
+            except ValueError as error:
+                logger.add_warning(msg='Recloser could not be converted', device=obj.name, value=str(error), device_class='OpenDSS import')
+        elif obj.class_name == 'relay':
+            values = _values(obj)
+            relay_type: str = values.get('type', 'current').lower()
+            monitored_name = values.get('monitoredobj', '').lower()
+            monitored = branches.get(monitored_name, None)
+            if relay_type in ('current', 'c'):
+                try:
+                    relay: dev.OvercurrentRelayDevice = dev.OvercurrentRelayDevice(device=monitored, name=obj.name,
+                        terminal_to=values.get('monitoredterm', '1') == '2', phase_enabled=False,
+                        active=values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0'))
+                    delay: float = _number(values.get('delay', '0'))
+                    relay.breaker_time = _number(values.get('breakertime', '0'))
+                    relay.phase_pickup = _number(values.get('phasetrip', '1'))
+                    relay.ground_pickup = _number(values.get('groundtrip', '1'))
+                    relay.phase_instantaneous = _number(values.get('phaseinst', '0'))
+                    relay.ground_instantaneous = _number(values.get('groundinst', '0'))
+                    relay.phase_time_multiplier = _number(values.get('tdphase', '1'))
+                    relay.ground_time_multiplier = _number(values.get('tdground', '1'))
+                    for property_name in ('phasecurve', 'groundcurve'):
+                        curve_name = values.get(property_name, '').lower()
+                        curve_object = curves.get(curve_name, None)
+                        if curve_object is not None:
+                            curve_values = _values(curve_object)
+                            currents = np.asarray([float(x) for x in _array(curve_values.get('c_array', ''))])
+                            times = np.asarray([float(x) for x in _array(curve_values.get('t_array', ''))])
+                            npts = int(curve_values.get('npts', '0'))
+                            if npts <= 0 or len(currents) != npts or len(times) != npts:
+                                raise ValueError('Time-current curve point count does not match its arrays')
+                            else:
+                                pass
+                            curve = TimeCurrentCurve(currents, times)
+                            if property_name == 'phasecurve':
+                                relay.phase_curve = curve
+                                relay.phase_enabled = True
+                                relay.phase_mode = ProtectionTimeMode.Inverse
+                            else:
+                                relay.ground_curve = curve
+                                relay.ground_enabled = True
+                                relay.ground_mode = ProtectionTimeMode.Inverse
+                        elif curve_name:
+                            logger.add_warning(msg='Relay time-current curve is not available', device=obj.name,
+                                               device_property=property_name, value=curve_name, device_class='OpenDSS import')
+                        elif delay > 0:
+                            if property_name == 'phasecurve':
+                                relay.phase_enabled = True
+                                relay.phase_delay = delay
+                            else:
+                                relay.ground_enabled = True
+                                relay.ground_delay = delay
+                        else:
+                            pass
+                    if delay > 0:
+                        relay.phase_enabled = True
+                        relay.ground_enabled = True
+                        relay.phase_mode = ProtectionTimeMode.Definite
+                        relay.ground_mode = ProtectionTimeMode.Definite
+                        relay.phase_delay = delay
+                        relay.ground_delay = delay
+                    else:
+                        pass
+                    if relay.phase_instantaneous > 0 or relay.ground_instantaneous > 0:
+                        logger.add_warning(msg='OpenDSS instantaneous relay timing and shot-dependent behavior may differ',
+                                           device=obj.name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    switched_name = values.get('switchedobj', monitored_name).lower()
+                    switched = branches.get(switched_name, None)
+                    if isinstance(switched, dev.Switch):
+                        relay.breaker = switched
+                    else:
+                        logger.add_warning(msg='Relay switched element is not represented by a VeraGrid switch', device=obj.name,
+                                           value=switched_name, device_class='OpenDSS import')
+                    if monitored is None:
+                        logger.add_warning(msg='Relay monitored branch is not available', device=obj.name,
+                                           value=monitored_name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    if int(values.get('shots', '4')) > 1:
+                        logger.add_warning(msg='Relay reclosing is not preserved', device=obj.name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    grid.add_element(relay)
+                except ValueError as error:
+                    logger.add_warning(msg='Relay could not be converted', device=obj.name, value=str(error), device_class='OpenDSS import')
+            elif relay_type in ('voltage', 'v'):
+                try:
+                    relay: dev.OvercurrentRelayDevice = dev.OvercurrentRelayDevice(device=monitored, name=obj.name,
+                        terminal_to=values.get('monitoredterm', '1') == '2', phase_enabled=False,
+                        active=values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0'))
+                    relay.breaker_time = _number(values.get('breakertime', '0')) + _number(values.get('delay', '0'))
+                    monitored_bus: dev.Bus | None = None
+                    if monitored is not None:
+                        monitored_bus = monitored.bus_to if relay.terminal_to else monitored.bus_from
+                    else:
+                        logger.add_warning(msg='Relay monitored branch is not available', device=obj.name,
+                                           value=monitored_name, device_class='OpenDSS import')
+                    if monitored_bus is not None and monitored_bus.Vnom > 0:
+                        voltage_ratio: float = _number(values.get('kvbase', str(monitored_bus.Vnom))) / monitored_bus.Vnom
+                    else:
+                        voltage_ratio = 1.0
+                        logger.add_warning(msg='Relay voltage base could not be matched to the monitored bus', device=obj.name,
+                                           value=values.get('kvbase', ''), device_class='OpenDSS import')
+                    for property_name in ('undervoltcurve', 'overvoltcurve'):
+                        curve_name = values.get(property_name, '').lower()
+                        curve_object = curves.get(curve_name, None)
+                        if curve_object is not None:
+                            curve_values = _values(curve_object)
+                            voltages: list[str] = _array(curve_values.get('c_array', ''))
+                            time_values: list[str] = _array(curve_values.get('t_array', ''))
+                            npts = int(curve_values.get('npts', '0'))
+                            if npts <= 0 or len(voltages) != npts or len(time_values) != npts:
+                                raise ValueError('Voltage curve point count does not match its arrays')
+                            else:
+                                pass
+                            points: list[list[float]] = [[float(v) * voltage_ratio, float(t)] for v, t in zip(voltages, time_values)]
+                            if property_name == 'undervoltcurve':
+                                relay.undervoltage_curve.parse(points)
+                                relay.undervoltage_enabled = True
+                            else:
+                                relay.overvoltage_curve.parse(points)
+                                relay.overvoltage_enabled = True
+                        elif curve_name:
+                            logger.add_warning(msg='Relay voltage curve is not available', device=obj.name,
+                                               device_property=property_name, value=curve_name, device_class='OpenDSS import')
+                        else:
+                            pass
+                    switched_name = values.get('switchedobj', monitored_name).lower()
+                    switched = branches.get(switched_name, None)
+                    if isinstance(switched, dev.Switch):
+                        relay.breaker = switched
+                    else:
+                        logger.add_warning(msg='Relay switched element is not represented by a VeraGrid switch', device=obj.name,
+                                           value=switched_name, device_class='OpenDSS import')
+                    if int(values.get('shots', '1')) > 1:
+                        logger.add_warning(msg='Voltage relay reclosing is not preserved', device=obj.name, device_class='OpenDSS import')
+                    else:
+                        pass
+                    grid.add_element(relay)
+                except ValueError as error:
+                    logger.add_warning(msg='Relay could not be converted', device=obj.name, value=str(error), device_class='OpenDSS import')
+            else:
+                logger.add_warning(msg='OpenDSS relay type is not yet converted', device=obj.name, value=relay_type, device_class='OpenDSS import')
+        else:
+            pass
 
 
 
@@ -310,6 +731,20 @@ def _geometry_templates(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Log
             count: int = int(values.get('nconds', '3'))
             phase_count: int = int(values.get('nphases', '3'))
             conductors: list[dict[str, str]] = [dict() for _ in range(count)]
+            spacing: DSSObject | None = circuit.objects.get(f"linespacing.{values.get('spacing', '').lower()}", None)
+            if spacing is not None:
+                spacing_values: dict[str, str] = _values(spacing)
+                xs: list[str] = _array(spacing_values.get('x', ''))
+                heights: list[str] = _array(spacing_values.get('h', ''))
+                wire_names: list[str] = _array(values.get('wires', ''))
+                if len(xs) == count and len(heights) == count and len(wire_names) == count:
+                    for index in range(count):
+                        conductors[index] = {'x': xs[index], 'h': heights[index],
+                                             'units': spacing_values.get('units', 'ft'), 'wire': wire_names[index]}
+                else:
+                    pass
+            else:
+                pass
             selected: int = 0
             for key, value in obj.properties:
                 if key == 'cond':
@@ -318,8 +753,8 @@ def _geometry_templates(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Log
                     conductors[selected][key] = value
                 else:
                     pass
-            if phase_count != 3 or count < 3 or (count > 3 and values.get('reduce', 'no').lower() not in ('yes', 'y', 'true', '1')):
-                logger.add_warning(msg='Only reduced three-phase overhead geometry is supported', device=obj.name, device_class='OpenDSS import')
+            if phase_count not in (1, 2, 3) or count < phase_count or (count > phase_count and values.get('reduce', 'no').lower() not in ('yes', 'y', 'true', '1')):
+                logger.add_warning(msg='Only reduced overhead geometry is supported', device=obj.name, device_class='OpenDSS import')
             else:
                 tower: dev.OverheadLineType = dev.OverheadLineType(name=obj.name, frequency=grid.fBase)
                 valid: bool = True
@@ -330,10 +765,10 @@ def _geometry_templates(circuit: DSSCircuit, grid: dev.MultiCircuit, logger: Log
                         valid = False
                     else:
                         tower.add_wire_relationship(wire=item, xpos=_number(conductor['x']) * coordinate_unit * 1000,
-                            ypos=_number(conductor['h']) * coordinate_unit * 1000, phase=index + 1 if index < 3 else 0)
+                            ypos=_number(conductor['h']) * coordinate_unit * 1000, phase=index + 1 if index < phase_count else 0)
                 if valid:
                     tower.compute()
-                    if tower.z_abc is not None and tower.y_abc is not None and tower.z_abc.shape == (3, 3):
+                    if tower.z_abc is not None and tower.y_abc is not None and tower.z_abc.shape == (phase_count, phase_count):
                         geometries[obj.name] = tower
                         grid.add_overhead_line(obj=tower)
                     else:
@@ -374,6 +809,7 @@ def native_opendss_to_veragrid(path: str, logger: Logger | None = None) -> dev.M
         pass
     frequency: float = float(circuit.options.get('defaultbasefrequency', '60'))
     grid: dev.MultiCircuit = dev.MultiCircuit(name=source.name if source is not None else 'OpenDSS', fbase=frequency)
+    spectra: dict[str, dev.HarmonicSpectrum] = _spectra(circuit, grid, import_logger)
     buses: dict[str, dev.Bus] = dict()
     if source is not None:
         source_values: dict[str, str] = _values(source)
@@ -482,7 +918,7 @@ def native_opendss_to_veragrid(path: str, logger: Logger | None = None) -> dev.M
             if obj.class_name == 'line':
                 _convert_line(circuit, obj, buses, grid, import_logger, geometries)
             elif obj.class_name == 'load':
-                _convert_load(obj, buses, grid, import_logger)
+                _convert_load(obj, buses, grid, import_logger, spectra)
             elif obj.class_name == 'transformer':
                 _convert_transformer(obj, buses, grid, import_logger)
             elif obj.class_name == 'capacitor':
@@ -559,12 +995,13 @@ def native_opendss_to_veragrid(path: str, logger: Logger | None = None) -> dev.M
                             pass
                 else:
                     import_logger.add_warning(msg='Capacitor has no bus', device=obj.name, device_class='OpenDSS import')
-            elif obj.class_name not in ('circuit', 'linecode', 'linegeometry', 'wiredata', 'capcontrol'):
+            elif obj.class_name not in ('circuit', 'linecode', 'linegeometry', 'linespacing', 'wiredata', 'capcontrol', 'spectrum', 'fuse', 'recloser', 'relay'):
                 import_logger.add_warning(msg='Unsupported OpenDSS object', device=f'{obj.class_name}.{obj.name}', device_class='OpenDSS import')
             else:
                 pass
         except (ValueError, ZeroDivisionError, np.linalg.LinAlgError) as error:
             import_logger.add_error(msg='Cannot convert OpenDSS object', device=f'{obj.class_name}.{obj.name}', value=str(error), device_class='OpenDSS import')
+    _convert_fuses(circuit, grid, import_logger)
     return grid
 
 
@@ -675,16 +1112,27 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
                 length_km: float = _number(values.get('length', '1')) * geometry_unit
                 z_matrix: np.ndarray = tower.z_abc * length_km / zbase
                 y_matrix: np.ndarray = tower.y_abc * length_km * zbase
-                z1: complex = _positive_sequence(z_matrix, 3)
-                z0: complex = _zero_sequence(z_matrix, 3)
-                y1: complex = _positive_sequence(y_matrix, 3)
+                geometry_phases: int = z_matrix.shape[0]
+                z1: complex = _positive_sequence(z_matrix, 3) if geometry_phases == 3 else z_matrix[0, 0]
+                z0: complex = _zero_sequence(z_matrix, 3) if geometry_phases == 3 else z1
+                y1: complex = _positive_sequence(y_matrix, 3) if geometry_phases == 3 else y_matrix[0, 0]
                 rating_ka: float = _number(values['normamps']) / 1000 if 'normamps' in values else (float(tower.Imax[0]) if tower.Imax is not None else 0.0)
                 branch: dev.Line = dev.Line(bus_from=bus_from, bus_to=bus_to, name=obj.name,
                     r=z1.real, x=z1.imag, b=y1.imag, r0=z0.real, x0=z0.imag,
                     r2=z1.real, x2=z1.imag, length=length_km, template=tower,
                     rate=rating_ka * bus_from.Vnom * math.sqrt(3),
                     active=values.get('enabled', 'yes').lower() not in ('no', 'n', 'false', '0'))
-                _record_matrix(branch, z_matrix, y_matrix)
+                if geometry_phases == 3:
+                    _record_matrix(branch, z_matrix, y_matrix)
+                else:
+                    from_nodes: list[int] = [int(item) for item in values.get('bus1', '').split('.')[1:] if item.isdigit() and int(item) in (1, 2, 3)]
+                    to_nodes: list[int] = [int(item) for item in values.get('bus2', '').split('.')[1:] if item.isdigit() and int(item) in (1, 2, 3)]
+                    from_nodes = from_nodes[:geometry_phases] if from_nodes else list(range(1, geometry_phases + 1))
+                    to_nodes = to_nodes[:geometry_phases] if to_nodes else list(range(1, geometry_phases + 1))
+                    if from_nodes == to_nodes and len(from_nodes) == geometry_phases:
+                        _record_phase_line(branch, z_matrix, y_matrix, from_nodes)
+                    else:
+                        logger.add_warning(msg='Line conductor mapping cannot be represented', device=obj.name, device_class='OpenDSS import')
                 grid.add_line(obj=branch)
                 logger.add_warning(msg='Line geometry uses VeraGrid Carson and capacitance models', device=obj.name, device_class='OpenDSS import')
         elif values.get('switch', 'no').lower() in ('yes', 'y', 'true', '1'):
@@ -774,13 +1222,15 @@ def _convert_line(circuit: DSSCircuit, obj: DSSObject, buses: dict[str, dev.Bus]
             logger.add_warning(msg='Line skipped: missing supported impedance definition', device=obj.name, device_class='OpenDSS import')
 
 
-def _convert_load(obj: DSSObject, buses: dict[str, dev.Bus], grid: dev.MultiCircuit, logger: Logger) -> None:
+def _convert_load(obj: DSSObject, buses: dict[str, dev.Bus], grid: dev.MultiCircuit, logger: Logger,
+                  spectra: dict[str, dev.HarmonicSpectrum]) -> None:
     """Convert a load to its balanced nominal P/Q equivalent.
 
     :param obj: Load definition.
     :param buses: Bus lookup.
     :param grid: Destination circuit.
     :param logger: Diagnostic destination.
+    :param spectra: Converted harmonic spectra.
     """
     values: dict[str, str] = _values(obj)
     bus: dev.Bus | None = buses.get(_bus_name(values.get('bus1', '')), None)
@@ -846,13 +1296,22 @@ def _convert_load(obj: DSSObject, buses: dict[str, dev.Bus], grid: dev.MultiCirc
         load.conn = ShuntConnectionType.Delta if connection in ('delta', 'd', 'll') else ShuntConnectionType.GroundedStar
         load.phA, load.phB, load.phC = 1 in nodes, 2 in nodes, 3 in nodes
         grid.add_load(bus=bus, api_obj=load)
+        if values.get('spectrum', 'defaultload').lower() not in ('none', ''):
+            spectrum_name: str = values.get('spectrum', 'defaultload').lower()
+            load.harmonic_spectrum = spectra.get(spectrum_name, None)
+            if load.harmonic_spectrum is None:
+                logger.add_warning(msg='Load harmonic spectrum is not available', device=obj.name, value=spectrum_name, device_class='OpenDSS import')
+            else:
+                pass
+        else:
+            pass
         if model not in (1, 2, 3, 4, 5):
             logger.add_warning(msg='Load model approximated by constant P/Q', device=obj.name, value=model, device_property='model', device_class='OpenDSS import')
         elif model in (1, 3, 4, 5):
             logger.add_warning(msg='OpenDSS voltage-limit fallback is not modeled', device=obj.name, device_class='OpenDSS import')
         else:
             pass
-        unsupported: set[str] = set(values) - {'bus1', 'phases', 'kv', 'kw', 'kvar', 'pf', 'enabled', 'conn', 'model', 'cvrwatts', 'cvrvars'}
+        unsupported: set[str] = set(values) - {'bus1', 'phases', 'kv', 'kw', 'kvar', 'pf', 'enabled', 'conn', 'model', 'cvrwatts', 'cvrvars', 'spectrum'}
         if unsupported:
             logger.add_warning(msg='Load properties not mapped', device=obj.name, value=sorted(unsupported), device_class='OpenDSS import')
         else:

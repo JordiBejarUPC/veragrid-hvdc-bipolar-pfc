@@ -103,7 +103,7 @@ def relative_error(actual: float | None, reference: float | None) -> float | Non
         return None
 
 def discover(roots: list[Path]) -> list[Path]:
-    """Find DSS scripts that define a circuit, including standalone cases.
+    """Find circuit scripts and master files that redirect to circuit definitions.
 
     :param roots: Example directories to inspect.
     :return: Sorted candidate master files.
@@ -117,7 +117,9 @@ def discover(roots: list[Path]) -> list[Path]:
                     contents: str = path.read_text(encoding='utf-8-sig', errors='replace')
                     # Remove block comments so examples in documentation are not candidates.
                     contents = re.sub(r'/\*.*?\*/', '', contents, flags=re.DOTALL)
-                    if re.search(pattern, contents):
+                    if (re.search(pattern, contents)
+                            or (path.stem.lower().startswith('master')
+                                and re.search(r'(?im)^\s*(?:redirect|compile)\s+', contents))):
                         candidates.append(path)
                     else:
                         pass

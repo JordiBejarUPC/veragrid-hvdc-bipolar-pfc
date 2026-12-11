@@ -10,7 +10,6 @@ syntax that it cannot apply. It does not execute OpenDSS or solve a circuit.
 
 from pathlib import Path
 import re
-import shlex
 
 from VeraGridEngine.basic_structures import Logger
 
@@ -18,7 +17,7 @@ from VeraGridEngine.basic_structures import Logger
 class DSSObject:
     """An OpenDSS object and the properties assigned to it, in script order."""
 
-    __slots__ = ('class_name', 'name', 'properties', 'linecode_states')
+    __slots__ = ('class_name', 'name', 'properties', 'linecode_states', 'property_directories')
 
     def __init__(self, class_name: str, name: str) -> None:
         """Create an object with its OpenDSS class and name.
@@ -30,6 +29,7 @@ class DSSObject:
         self.name: str = name.lower()
         self.properties: list[tuple[str, str]] = list()
         self.linecode_states: dict[int, list[tuple[str, str]]] = dict()
+        self.property_directories: dict[str, Path] = dict()
 
 
 class DSSCircuit:
@@ -146,6 +146,7 @@ def _apply(circuit: DSSCircuit, obj: DSSObject, text: str, location: str) -> Non
                 else:
                     offset: int = len(obj.properties)
                     obj.properties.extend(source.properties)
+                    obj.property_directories.update(source.property_directories)
                     for index, properties in source.linecode_states.items():
                         obj.linecode_states[offset + index] = list(properties)
             else:
@@ -158,6 +159,7 @@ def _apply(circuit: DSSCircuit, obj: DSSObject, text: str, location: str) -> Non
                 else:
                     pass
                 obj.properties.append((name, value))
+                obj.property_directories[name] = circuit.directory
 
 
 def _read_file(circuit: DSSCircuit, path: Path, compile_file: bool) -> None:
@@ -167,23 +169,30 @@ def _read_file(circuit: DSSCircuit, path: Path, compile_file: bool) -> None:
     :param path: File path, relative to the current DSS directory.
     :param compile_file: Whether Compile changes the current directory.
     """
-    resolved: Path = (circuit.directory / path).resolve()
+    requested: Path = (circuit.directory / path).resolve()
+    # Resolve each path component because DSS projects often come from Windows.
+    resolved: Path = Path(requested.anchor)
+    for component in requested.parts[1:]:
+        candidate: Path = resolved / component
+        if not candidate.exists() and resolved.is_dir():
+            matches: list[Path] = [item for item in resolved.iterdir() if item.name.lower() == component.lower()]
+            candidate = matches[0] if len(matches) == 1 else candidate
+        else:
+            pass
+        resolved = candidate
+    if not resolved.is_file() and not resolved.suffix:
+        candidate = resolved.with_suffix('.dss')
+        if not candidate.is_file() and candidate.parent.is_dir():
+            matches = [item for item in candidate.parent.iterdir() if item.name.lower() == candidate.name.lower()]
+            candidate = matches[0] if len(matches) == 1 else candidate
+        else:
+            pass
+        resolved = candidate
+    else:
+        pass
     if resolved in circuit.files:
         circuit.logger.add_error(msg="Recursive OpenDSS file reference", value=resolved, device_class="OpenDSS parser")
         return
-    else:
-        pass
-    # OpenDSS projects commonly originate on case-insensitive filesystems.
-    if not resolved.is_file() and resolved.parent.is_dir():
-        matches: list[Path] = [item for item in resolved.parent.iterdir() if item.name.lower() == resolved.name.lower()]
-        if len(matches) == 1:
-            resolved = matches[0]
-        else:
-            pass
-    else:
-        pass
-    if not resolved.is_file() and not resolved.suffix:
-        resolved = resolved.with_suffix('.dss')
     else:
         pass
     if not resolved.is_file():
@@ -250,12 +259,16 @@ def _command(circuit: DSSCircuit, line: str, location: str) -> None:
     command: str = parts[0].lower()
     rest: str = parts[1].strip() if len(parts) > 1 else ''
     if command in ('redirect', 'compile'):
-        try:
-            paths: list[str] = [rest[1:-1]] if rest.startswith('(') and rest.endswith(')') else shlex.split(rest, posix=True)
-        except ValueError:
-            paths = list()
-        if len(paths) == 1:
-            _read_file(circuit, Path(paths[0].strip('()')), command == 'compile')
+        delimiters: dict[str, str] = {'(': ')', '[': ']', '"': '"', "'": "'"}
+        closing: str | None = delimiters.get(rest[:1], None)
+        if closing is not None and rest.endswith(closing) and len(rest) >= 2:
+            filename: str = rest[1:-1]
+        elif rest and not any(character.isspace() for character in rest):
+            filename = rest
+        else:
+            filename = ''
+        if filename:
+            _read_file(circuit, Path(filename.replace('\\', '/')), command == 'compile')
         else:
             circuit.logger.add_error(msg="Invalid OpenDSS file reference", device=location, value=rest, device_property=command, device_class="OpenDSS parser")
     elif command == 'set':
