@@ -5,7 +5,6 @@
 import numpy as np
 import pandas as pd
 import timeit
-from dataclasses import dataclass
 from typing import List, Tuple, Union
 from scipy import sparse as sp
 from scipy.sparse import csc_matrix as csc
@@ -20,158 +19,7 @@ from VeraGridEngine.enumerations import AcOpfMode, BusMode, TapPhaseControl, Tap
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, Logger, csr_matrix, csc_matrix
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import get_Sf, get_St
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import IpsSolution
-
-
-@dataclass(slots=True)
-class NonlinearBipolarOPFResults:
-    """
-    Numerical non linear OPF results
-    """
-    Va: Vec = None
-    Vm: Vec = None
-    S: CxVec = None
-    Sf: CxVec = None
-    St: CxVec = None
-    loading: Vec = None
-    Pg: Vec = None
-    Qg: Vec = None
-    Qsh: Vec = None
-    Pcost: Vec = None
-    tap_module: Vec = None
-    tap_phase: Vec = None
-    hvdc_Pf: Vec = None
-    hvdc_loading: Vec = None
-
-    # AC/DC + VSC extension
-    vsc_Pt: Vec = None
-    vsc_Qt: Vec = None
-    vsc_Pf: Vec = None
-    vsc_It: Vec = None
-    vsc_loading: Vec = None
-
-    lam_p: Vec = None
-    lam_q: Vec = None
-    sl_sf: Vec = None
-    sl_st: Vec = None
-    sl_vmax: Vec = None
-    sl_vmin: Vec = None
-    nodal_capacity: Vec = None
-    error: float = None
-    converged: bool = None
-    iterations: int = None
-    voltage: CxVec = None
-
-    def initialize(self, nbus: int, nbr: int, nil: int, nsh: int, ng: int, nhvdc: int, ncap: int,
-                   nvsc: int = 0):
-        """
-        Initialize the arrays
-        :param nbus: number of buses
-        :param nbr: number of branches
-        :param nsh: number of controllable shunt elements
-        :param ng: number of generators
-        :param nhvdc: number of HVDCs
-        :param ncap: number of nodal capacity nodes
-        :param nvsc: number of VSCs
-        """
-        self.Va: Vec = np.zeros(nbus)
-        self.Vm: Vec = np.zeros(nbus)
-        self.S: CxVec = np.zeros(nbus, dtype=complex)
-        self.Sf: CxVec = np.zeros(nbr, dtype=complex)
-        self.St: CxVec = np.zeros(nbr, dtype=complex)
-        self.loading: Vec = np.zeros(nbr)
-        self.Pg: Vec = np.zeros(ng)
-        self.Qg: Vec = np.zeros(ng)
-        self.Qsh: Vec = np.zeros(nsh)
-        self.Pcost: Vec = np.zeros(ng)
-        self.tap_module: Vec = np.zeros(nbr)
-        self.tap_phase: Vec = np.zeros(nbr)
-        self.hvdc_Pf: Vec = np.zeros(nhvdc)
-        self.hvdc_loading: Vec = np.zeros(nhvdc)
-        self.vsc_Pt: Vec = np.zeros(nvsc)
-        self.vsc_Qt: Vec = np.zeros(nvsc)
-        self.vsc_Pf: Vec = np.zeros(nvsc)
-        self.vsc_It: Vec = np.zeros(nvsc)
-        self.vsc_Ifp: Vec = np.zeros(nvsc)
-        self.vsc_loading: Vec = np.zeros(nvsc)
-        self.lam_p: Vec = np.zeros(nbus)
-        self.lam_q: Vec = np.zeros(nbus)
-        self.sl_sf: Vec = np.zeros(nil)
-        self.sl_st: Vec = np.zeros(nil)
-        self.sl_vmax: Vec = np.zeros(nbus)
-        self.sl_vmin: Vec = np.zeros(nbus)
-        self.nodal_capacity: Vec = np.zeros(ncap)
-        self.error: float = 0.0
-        self.converged: bool = False
-        self.iterations: int = 0
-        self.voltage: CxVec = np.zeros(nbus, dtype=complex)
-
-    def merge(self,
-              other: "NonlinearBipolarOPFResults",
-              bus_idx: IntVec,
-              br_idx: IntVec,
-              il_idx: IntVec,
-              gen_idx: IntVec,
-              hvdc_idx: IntVec,
-              ncap_idx: IntVec,
-              contshunt_idx: IntVec,
-              acopf_mode,
-              vsc_idx: IntVec = None):
-        """
-
-        :param other:
-        :param bus_idx:
-        :param br_idx:
-        :param il_idx:
-        :param gen_idx:
-        :param hvdc_idx:
-        :param ncap_idx:
-        :param contshunt_idx:
-        :param acopf_mode:
-        :return:
-        """
-        self.Va[bus_idx] = other.Va
-        self.Vm[bus_idx] = other.Vm
-        self.voltage[bus_idx] = other.Vm * np.exp(1j * other.Va)
-        self.S[bus_idx] = other.S
-        self.Sf[br_idx] = other.Sf
-        self.St[br_idx] = other.St
-        self.loading[br_idx] = other.loading
-        self.Pg[gen_idx] = other.Pg
-        self.Qg[gen_idx] = other.Qg
-        self.Qsh[contshunt_idx] = other.Qsh
-        self.Pcost[gen_idx] = other.Pcost
-        self.tap_module[br_idx] = other.tap_module
-        self.tap_phase[br_idx] = other.tap_phase
-        self.hvdc_Pf[hvdc_idx] = other.hvdc_Pf
-        self.hvdc_loading[hvdc_idx] = other.hvdc_loading
-        if vsc_idx is not None and len(vsc_idx):
-            self.vsc_Pt[vsc_idx] = other.vsc_Pt
-            self.vsc_Qt[vsc_idx] = other.vsc_Qt
-            self.vsc_Pf[vsc_idx] = other.vsc_Pf
-            self.vsc_It[vsc_idx] = other.vsc_It
-            self.vsc_loading[vsc_idx] = other.vsc_loading
-        self.lam_p[bus_idx] = other.lam_p
-        self.lam_q[bus_idx] = other.lam_q
-
-        if ncap_idx is not None:
-            self.nodal_capacity[ncap_idx] = other.nodal_capacity
-
-        if acopf_mode == AcOpfMode.ACOPFslacks:
-            self.sl_sf[il_idx] = other.sl_sf
-            self.sl_st[il_idx] = other.sl_st
-            self.sl_vmax[bus_idx] = other.sl_vmax
-            self.sl_vmin[bus_idx] = other.sl_vmin
-        self.error: float = 0.0
-        self.converged: bool = False
-        self.iterations: int = 0
-
-    @property
-    def V(self) -> CxVec:
-        """
-        Complex voltage
-        :return: CxVec
-        """
-        return self.Vm * np.exp(1j * self.Va)
+from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonlinearOPFResults
 
 
 class NonlinearBipolarOPFProblem:
@@ -348,7 +196,7 @@ class NonlinearBipolarOPFProblem:
         self.optimize_nodal_capacity = optimize_nodal_capacity
         self.capacity_nodes_idx = capacity_nodes_idx
         self.nodal_capacity_sign = nodal_capacity_sign
-        self.results = NonlinearBipolarOPFResults()
+        self.results = NonlinearOPFResults()
 
         # Parameters
 
@@ -621,6 +469,13 @@ class NonlinearBipolarOPFProblem:
             # dispatch pattern and is especially harmful on large PEGASE cases.
             self.Pg = self.Pg_case0.copy()
             self.Qg = self.Qg_case0.copy()
+
+            # With VSCs the generators start at the PF too, to be consistent with the VSC flows
+            if options.acopf_Sg0 is not None:
+                Sg0 = options.acopf_Sg0[nc.generator_data.original_idx][self.gen_disp_idx] / self.Sbase
+                self.Pg[:self.n_gen_disp] = Sg0.real
+                self.Qg[:self.n_gen_disp] = Sg0.imag
+
             self.Vm = np.abs(voltage_pf)
             self.Va = np.angle(voltage_pf)
             self.tap_m = nc.active_branch_data.tap_module[self.k_m]
@@ -704,6 +559,16 @@ class NonlinearBipolarOPFProblem:
         self.Qt_vsc = np.zeros(self.nvsc)
         self.It_vsc = np.full(self.nvsc, 0.1)
         self.Ifp_vsc = np.zeros(self.nvsc)
+
+        # VSCs at the PF operating point. From zero flow, a pole can get trapped at It = Pt = Qt = 0 (the curdef
+        # gradient vanishes)
+        if pf_init and options.acopf_St_vsc0 is not None and options.acopf_If_vsc0 is not None:
+            St0 = options.acopf_St_vsc0[nc.vsc_data.original_idx] / self.Sbase
+            self.Pt_vsc = St0.real
+            self.Qt_vsc = St0.imag
+            self.It_vsc = np.maximum(np.abs(St0) / self.Vm[self.T_vsc], self.It_vsc)
+            self.Ifp_vsc = options.acopf_If_vsc0[nc.vsc_data.original_idx]
+
         # sl_vsc only exists in ACOPFslacks mode (mirrors the sl_sf/... block above)
         if options.acopf_mode == AcOpfMode.ACOPFslacks:
             self.sl_vsc = np.ones(self.n_sl_vsc)
@@ -2712,7 +2577,7 @@ class NonlinearBipolarOPFProblem:
         Udc_vsc[has_return] -= self.Vm[self.Fn_vsc[has_return]] * np.cos(self.Va[self.Fn_vsc[has_return]])
         Pf_vsc = Udc_vsc * self.Ifp_vsc
 
-        self.results = NonlinearBipolarOPFResults(Va=self.Va, Vm=self.Vm, S=self.Scalc,
+        self.results = NonlinearOPFResults(Va=self.Va, Vm=self.Vm, S=self.Scalc,
                                            Sf=self.allSf, St=self.allSt, loading=loading,
                                            Pg=Pg[:self.ngen], Qg=Qg[:self.ngen], Qsh=Qg[self.ngen:],
                                            Pcost=Pcost[:self.ngen],

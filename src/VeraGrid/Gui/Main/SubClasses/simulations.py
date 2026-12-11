@@ -2905,6 +2905,9 @@ class SimulationsMain(TimeEventsMain):
         if pf_results is not None:
             acopf_v0 = pf_results.voltage
             acopf_S0 = pf_results.Sbus
+            acopf_Sg0 = pf_results.gen_p + 1j * pf_results.gen_q
+            acopf_St_vsc0 = pf_results.St_vsc
+            acopf_If_vsc0 = pf_results.If_vsc
             acopf_pf_converged = bool(pf_results.converged)
         else:
             if ips_init_with_pf and solver == SolverType.NONLINEAR_OPF:
@@ -2913,6 +2916,9 @@ class SimulationsMain(TimeEventsMain):
 
             acopf_v0 = None
             acopf_S0 = None
+            acopf_Sg0 = None
+            acopf_St_vsc0 = None
+            acopf_If_vsc0 = None
             acopf_pf_converged = False
 
         verbose = self.ui.ips_verbose_spinBox.value()
@@ -2947,6 +2953,9 @@ class SimulationsMain(TimeEventsMain):
             ips_control_q_limits=ips_control_q_limits,
             acopf_v0=acopf_v0,
             acopf_S0=acopf_S0,
+            acopf_Sg0=acopf_Sg0,
+            acopf_St_vsc0=acopf_St_vsc0,
+            acopf_If_vsc0=acopf_If_vsc0,
             acopf_pf_converged=acopf_pf_converged,
             robust=robust,
             verbose=verbose,

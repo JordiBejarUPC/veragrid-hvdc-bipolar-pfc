@@ -3,9 +3,9 @@ OPF Case Study 1: Bipolar system vs its monopolar equivalent
 - Builds the bipolar system of CaseStudy1_Bipolar.py and its monopolar equivalent, and solves the AC OPF on both
   grids with both formulations: the original (ac_opf_problem.NonLinearOptimalPfProblem) and the new one
   (acdc_bipolar_opf_formulation.NonlinearBipolarOPFProblem).
-- The OPF problems are built and solved directly (compile -> island -> problem -> interior point solver ->
-  get_solution), with the same solver settings that ac_opf_worker uses for islands with VSCs. The worker is not
-  used, so the original formulation stays the one used by the driver until the new one is validated.
+- nonlinear_opf uses the original formulation for monopolar grids and the bipolar one for grids with bipolar VSCs
+  (1 and 4). The crossed combinations (2 and 3) are built and solved directly (compile -> island -> problem ->
+  interior point solver -> get_solution), with the same solver settings.
 - Monopolar equivalent of a balanced bipole: same DC voltage, double current, so
       r_mono = r / 2,   alpha1_mono = 2*alpha1,   alpha2_mono = alpha2,   alpha3_mono = alpha3 / 2,   rate_mono = 2*rate
   (checked with the power flow: identical generation, VSC losses and DC voltages).
@@ -174,29 +174,13 @@ opf_options = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
 # ----------------------------------------------------------------------------------------------------------------------
 # 1. Monopolar grid, original formulation
 # ----------------------------------------------------------------------------------------------------------------------
-# Each problem gets its own compiled circuit: the problem constructor modifies the shunt data of the nc it receives
-nc_mono = compile_numerical_circuit_at(grid_mono, t_idx=None)
-island_mono = nc_mono.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
-problem_mono_original = NonLinearOptimalPfProblem(nc=island_mono,
-                                                  options=opf_options,
-                                                  logger=Logger(),
-                                                  pf_init=opf_options.ips_init_with_pf,
-                                                  Sbus_pf=nc_mono.bus_data.installed_power[island_mono.bus_data.original_idx],
-                                                  voltage_pf=nc_mono.bus_data.Vbus[island_mono.bus_data.original_idx])
-ips_mono_original = interior_point_solver(problem=problem_mono_original,
-                                          max_iter=opf_options.ips_iterations,
-                                          tol=opf_options.ips_tolerance,
-                                          pf_init=ips_pf_init,
-                                          trust=opf_options.ips_trust_radius,
-                                          verbose=0,
-                                          step_control=ips_step_control,
-                                          xi=ips_xi)
-res_mono_original = problem_mono_original.get_solution(ips_results=ips_mono_original, verbose=0)
+res_mono_original = gce.nonlinear_opf(grid_mono, opf_options=opf_options)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # 2. Monopolar grid, bipolar formulation
 # ----------------------------------------------------------------------------------------------------------------------
+# Built directly: nonlinear_opf only uses the bipolar formulation when there are bipolar VSCs
 nc_mono = compile_numerical_circuit_at(grid_mono, t_idx=None)
 island_mono = nc_mono.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
 problem_mono_bipolar = NonlinearBipolarOPFProblem(nc=island_mono,
@@ -245,31 +229,25 @@ except Exception as e:
 # ----------------------------------------------------------------------------------------------------------------------
 # 4. Bipolar grid, bipolar formulation
 # ----------------------------------------------------------------------------------------------------------------------
-# Initialised with a power flow, which gives the DC polarity (Va = 0 positive pole, Va = pi negative pole). As in
-# ac_opf_worker with VSCs and a converged power flow seed, the interior point multipliers are initialised too.
-# Grounded buses are considered, as in the power flow (Bus6 -> Vm = 0)
+# Initialised with a power flow, which gives the DC polarity (Va = 0 positive pole, Va = pi negative pole) and the
+# starting generator outputs and VSC flows
 options_pf = gce.PowerFlowOptions(retry_with_other_methods=False, tolerance=1e-8, use_stored_guess=False)
 res_pf_bip = gce.power_flow(grid_bip, options=options_pf)
 print("Bipolar grid, initialisation power flow converged:", res_pf_bip.converged, "error:", res_pf_bip.error)
 
-nc_bip = compile_numerical_circuit_at(grid_bip, t_idx=None, consider_grounded_buses=True)
-island_bip = nc_bip.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
+opf_options_bip = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
+                                              ips_tolerance=1e-8,
+                                              ips_iterations=300,
+                                              ips_trust_radius=1.0,
+                                              ips_init_with_pf=True,
+                                              acopf_mode=gce.AcOpfMode.ACOPFstd,
+                                              acopf_v0=res_pf_bip.voltage,
+                                              acopf_S0=res_pf_bip.Sbus,
+                                              acopf_Sg0=res_pf_bip.gen_p + 1j * res_pf_bip.gen_q,
+                                              acopf_St_vsc0=res_pf_bip.St_vsc,
+                                              acopf_If_vsc0=res_pf_bip.If_vsc)
 try:
-    problem_bip_bipolar = NonlinearBipolarOPFProblem(nc=island_bip,
-                                                     options=opf_options,
-                                                     logger=Logger(),
-                                                     pf_init=True,
-                                                     Sbus_pf=res_pf_bip.Sbus[island_bip.bus_data.original_idx],
-                                                     voltage_pf=res_pf_bip.voltage[island_bip.bus_data.original_idx])
-    ips_bip_bipolar = interior_point_solver(problem=problem_bip_bipolar,
-                                            max_iter=opf_options.ips_iterations,
-                                            tol=opf_options.ips_tolerance,
-                                            pf_init=True,
-                                            trust=opf_options.ips_trust_radius,
-                                            verbose=0,
-                                            step_control=ips_step_control,
-                                            xi=ips_xi)
-    res_bip_bipolar = problem_bip_bipolar.get_solution(ips_results=ips_bip_bipolar, verbose=0)
+    res_bip_bipolar = gce.nonlinear_opf(grid_bip, opf_options=opf_options_bip)
 except Exception as e:
     res_bip_bipolar = None
     print("4. Bipolar grid, bipolar formulation failed:", type(e).__name__, e)

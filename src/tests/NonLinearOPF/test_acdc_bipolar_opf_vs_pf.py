@@ -1,8 +1,6 @@
 """
-Bipolar OPF -> bipolar power flow (CaseStudy1_Bipolar)
-- Solves the AC OPF of the CaseStudy1_Bipolar system (src/trunk/Paper_CaseStudies) with the bipolar formulation
-  (NonlinearBipolarOPFProblem built and solved directly, without ac_opf_worker), initialised with a power flow that
-  sets the DC polarity (Va = 0 positive pole, Va = pi negative pole).
+Bipolar OPF -> bipolar power flow (CaseStudy1_Bipolar)- Solves the AC OPF of the CaseStudy1_Bipolar system (src/trunk/Paper_CaseStudies) with the bipolar formulation,
+  initialised with a power flow that sets the DC polarity (Va = 0 positive pole, Va = pi negative pole).
 - The OPF results are then used as the set points of the power flow controls:
     * Bus1 and Bus8 (slack): generator vset = OPF Vm
     * VSC_1 / VSC_2: Vm_dc = signed OPF DC voltage of their pole bus, Qac = OPF Qt
@@ -18,11 +16,7 @@ import math
 import numpy as np
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import ConverterControlType
-from VeraGridEngine.Simulations.OPF.Formulations.acdc_bipolar_opf_formulation import NonlinearBipolarOPFProblem
-from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import interior_point_solver
 
 
 def test_bipolar_opf_solution_is_a_power_flow_solution():
@@ -131,37 +125,24 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
     res_pf0 = gce.power_flow(grid, options=options_pf)
     assert res_pf0.converged
 
-    #OPF (bipolar formulation built and solved directly, same interior point settings as ac_opf_worker with VSCs and
-    #a converged power flow seed). Grounded buses are considered, as in the power flow
+    #OPF initialised with the power flow
     options_opf = gce.OptimalPowerFlowOptions(solver=gce.SolverType.NONLINEAR_OPF,
                                               ips_tolerance=1e-8,
                                               ips_iterations=300,
                                               ips_trust_radius=1.0,
                                               ips_init_with_pf=True,
-                                              acopf_mode=gce.AcOpfMode.ACOPFstd)
-    nc = compile_numerical_circuit_at(grid, t_idx=None, consider_grounded_buses=True)
-    island = nc.split_into_islands(ignore_single_node_islands=True, consider_hvdc_as_island_links=True)[0]
-    problem = NonlinearBipolarOPFProblem(nc=island,
-                                         options=options_opf,
-                                         logger=Logger(),
-                                         pf_init=options_opf.ips_init_with_pf,
-                                         Sbus_pf=res_pf0.Sbus[island.bus_data.original_idx],
-                                         voltage_pf=res_pf0.voltage[island.bus_data.original_idx])
-    ips = interior_point_solver(problem=problem,
-                                max_iter=options_opf.ips_iterations,
-                                tol=options_opf.ips_tolerance,
-                                pf_init=True,
-                                trust=options_opf.ips_trust_radius,
-                                verbose=0,
-                                step_control=False,
-                                xi=0.995)
-    res_opf = problem.get_solution(ips_results=ips, verbose=0)
+                                              acopf_mode=gce.AcOpfMode.ACOPFstd,
+                                              acopf_v0=res_pf0.voltage,
+                                              acopf_S0=res_pf0.Sbus,
+                                              acopf_Sg0=res_pf0.gen_p + 1j * res_pf0.gen_q,
+                                              acopf_St_vsc0=res_pf0.St_vsc,
+                                              acopf_If_vsc0=res_pf0.If_vsc)
+    res_opf = gce.nonlinear_opf(grid, opf_options=options_opf)
     assert res_opf.converged
 
-    #OPF results in grid order (the island holds every bus, generator and VSC of this grid)
-    bus_names = list(island.bus_data.names)
-    gen_names = list(island.generator_data.names)
-    vsc_names = list(island.vsc_data.names)
+    #OPF results (grid order)
+    bus_names = [bus.name for bus in grid.buses]
+    vsc_names = [vsc.name for vsc in grid.vsc_devices]
     V_opf = res_opf.Vm * np.exp(1j * res_opf.Va)
     Vdc_opf = res_opf.Vm * np.cos(res_opf.Va) # signed DC voltage: Va = 0 positive pole, Va = pi negative pole
 
@@ -184,21 +165,15 @@ def test_bipolar_opf_solution_is_a_power_flow_solution():
     assert res_pf.converged
 
     #Bus voltages (complex: the angle carries the sign of the DC voltage, pi on the negative pole)
-    pf_bus_names = [bus.name for bus in grid.buses]
-    V_pf = res_pf.voltage[[pf_bus_names.index(name) for name in bus_names]]
-    assert np.max(np.abs(V_pf - V_opf)) < tol_v
+    assert np.max(np.abs(res_pf.voltage - V_opf)) < tol_v
 
     #Generators
-    pf_gen_names = [gen.name for gen in grid.generators]
-    gen_idx = [pf_gen_names.index(name) for name in gen_names]
-    assert np.max(np.abs(res_pf.gen_p[gen_idx] - res_opf.Pg * Sb)) < tol_p
-    assert np.max(np.abs(res_pf.gen_q[gen_idx] - res_opf.Qg * Sb)) < tol_p
+    assert np.max(np.abs(res_pf.gen_p - res_opf.Pg * Sb)) < tol_p
+    assert np.max(np.abs(res_pf.gen_q - res_opf.Qg * Sb)) < tol_p
 
     #VSC AC side power
-    pf_vsc_names = [vsc.name for vsc in grid.vsc_devices]
-    vsc_idx = [pf_vsc_names.index(name) for name in vsc_names]
-    assert np.max(np.abs(res_pf.St_vsc[vsc_idx].real - res_opf.vsc_Pt * Sb)) < tol_p
-    assert np.max(np.abs(res_pf.St_vsc[vsc_idx].imag - res_opf.vsc_Qt * Sb)) < tol_p
+    assert np.max(np.abs(res_pf.St_vsc.real - res_opf.vsc_Pt * Sb)) < tol_p
+    assert np.max(np.abs(res_pf.St_vsc.imag - res_opf.vsc_Qt * Sb)) < tol_p
 
     #VSC DC side power (power flow Pdc control convention: Pfp + Pfn)
-    assert np.max(np.abs(res_pf.Pfp_vsc[vsc_idx] + res_pf.Pfn_vsc[vsc_idx] - res_opf.vsc_Pf * Sb)) < tol_p
+    assert np.max(np.abs(res_pf.Pfp_vsc + res_pf.Pfn_vsc - res_opf.vsc_Pf * Sb)) < tol_p

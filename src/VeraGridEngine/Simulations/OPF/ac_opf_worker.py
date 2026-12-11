@@ -14,6 +14,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
 from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem, NonlinearOPFResults
+from VeraGridEngine.Simulations.OPF.Formulations.acdc_bipolar_opf_formulation import NonlinearBipolarOPFProblem
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import \
     interior_point_solver as interior_point_solver_fx
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_pc import \
@@ -91,8 +92,10 @@ def run_nonlinear_opf(grid: MultiCircuit,
     :return: NonlinearOPFResults
     """
 
-    # compile the system
-    nc = compile_numerical_circuit_at(circuit=grid, t_idx=t_idx, logger=logger)
+    # compile the system (the grounded buses are only supported by the bipolar formulation)
+    has_bipolar_vsc = any(vsc.bus_dc_n is not None for vsc in grid.vsc_devices)
+    nc = compile_numerical_circuit_at(circuit=grid, t_idx=t_idx, logger=logger,
+                                      consider_grounded_buses=has_bipolar_vsc)
 
     if opf_options.ips_init_with_pf and opf_options.acopf_S0 is not None and opf_options.acopf_v0 is not None:
         # pick the passed values
@@ -161,16 +164,19 @@ def run_nonlinear_opf(grid: MultiCircuit,
                 capacity_nodes_idx_org = None
                 capacity_nodes_idx_isl = None
 
-            problem = NonLinearOptimalPfProblem(nc=island,
-                                                options=opf_options,
-                                                pf_init=use_pf_state_init,
-                                                Sbus_pf=Sbus_pf[island.bus_data.original_idx],
-                                                voltage_pf=voltage_pf[island.bus_data.original_idx],
-                                                optimize_nodal_capacity=optimize_nodal_capacity,
-                                                nodal_capacity_sign=nodal_capacity_sign,
-                                                capacity_nodes_idx=capacity_nodes_idx_isl,
-                                                logger=logger
-                                                )
+            # Islands with bipolar VSCs (with negative DC bus) use the formulation with negative poles
+            is_bipolar = np.any(island.vsc_data.F_dcn > -1)
+            problem_class = NonlinearBipolarOPFProblem if is_bipolar else NonLinearOptimalPfProblem
+
+            problem = problem_class(nc=island,
+                                    options=opf_options,
+                                    pf_init=use_pf_state_init,
+                                    Sbus_pf=Sbus_pf[island.bus_data.original_idx],
+                                    voltage_pf=voltage_pf[island.bus_data.original_idx],
+                                    optimize_nodal_capacity=optimize_nodal_capacity,
+                                    nodal_capacity_sign=nodal_capacity_sign,
+                                    capacity_nodes_idx=capacity_nodes_idx_isl,
+                                    logger=logger)
 
             use_pf_multiplier_init: bool = bool(
                 problem.nvsc) and opf_options.ips_init_with_pf and opf_options.acopf_pf_converged

@@ -54,6 +54,9 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         "ips_control_q_limits",
         "acopf_v0",
         "acopf_S0",
+        "acopf_Sg0",
+        "acopf_St_vsc0",
+        "acopf_If_vsc0",
         "acopf_pf_converged",
     )
 
@@ -88,6 +91,9 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         GCProp(key="robust", tpe=bool),
         GCProp(key="acopf_v0", tpe=Vec),
         GCProp(key="acopf_S0", tpe=Vec),
+        GCProp(key="acopf_Sg0", tpe=Vec),
+        GCProp(key="acopf_St_vsc0", tpe=Vec),
+        GCProp(key="acopf_If_vsc0", tpe=Vec),
         GCProp(key="acopf_pf_converged", tpe=bool),
     )
 
@@ -123,7 +129,10 @@ class OptimalPowerFlowOptions(OptionsTemplate):
                  acopf_S0: CxVec | None = None,
                  acopf_pf_converged: bool = True,
                  robust: bool = False,
-                 mip_framework: MIPFramework = MIPFramework.PuLP):
+                 mip_framework: MIPFramework = MIPFramework.PuLP,
+                 acopf_Sg0: CxVec | None = None,
+                 acopf_St_vsc0: CxVec | None = None,
+                 acopf_If_vsc0: Vec | None = None):
         """
         Optimal power flow options
         :param verbose:
@@ -154,6 +163,9 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         :param acopf_S0: Sbus initial solution
         :param acopf_v0: Voltage initial solution
         :param acopf_pf_converged: Whether the PF state used as ACOPF seed actually converged
+        :param acopf_Sg0: Generators power initial solution (MVA), used with VSCs
+        :param acopf_St_vsc0: VSC AC side power initial solution (MVA)
+        :param acopf_If_vsc0: VSC DC positive pole current initial solution (p.u.)
         """
         OptionsTemplate.__init__(self, name="Optimal power flow options")
 
@@ -219,4 +231,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
 
         self.acopf_v0 = acopf_v0
         self.acopf_S0 = acopf_S0
+        self.acopf_Sg0 = acopf_Sg0
+        self.acopf_St_vsc0 = acopf_St_vsc0
+        self.acopf_If_vsc0 = acopf_If_vsc0
         self.acopf_pf_converged = acopf_pf_converged
